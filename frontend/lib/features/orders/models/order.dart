@@ -4,6 +4,7 @@ import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/features/customers/models/customer.dart';
 import 'package:dayaa/features/customers/models/customer_design.dart';
 import 'package:dayaa/features/orders/models/additional_cost_reason.dart';
+import 'package:dayaa/features/orders/models/line_management.dart';
 import 'package:dayaa/features/orders/models/order_flow.dart';
 import 'package:dayaa/features/orders/models/order_payment.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
@@ -427,6 +428,15 @@ abstract class Order with _$Order {
     /// Whether products may still be added, removed or have their quantity changed. Open until
     /// the press starts, closed from «قيد الطباعة» onwards.
     @JsonKey(name: 'items_are_editable') @Default(false) bool itemsAreEditable,
+
+    /// «إدارة بنود الطلبية», described by the server: whether it opens, why not, and every box
+    /// of every line with its label, unit, value and lock. Null unless the reader holds
+    /// `orders.edit_fully` and the payload is a single order. See [LineManagement].
+    @JsonKey(name: 'manage_lines') LineManagement? manageLines,
+
+    /// The latest line changes made through «إدارة بنود الطلبية», newest first. Null on a list
+    /// row, which does not carry them.
+    @JsonKey(name: 'line_edits') List<OrderLineEdit>? lineEdits,
 
     /// Whether saving the lines moves stock as well — true from «جاهزة للطباعة» until the
     /// press, where the shelf has already been drawn. A removed product goes back on the shelf,

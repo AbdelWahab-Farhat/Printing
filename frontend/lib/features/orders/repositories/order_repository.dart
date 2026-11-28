@@ -6,6 +6,7 @@ import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/core/print_colors/print_color.dart';
 import 'package:dayaa/features/orders/models/additional_cost_reason.dart';
 import 'package:dayaa/features/orders/models/delivery_payer_change.dart';
+import 'package:dayaa/features/orders/models/line_management.dart';
 import 'package:dayaa/features/orders/models/line_shortage_entry.dart';
 import 'package:dayaa/features/orders/models/new_order.dart';
 import 'package:dayaa/features/orders/models/order.dart';
@@ -201,6 +202,18 @@ abstract interface class OrderRepository {
     required OrderStatus status,
     String? reason,
     Map<String, Object?> fields,
+  });
+
+  /// «إدارة بنود الطلبية»: the boxes that changed, keyed by the field key the server described
+  /// them under (`lines.12.quantity`). Answers with the order as the server left it; a refusal
+  /// comes back under the same keys.
+  Future<Either<Failure, Order>> manageLines(int orderId, {required Map<String, String> answers});
+
+  /// What [manageLines] would do with [answers] — every changed line and the order's total,
+  /// before and after — without doing it.
+  Future<Either<Failure, LineEditPreview>> previewLines(
+    int orderId, {
+    required Map<String, String> answers,
   });
 
   /// Records what is missing from each line, and therefore what the order costs.

@@ -217,6 +217,30 @@ void main() {
     expect(find.byKey(OrderDetailHeader.logKey), findsNothing);
   });
 
+  testWidgets('«إدارة بنود الطلبية» sits in the bar only where it was handed a door', (
+    tester,
+  ) async {
+    // Arrange — the screen hands the button over only where the server described the line
+    // management screen as open; here it did, once.
+    var opened = 0;
+    await tester.pumpWidget(host(OrderDetailHeader(order: order(), onManage: () => opened++)));
+    await tester.pumpAndSettle();
+
+    // Act
+    await tester.tap(find.byKey(OrderDetailHeader.manageKey));
+    await tester.pump();
+
+    // Assert
+    expect(opened, 1);
+
+    // Act — the same order without the door.
+    await tester.pumpWidget(host(OrderDetailHeader(order: order())));
+    await tester.pumpAndSettle();
+
+    // Assert — absent, not greyed.
+    expect(find.byKey(OrderDetailHeader.manageKey), findsNothing);
+  });
+
   testWidgets('one section alone still spans the bar', (tester) async {
     // Arrange
     await tester.pumpWidget(host(OrderDetailHeader(order: order(), onOpenLog: () {})));

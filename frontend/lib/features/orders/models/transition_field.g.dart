@@ -52,6 +52,10 @@ _TransitionField _$TransitionFieldFromJson(Map<String, dynamic> json) =>
       colors: json['colors'] == null
           ? const <PrintColor>[]
           : PrintColor.listFromJson(json['colors']),
+      unit: json['unit'] as String?,
+      locked: json['locked'] as bool? ?? false,
+      lockReason: json['lock_reason'] as String?,
+      follows: json['follows'] as String?,
     );
 
 Map<String, dynamic> _$TransitionFieldToJson(_TransitionField instance) =>
@@ -75,6 +79,10 @@ Map<String, dynamic> _$TransitionFieldToJson(_TransitionField instance) =>
       'value_label': instance.valueLabel,
       'confirm_when': instance.confirmWhen?.toJson(),
       'colors': PrintColor.listToJson(instance.colors),
+      'unit': instance.unit,
+      'locked': instance.locked,
+      'lock_reason': instance.lockReason,
+      'follows': instance.follows,
     };
 
 const _$TransitionFieldTypeEnumMap = {

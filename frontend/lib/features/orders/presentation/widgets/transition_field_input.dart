@@ -44,8 +44,14 @@ class TransitionFieldInput extends StatelessWidget {
     this.paymentMethod,
     this.orderId,
     this.errorText,
+    this.marksOptional = true,
     super.key,
   });
+
+  /// Whether a field that is not required says «(اختياري)» after its label. True on a status
+  /// change, where most boxes may be left empty; false on a form of figures that already hold a
+  /// value and are only sent when changed, where every box would otherwise say it.
+  final bool marksOptional;
 
   /// الطلبية التي تُنقل — بها يسمّي «تلقائي» خزنةَ مكتب الاستلام (§١٩).
   final int? orderId;
@@ -68,6 +74,13 @@ class TransitionFieldInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // **Locked is a state of any field, not a kind.** The server says the box is shown and not
+    // answered — a figure that follows another box, or one a rule has shut — and it is drawn
+    // read-only with the reason the server gave. Nothing here decides which.
+    if (field.locked && field.type == TransitionFieldType.number) {
+      return _Locked(field: field, value: value is String ? value! as String : field.value);
+    }
+
     return switch (field.type) {
       TransitionFieldType.text => _Text(
         field: field,
@@ -87,6 +100,7 @@ class TransitionFieldInput extends StatelessWidget {
         field: field,
         value: value is String ? value! as String : '',
         errorText: errorText,
+        marksOptional: marksOptional,
         onChanged: onChanged,
       ),
       TransitionFieldType.customerDesigns => _Designs(
@@ -676,17 +690,65 @@ class _TextState extends State<_Text> {
 ///
 /// Sent as the string that was typed, like every other field — the server parses it, and a
 /// half-typed «12.» is not a number this app should be deciding about mid-keystroke.
+/// A figure shown and not answered — see [TransitionField.locked].
+///
+/// Read-only rather than disabled, so it reads as a number on the form and not as a greyed-out
+/// control. Follows [value] as it changes: the stock quantity of a line stocked in the unit it is
+/// sold in is redrawn as the quantity beside it is typed. The reason under it is the server's;
+/// without one, the field's own hint.
+class _Locked extends StatefulWidget {
+  const _Locked({required this.field, required this.value});
+
+  final TransitionField field;
+  final String? value;
+
+  @override
+  State<_Locked> createState() => _LockedState();
+}
+
+class _LockedState extends State<_Locked> {
+  late final TextEditingController _controller = TextEditingController(text: _shown(widget.value));
+
+  static String _shown(String? value) => value == null || value.isEmpty ? '—' : trimDecimals(value);
+
+  @override
+  void didUpdateWidget(covariant _Locked oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final shown = _shown(widget.value);
+    if (_controller.text != shown) _controller.text = shown;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AppTextField(
+      controller: _controller,
+      label: widget.field.label,
+      readOnly: true,
+      prefixIcon: AppIcons.locked,
+      helperText: widget.field.lockReason ?? widget.field.hint,
+    );
+  }
+}
+
 class _Number extends StatefulWidget {
   const _Number({
     required this.field,
     required this.value,
     required this.errorText,
     required this.onChanged,
+    this.marksOptional = true,
   });
 
   final TransitionField field;
   final String value;
   final String? errorText;
+  final bool marksOptional;
   final ValueChanged<Object?> onChanged;
 
   @override
@@ -711,7 +773,7 @@ class _NumberState extends State<_Number> {
   Widget build(BuildContext context) {
     return AppTextField(
       controller: _controller,
-      label: widget.field.isRequired
+      label: widget.field.isRequired || !widget.marksOptional
           ? widget.field.label
           : '${widget.field.label} (اختياري)',
       helperText: widget.field.hint,

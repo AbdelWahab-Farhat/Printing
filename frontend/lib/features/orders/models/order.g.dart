@@ -177,6 +177,12 @@ _Order _$OrderFromJson(Map<String, dynamic> json) => _Order(
       ? OrderProgress.unknown
       : OrderProgress.fromJson(json['progress'] as Map<String, dynamic>),
   itemsAreEditable: json['items_are_editable'] as bool? ?? false,
+  manageLines: json['manage_lines'] == null
+      ? null
+      : LineManagement.fromJson(json['manage_lines'] as Map<String, dynamic>),
+  lineEdits: (json['line_edits'] as List<dynamic>?)
+      ?.map((e) => OrderLineEdit.fromJson(e as Map<String, dynamic>))
+      .toList(),
   itemEditsMoveStock: json['item_edits_move_stock'] as bool? ?? false,
   benchIsFixed: json['bench_is_fixed'] as bool? ?? false,
   designsAreEditable: json['designs_are_editable'] as bool? ?? false,
@@ -343,6 +349,8 @@ Map<String, dynamic> _$OrderToJson(_Order instance) => <String, dynamic>{
   'undo_delivery_to_label': instance.undoDeliveryToLabel,
   'progress': instance.progress.toJson(),
   'items_are_editable': instance.itemsAreEditable,
+  'manage_lines': instance.manageLines?.toJson(),
+  'line_edits': instance.lineEdits?.map((e) => e.toJson()).toList(),
   'item_edits_move_stock': instance.itemEditsMoveStock,
   'bench_is_fixed': instance.benchIsFixed,
   'designs_are_editable': instance.designsAreEditable,
