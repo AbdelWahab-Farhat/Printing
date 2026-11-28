@@ -192,6 +192,10 @@ final class UpdateOrder
 
             if (! $destinationMoved) {
                 unset($destinationColumns['delivery_price']);
+            } else {
+                // A delivery cost typed through the removed full edit held "until the city or
+                // the region changes" — this is that moment. See RecalculateDeliveryCost.
+                $destinationColumns['delivery_cost_override'] = null;
             }
 
             $order->forceFill([

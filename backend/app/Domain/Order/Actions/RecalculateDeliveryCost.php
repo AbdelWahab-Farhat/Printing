@@ -49,6 +49,13 @@ final class RecalculateDeliveryCost
             return '0.00';
         }
 
+        // **A figure typed through the removed full order edit still stands** (owner's decision,
+        // 2026-11-28): it was promised to hold until the city or the region changes, and the
+        // edit and the move to resend clear it exactly then. Nothing can write a new one.
+        if ($order->delivery_cost_override !== null) {
+            return Money::round((string) $order->delivery_cost_override);
+        }
+
         $kept = $this->treasury->carrierFeeKeptFor((int) $order->getKey());
 
         return bccomp($kept, '0', Money::SCALE) > 0
