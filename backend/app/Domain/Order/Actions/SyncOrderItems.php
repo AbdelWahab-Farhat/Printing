@@ -76,16 +76,12 @@ final class SyncOrderItems
         Order $order,
         array $items,
         ?User $actor = null,
-        bool $ignoreStatusLock = false,
         // An instant order's own edit has already checked its own grant and branch
         // (UpdateInstantOrder); its stock was drawn at creation, not at «جاهزة للطباعة», so the
         // production grants asked below are not the question for it.
         bool $stockMoveAuthorised = false,
     ): Order {
-        // `ignoreStatusLock` is `orders.edit_fully`, asked by UpdateOrder. It lifts only this
-        // lock: the stock guards below still stand, so lines whose draw cannot be re-posted
-        // stay refused.
-        if (! $ignoreStatusLock && ! $order->itemsAreEditable()) {
+        if (! $order->itemsAreEditable()) {
             throw OrderItemsAreLocked::make($order->status);
         }
 
