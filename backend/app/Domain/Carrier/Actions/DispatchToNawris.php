@@ -191,8 +191,44 @@ final class DispatchToNawris
                 ])->save();
             }
 
+            $this->flagAMovedAmount($parcel, $orders, $amount);
+
             return $parcel;
         }, attempts: 3);
+    }
+
+    /**
+     * Flags the parcel when what its orders owe moved while it was being sent.
+     *
+     * **The amount is worked out before the call to Nawris, and the call is not made under a
+     * lock** — holding the order rows across an HTTP request would stall every edit behind a slow
+     * carrier. So an edit that lands in that window (a line's quantity managed, a payment taken)
+     * is checked for here instead, under the order rows' lock and after the parcel link exists:
+     * from this moment the edit sees the parcel and refuses to move the total, and anything that
+     * moved before is caught now. A difference is kept as the refused-sync flag payments use
+     * (`money_out_of_sync`), so the order screen offers to tell Nawris the new amount.
+     *
+     * @param  list<Order>  $orders
+     */
+    private function flagAMovedAmount(NawrisParcel $parcel, array $orders, string $sent): void
+    {
+        $current = Order::query()
+            ->whereKey(array_map(fn (Order $order): int => (int) $order->getKey(), $orders))
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get()
+            ->all();
+
+        $owed = $this->payload->amountToCollectFor($current);
+
+        if (bccomp($owed, $sent, 2) === 0) {
+            return;
+        }
+
+        $parcel->forceFill([
+            'sync_failed_at' => now(),
+            'sync_error' => "تغيّر المبلغ أثناء إرسال الشحنة: أُرسل {$sent} والمستحق الآن {$owed} — أعد إرسال المبلغ للنورس",
+        ])->save();
     }
 
     /**
