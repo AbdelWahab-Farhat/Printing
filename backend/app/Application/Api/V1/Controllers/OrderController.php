@@ -8,16 +8,17 @@ use App\Application\Api\V1\Controllers\Concerns\ReadsAuditTrail;
 use App\Application\Api\V1\Requests\Audit\ActivityLogFilterRequest;
 use App\Application\Api\V1\Requests\Order\ChangeDeliveryPayerRequest;
 use App\Application\Api\V1\Requests\Order\ChangeOrderCompensationRequest;
-use App\Application\Api\V1\Requests\Order\SetOrderDesignFeeRequest;
 use App\Application\Api\V1\Requests\Order\ChangeOrderStatusRequest;
 use App\Application\Api\V1\Requests\Order\ConfirmDepositReceiptRequest;
 use App\Application\Api\V1\Requests\Order\ConfirmReadyMessageRequest;
 use App\Application\Api\V1\Requests\Order\ConfirmReturnMessageRequest;
 use App\Application\Api\V1\Requests\Order\ConfirmVendorMessageRequest;
+use App\Application\Api\V1\Requests\Order\ManageOrderLinesRequest;
 use App\Application\Api\V1\Requests\Order\RecordScrapLossRequest;
 use App\Application\Api\V1\Requests\Order\RecordVendorCostRequest;
 use App\Application\Api\V1\Requests\Order\ReinstateOrderRequest;
 use App\Application\Api\V1\Requests\Order\ReviewOrderDesignRequest;
+use App\Application\Api\V1\Requests\Order\SetOrderDesignFeeRequest;
 use App\Application\Api\V1\Requests\Order\SetOrderShortagesRequest;
 use App\Application\Api\V1\Requests\Order\StoreOrderDesignRequest;
 use App\Application\Api\V1\Requests\Order\StoreOrderRequest;
@@ -34,6 +35,7 @@ use App\Domain\Audit\AuditService;
 use App\Domain\Carrier\CarrierService;
 use App\Domain\Identity\Models\User;
 use App\Domain\Order\Actions\DeleteOrder;
+use App\Domain\Order\Actions\ManageOrderLines;
 use App\Domain\Order\Actions\RestoreOrder;
 use App\Domain\Order\DTOs\OrderData;
 use App\Domain\Order\Enums\CompensationReason;
@@ -574,6 +576,47 @@ class OrderController extends Controller
             new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
             'تم تحديث أجرة التصميم',
         );
+    }
+
+    /**
+     * Manage an order's lines
+     *
+     * «إدارة بنود الطلبية»: each line's quantity and what it draws from the shelf, keyed by line
+     * id — `{"lines": {"12": {"quantity": "250"}}}`, only the boxes that changed. The unit price
+     * follows the quantity; none is sent. What each box may take, and why one is locked, is the
+     * order's `manage_lines`, which this endpoint validates against.
+     *
+     * Moves the stock, restates the cost once the order is ready, re-posts the payments when the
+     * total moves, and writes one `line_edits` row per changed line. 422 under the field's key
+     * (`lines.12.quantity`) for anything the description refuses.
+     *
+     * **The action is asked for on the method**, as {@see destroy()} asks for its own: it asks the
+     * carrier a question, and the carrier's service depends on the order service, so resolving
+     * it in the constructor would be a cycle.
+     */
+    public function manageLines(ManageOrderLinesRequest $request, Order $order, ManageOrderLines $manage): JsonResponse
+    {
+        /** @var User $actor */
+        $actor = $request->user();
+
+        $updated = ($manage)($order, $request->changes(), $actor);
+
+        return $this->success(
+            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
+            'تم تحديث بنود الطلبية',
+        );
+    }
+
+    /**
+     * Preview managing an order's lines
+     *
+     * The same body as `PUT /orders/{order}/lines`, checked the same way, and nothing written:
+     * every changed line's quantity, unit price and total before and after, and the order's
+     * total before and after — what the confirmation shows before the save.
+     */
+    public function previewLines(ManageOrderLinesRequest $request, Order $order, ManageOrderLines $manage): JsonResponse
+    {
+        return $this->success($manage->preview($order, $request->changes())->toArray());
     }
 
     public function setShortages(SetOrderShortagesRequest $request, Order $order): JsonResponse

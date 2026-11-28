@@ -43,6 +43,27 @@ final class RecalculateOrderTotals
      */
     public function __invoke(Order $order): Order
     {
+        [$itemsTotal, $grandTotal] = self::totalsFor($order, $order->items()->get());
+
+        $order->forceFill([
+            'items_total' => $itemsTotal,
+            'grand_total' => $grandTotal,
+        ])->save();
+
+        return $order;
+    }
+
+    /**
+     * The two totals [$items] add up to on [$order], without writing them — what
+     * {@see __invoke()} writes, and what the line management screen shows before a save.
+     *
+     * @param  iterable<OrderItem>  $items
+     * @return array{0: string, 1: string} the items total and the grand total
+     *
+     * @throws DiscountExceedsTotal
+     */
+    public static function totalsFor(Order $order, iterable $items): array
+    {
         // **Unpriced lines contribute nothing, and the order is not really totalled at all.**
         // A line priced «حسب الطلب» and not yet quoted has no number to add; casting its null to
         // a string would feed `''` to bcmath and quietly read as zero. Skipping it explicitly
@@ -55,7 +76,7 @@ final class RecalculateOrderTotals
         // sends null instead of this number. Remove that guard and this becomes a bill for less
         // than the goods are worth.
         $itemsTotal = Money::sum(
-            ...$order->items()->get()
+            ...collect($items)
                 ->filter(fn (OrderItem $item) => $item->isPriced())
                 ->map(fn (OrderItem $item) => (string) $item->line_total)
                 ->all(),
@@ -84,11 +105,6 @@ final class RecalculateOrderTotals
             ? Money::normalize('0')
             : Money::round(bcsub($beforeDiscount, $discount, 8));
 
-        $order->forceFill([
-            'items_total' => $itemsTotal,
-            'grand_total' => $grandTotal,
-        ])->save();
-
-        return $order;
+        return [$itemsTotal, $grandTotal];
     }
 }

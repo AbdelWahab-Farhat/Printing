@@ -503,6 +503,22 @@ final class AuditAttributeLabels
             'reason' => 'السبب',
             'user_id' => 'المستخدم',
         ],
+        // «إدارة بنود الطلبية» — one row per changed line, written once. See OrderLineEdit.
+        'order_line_edit' => [
+            'order_item_id' => 'البند',
+            'user_id' => 'المستخدم',
+            'order_status' => 'حالة الطلبية وقتها',
+            'old_quantity' => 'الكمية قبل',
+            'new_quantity' => 'الكمية بعد',
+            'old_stock_quantity' => 'الكمية من المخزن قبل',
+            'new_stock_quantity' => 'الكمية من المخزن بعد',
+            'old_unit_price' => 'سعر الوحدة قبل',
+            'new_unit_price' => 'سعر الوحدة بعد',
+            'old_line_total' => 'إجمالي البند قبل',
+            'new_line_total' => 'إجمالي البند بعد',
+            'old_grand_total' => 'إجمالي الطلبية قبل',
+            'new_grand_total' => 'إجمالي الطلبية بعد',
+        ],
 
         'warehouse' => [
             'name' => 'اسم المخزن',

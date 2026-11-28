@@ -64,6 +64,7 @@ use App\Domain\Order\Models\ManufacturingCostRate;
 use App\Domain\Order\Models\Order;
 use App\Domain\Order\Models\OrderDesign;
 use App\Domain\Order\Models\OrderItem;
+use App\Domain\Order\Models\OrderLineEdit;
 use App\Domain\Order\Models\OrderPayment;
 use App\Domain\Order\Models\OrderStatusTransition;
 use App\Domain\Order\Models\ProductionCostEntry;
@@ -134,6 +135,7 @@ enum AuditSubject: string
     case OrderItem = 'order_item';
     case OrderDesign = 'order_design';
     case OrderStatusTransition = 'order_status_transition';
+    case OrderLineEdit = 'order_line_edit';
     case OrderPayment = 'order_payment';
     case ManufacturingCostRate = 'manufacturing_cost_rate';
     case ProductionCostEntry = 'production_cost_entry';
@@ -273,6 +275,7 @@ enum AuditSubject: string
             self::OrderItem => OrderItem::class,
             self::OrderDesign => OrderDesign::class,
             self::OrderStatusTransition => OrderStatusTransition::class,
+            self::OrderLineEdit => OrderLineEdit::class,
             self::OrderPayment => OrderPayment::class,
             self::ManufacturingCostRate => ManufacturingCostRate::class,
             self::ProductionCostEntry => ProductionCostEntry::class,
@@ -364,6 +367,7 @@ enum AuditSubject: string
             self::OrderItem => 'بند طلبية',
             self::OrderDesign => 'تصميم طلبية',
             self::OrderStatusTransition => 'انتقال حالة طلبية',
+            self::OrderLineEdit => 'تعديل بند طلبية',
             self::OrderPayment => 'دفعة طلبية',
             self::ManufacturingCostRate => 'معدل تكلفة تصنيع',
             self::ProductionCostEntry => 'قيد تكلفة إنتاج',

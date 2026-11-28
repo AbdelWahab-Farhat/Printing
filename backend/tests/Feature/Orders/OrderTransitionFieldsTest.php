@@ -219,6 +219,10 @@ class OrderTransitionFieldsTest extends TestCase
                 'extensions' => [],
                 'max_kilobytes' => null,
                 'confirm_when' => null,
+                'unit' => null,
+                'locked' => false,
+                'lock_reason' => null,
+                'follows' => null,
             ],
             [
                 'key' => 'reason',
@@ -239,6 +243,10 @@ class OrderTransitionFieldsTest extends TestCase
                 'extensions' => [],
                 'max_kilobytes' => null,
                 'confirm_when' => null,
+                'unit' => null,
+                'locked' => false,
+                'lock_reason' => null,
+                'follows' => null,
             ],
         ], $designing['fields']);
     }

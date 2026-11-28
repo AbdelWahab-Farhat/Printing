@@ -101,6 +101,26 @@ final class TransitionField
          * `regex` rather than `integer`, which refuses the `25.00` an app sends back.
          */
         public readonly bool $whole = false,
+        /**
+         * The unit the figure is counted in («كجم», «قطعة»), for the app to print beside it.
+         * Null on every field whose label already says it, which is every status-change field.
+         */
+        public readonly ?string $unit = null,
+        /**
+         * **Shown, never answered.** The box draws its [$value] read-only, the app sends nothing
+         * for it, and {@see rules()} refuses it outright — so a lock the screen draws is a lock the
+         * endpoint keeps, from one description. [$lockReason] says why when the lock is a refusal
+         * («بعد الطباعة…»); null when the field is simply not something a person types, like a
+         * figure that follows another one.
+         */
+        public readonly bool $locked = false,
+        public readonly ?string $lockReason = null,
+        /**
+         * The key of the field whose answer this one shows while it changes. «الكمية من المخزن» of a
+         * line stocked in the unit it is sold in *is* the quantity, so it follows that box rather
+         * than being typed twice. Only ever set on a locked field.
+         */
+        public readonly ?string $follows = null,
     ) {}
 
     /**
@@ -253,6 +273,11 @@ final class TransitionField
         ?string $hint = null,
         ?string $value = null,
         bool $whole = false,
+        ?string $unit = null,
+        bool $locked = false,
+        ?string $lockReason = null,
+        ?string $follows = null,
+        ?string $requiredWith = null,
     ): self {
         return new self(
             key: $key,
@@ -269,7 +294,12 @@ final class TransitionField
                 $whole => bcadd($value, '0', 0),
                 default => DecimalText::trim($value),
             },
+            requiredWith: $requiredWith,
             whole: $whole,
+            unit: $unit,
+            locked: $locked,
+            lockReason: $lockReason,
+            follows: $follows,
         );
     }
 
@@ -499,6 +529,14 @@ final class TransitionField
             'max_kilobytes' => $this->maxKilobytes,
             // When a confirmation is asked — `{key, above}` — and null on everything else.
             'confirm_when' => $this->confirmWhen,
+            // The unit beside a figure, and whether the box is shown read-only and why. Null and
+            // false on every status-change field; set by the line management screen. See
+            // ManageLineFields.
+            'unit' => $this->unit,
+            'locked' => $this->locked,
+            'lock_reason' => $this->lockReason,
+            // The key whose answer this read-only box shows as it changes, or null.
+            'follows' => $this->follows,
             // On the print-colors reminder alone, so no other field in the bag grows a key.
             ...(in_array($this->type, [TransitionFieldType::PrintColors, TransitionFieldType::PrintColorsInput], true)
                 ? ['colors' => $this->colors]
@@ -513,10 +551,21 @@ final class TransitionField
      * refused by the domain when it is attached, in the same transaction as the move, so there
      * is one answer to that question rather than two that can disagree.
      *
-     * @return array<string, array<int, string>>
+     * [$bag] is where the answers hang in the request: `fields` for a status change, and none at
+     * all for a form whose keys already say where they live (`lines.12.quantity`).
+     *
+     * @return array<string, array<int, mixed>>
      */
-    public function rules(): array
+    public function rules(?string $bag = 'fields'): array
     {
+        $path = fn (string $key): string => $bag === null ? $key : "{$bag}.{$key}";
+
+        // A locked box is drawn read-only and never sent, so anything arriving under its key is
+        // a client that ignored the description — refused under that key, with the reason.
+        if ($this->locked) {
+            return [$path($this->key) => ['prohibited']];
+        }
+
         $presence = $this->required ? 'required' : 'nullable';
 
         // Not merged into [$presence]: `nullable` says "an empty answer passes the rules below",
@@ -525,13 +574,13 @@ final class TransitionField
         $conditional = [];
 
         if ($this->requiredWith !== null) {
-            $conditional[] = "required_with:fields.{$this->requiredWith}";
+            $conditional[] = 'required_with:'.$path($this->requiredWith);
         }
 
         // `required_if:fields.payment_method,bank_transfer` — the exact rule the payments
         // endpoint already states for the same file, said here about the same two fields.
         if ($this->requiredIf !== null) {
-            $conditional[] = "required_if:fields.{$this->requiredIf['key']},{$this->requiredIf['value']}";
+            $conditional[] = 'required_if:'.$path($this->requiredIf['key']).",{$this->requiredIf['value']}";
         }
 
         return match ($this->type) {
@@ -542,12 +591,12 @@ final class TransitionField
             // The colours shape, as every other colours endpoint takes it — and a colour carries
             // its swatch or its press code, because a name alone is not a colour (§9).
             TransitionFieldType::PrintColorsInput => [
-                "fields.{$this->key}" => [$presence, 'array', 'min:1', 'max:'.PrintColors::MAX],
-                "fields.{$this->key}.*.name" => ['required', 'string', 'max:'.PrintColors::NAME_MAX],
-                "fields.{$this->key}.*.code" => ['nullable', 'string', 'max:'.PrintColors::CODE_MAX],
-                "fields.{$this->key}.*.hex" => [
+                $path($this->key) => [$presence, 'array', 'min:1', 'max:'.PrintColors::MAX],
+                $path($this->key).'.*.name' => ['required', 'string', 'max:'.PrintColors::NAME_MAX],
+                $path($this->key).'.*.code' => ['nullable', 'string', 'max:'.PrintColors::CODE_MAX],
+                $path($this->key).'.*.hex' => [
                     'nullable',
-                    "required_without:fields.{$this->key}.*.code",
+                    'required_without:'.$path($this->key).'.*.code',
                     'string',
                     'regex:'.PrintColors::HEX_PATTERN,
                 ],
@@ -555,12 +604,12 @@ final class TransitionField
 
             // A yes or nothing. What it permits is the domain's to decide, not this rule's.
             TransitionFieldType::Confirmation => [
-                "fields.{$this->key}" => ['nullable', 'boolean'],
+                $path($this->key) => ['nullable', 'boolean'],
             ],
 
             // Required means ticked: `accepted` takes true, 1, "1", "true", "yes" and "on".
             TransitionFieldType::Checkbox => [
-                "fields.{$this->key}" => $this->required ? ['accepted'] : ['nullable', 'boolean'],
+                $path($this->key) => $this->required ? ['accepted'] : ['nullable', 'boolean'],
             ],
 
             // A delivery city — never a branch, which would turn the move back into a pickup —
@@ -568,15 +617,15 @@ final class TransitionField
             // city needs one, is `ResolveOrderDestination`'s rule, the same one the edit form
             // answers to.
             TransitionFieldType::Destination => [
-                "fields.{$this->key}" => [$presence, 'array'],
-                "fields.{$this->key}.city_id" => [
+                $path($this->key) => [$presence, 'array'],
+                $path($this->key).'.city_id' => [
                     'required',
                     'integer',
                     Rule::exists('cities', 'id')
                         ->where('fulfilment_type', FulfilmentType::Delivery->value)
                         ->withoutTrashed(),
                 ],
-                "fields.{$this->key}.region_id" => [
+                $path($this->key).'.region_id' => [
                     'nullable',
                     'integer',
                     Rule::exists('regions', 'id')->withoutTrashed(),
@@ -584,11 +633,12 @@ final class TransitionField
             ],
 
             TransitionFieldType::Text => [
-                "fields.{$this->key}" => [$presence, 'string', 'max:1000'],
+                $path($this->key) => [$presence, 'string', 'max:1000'],
             ],
             TransitionFieldType::Number => [
-                "fields.{$this->key}" => array_values(array_filter([
+                $path($this->key) => array_values(array_filter([
                     $presence,
+                    ...$conditional,
                     'numeric',
                     $this->min === null ? null : "min:{$this->min}",
                     $this->max === null ? null : "max:{$this->max}",
@@ -596,15 +646,15 @@ final class TransitionField
                 ])),
             ],
             TransitionFieldType::CustomerDesigns => [
-                "fields.{$this->key}" => [$presence, 'array', ...($this->required ? ['min:1'] : [])],
-                "fields.{$this->key}.*" => ['integer'],
+                $path($this->key) => [$presence, 'array', ...($this->required ? ['min:1'] : [])],
+                $path($this->key).'.*' => ['integer'],
             ],
             // **Three checks, and the middle one is the only one that matters.** `mimetypes`
             // reads the bytes; `mimes` reads the name and is a courtesy on top of it. Both come
             // from `media.payment_receipts`, which is the same list the field advertised — so an
             // app that pre-checked against it is never refused for a rule it could have seen.
             TransitionFieldType::File => [
-                "fields.{$this->key}" => array_values(array_filter([
+                $path($this->key) => array_values(array_filter([
                     $presence,
                     ...$conditional,
                     'file',
@@ -617,7 +667,7 @@ final class TransitionField
             // Exactly the list the picker was handed, so a method left off the screen is a
             // method the endpoint has never heard of either.
             TransitionFieldType::PaymentMethod => [
-                "fields.{$this->key}" => [
+                $path($this->key) => [
                     $presence,
                     ...$conditional,
                     'string',
@@ -628,7 +678,7 @@ final class TransitionField
             // withoutTrashed: a carrier removed from the list may not be chosen for a new
             // dispatch, which is the same answer the picker gives.
             TransitionFieldType::ShippingCompany => [
-                "fields.{$this->key}" => [
+                $path($this->key) => [
                     $presence,
                     'integer',
                     Rule::exists('shipping_companies', 'id')->withoutTrashed(),
@@ -638,7 +688,7 @@ final class TransitionField
             // withoutTrashed, exactly as the carrier above: a vendor removed from the list may
             // not be given new work, which is the same answer the picker gives.
             TransitionFieldType::Vendor => [
-                "fields.{$this->key}" => [
+                $path($this->key) => [
                     $presence,
                     'integer',
                     Rule::exists('vendors', 'id')->withoutTrashed(),
@@ -648,7 +698,7 @@ final class TransitionField
             // whereNull('deleted_at'), the same exists-rule purchase orders already use for a
             // warehouse: a deleted one may not be chosen for a new deduction.
             TransitionFieldType::Warehouse => [
-                "fields.{$this->key}" => [
+                $path($this->key) => [
                     $presence,
                     'integer',
                     Rule::exists('warehouses', 'id')->whereNull('deleted_at'),
@@ -658,7 +708,7 @@ final class TransitionField
             // Whether the account fits the method is the treasury's rule, and it answers in its
             // own words under this same field; here only that it exists.
             TransitionFieldType::TreasuryAccount => [
-                "fields.{$this->key}" => array_values(array_filter([
+                $path($this->key) => array_values(array_filter([
                     $presence,
                     'integer',
                     Rule::exists('treasury_accounts', 'id')->whereNull('deleted_at'),
@@ -671,82 +721,96 @@ final class TransitionField
     }
 
     /**
+     * [$bag] as {@see rules()} takes it.
+     *
      * @return array<string, string>
      */
-    public function messages(): array
+    public function messages(?string $bag = 'fields'): array
     {
+        $path = fn (string $key): string => $bag === null ? $key : "{$bag}.{$key}";
+
+        if ($this->locked) {
+            return [$path($this->key).'.prohibited' => $this->lockReason ?? "«{$this->label}» لا يُعدَّل هنا"];
+        }
+
         return match ($this->type) {
             // لا رسائلَ لحقلٍ بلا قواعد — ولا يصل هنا إلا لأن الطلب يمشي على الحقول كلّها.
             TransitionFieldType::Notice => [],
             TransitionFieldType::PrintColors => [],
 
             TransitionFieldType::PrintColorsInput => [
-                "fields.{$this->key}.required" => 'حدّد ألوان الطباعة قبل الانتقال إلى «قيد الطباعة»',
-                "fields.{$this->key}.min" => 'حدّد ألوان الطباعة قبل الانتقال إلى «قيد الطباعة»',
-                "fields.{$this->key}.max" => 'لا تزيد ألوان الطباعة على '.PrintColors::MAX,
-                "fields.{$this->key}.*.name.required" => 'اسم اللون مطلوب',
-                "fields.{$this->key}.*.hex.required_without" => 'اختر لون كل خانة',
-                "fields.{$this->key}.*.hex.regex" => 'لون العيّنة يجب أن يكون بصيغة #RRGGBB',
+                $path($this->key).'.required' => 'حدّد ألوان الطباعة قبل الانتقال إلى «قيد الطباعة»',
+                $path($this->key).'.min' => 'حدّد ألوان الطباعة قبل الانتقال إلى «قيد الطباعة»',
+                $path($this->key).'.max' => 'لا تزيد ألوان الطباعة على '.PrintColors::MAX,
+                $path($this->key).'.*.name.required' => 'اسم اللون مطلوب',
+                $path($this->key).'.*.hex.required_without' => 'اختر لون كل خانة',
+                $path($this->key).'.*.hex.regex' => 'لون العيّنة يجب أن يكون بصيغة #RRGGBB',
             ],
 
             TransitionFieldType::CustomerDesigns => [
-                "fields.{$this->key}.required" => "{$this->label} مطلوبة",
-                "fields.{$this->key}.min" => "{$this->label} مطلوبة",
+                $path($this->key).'.required' => "{$this->label} مطلوبة",
+                $path($this->key).'.min' => "{$this->label} مطلوبة",
             ],
             TransitionFieldType::Text => [
-                "fields.{$this->key}.required" => "{$this->label} مطلوب",
+                $path($this->key).'.required' => "{$this->label} مطلوب",
             ],
             TransitionFieldType::Number => [
-                "fields.{$this->key}.required" => "{$this->label} مطلوب",
-                "fields.{$this->key}.numeric" => "{$this->label} يجب أن يكون رقماً",
-                "fields.{$this->key}.max" => "{$this->label} أكبر مما في الطلبية",
-                "fields.{$this->key}.regex" => "{$this->label} بالدينار الكامل، بلا كسور",
+                $path($this->key).'.required' => "{$this->label} مطلوب",
+                $path($this->key).'.required_with' => "{$this->label} مطلوب مع تغيير الكمية",
+                $path($this->key).'.numeric' => "{$this->label} يجب أن يكون رقماً",
+                $path($this->key).'.min' => "{$this->label} لا يقل عن ".DecimalText::trim((string) ($this->min ?? 0)),
+                $path($this->key).'.max' => "{$this->label} أكبر مما في الطلبية",
+                // A count of pieces is whole for the same reason an عربون is, and says so in its
+                // own words.
+                $path($this->key).'.regex' => $this->unit === null
+                    ? "{$this->label} بالدينار الكامل، بلا كسور"
+                    : "{$this->label} بالعدد الكامل، بلا كسور",
             ],
             TransitionFieldType::File => [
-                "fields.{$this->key}.required" => "{$this->label} مطلوب",
-                "fields.{$this->key}.required_if" => "الدفع بحوالة يتطلب إرفاق {$this->label}",
-                "fields.{$this->key}.file" => "{$this->label} يجب أن يكون ملفاً",
-                "fields.{$this->key}.mimetypes" => "{$this->label} يجب أن يكون ملف PDF أو صورة",
-                "fields.{$this->key}.mimes" => "{$this->label} يجب أن يكون بصيغة ".
+                $path($this->key).'.required' => "{$this->label} مطلوب",
+                $path($this->key).'.required_if' => "الدفع بحوالة يتطلب إرفاق {$this->label}",
+                $path($this->key).'.file' => "{$this->label} يجب أن يكون ملفاً",
+                $path($this->key).'.mimetypes' => "{$this->label} يجب أن يكون ملف PDF أو صورة",
+                $path($this->key).'.mimes' => "{$this->label} يجب أن يكون بصيغة ".
                     implode(' أو ', array_map(mb_strtoupper(...), $this->extensions)),
-                "fields.{$this->key}.max" => "حجم {$this->label} يجب ألا يتجاوز ".
+                $path($this->key).'.max' => "حجم {$this->label} يجب ألا يتجاوز ".
                     (int) (($this->maxKilobytes ?? 0) / 1024).' ميجابايت',
             ],
             TransitionFieldType::PaymentMethod => [
-                "fields.{$this->key}.required" => "{$this->label} مطلوبة",
-                "fields.{$this->key}.required_with" => "{$this->label} مطلوبة مع المبلغ",
-                "fields.{$this->key}.in" => "{$this->label} غير متاحة في تغيير الحالة",
+                $path($this->key).'.required' => "{$this->label} مطلوبة",
+                $path($this->key).'.required_with' => "{$this->label} مطلوبة مع المبلغ",
+                $path($this->key).'.in' => "{$this->label} غير متاحة في تغيير الحالة",
             ],
             TransitionFieldType::ShippingCompany => [
-                "fields.{$this->key}.required" => "{$this->label} مطلوبة",
-                "fields.{$this->key}.exists" => 'شركة التوصيل المختارة غير موجودة',
+                $path($this->key).'.required' => "{$this->label} مطلوبة",
+                $path($this->key).'.exists' => 'شركة التوصيل المختارة غير موجودة',
             ],
             TransitionFieldType::Vendor => [
-                "fields.{$this->key}.required" => 'قبول الطلبية يتطلب تحديد الوسيط الذي سيصنعها',
-                "fields.{$this->key}.exists" => 'الوسيط المختار غير موجود',
+                $path($this->key).'.required' => 'قبول الطلبية يتطلب تحديد الوسيط الذي سيصنعها',
+                $path($this->key).'.exists' => 'الوسيط المختار غير موجود',
             ],
             TransitionFieldType::Warehouse => [
-                "fields.{$this->key}.required" => "{$this->label} مطلوب",
-                "fields.{$this->key}.exists" => 'المخزن المختار غير موجود',
+                $path($this->key).'.required' => "{$this->label} مطلوب",
+                $path($this->key).'.exists' => 'المخزن المختار غير موجود',
             ],
             TransitionFieldType::TreasuryAccount => [
-                "fields.{$this->key}.required" => "اختر {$this->label}",
-                "fields.{$this->key}.exists" => 'الحساب المختار غير موجود',
-                "fields.{$this->key}.in" => "الحساب المختار ليس مما يُختار في «{$this->label}»",
+                $path($this->key).'.required' => "اختر {$this->label}",
+                $path($this->key).'.exists' => 'الحساب المختار غير موجود',
+                $path($this->key).'.in' => "الحساب المختار ليس مما يُختار في «{$this->label}»",
             ],
             TransitionFieldType::Confirmation => [
-                "fields.{$this->key}.boolean" => 'التأكيد يجب أن يكون نعم أو لا',
+                $path($this->key).'.boolean' => 'التأكيد يجب أن يكون نعم أو لا',
             ],
             // The sentence says what ticking it means, so the refusal reads as the next step.
             TransitionFieldType::Checkbox => [
-                "fields.{$this->key}.accepted" => "ضع علامة على «{$this->label}» للمتابعة",
-                "fields.{$this->key}.boolean" => "{$this->label}: نعم أو لا",
+                $path($this->key).'.accepted' => "ضع علامة على «{$this->label}» للمتابعة",
+                $path($this->key).'.boolean' => "{$this->label}: نعم أو لا",
             ],
             TransitionFieldType::Destination => [
-                "fields.{$this->key}.required" => 'اختر مدينة التوصيل',
-                "fields.{$this->key}.city_id.required" => 'اختر مدينة التوصيل',
-                "fields.{$this->key}.city_id.exists" => 'اختر مدينة توصيل، لا مكتب استلام',
-                "fields.{$this->key}.region_id.exists" => 'المنطقة المختارة غير موجودة',
+                $path($this->key).'.required' => 'اختر مدينة التوصيل',
+                $path($this->key).'.city_id.required' => 'اختر مدينة التوصيل',
+                $path($this->key).'.city_id.exists' => 'اختر مدينة توصيل، لا مكتب استلام',
+                $path($this->key).'.region_id.exists' => 'المنطقة المختارة غير موجودة',
             ],
         };
     }

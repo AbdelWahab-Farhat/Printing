@@ -618,6 +618,15 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('orders/{order}/shortages', [OrderController::class, 'setShortages'])
             ->middleware('can:orders.status.shortage')->name('orders.shortages');
 
+        // «إدارة بنود الطلبية» — each line's quantity and stock quantity on any open order, apart
+        // from the ordinary edit, which keeps its own locks (owner's decision, 2026-11-28). The
+        // grant keeps the old full edit's key so existing roles keep it. What may change, and
+        // why not, is ManageLineFields' answer; the preview checks the same and writes nothing.
+        Route::put('orders/{order}/lines', [OrderController::class, 'manageLines'])
+            ->middleware('can:orders.edit_fully')->name('orders.lines.manage');
+        Route::post('orders/{order}/lines/preview', [OrderController::class, 'previewLines'])
+            ->middleware('can:orders.edit_fully')->name('orders.lines.preview');
+
         // «هل أُبلِغ الزبون أنّ طلبه جاهز؟» — a note about a message somebody sent on their own
         // phone, so the only thing this API can do is record that they say they sent it. `can:`
         // sits here rather than in the request for the reason the shortage route's does: this
