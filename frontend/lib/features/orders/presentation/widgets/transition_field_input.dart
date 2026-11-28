@@ -763,6 +763,16 @@ class _NumberState extends State<_Number> {
   late final TextEditingController _controller =
       TextEditingController(text: trimDecimals(widget.value));
 
+  /// Follows an answer changed from outside the box — a box the screen emptied because the one
+  /// it belongs to moved. What was typed here comes back unchanged and is left alone.
+  @override
+  void didUpdateWidget(covariant _Number oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.value != oldWidget.value && widget.value != _controller.text) {
+      _controller.text = trimDecimals(widget.value);
+    }
+  }
+
   @override
   void dispose() {
     _controller.dispose();

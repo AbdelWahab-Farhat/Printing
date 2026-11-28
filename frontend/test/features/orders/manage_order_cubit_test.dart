@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/features/orders/models/line_management.dart';
@@ -25,6 +27,7 @@ class _MockOrderRepository extends Mock implements OrderRepository {}
 Map<String, dynamic> _manageLines() => {
   'available': true,
   'reason': null,
+  'version': 'v1',
   'notices': [
     {
       'key': 'notice_price',
@@ -61,6 +64,7 @@ Map<String, dynamic> _manageLines() => {
           'unit': 'كجم',
           'locked': false,
           'required_with': 'lines.11.quantity',
+          'reset_with': 'lines.11.quantity',
         },
       ],
     },
@@ -146,8 +150,10 @@ void main() {
   setUp(() {
     repository = _MockOrderRepository();
     when(
-      () => repository.manageLines(any(), answers: any(named: 'answers')),
+      () => repository.manageLines(any(), answers: any(named: 'answers'), version: any(named: 'version')),
     ).thenAnswer((_) async => Right(_order()));
+    // A refusal reads the order again; unless a test says otherwise it has not moved.
+    when(() => repository.order(any())).thenAnswer((_) async => Right(_order()));
   });
 
   ManageOrderCubit cubit() => ManageOrderCubit(order: _order(), repository: repository);
@@ -221,7 +227,7 @@ void main() {
       // Assert — the quantity alone: the box that follows it is never sent.
       final sent =
           verify(
-                () => repository.manageLines(7, answers: captureAny(named: 'answers')),
+                () => repository.manageLines(7, answers: captureAny(named: 'answers'), version: 'v1'),
               ).captured.single
               as Map<String, String>;
       expect(sent, {'lines.12.quantity': '10.5'});
@@ -237,13 +243,44 @@ void main() {
       expect(subject.changes, isEmpty);
     });
 
-    test('a weight the server ties to a moved quantity travels with it, as it stands', () {
+    test('a moved quantity empties the weight tied to it, and the save waits for a new one', () {
       // Arrange
-      final subject = cubit()..set('lines.11.quantity', '900');
+      final subject = cubit()..set('lines.11.quantity', '500');
 
-      // Assert — `required_with` came down on the weight box; the screen applies it.
-      expect(subject.changes, {'lines.11.quantity': '900', 'lines.11.stock_quantity': '50'});
+      // Assert — `reset_with` came down on the weight box; the screen applies it. The old 50 kg
+      // was for 1,000 bags, so it is not sent back as if it were for 500.
+      expect(subject.state.values['lines.11.stock_quantity'], '');
+      expect(subject.changes, {'lines.11.quantity': '500'});
+      expect(subject.canSave, isFalse);
+
+      // Act
+      subject.set('lines.11.stock_quantity', '25');
+
+      // Assert
+      expect(subject.changes, {'lines.11.quantity': '500', 'lines.11.stock_quantity': '25'});
       expect(subject.canSave, isTrue);
+    });
+
+    test('the quantity put back gives the weight its old figure back', () {
+      // Arrange
+      final subject = cubit()
+        ..set('lines.11.quantity', '500')
+        ..set('lines.11.quantity', '1000');
+
+      // Assert
+      expect(subject.state.values['lines.11.stock_quantity'], '50');
+      expect(subject.changes, isEmpty);
+    });
+
+    test('a weight typed after the reset is kept while the quantity moves again', () {
+      // Arrange
+      final subject = cubit()
+        ..set('lines.11.quantity', '500')
+        ..set('lines.11.stock_quantity', '25')
+        ..set('lines.11.quantity', '600');
+
+      // Assert
+      expect(subject.state.values['lines.11.stock_quantity'], '25');
     });
 
     test('an emptied weight beside a moved quantity holds the save back', () {
@@ -267,7 +304,7 @@ void main() {
       // Assert
       final sent =
           verify(
-                () => repository.manageLines(7, answers: captureAny(named: 'answers')),
+                () => repository.manageLines(7, answers: captureAny(named: 'answers'), version: 'v1'),
               ).captured.single
               as Map<String, String>;
       expect(sent, {'lines.11.stock_quantity': '48'});
@@ -295,7 +332,7 @@ void main() {
   group('what comes back', () {
     test('each refusal lands under the line id the server named', () async {
       // Arrange — three lines; the server refuses the weight of 11 and the quantity of 12.
-      when(() => repository.manageLines(any(), answers: any(named: 'answers'))).thenAnswer(
+      when(() => repository.manageLines(any(), answers: any(named: 'answers'), version: any(named: 'version'))).thenAnswer(
         (_) async => const Left(
           Failure.server(
             message: 'البيانات المدخلة غير صحيحة',
@@ -309,6 +346,7 @@ void main() {
       );
       final subject = cubit()
         ..set('lines.11.quantity', '900')
+        ..set('lines.11.stock_quantity', '45')
         ..set('lines.12.quantity', '0.5');
 
       // Act
@@ -325,7 +363,7 @@ void main() {
 
     test('typing in a refused box clears its refusal only', () async {
       // Arrange
-      when(() => repository.manageLines(any(), answers: any(named: 'answers'))).thenAnswer(
+      when(() => repository.manageLines(any(), answers: any(named: 'answers'), version: any(named: 'version'))).thenAnswer(
         (_) async => const Left(
           Failure.server(
             message: 'x',
@@ -348,7 +386,7 @@ void main() {
 
     test('a refusal about the whole form is shown once, above the lines', () async {
       // Arrange
-      when(() => repository.manageLines(any(), answers: any(named: 'answers'))).thenAnswer(
+      when(() => repository.manageLines(any(), answers: any(named: 'answers'), version: any(named: 'version'))).thenAnswer(
         (_) async => const Left(
           Failure.server(
             message: 'x',
@@ -368,9 +406,74 @@ void main() {
       expect(subject.state.errors, isEmpty);
     });
 
+    test('a refusal under a locked box is shown above the lines, and the screen is read again', () async {
+      // Arrange — the server refuses under line 13's quantity, which this screen draws locked;
+      // reading the order again finds line 12 locked too now, at a new version.
+      when(
+        () => repository.manageLines(any(), answers: any(named: 'answers'), version: any(named: 'version')),
+      ).thenAnswer(
+        (_) async => const Left(
+          Failure.server(
+            message: 'x',
+            fieldErrors: {
+              'lines.13.quantity': ['بعد الطباعة: الكمية الأقل تُسجَّل بالتسليم الجزئي'],
+            },
+          ),
+        ),
+      );
+      // A plain JSON copy, as it would arrive, so it can be changed in place.
+      final moved = jsonDecode(jsonEncode(_manageLines())) as Map<String, dynamic>;
+      moved['version'] = 'v2';
+      final plainQuantity =
+          ((moved['lines'] as List<dynamic>)[1] as Map<String, dynamic>)['fields'] as List<dynamic>;
+      (plainQuantity[0] as Map<String, dynamic>)
+        ..['locked'] = true
+        ..['lock_reason'] = 'الطلبية مع المندوب: لا يمكن تغيير الإجمالي';
+      when(() => repository.order(7)).thenAnswer((_) async => Right(_order(manageLines: moved)));
+      final subject = cubit()..set('lines.12.quantity', '10');
+
+      // Act
+      await subject.save();
+
+      // Assert — the sentence is visible, nothing hides under a locked box, and the screen now
+      // stands on the order as it is: line 12 locked, back to its figure, nothing to send.
+      expect(subject.state.formError, 'بعد الطباعة: الكمية الأقل تُسجَّل بالتسليم الجزئي');
+      expect(subject.state.errors, isEmpty);
+      expect(subject.state.management.version, 'v2');
+      expect(subject.state.values['lines.12.quantity'], '12.5');
+      expect(subject.changes, isEmpty);
+    });
+
+    test('a save built on a stale screen says so and reads the order again', () async {
+      // Arrange
+      when(
+        () => repository.manageLines(any(), answers: any(named: 'answers'), version: any(named: 'version')),
+      ).thenAnswer(
+        (_) async => const Left(
+          Failure.server(
+            message: 'x',
+            fieldErrors: {
+              'version': ['تغيّرت الطلبية منذ فتح الشاشة — راجع البنود ثم احفظ من جديد'],
+            },
+          ),
+        ),
+      );
+      final fresh = _manageLines()..['version'] = 'v3';
+      when(() => repository.order(7)).thenAnswer((_) async => Right(_order(manageLines: fresh)));
+      final subject = cubit()..set('lines.12.quantity', '10');
+
+      // Act
+      await subject.save();
+
+      // Assert — the typed figure survives on a box still open, against the new version.
+      expect(subject.state.formError, 'تغيّرت الطلبية منذ فتح الشاشة — راجع البنود ثم احفظ من جديد');
+      expect(subject.state.management.version, 'v3');
+      expect(subject.changes, {'lines.12.quantity': '10'});
+    });
+
     test('the preview hands back the server\'s own totals', () async {
       // Arrange
-      when(() => repository.previewLines(any(), answers: any(named: 'answers'))).thenAnswer(
+      when(() => repository.previewLines(any(), answers: any(named: 'answers'), version: any(named: 'version'))).thenAnswer(
         (_) async => Right(
           LineEditPreview.fromJson({
             'grand_total_before': '742.00',
@@ -394,9 +497,9 @@ void main() {
       // Assert
       expect(preview!.grandTotalAfter, '732.00');
       verify(
-        () => repository.previewLines(7, answers: {'lines.12.quantity': '11.5'}),
+        () => repository.previewLines(7, answers: {'lines.12.quantity': '11.5'}, version: 'v1'),
       ).called(1);
-      verifyNever(() => repository.manageLines(any(), answers: any(named: 'answers')));
+      verifyNever(() => repository.manageLines(any(), answers: any(named: 'answers'), version: any(named: 'version')));
     });
   });
 

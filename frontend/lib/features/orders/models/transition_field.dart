@@ -236,6 +236,10 @@ abstract class TransitionField with _$TransitionField {
     /// The key of the field whose answer this read-only box shows as it changes — the stock
     /// quantity of a line stocked in the unit it is sold in is the quantity itself.
     String? follows,
+
+    /// The key whose change empties this box: its answer belonged to the old value of that one,
+    /// so it has to be typed again. The server refuses the old figure beside a moved partner.
+    @JsonKey(name: 'reset_with') String? resetWith,
   }) = _TransitionField;
 
   const TransitionField._();

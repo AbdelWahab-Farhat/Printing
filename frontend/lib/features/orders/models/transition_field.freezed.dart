@@ -63,7 +63,9 @@ mixin _$TransitionField {
 /// when the box simply follows another one.
  bool get locked;@JsonKey(name: 'lock_reason') String? get lockReason;/// The key of the field whose answer this read-only box shows as it changes — the stock
 /// quantity of a line stocked in the unit it is sold in is the quantity itself.
- String? get follows;
+ String? get follows;/// The key whose change empties this box: its answer belonged to the old value of that one,
+/// so it has to be typed again. The server refuses the old figure beside a moved partner.
+@JsonKey(name: 'reset_with') String? get resetWith;
 /// Create a copy of TransitionField
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -77,20 +79,20 @@ $TransitionFieldCopyWith<TransitionField> get copyWith => _$TransitionFieldCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as TransitionField;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransitionField&&(identical(other.key, _this.key) || other.key == _this.key)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.isRequired, _this.isRequired) || other.isRequired == _this.isRequired)&&(identical(other.multiple, _this.multiple) || other.multiple == _this.multiple)&&(identical(other.multiline, _this.multiline) || other.multiline == _this.multiline)&&(identical(other.hint, _this.hint) || other.hint == _this.hint)&&(identical(other.min, _this.min) || other.min == _this.min)&&(identical(other.max, _this.max) || other.max == _this.max)&&(identical(other.whole, _this.whole) || other.whole == _this.whole)&&const DeepCollectionEquality().equals(other.options, _this.options)&&(identical(other.requiredIf, _this.requiredIf) || other.requiredIf == _this.requiredIf)&&const DeepCollectionEquality().equals(other.extensions, _this.extensions)&&(identical(other.maxKilobytes, _this.maxKilobytes) || other.maxKilobytes == _this.maxKilobytes)&&(identical(other.requiredWith, _this.requiredWith) || other.requiredWith == _this.requiredWith)&&(identical(other.value, _this.value) || other.value == _this.value)&&(identical(other.valueLabel, _this.valueLabel) || other.valueLabel == _this.valueLabel)&&(identical(other.confirmWhen, _this.confirmWhen) || other.confirmWhen == _this.confirmWhen)&&const DeepCollectionEquality().equals(other.colors, _this.colors)&&(identical(other.unit, _this.unit) || other.unit == _this.unit)&&(identical(other.locked, _this.locked) || other.locked == _this.locked)&&(identical(other.lockReason, _this.lockReason) || other.lockReason == _this.lockReason)&&(identical(other.follows, _this.follows) || other.follows == _this.follows));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TransitionField&&(identical(other.key, _this.key) || other.key == _this.key)&&(identical(other.type, _this.type) || other.type == _this.type)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.isRequired, _this.isRequired) || other.isRequired == _this.isRequired)&&(identical(other.multiple, _this.multiple) || other.multiple == _this.multiple)&&(identical(other.multiline, _this.multiline) || other.multiline == _this.multiline)&&(identical(other.hint, _this.hint) || other.hint == _this.hint)&&(identical(other.min, _this.min) || other.min == _this.min)&&(identical(other.max, _this.max) || other.max == _this.max)&&(identical(other.whole, _this.whole) || other.whole == _this.whole)&&const DeepCollectionEquality().equals(other.options, _this.options)&&(identical(other.requiredIf, _this.requiredIf) || other.requiredIf == _this.requiredIf)&&const DeepCollectionEquality().equals(other.extensions, _this.extensions)&&(identical(other.maxKilobytes, _this.maxKilobytes) || other.maxKilobytes == _this.maxKilobytes)&&(identical(other.requiredWith, _this.requiredWith) || other.requiredWith == _this.requiredWith)&&(identical(other.value, _this.value) || other.value == _this.value)&&(identical(other.valueLabel, _this.valueLabel) || other.valueLabel == _this.valueLabel)&&(identical(other.confirmWhen, _this.confirmWhen) || other.confirmWhen == _this.confirmWhen)&&const DeepCollectionEquality().equals(other.colors, _this.colors)&&(identical(other.unit, _this.unit) || other.unit == _this.unit)&&(identical(other.locked, _this.locked) || other.locked == _this.locked)&&(identical(other.lockReason, _this.lockReason) || other.lockReason == _this.lockReason)&&(identical(other.follows, _this.follows) || other.follows == _this.follows)&&(identical(other.resetWith, _this.resetWith) || other.resetWith == _this.resetWith));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as TransitionField;
-  return Object.hashAll([runtimeType,_this.key,_this.type,_this.label,_this.isRequired,_this.multiple,_this.multiline,_this.hint,_this.min,_this.max,_this.whole,const DeepCollectionEquality().hash(_this.options),_this.requiredIf,const DeepCollectionEquality().hash(_this.extensions),_this.maxKilobytes,_this.requiredWith,_this.value,_this.valueLabel,_this.confirmWhen,const DeepCollectionEquality().hash(_this.colors),_this.unit,_this.locked,_this.lockReason,_this.follows]);
+  return Object.hashAll([runtimeType,_this.key,_this.type,_this.label,_this.isRequired,_this.multiple,_this.multiline,_this.hint,_this.min,_this.max,_this.whole,const DeepCollectionEquality().hash(_this.options),_this.requiredIf,const DeepCollectionEquality().hash(_this.extensions),_this.maxKilobytes,_this.requiredWith,_this.value,_this.valueLabel,_this.confirmWhen,const DeepCollectionEquality().hash(_this.colors),_this.unit,_this.locked,_this.lockReason,_this.follows,_this.resetWith]);
 }
 
 @override
 String toString() {
   final _this = this as TransitionField;
-  return 'TransitionField(key: ${_this.key}, type: ${_this.type}, label: ${_this.label}, isRequired: ${_this.isRequired}, multiple: ${_this.multiple}, multiline: ${_this.multiline}, hint: ${_this.hint}, min: ${_this.min}, max: ${_this.max}, whole: ${_this.whole}, options: ${_this.options}, requiredIf: ${_this.requiredIf}, extensions: ${_this.extensions}, maxKilobytes: ${_this.maxKilobytes}, requiredWith: ${_this.requiredWith}, value: ${_this.value}, valueLabel: ${_this.valueLabel}, confirmWhen: ${_this.confirmWhen}, colors: ${_this.colors}, unit: ${_this.unit}, locked: ${_this.locked}, lockReason: ${_this.lockReason}, follows: ${_this.follows})';
+  return 'TransitionField(key: ${_this.key}, type: ${_this.type}, label: ${_this.label}, isRequired: ${_this.isRequired}, multiple: ${_this.multiple}, multiline: ${_this.multiline}, hint: ${_this.hint}, min: ${_this.min}, max: ${_this.max}, whole: ${_this.whole}, options: ${_this.options}, requiredIf: ${_this.requiredIf}, extensions: ${_this.extensions}, maxKilobytes: ${_this.maxKilobytes}, requiredWith: ${_this.requiredWith}, value: ${_this.value}, valueLabel: ${_this.valueLabel}, confirmWhen: ${_this.confirmWhen}, colors: ${_this.colors}, unit: ${_this.unit}, locked: ${_this.locked}, lockReason: ${_this.lockReason}, follows: ${_this.follows}, resetWith: ${_this.resetWith})';
 }
 
 
@@ -101,7 +103,7 @@ abstract mixin class $TransitionFieldCopyWith<$Res>  {
   factory $TransitionFieldCopyWith(TransitionField value, $Res Function(TransitionField) _then) = _$TransitionFieldCopyWithImpl;
 @useResult
 $Res call({
- String key,@JsonKey(unknownEnumValue: TransitionFieldType.unknown) TransitionFieldType type, String label,@JsonKey(name: 'required') bool isRequired, bool multiple, bool multiline, String? hint, num? min, num? max, bool whole, List<TransitionFieldOption> options,@JsonKey(name: 'required_if') TransitionFieldCondition? requiredIf, List<String> extensions,@JsonKey(name: 'max_kilobytes') int? maxKilobytes,@JsonKey(name: 'required_with') String? requiredWith, String? value,@JsonKey(name: 'value_label') String? valueLabel,@JsonKey(name: 'confirm_when') TransitionFieldThreshold? confirmWhen,@JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson) List<PrintColor> colors, String? unit, bool locked,@JsonKey(name: 'lock_reason') String? lockReason, String? follows
+ String key,@JsonKey(unknownEnumValue: TransitionFieldType.unknown) TransitionFieldType type, String label,@JsonKey(name: 'required') bool isRequired, bool multiple, bool multiline, String? hint, num? min, num? max, bool whole, List<TransitionFieldOption> options,@JsonKey(name: 'required_if') TransitionFieldCondition? requiredIf, List<String> extensions,@JsonKey(name: 'max_kilobytes') int? maxKilobytes,@JsonKey(name: 'required_with') String? requiredWith, String? value,@JsonKey(name: 'value_label') String? valueLabel,@JsonKey(name: 'confirm_when') TransitionFieldThreshold? confirmWhen,@JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson) List<PrintColor> colors, String? unit, bool locked,@JsonKey(name: 'lock_reason') String? lockReason, String? follows,@JsonKey(name: 'reset_with') String? resetWith
 });
 
 
@@ -118,7 +120,7 @@ class _$TransitionFieldCopyWithImpl<$Res>
 
 /// Create a copy of TransitionField
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? type = null,Object? label = null,Object? isRequired = null,Object? multiple = null,Object? multiline = null,Object? hint = freezed,Object? min = freezed,Object? max = freezed,Object? whole = null,Object? options = null,Object? requiredIf = freezed,Object? extensions = null,Object? maxKilobytes = freezed,Object? requiredWith = freezed,Object? value = freezed,Object? valueLabel = freezed,Object? confirmWhen = freezed,Object? colors = null,Object? unit = freezed,Object? locked = null,Object? lockReason = freezed,Object? follows = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? key = null,Object? type = null,Object? label = null,Object? isRequired = null,Object? multiple = null,Object? multiline = null,Object? hint = freezed,Object? min = freezed,Object? max = freezed,Object? whole = null,Object? options = null,Object? requiredIf = freezed,Object? extensions = null,Object? maxKilobytes = freezed,Object? requiredWith = freezed,Object? value = freezed,Object? valueLabel = freezed,Object? confirmWhen = freezed,Object? colors = null,Object? unit = freezed,Object? locked = null,Object? lockReason = freezed,Object? follows = freezed,Object? resetWith = freezed,}) {
   return _then(TransitionField(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -143,6 +145,7 @@ as List<PrintColor>,unit: freezed == unit ? _self.unit : unit // ignore: cast_nu
 as String?,locked: null == locked ? _self.locked : locked // ignore: cast_nullable_to_non_nullable
 as bool,lockReason: freezed == lockReason ? _self.lockReason : lockReason // ignore: cast_nullable_to_non_nullable
 as String?,follows: freezed == follows ? _self.follows : follows // ignore: cast_nullable_to_non_nullable
+as String?,resetWith: freezed == resetWith ? _self.resetWith : resetWith // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }
@@ -252,10 +255,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key, @JsonKey(unknownEnumValue: TransitionFieldType.unknown)  TransitionFieldType type,  String label, @JsonKey(name: 'required')  bool isRequired,  bool multiple,  bool multiline,  String? hint,  num? min,  num? max,  bool whole,  List<TransitionFieldOption> options, @JsonKey(name: 'required_if')  TransitionFieldCondition? requiredIf,  List<String> extensions, @JsonKey(name: 'max_kilobytes')  int? maxKilobytes, @JsonKey(name: 'required_with')  String? requiredWith,  String? value, @JsonKey(name: 'value_label')  String? valueLabel, @JsonKey(name: 'confirm_when')  TransitionFieldThreshold? confirmWhen, @JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson)  List<PrintColor> colors,  String? unit,  bool locked, @JsonKey(name: 'lock_reason')  String? lockReason,  String? follows)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String key, @JsonKey(unknownEnumValue: TransitionFieldType.unknown)  TransitionFieldType type,  String label, @JsonKey(name: 'required')  bool isRequired,  bool multiple,  bool multiline,  String? hint,  num? min,  num? max,  bool whole,  List<TransitionFieldOption> options, @JsonKey(name: 'required_if')  TransitionFieldCondition? requiredIf,  List<String> extensions, @JsonKey(name: 'max_kilobytes')  int? maxKilobytes, @JsonKey(name: 'required_with')  String? requiredWith,  String? value, @JsonKey(name: 'value_label')  String? valueLabel, @JsonKey(name: 'confirm_when')  TransitionFieldThreshold? confirmWhen, @JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson)  List<PrintColor> colors,  String? unit,  bool locked, @JsonKey(name: 'lock_reason')  String? lockReason,  String? follows, @JsonKey(name: 'reset_with')  String? resetWith)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TransitionField() when $default != null:
-return $default(_that.key,_that.type,_that.label,_that.isRequired,_that.multiple,_that.multiline,_that.hint,_that.min,_that.max,_that.whole,_that.options,_that.requiredIf,_that.extensions,_that.maxKilobytes,_that.requiredWith,_that.value,_that.valueLabel,_that.confirmWhen,_that.colors,_that.unit,_that.locked,_that.lockReason,_that.follows);case _:
+return $default(_that.key,_that.type,_that.label,_that.isRequired,_that.multiple,_that.multiline,_that.hint,_that.min,_that.max,_that.whole,_that.options,_that.requiredIf,_that.extensions,_that.maxKilobytes,_that.requiredWith,_that.value,_that.valueLabel,_that.confirmWhen,_that.colors,_that.unit,_that.locked,_that.lockReason,_that.follows,_that.resetWith);case _:
   return orElse();
 
 }
@@ -273,10 +276,10 @@ return $default(_that.key,_that.type,_that.label,_that.isRequired,_that.multiple
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key, @JsonKey(unknownEnumValue: TransitionFieldType.unknown)  TransitionFieldType type,  String label, @JsonKey(name: 'required')  bool isRequired,  bool multiple,  bool multiline,  String? hint,  num? min,  num? max,  bool whole,  List<TransitionFieldOption> options, @JsonKey(name: 'required_if')  TransitionFieldCondition? requiredIf,  List<String> extensions, @JsonKey(name: 'max_kilobytes')  int? maxKilobytes, @JsonKey(name: 'required_with')  String? requiredWith,  String? value, @JsonKey(name: 'value_label')  String? valueLabel, @JsonKey(name: 'confirm_when')  TransitionFieldThreshold? confirmWhen, @JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson)  List<PrintColor> colors,  String? unit,  bool locked, @JsonKey(name: 'lock_reason')  String? lockReason,  String? follows)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String key, @JsonKey(unknownEnumValue: TransitionFieldType.unknown)  TransitionFieldType type,  String label, @JsonKey(name: 'required')  bool isRequired,  bool multiple,  bool multiline,  String? hint,  num? min,  num? max,  bool whole,  List<TransitionFieldOption> options, @JsonKey(name: 'required_if')  TransitionFieldCondition? requiredIf,  List<String> extensions, @JsonKey(name: 'max_kilobytes')  int? maxKilobytes, @JsonKey(name: 'required_with')  String? requiredWith,  String? value, @JsonKey(name: 'value_label')  String? valueLabel, @JsonKey(name: 'confirm_when')  TransitionFieldThreshold? confirmWhen, @JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson)  List<PrintColor> colors,  String? unit,  bool locked, @JsonKey(name: 'lock_reason')  String? lockReason,  String? follows, @JsonKey(name: 'reset_with')  String? resetWith)  $default,) {final _that = this;
 switch (_that) {
 case _TransitionField():
-return $default(_that.key,_that.type,_that.label,_that.isRequired,_that.multiple,_that.multiline,_that.hint,_that.min,_that.max,_that.whole,_that.options,_that.requiredIf,_that.extensions,_that.maxKilobytes,_that.requiredWith,_that.value,_that.valueLabel,_that.confirmWhen,_that.colors,_that.unit,_that.locked,_that.lockReason,_that.follows);case _:
+return $default(_that.key,_that.type,_that.label,_that.isRequired,_that.multiple,_that.multiline,_that.hint,_that.min,_that.max,_that.whole,_that.options,_that.requiredIf,_that.extensions,_that.maxKilobytes,_that.requiredWith,_that.value,_that.valueLabel,_that.confirmWhen,_that.colors,_that.unit,_that.locked,_that.lockReason,_that.follows,_that.resetWith);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -293,10 +296,10 @@ return $default(_that.key,_that.type,_that.label,_that.isRequired,_that.multiple
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key, @JsonKey(unknownEnumValue: TransitionFieldType.unknown)  TransitionFieldType type,  String label, @JsonKey(name: 'required')  bool isRequired,  bool multiple,  bool multiline,  String? hint,  num? min,  num? max,  bool whole,  List<TransitionFieldOption> options, @JsonKey(name: 'required_if')  TransitionFieldCondition? requiredIf,  List<String> extensions, @JsonKey(name: 'max_kilobytes')  int? maxKilobytes, @JsonKey(name: 'required_with')  String? requiredWith,  String? value, @JsonKey(name: 'value_label')  String? valueLabel, @JsonKey(name: 'confirm_when')  TransitionFieldThreshold? confirmWhen, @JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson)  List<PrintColor> colors,  String? unit,  bool locked, @JsonKey(name: 'lock_reason')  String? lockReason,  String? follows)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String key, @JsonKey(unknownEnumValue: TransitionFieldType.unknown)  TransitionFieldType type,  String label, @JsonKey(name: 'required')  bool isRequired,  bool multiple,  bool multiline,  String? hint,  num? min,  num? max,  bool whole,  List<TransitionFieldOption> options, @JsonKey(name: 'required_if')  TransitionFieldCondition? requiredIf,  List<String> extensions, @JsonKey(name: 'max_kilobytes')  int? maxKilobytes, @JsonKey(name: 'required_with')  String? requiredWith,  String? value, @JsonKey(name: 'value_label')  String? valueLabel, @JsonKey(name: 'confirm_when')  TransitionFieldThreshold? confirmWhen, @JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson)  List<PrintColor> colors,  String? unit,  bool locked, @JsonKey(name: 'lock_reason')  String? lockReason,  String? follows, @JsonKey(name: 'reset_with')  String? resetWith)?  $default,) {final _that = this;
 switch (_that) {
 case _TransitionField() when $default != null:
-return $default(_that.key,_that.type,_that.label,_that.isRequired,_that.multiple,_that.multiline,_that.hint,_that.min,_that.max,_that.whole,_that.options,_that.requiredIf,_that.extensions,_that.maxKilobytes,_that.requiredWith,_that.value,_that.valueLabel,_that.confirmWhen,_that.colors,_that.unit,_that.locked,_that.lockReason,_that.follows);case _:
+return $default(_that.key,_that.type,_that.label,_that.isRequired,_that.multiple,_that.multiline,_that.hint,_that.min,_that.max,_that.whole,_that.options,_that.requiredIf,_that.extensions,_that.maxKilobytes,_that.requiredWith,_that.value,_that.valueLabel,_that.confirmWhen,_that.colors,_that.unit,_that.locked,_that.lockReason,_that.follows,_that.resetWith);case _:
   return null;
 
 }
@@ -308,7 +311,7 @@ return $default(_that.key,_that.type,_that.label,_that.isRequired,_that.multiple
 @JsonSerializable()
 
 class _TransitionField extends TransitionField {
-  const _TransitionField({required this.key, @JsonKey(unknownEnumValue: TransitionFieldType.unknown) required this.type, required this.label, @JsonKey(name: 'required') this.isRequired = false, this.multiple = false, this.multiline = false, this.hint, this.min, this.max, this.whole = false,  List<TransitionFieldOption> options = const <TransitionFieldOption>[], @JsonKey(name: 'required_if') this.requiredIf,  List<String> extensions = const <String>[], @JsonKey(name: 'max_kilobytes') this.maxKilobytes, @JsonKey(name: 'required_with') this.requiredWith, this.value, @JsonKey(name: 'value_label') this.valueLabel, @JsonKey(name: 'confirm_when') this.confirmWhen, @JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson)  List<PrintColor> colors = const <PrintColor>[], this.unit, this.locked = false, @JsonKey(name: 'lock_reason') this.lockReason, this.follows}): _options = options,_extensions = extensions,_colors = colors,super._();
+  const _TransitionField({required this.key, @JsonKey(unknownEnumValue: TransitionFieldType.unknown) required this.type, required this.label, @JsonKey(name: 'required') this.isRequired = false, this.multiple = false, this.multiline = false, this.hint, this.min, this.max, this.whole = false,  List<TransitionFieldOption> options = const <TransitionFieldOption>[], @JsonKey(name: 'required_if') this.requiredIf,  List<String> extensions = const <String>[], @JsonKey(name: 'max_kilobytes') this.maxKilobytes, @JsonKey(name: 'required_with') this.requiredWith, this.value, @JsonKey(name: 'value_label') this.valueLabel, @JsonKey(name: 'confirm_when') this.confirmWhen, @JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson)  List<PrintColor> colors = const <PrintColor>[], this.unit, this.locked = false, @JsonKey(name: 'lock_reason') this.lockReason, this.follows, @JsonKey(name: 'reset_with') this.resetWith}): _options = options,_extensions = extensions,_colors = colors,super._();
   factory _TransitionField.fromJson(Map<String, dynamic> json) => _$TransitionFieldFromJson(json);
 
 /// What the value is sent back as, inside `fields`.
@@ -405,6 +408,9 @@ class _TransitionField extends TransitionField {
 /// The key of the field whose answer this read-only box shows as it changes — the stock
 /// quantity of a line stocked in the unit it is sold in is the quantity itself.
 @override final  String? follows;
+/// The key whose change empties this box: its answer belonged to the old value of that one,
+/// so it has to be typed again. The server refuses the old figure beside a moved partner.
+@override@JsonKey(name: 'reset_with') final  String? resetWith;
 
 /// Create a copy of TransitionField
 /// with the given fields replaced by the non-null parameter values.
@@ -419,18 +425,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TransitionField&&(identical(other.key, key) || other.key == key)&&(identical(other.type, type) || other.type == type)&&(identical(other.label, label) || other.label == label)&&(identical(other.isRequired, isRequired) || other.isRequired == isRequired)&&(identical(other.multiple, multiple) || other.multiple == multiple)&&(identical(other.multiline, multiline) || other.multiline == multiline)&&(identical(other.hint, hint) || other.hint == hint)&&(identical(other.min, min) || other.min == min)&&(identical(other.max, max) || other.max == max)&&(identical(other.whole, whole) || other.whole == whole)&&const DeepCollectionEquality().equals(other.options, _options)&&(identical(other.requiredIf, requiredIf) || other.requiredIf == requiredIf)&&const DeepCollectionEquality().equals(other.extensions, _extensions)&&(identical(other.maxKilobytes, maxKilobytes) || other.maxKilobytes == maxKilobytes)&&(identical(other.requiredWith, requiredWith) || other.requiredWith == requiredWith)&&(identical(other.value, value) || other.value == value)&&(identical(other.valueLabel, valueLabel) || other.valueLabel == valueLabel)&&(identical(other.confirmWhen, confirmWhen) || other.confirmWhen == confirmWhen)&&const DeepCollectionEquality().equals(other.colors, _colors)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.locked, locked) || other.locked == locked)&&(identical(other.lockReason, lockReason) || other.lockReason == lockReason)&&(identical(other.follows, follows) || other.follows == follows));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TransitionField&&(identical(other.key, key) || other.key == key)&&(identical(other.type, type) || other.type == type)&&(identical(other.label, label) || other.label == label)&&(identical(other.isRequired, isRequired) || other.isRequired == isRequired)&&(identical(other.multiple, multiple) || other.multiple == multiple)&&(identical(other.multiline, multiline) || other.multiline == multiline)&&(identical(other.hint, hint) || other.hint == hint)&&(identical(other.min, min) || other.min == min)&&(identical(other.max, max) || other.max == max)&&(identical(other.whole, whole) || other.whole == whole)&&const DeepCollectionEquality().equals(other.options, _options)&&(identical(other.requiredIf, requiredIf) || other.requiredIf == requiredIf)&&const DeepCollectionEquality().equals(other.extensions, _extensions)&&(identical(other.maxKilobytes, maxKilobytes) || other.maxKilobytes == maxKilobytes)&&(identical(other.requiredWith, requiredWith) || other.requiredWith == requiredWith)&&(identical(other.value, value) || other.value == value)&&(identical(other.valueLabel, valueLabel) || other.valueLabel == valueLabel)&&(identical(other.confirmWhen, confirmWhen) || other.confirmWhen == confirmWhen)&&const DeepCollectionEquality().equals(other.colors, _colors)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.locked, locked) || other.locked == locked)&&(identical(other.lockReason, lockReason) || other.lockReason == lockReason)&&(identical(other.follows, follows) || other.follows == follows)&&(identical(other.resetWith, resetWith) || other.resetWith == resetWith));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,key,type,label,isRequired,multiple,multiline,hint,min,max,whole,const DeepCollectionEquality().hash(_options),requiredIf,const DeepCollectionEquality().hash(_extensions),maxKilobytes,requiredWith,value,valueLabel,confirmWhen,const DeepCollectionEquality().hash(_colors),unit,locked,lockReason,follows]);
+    return Object.hashAll([runtimeType,key,type,label,isRequired,multiple,multiline,hint,min,max,whole,const DeepCollectionEquality().hash(_options),requiredIf,const DeepCollectionEquality().hash(_extensions),maxKilobytes,requiredWith,value,valueLabel,confirmWhen,const DeepCollectionEquality().hash(_colors),unit,locked,lockReason,follows,resetWith]);
 }
 
 @override
 String toString() {
-    return 'TransitionField(key: $key, type: $type, label: $label, isRequired: $isRequired, multiple: $multiple, multiline: $multiline, hint: $hint, min: $min, max: $max, whole: $whole, options: $options, requiredIf: $requiredIf, extensions: $extensions, maxKilobytes: $maxKilobytes, requiredWith: $requiredWith, value: $value, valueLabel: $valueLabel, confirmWhen: $confirmWhen, colors: $colors, unit: $unit, locked: $locked, lockReason: $lockReason, follows: $follows)';
+    return 'TransitionField(key: $key, type: $type, label: $label, isRequired: $isRequired, multiple: $multiple, multiline: $multiline, hint: $hint, min: $min, max: $max, whole: $whole, options: $options, requiredIf: $requiredIf, extensions: $extensions, maxKilobytes: $maxKilobytes, requiredWith: $requiredWith, value: $value, valueLabel: $valueLabel, confirmWhen: $confirmWhen, colors: $colors, unit: $unit, locked: $locked, lockReason: $lockReason, follows: $follows, resetWith: $resetWith)';
 }
 
 
@@ -441,7 +447,7 @@ abstract mixin class _$TransitionFieldCopyWith<$Res> implements $TransitionField
   factory _$TransitionFieldCopyWith(_TransitionField value, $Res Function(_TransitionField) _then) = __$TransitionFieldCopyWithImpl;
 @override @useResult
 $Res call({
- String key,@JsonKey(unknownEnumValue: TransitionFieldType.unknown) TransitionFieldType type, String label,@JsonKey(name: 'required') bool isRequired, bool multiple, bool multiline, String? hint, num? min, num? max, bool whole, List<TransitionFieldOption> options,@JsonKey(name: 'required_if') TransitionFieldCondition? requiredIf, List<String> extensions,@JsonKey(name: 'max_kilobytes') int? maxKilobytes,@JsonKey(name: 'required_with') String? requiredWith, String? value,@JsonKey(name: 'value_label') String? valueLabel,@JsonKey(name: 'confirm_when') TransitionFieldThreshold? confirmWhen,@JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson) List<PrintColor> colors, String? unit, bool locked,@JsonKey(name: 'lock_reason') String? lockReason, String? follows
+ String key,@JsonKey(unknownEnumValue: TransitionFieldType.unknown) TransitionFieldType type, String label,@JsonKey(name: 'required') bool isRequired, bool multiple, bool multiline, String? hint, num? min, num? max, bool whole, List<TransitionFieldOption> options,@JsonKey(name: 'required_if') TransitionFieldCondition? requiredIf, List<String> extensions,@JsonKey(name: 'max_kilobytes') int? maxKilobytes,@JsonKey(name: 'required_with') String? requiredWith, String? value,@JsonKey(name: 'value_label') String? valueLabel,@JsonKey(name: 'confirm_when') TransitionFieldThreshold? confirmWhen,@JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson) List<PrintColor> colors, String? unit, bool locked,@JsonKey(name: 'lock_reason') String? lockReason, String? follows,@JsonKey(name: 'reset_with') String? resetWith
 });
 
 
@@ -458,7 +464,7 @@ class __$TransitionFieldCopyWithImpl<$Res>
 
 /// Create a copy of TransitionField
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? type = null,Object? label = null,Object? isRequired = null,Object? multiple = null,Object? multiline = null,Object? hint = freezed,Object? min = freezed,Object? max = freezed,Object? whole = null,Object? options = null,Object? requiredIf = freezed,Object? extensions = null,Object? maxKilobytes = freezed,Object? requiredWith = freezed,Object? value = freezed,Object? valueLabel = freezed,Object? confirmWhen = freezed,Object? colors = null,Object? unit = freezed,Object? locked = null,Object? lockReason = freezed,Object? follows = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? key = null,Object? type = null,Object? label = null,Object? isRequired = null,Object? multiple = null,Object? multiline = null,Object? hint = freezed,Object? min = freezed,Object? max = freezed,Object? whole = null,Object? options = null,Object? requiredIf = freezed,Object? extensions = null,Object? maxKilobytes = freezed,Object? requiredWith = freezed,Object? value = freezed,Object? valueLabel = freezed,Object? confirmWhen = freezed,Object? colors = null,Object? unit = freezed,Object? locked = null,Object? lockReason = freezed,Object? follows = freezed,Object? resetWith = freezed,}) {
   return _then(_TransitionField(
 key: null == key ? _self.key : key // ignore: cast_nullable_to_non_nullable
 as String,type: null == type ? _self.type : type // ignore: cast_nullable_to_non_nullable
@@ -483,6 +489,7 @@ as List<PrintColor>,unit: freezed == unit ? _self.unit : unit // ignore: cast_nu
 as String?,locked: null == locked ? _self.locked : locked // ignore: cast_nullable_to_non_nullable
 as bool,lockReason: freezed == lockReason ? _self.lockReason : lockReason // ignore: cast_nullable_to_non_nullable
 as String?,follows: freezed == follows ? _self.follows : follows // ignore: cast_nullable_to_non_nullable
+as String?,resetWith: freezed == resetWith ? _self.resetWith : resetWith // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
 }

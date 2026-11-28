@@ -58,26 +58,51 @@ class ManageOrderCubit extends Cubit<ManageOrderState> {
 
   final OrderRepository _repository;
 
-  /// What every box opened holding, so a box typed back to its old figure sends nothing.
-  final Map<String, String> _opening;
+  /// What every box opened holding, so a box typed back to its old figure sends nothing. Read
+  /// again with the description after a refusal — see [_reload].
+  Map<String, String> _opening;
 
   static Map<String, String> _openingValues(LineManagement? management) => {
     for (final field in management?.fields ?? const <TransitionField>[])
       if (field.value case final value?) field.key: trimDecimals(value),
   };
 
-  /// Whatever was typed into [key]. Clears the refusal that was standing under it.
+  /// Whatever was typed into [key]. Clears the refusal that was standing under it, and empties
+  /// every box the server ties to it (`reset_with`) — see [_withResets].
   void set(String key, String value) {
     final errors = Map<String, String>.of(state.errors)..remove(key);
 
     emit(
       state.copyWith(
-        values: {...state.values, key: value},
+        values: _withResets({...state.values, key: value}),
         errors: errors,
         formError: null,
         failure: null,
       ),
     );
+  }
+
+  /// **A box whose answer belonged to another box's old value is emptied when that one moves**,
+  /// and given its old figure back when that one returns. Which boxes are tied is the server's
+  /// `reset_with`; this only applies it. A figure typed after the reset is left alone.
+  Map<String, String> _withResets(Map<String, String> values) {
+    final result = Map<String, String>.of(values);
+
+    for (final field in state.management.fields) {
+      final partner = field.resetWith;
+      if (partner == null || field.locked) continue;
+
+      final opening = _opening[field.key] ?? '';
+      final current = result[field.key] ?? '';
+
+      if (_movedIn(result, partner)) {
+        if (_same(current, opening) && current.isNotEmpty) result[field.key] = '';
+      } else if (current.isEmpty) {
+        result[field.key] = opening;
+      }
+    }
+
+    return result;
   }
 
   /// What the box shows: its own answer, or — for a box that follows another — that one's.
@@ -132,12 +157,16 @@ class ManageOrderCubit extends Cubit<ManageOrderState> {
     if (!canSave) return null;
 
     emit(state.copyWith(isWorking: true, formError: null, failure: null));
-    final result = await _repository.previewLines(state.orderId, answers: changes);
+    final result = await _repository.previewLines(
+      state.orderId,
+      answers: changes,
+      version: state.management.version,
+    );
     if (isClosed) return null;
 
     return result.fold(
-      (failure) {
-        _refused(failure);
+      (failure) async {
+        await _refused(failure);
         return null;
       },
       (preview) {
@@ -154,19 +183,27 @@ class ManageOrderCubit extends Cubit<ManageOrderState> {
     final Either<Failure, Order> result = await _repository.manageLines(
       state.orderId,
       answers: changes,
+      version: state.management.version,
     );
     if (isClosed) return;
 
-    result.fold(_refused, (order) => emit(state.copyWith(isWorking: false, saved: order)));
+    await result.fold(
+      _refused,
+      (order) async => emit(state.copyWith(isWorking: false, saved: order)),
+    );
   }
 
-  /// Each refusal under the box whose key it names; whatever names no box on screen, once, above
-  /// the lines.
-  void _refused(Failure failure) {
+  /// Each refusal under the open box whose key it names; whatever names a locked box, or none on
+  /// screen, once above the lines — a locked box draws no error, and a sentence nobody can see is
+  /// a save nobody can make. After a refusal the description is read again, because the order
+  /// may have moved under the screen: a press started, a parcel handed over, a weight corrected.
+  Future<void> _refused(Failure failure) async {
     if (failure case ServerFailure(:final fieldErrors?) when fieldErrors.isNotEmpty) {
       final underBoxes = <String, String>{
         for (final MapEntry(:key, :value) in fieldErrors.entries)
-          if (state.management.field(key) != null && value.isNotEmpty) key: value.first,
+          if (state.management.field(key) case final field?
+              when !field.locked && value.isNotEmpty)
+            key: value.first,
       };
       final elsewhere = [
         for (final MapEntry(:key, :value) in fieldErrors.entries)
@@ -182,11 +219,53 @@ class ManageOrderCubit extends Cubit<ManageOrderState> {
               : (underBoxes.isEmpty ? failure.message : null),
         ),
       );
+
+      await _reload();
       return;
     }
 
     emit(state.copyWith(isWorking: false, failure: failure));
   }
+
+  /// Reads `manage_lines` again and redraws on it: boxes now locked drop what was typed in them,
+  /// boxes still open keep it, and refusals stay only under boxes that are still open. A failed
+  /// read leaves the screen as it was — the refusal above the lines already says what happened.
+  Future<void> _reload() async {
+    final result = await _repository.order(state.orderId);
+    if (isClosed) return;
+
+    result.fold((_) {}, (order) {
+      final management = order.manageLines;
+      if (management == null) return;
+
+      final typed = changes;
+      _opening = _openingValues(management);
+
+      final values = <String, String>{..._opening};
+      for (final MapEntry(:key, :value) in typed.entries) {
+        if (management.field(key) case final field? when !field.locked) values[key] = value;
+      }
+
+      emit(
+        state.copyWith(
+          management: management,
+          errors: {
+            for (final MapEntry(:key, :value) in state.errors.entries)
+              if (management.field(key) case final field? when !field.locked) key: value,
+          },
+        ),
+      );
+      emit(state.copyWith(values: _withResets(values)));
+    });
+  }
+
+  bool _movedIn(Map<String, String> values, String key) {
+    final now = _normalised(values[key] ?? '');
+
+    return now.isNotEmpty && !_same(now, _opening[key] ?? '');
+  }
+
+  bool _same(String a, String b) => trimDecimals(_normalised(a)) == trimDecimals(_normalised(b));
 
   bool _moved(String key) {
     final now = _normalised(state.values[key] ?? '');

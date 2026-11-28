@@ -17,7 +17,9 @@ T _$identity<T>(T value) => value;
 mixin _$LineManagement {
 
 /// Whether the screen opens at all. When false, [reason] says why and every box is locked.
- bool get available; String? get reason; List<ManagedLine> get lines;/// Sentences for the whole screen — "the price follows the quantity", "the order is with the carrier…". Read,
+ bool get available; String? get reason;/// A fingerprint of this description, sent back with a save so the server can refuse one
+/// built on a screen that is no longer the order.
+ String get version; List<ManagedLine> get lines;/// Sentences for the whole screen — "the price follows the quantity", "the order is with the carrier…". Read,
 /// never answered.
  List<TransitionField> get notices;
 /// Create a copy of LineManagement
@@ -33,20 +35,20 @@ $LineManagementCopyWith<LineManagement> get copyWith => _$LineManagementCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as LineManagement;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LineManagement&&(identical(other.available, _this.available) || other.available == _this.available)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&const DeepCollectionEquality().equals(other.lines, _this.lines)&&const DeepCollectionEquality().equals(other.notices, _this.notices));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LineManagement&&(identical(other.available, _this.available) || other.available == _this.available)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&(identical(other.version, _this.version) || other.version == _this.version)&&const DeepCollectionEquality().equals(other.lines, _this.lines)&&const DeepCollectionEquality().equals(other.notices, _this.notices));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LineManagement;
-  return Object.hash(runtimeType,_this.available,_this.reason,const DeepCollectionEquality().hash(_this.lines),const DeepCollectionEquality().hash(_this.notices));
+  return Object.hash(runtimeType,_this.available,_this.reason,_this.version,const DeepCollectionEquality().hash(_this.lines),const DeepCollectionEquality().hash(_this.notices));
 }
 
 @override
 String toString() {
   final _this = this as LineManagement;
-  return 'LineManagement(available: ${_this.available}, reason: ${_this.reason}, lines: ${_this.lines}, notices: ${_this.notices})';
+  return 'LineManagement(available: ${_this.available}, reason: ${_this.reason}, version: ${_this.version}, lines: ${_this.lines}, notices: ${_this.notices})';
 }
 
 
@@ -57,7 +59,7 @@ abstract mixin class $LineManagementCopyWith<$Res>  {
   factory $LineManagementCopyWith(LineManagement value, $Res Function(LineManagement) _then) = _$LineManagementCopyWithImpl;
 @useResult
 $Res call({
- bool available, String? reason, List<ManagedLine> lines, List<TransitionField> notices
+ bool available, String? reason, String version, List<ManagedLine> lines, List<TransitionField> notices
 });
 
 
@@ -74,11 +76,12 @@ class _$LineManagementCopyWithImpl<$Res>
 
 /// Create a copy of LineManagement
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? available = null,Object? reason = freezed,Object? lines = null,Object? notices = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? available = null,Object? reason = freezed,Object? version = null,Object? lines = null,Object? notices = null,}) {
   return _then(LineManagement(
 available: null == available ? _self.available : available // ignore: cast_nullable_to_non_nullable
 as bool,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
-as String?,lines: null == lines ? _self.lines : lines // ignore: cast_nullable_to_non_nullable
+as String?,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as String,lines: null == lines ? _self.lines : lines // ignore: cast_nullable_to_non_nullable
 as List<ManagedLine>,notices: null == notices ? _self.notices : notices // ignore: cast_nullable_to_non_nullable
 as List<TransitionField>,
   ));
@@ -165,10 +168,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool available,  String? reason,  List<ManagedLine> lines,  List<TransitionField> notices)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool available,  String? reason,  String version,  List<ManagedLine> lines,  List<TransitionField> notices)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LineManagement() when $default != null:
-return $default(_that.available,_that.reason,_that.lines,_that.notices);case _:
+return $default(_that.available,_that.reason,_that.version,_that.lines,_that.notices);case _:
   return orElse();
 
 }
@@ -186,10 +189,10 @@ return $default(_that.available,_that.reason,_that.lines,_that.notices);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool available,  String? reason,  List<ManagedLine> lines,  List<TransitionField> notices)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool available,  String? reason,  String version,  List<ManagedLine> lines,  List<TransitionField> notices)  $default,) {final _that = this;
 switch (_that) {
 case _LineManagement():
-return $default(_that.available,_that.reason,_that.lines,_that.notices);case _:
+return $default(_that.available,_that.reason,_that.version,_that.lines,_that.notices);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -206,10 +209,10 @@ return $default(_that.available,_that.reason,_that.lines,_that.notices);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool available,  String? reason,  List<ManagedLine> lines,  List<TransitionField> notices)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool available,  String? reason,  String version,  List<ManagedLine> lines,  List<TransitionField> notices)?  $default,) {final _that = this;
 switch (_that) {
 case _LineManagement() when $default != null:
-return $default(_that.available,_that.reason,_that.lines,_that.notices);case _:
+return $default(_that.available,_that.reason,_that.version,_that.lines,_that.notices);case _:
   return null;
 
 }
@@ -221,12 +224,15 @@ return $default(_that.available,_that.reason,_that.lines,_that.notices);case _:
 @JsonSerializable()
 
 class _LineManagement extends LineManagement {
-  const _LineManagement({this.available = false, this.reason,  List<ManagedLine> lines = const <ManagedLine>[],  List<TransitionField> notices = const <TransitionField>[]}): _lines = lines,_notices = notices,super._();
+  const _LineManagement({this.available = false, this.reason, this.version = '',  List<ManagedLine> lines = const <ManagedLine>[],  List<TransitionField> notices = const <TransitionField>[]}): _lines = lines,_notices = notices,super._();
   factory _LineManagement.fromJson(Map<String, dynamic> json) => _$LineManagementFromJson(json);
 
 /// Whether the screen opens at all. When false, [reason] says why and every box is locked.
 @override@JsonKey() final  bool available;
 @override final  String? reason;
+/// A fingerprint of this description, sent back with a save so the server can refuse one
+/// built on a screen that is no longer the order.
+@override@JsonKey() final  String version;
  final  List<ManagedLine> _lines;
 @override@JsonKey() List<ManagedLine> get lines {
   if (_lines is EqualUnmodifiableListView) return _lines;
@@ -259,18 +265,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LineManagement&&(identical(other.available, available) || other.available == available)&&(identical(other.reason, reason) || other.reason == reason)&&const DeepCollectionEquality().equals(other.lines, _lines)&&const DeepCollectionEquality().equals(other.notices, _notices));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LineManagement&&(identical(other.available, available) || other.available == available)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.version, version) || other.version == version)&&const DeepCollectionEquality().equals(other.lines, _lines)&&const DeepCollectionEquality().equals(other.notices, _notices));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,available,reason,const DeepCollectionEquality().hash(_lines),const DeepCollectionEquality().hash(_notices));
+    return Object.hash(runtimeType,available,reason,version,const DeepCollectionEquality().hash(_lines),const DeepCollectionEquality().hash(_notices));
 }
 
 @override
 String toString() {
-    return 'LineManagement(available: $available, reason: $reason, lines: $lines, notices: $notices)';
+    return 'LineManagement(available: $available, reason: $reason, version: $version, lines: $lines, notices: $notices)';
 }
 
 
@@ -281,7 +287,7 @@ abstract mixin class _$LineManagementCopyWith<$Res> implements $LineManagementCo
   factory _$LineManagementCopyWith(_LineManagement value, $Res Function(_LineManagement) _then) = __$LineManagementCopyWithImpl;
 @override @useResult
 $Res call({
- bool available, String? reason, List<ManagedLine> lines, List<TransitionField> notices
+ bool available, String? reason, String version, List<ManagedLine> lines, List<TransitionField> notices
 });
 
 
@@ -298,11 +304,12 @@ class __$LineManagementCopyWithImpl<$Res>
 
 /// Create a copy of LineManagement
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? available = null,Object? reason = freezed,Object? lines = null,Object? notices = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? available = null,Object? reason = freezed,Object? version = null,Object? lines = null,Object? notices = null,}) {
   return _then(_LineManagement(
 available: null == available ? _self.available : available // ignore: cast_nullable_to_non_nullable
 as bool,reason: freezed == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
-as String?,lines: null == lines ? _self._lines : lines // ignore: cast_nullable_to_non_nullable
+as String?,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
+as String,lines: null == lines ? _self._lines : lines // ignore: cast_nullable_to_non_nullable
 as List<ManagedLine>,notices: null == notices ? _self._notices : notices // ignore: cast_nullable_to_non_nullable
 as List<TransitionField>,
   ));

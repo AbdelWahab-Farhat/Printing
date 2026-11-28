@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/di/injector.dart';
+import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/features/orders/models/line_management.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/presentation/viewmodel/manage_order_cubit.dart';
@@ -19,7 +20,8 @@ import 'package:mocktail/mocktail.dart';
 /// Arrange - Act - Assert throughout.
 class _MockOrderRepository extends Mock implements OrderRepository {}
 
-Order _order({bool available = true}) => Order.fromJson({
+/// [beforeThePress] opens line 11's quantity, with its weight tied to it as the server ties it.
+Order _order({bool available = true, bool beforeThePress = false}) => Order.fromJson({
   'id': 7,
   'code': '7',
   'status': 'printing',
@@ -39,6 +41,7 @@ Order _order({bool available = true}) => Order.fromJson({
   'grand_total': '442.50',
   'manage_lines': {
     'available': available,
+    'version': 'v1',
     'reason': available ? null : 'لا تُدار بنود طلبية «تم الاستلام»',
     'notices': [
       {
@@ -61,8 +64,8 @@ Order _order({bool available = true}) => Order.fromJson({
             'label': 'الكمية',
             'value': '300',
             'unit': 'قطعة',
-            'locked': true,
-            'lock_reason': 'بعد الطباعة: الكمية الأقل تُسجَّل بالتسليم الجزئي',
+            'locked': !beforeThePress,
+            'lock_reason': beforeThePress ? null : 'بعد الطباعة: الكمية الأقل تُسجَّل بالتسليم الجزئي',
           },
           {
             'key': 'lines.11.stock_quantity',
@@ -72,6 +75,8 @@ Order _order({bool available = true}) => Order.fromJson({
             'unit': 'كجم',
             'locked': !available,
             'hint': 'تصحيح ما خرج من المخزن فقط — الكمية لا تتغيّر',
+            'required_with': beforeThePress ? 'lines.11.quantity' : null,
+            'reset_with': beforeThePress ? 'lines.11.quantity' : null,
           },
         ],
       },
@@ -194,7 +199,7 @@ void main() {
     tester,
   ) async {
     // Arrange
-    when(() => repository.previewLines(any(), answers: any(named: 'answers'))).thenAnswer(
+    when(() => repository.previewLines(any(), answers: any(named: 'answers'), version: any(named: 'version'))).thenAnswer(
       (_) async => Right(
         LineEditPreview.fromJson({
           'grand_total_before': '442.50',
@@ -227,7 +232,64 @@ void main() {
 
     // Assert — the confirmation is open, and nothing has been saved yet.
     expect(find.textContaining('الإجمالي: من 442.5 إلى 420'), findsOneWidget);
-    verifyNever(() => repository.manageLines(any(), answers: any(named: 'answers')));
+    verifyNever(() => repository.manageLines(any(), answers: any(named: 'answers'), version: any(named: 'version')));
+  });
+
+  testWidgets('a moved quantity empties its weight, and the confirmation shows the new one', (
+    tester,
+  ) async {
+    // Arrange — 300 bags weighed at 15 kg, before the press.
+    when(
+      () => repository.previewLines(any(), answers: any(named: 'answers'), version: any(named: 'version')),
+    ).thenAnswer(
+      (_) async => Right(
+        LineEditPreview.fromJson({
+          'grand_total_before': '442.50',
+          'grand_total_after': '332.50',
+          'lines': [
+            {
+              'id': 11,
+              'title': 'مطبوع — 25*35',
+              'unit': 'قطعة',
+              'stock_unit': 'كجم',
+              'quantity_before': '300.000',
+              'quantity_after': '200.000',
+              'stock_quantity_before': '15.000',
+              'stock_quantity_after': '10.000',
+            },
+          ],
+        }),
+      ),
+    );
+    await pump(tester, _order(beforeThePress: true));
+    Finder box(String key) => find.descendant(
+      of: find.byKey(ValueKey(key)),
+      matching: find.byType(EditableText),
+    );
+
+    // Act — the quantity cut to 200.
+    await tester.enterText(box('lines.11.quantity'), '200');
+    await tester.pump();
+
+    // Assert — the old 15 kg was for 300 bags: the box is emptied and the save waits for it.
+    expect(tester.widget<EditableText>(box('lines.11.stock_quantity')).controller.text, '');
+    expect(tester.widget<AppButton>(find.byKey(OrderManageForm.saveKey)).onPressed, isNull);
+
+    // Act — the new weight, then save.
+    await tester.enterText(box('lines.11.stock_quantity'), '10');
+    await tester.pump();
+    await tester.tap(find.byKey(OrderManageForm.saveKey));
+    await tester.pumpAndSettle();
+
+    // Assert — the confirmation names the weight leaving the shelf as well as the total.
+    expect(find.textContaining('من المخزن: من 15 إلى 10 كجم'), findsOneWidget);
+    verify(
+      () => repository.previewLines(
+        7,
+        answers: {'lines.11.quantity': '200', 'lines.11.stock_quantity': '10'},
+        version: 'v1',
+      ),
+    ).called(1);
   });
 
   testWidgets('a shut screen says why and offers no save', (tester) async {

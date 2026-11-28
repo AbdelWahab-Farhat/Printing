@@ -435,9 +435,16 @@ class OrderRepositoryImpl implements OrderRepository {
   }
 
   @override
-  Future<Either<Failure, Order>> manageLines(int orderId, {required Map<String, String> answers}) {
+  Future<Either<Failure, Order>> manageLines(
+    int orderId, {
+    required Map<String, String> answers,
+    required String version,
+  }) {
     return safeRequest<Order>(
-      () => _dio.put(OrderEndpoints.lines(orderId), data: nestedByKey(answers)),
+      () => _dio.put(
+        OrderEndpoints.lines(orderId),
+        data: {...nestedByKey(answers), 'version': version},
+      ),
       parse: (data) => Order.fromJson(data as Map<String, dynamic>),
     );
   }
@@ -446,9 +453,13 @@ class OrderRepositoryImpl implements OrderRepository {
   Future<Either<Failure, LineEditPreview>> previewLines(
     int orderId, {
     required Map<String, String> answers,
+    required String version,
   }) {
     return safeRequest<LineEditPreview>(
-      () => _dio.post(OrderEndpoints.linesPreview(orderId), data: nestedByKey(answers)),
+      () => _dio.post(
+        OrderEndpoints.linesPreview(orderId),
+        data: {...nestedByKey(answers), 'version': version},
+      ),
       parse: (data) => LineEditPreview.fromJson(data as Map<String, dynamic>),
     );
   }

@@ -16,6 +16,10 @@ abstract class LineManagement with _$LineManagement {
     /// Whether the screen opens at all. When false, [reason] says why and every box is locked.
     @Default(false) bool available,
     String? reason,
+
+    /// A fingerprint of this description, sent back with a save so the server can refuse one
+    /// built on a screen that is no longer the order.
+    @Default('') String version,
     @Default(<ManagedLine>[]) List<ManagedLine> lines,
 
     /// Sentences for the whole screen — "the price follows the quantity", "the order is with the carrier…". Read,

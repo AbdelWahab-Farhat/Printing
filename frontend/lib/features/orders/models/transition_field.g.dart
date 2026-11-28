@@ -56,6 +56,7 @@ _TransitionField _$TransitionFieldFromJson(Map<String, dynamic> json) =>
       locked: json['locked'] as bool? ?? false,
       lockReason: json['lock_reason'] as String?,
       follows: json['follows'] as String?,
+      resetWith: json['reset_with'] as String?,
     );
 
 Map<String, dynamic> _$TransitionFieldToJson(_TransitionField instance) =>
@@ -83,6 +84,7 @@ Map<String, dynamic> _$TransitionFieldToJson(_TransitionField instance) =>
       'locked': instance.locked,
       'lock_reason': instance.lockReason,
       'follows': instance.follows,
+      'reset_with': instance.resetWith,
     };
 
 const _$TransitionFieldTypeEnumMap = {

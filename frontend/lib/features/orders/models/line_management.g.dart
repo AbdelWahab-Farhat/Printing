@@ -10,6 +10,7 @@ _LineManagement _$LineManagementFromJson(Map<String, dynamic> json) =>
     _LineManagement(
       available: json['available'] as bool? ?? false,
       reason: json['reason'] as String?,
+      version: json['version'] as String? ?? '',
       lines:
           (json['lines'] as List<dynamic>?)
               ?.map((e) => ManagedLine.fromJson(e as Map<String, dynamic>))
@@ -26,6 +27,7 @@ Map<String, dynamic> _$LineManagementToJson(_LineManagement instance) =>
     <String, dynamic>{
       'available': instance.available,
       'reason': instance.reason,
+      'version': instance.version,
       'lines': instance.lines.map((e) => e.toJson()).toList(),
       'notices': instance.notices.map((e) => e.toJson()).toList(),
     };

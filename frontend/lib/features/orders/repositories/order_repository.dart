@@ -207,13 +207,21 @@ abstract interface class OrderRepository {
   /// "Manage order lines": the boxes that changed, keyed by the field key the server described
   /// them under (`lines.12.quantity`). Answers with the order as the server left it; a refusal
   /// comes back under the same keys.
-  Future<Either<Failure, Order>> manageLines(int orderId, {required Map<String, String> answers});
+  ///
+  /// [version] is the `manage_lines.version` the screen was drawn from: a save built on a screen
+  /// that is no longer the order is refused rather than written over somebody else's change.
+  Future<Either<Failure, Order>> manageLines(
+    int orderId, {
+    required Map<String, String> answers,
+    required String version,
+  });
 
   /// What [manageLines] would do with [answers] — every changed line and the order's total,
   /// before and after — without doing it.
   Future<Either<Failure, LineEditPreview>> previewLines(
     int orderId, {
     required Map<String, String> answers,
+    required String version,
   });
 
   /// Records what is missing from each line, and therefore what the order costs.
