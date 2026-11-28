@@ -102,7 +102,7 @@ final class TransitionField
          */
         public readonly bool $whole = false,
         /**
-         * The unit the figure is counted in («كجم», «قطعة»), for the app to print beside it.
+         * The unit the figure is counted in ("kg", "piece"), for the app to print beside it.
          * Null on every field whose label already says it, which is every status-change field.
          */
         public readonly ?string $unit = null,
@@ -110,13 +110,13 @@ final class TransitionField
          * **Shown, never answered.** The box draws its [$value] read-only, the app sends nothing
          * for it, and {@see rules()} refuses it outright — so a lock the screen draws is a lock the
          * endpoint keeps, from one description. [$lockReason] says why when the lock is a refusal
-         * («بعد الطباعة…»); null when the field is simply not something a person types, like a
+         * ("after the press…"); null when the field is simply not something a person types, like a
          * figure that follows another one.
          */
         public readonly bool $locked = false,
         public readonly ?string $lockReason = null,
         /**
-         * The key of the field whose answer this one shows while it changes. «الكمية من المخزن» of a
+         * The key of the field whose answer this one shows while it changes. "Stock quantity" of a
          * line stocked in the unit it is sold in *is* the quantity, so it follows that box rather
          * than being typed twice. Only ever set on a locked field.
          */
@@ -760,7 +760,7 @@ final class TransitionField
                 $path($this->key).'.numeric' => "{$this->label} يجب أن يكون رقماً",
                 $path($this->key).'.min' => "{$this->label} لا يقل عن ".DecimalText::trim((string) ($this->min ?? 0)),
                 $path($this->key).'.max' => "{$this->label} أكبر مما في الطلبية",
-                // A count of pieces is whole for the same reason an عربون is, and says so in its
+                // A count of pieces is whole for the same reason an deposit is, and says so in its
                 // own words.
                 $path($this->key).'.regex' => $this->unit === null
                     ? "{$this->label} بالدينار الكامل، بلا كسور"

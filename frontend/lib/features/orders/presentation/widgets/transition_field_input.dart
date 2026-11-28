@@ -48,7 +48,7 @@ class TransitionFieldInput extends StatelessWidget {
     super.key,
   });
 
-  /// Whether a field that is not required says «(اختياري)» after its label. True on a status
+  /// Whether a field that is not required says "(optional)" after its label. True on a status
   /// change, where most boxes may be left empty; false on a form of figures that already hold a
   /// value and are only sent when changed, where every box would otherwise say it.
   final bool marksOptional;

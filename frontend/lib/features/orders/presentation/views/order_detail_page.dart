@@ -210,7 +210,7 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
               // shows what everyone has done, including prices the reader may have no other
               // way to see.
               onOpenLog: sl<Session>().can(AppPermission.viewActivityLogs) ? _openLog : null,
-              // «إدارة بنود الطلبية». No grant is asked here: the server describes the screen
+              // "Manage order lines". No grant is asked here: the server describes the screen
               // only to a holder of `orders.edit_fully`, and whether it is open is read in [_Body].
               onManage: _manage,
               // `inventory.view`, the ledger's own grant. Whether this order has drawn anything
@@ -520,7 +520,7 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
     if (updated != null) context.handBack(updated);
   }
 
-  /// «إدارة بنود الطلبية», on a screen of its own; re-read afterwards like every edit here.
+  /// "Manage order lines", on a screen of its own; re-read afterwards like every edit here.
   Future<void> _manage() async {
     final cubit = context.read<OrderDetailCubit>();
     final order = cubit.state.order;
@@ -1241,7 +1241,7 @@ class _Body extends StatelessWidget {
   /// Null without `logs.view`.
   final VoidCallback? onOpenLog;
 
-  /// «إدارة بنود الطلبية». Drawn only where the server described the screen as open — see the
+  /// "Manage order lines". Drawn only where the server described the screen as open — see the
   /// call site.
   final Future<void> Function() onManage;
 

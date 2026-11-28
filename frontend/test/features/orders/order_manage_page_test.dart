@@ -12,7 +12,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-/// «إدارة بنود الطلبية» drawn from what the server described: its words, its units, its locks.
+/// "Manage order lines" drawn from what the server described: its words, its units, its locks.
 /// Nothing on this screen is decided in Dart, so these tests hand it a description and read the
 /// screen back.
 ///
@@ -141,7 +141,7 @@ void main() {
     // Arrange & Act
     await pump(tester, _order());
 
-    // Assert — «الكمية (كجم)» for a line sold by weight, «الكمية» for one sold by the piece,
+    // Assert — "Quantity (kg)" for a line sold by weight, "Quantity" for one sold by the piece,
     // and the stock box in the shelf's unit on both.
     expect(find.text('الكمية (كجم)'), findsOneWidget);
     expect(find.text('الكمية'), findsOneWidget);

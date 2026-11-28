@@ -20,7 +20,7 @@ use App\Domain\Order\Models\OrderItem;
 use App\Support\DecimalText;
 
 /**
- * What «إدارة بنود الطلبية» may change on one order, line by line — the one place its rules live.
+ * What "Manage order lines" may change on one order, line by line — the one place its rules live.
  *
  * **One description, read three times**, the way {@see TransitionFields} is for a status change:
  * {@see OrderResource} sends it as `manage_lines`, {@see ManageOrderLinesRequest} derives its
@@ -30,9 +30,9 @@ use App\Support\DecimalText;
  *
  * **Per line, two boxes and no price** (owner's decisions, 2026-11-28):
  *
- * - «الكمية» — in the unit the line is sold in. The unit price follows it on the server
+ * - "Quantity" — in the unit the line is sold in. The unit price follows it on the server
  *   (`AddOrderItem::reprice()`); nobody types a price here.
- * - «الكمية من المخزن» — what left, or will leave, the shelf, in the shelf's unit. On a line whose
+ * - "Stock quantity" — what left, or will leave, the shelf, in the shelf's unit. On a line whose
  *   two units agree it *is* the quantity, so it follows that box read-only. On a line stocked in
  *   another unit (printed bags sold by the piece, weighed by the kilo) it is its own figure once
  *   the stock has been drawn, and read-only and empty before.
@@ -41,14 +41,14 @@ use App\Support\DecimalText;
  *
  * 1. The order — under review, delivered, settled, cancelled, rejected, instant or archived: the
  *    whole form, with one reason.
- * 2. A courier holding the parcel — an open Nawris parcel, or «جاري التوصيل»: nothing that changes
+ * 2. A courier holding the parcel — an open Nawris parcel, or "Out for delivery": nothing that changes
  *    the total, so every quantity. A correction of what left the shelf changes no total and stays.
- * 3. The press — from «قيد الطباعة» a printed line's quantity is ink on bags; fewer bags taken is
+ * 3. The press — from "Printing" a printed line's quantity is ink on bags; fewer bags taken is
  *    a partial delivery, never bags back on the plain shelf.
  * 4. A draw that cannot move again — see {@see RedrawGuard}: every box that would move it.
- * 5. An unpriced «حسب الطلب» line — it has no price to follow its quantity with.
+ * 5. An unpriced quote-on-request line — it has no price to follow its quantity with.
  *
- * A وسيط line has no stock box at all: its goods were never on a shelf of ours.
+ * A outsourced line has no stock box at all: its goods were never on a shelf of ours.
  */
 final class ManageLineFields
 {
@@ -184,7 +184,7 @@ final class ManageLineFields
             }
         }
 
-        // A box made mandatory by another one being answered — «الكمية من المخزن» beside a moved
+        // A box made mandatory by another one being answered — "Stock quantity" beside a moved
         // quantity on a line weighed by the kilo.
         foreach ($management->fields() as $field) {
             if ($field->locked || $field->requiredWith === null) {
@@ -234,7 +234,7 @@ final class ManageLineFields
     }
 
     /**
-     * «الكمية» — in the unit the line is sold in. See the class docblock for what locks it.
+     * "Quantity" — in the unit the line is sold in. See the class docblock for what locks it.
      */
     private static function quantity(
         Order $order,
@@ -275,7 +275,7 @@ final class ManageLineFields
     }
 
     /**
-     * «الكمية من المخزن» — always drawn on a line we stock, so what leaves the shelf is never a
+     * "Stock quantity" — always drawn on a line we stock, so what leaves the shelf is never a
      * guess. See the class docblock.
      */
     private static function stockQuantity(
@@ -375,7 +375,7 @@ final class ManageLineFields
     }
 
     /**
-     * «الكمية» for a line sold by the piece, «الكمية (كجم)» for one sold by weight.
+     * "Quantity" for a line sold by the piece, "Quantity (kg)" for one sold by weight.
      */
     private static function quantityLabel(PricingUnit $unit): string
     {
@@ -430,7 +430,7 @@ final class ManageLineFields
             || $order->ready_at !== null;
     }
 
-    /** Where this order's stock leaves the shelf: «جاهزة» on the plain road, else the handover. */
+    /** Where this order's stock leaves the shelf: "Ready" on the plain road, else the handover. */
     private static function drawingStatus(Order $order): OrderStatus
     {
         return $order->production_flow === OrderFlow::NoProduction

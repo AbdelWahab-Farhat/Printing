@@ -581,7 +581,7 @@ class OrderController extends Controller
     /**
      * Manage an order's lines
      *
-     * «إدارة بنود الطلبية»: each line's quantity and what it draws from the shelf, keyed by line
+     * "Manage order lines": each line's quantity and what it draws from the shelf, keyed by line
      * id — `{"lines": {"12": {"quantity": "250"}}}`, only the boxes that changed. The unit price
      * follows the quantity; none is sent. What each box may take, and why one is locked, is the
      * order's `manage_lines`, which this endpoint validates against.

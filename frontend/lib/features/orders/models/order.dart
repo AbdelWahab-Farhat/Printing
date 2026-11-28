@@ -429,12 +429,12 @@ abstract class Order with _$Order {
     /// the press starts, closed from «قيد الطباعة» onwards.
     @JsonKey(name: 'items_are_editable') @Default(false) bool itemsAreEditable,
 
-    /// «إدارة بنود الطلبية», described by the server: whether it opens, why not, and every box
+    /// "Manage order lines", described by the server: whether it opens, why not, and every box
     /// of every line with its label, unit, value and lock. Null unless the reader holds
     /// `orders.edit_fully` and the payload is a single order. See [LineManagement].
     @JsonKey(name: 'manage_lines') LineManagement? manageLines,
 
-    /// The latest line changes made through «إدارة بنود الطلبية», newest first. Null on a list
+    /// The latest line changes made through "Manage order lines", newest first. Null on a list
     /// row, which does not carry them.
     @JsonKey(name: 'line_edits') List<OrderLineEdit>? lineEdits,
 

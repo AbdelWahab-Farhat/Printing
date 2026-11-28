@@ -503,7 +503,7 @@ final class AuditAttributeLabels
             'reason' => 'السبب',
             'user_id' => 'المستخدم',
         ],
-        // «إدارة بنود الطلبية» — one row per changed line, written once. See OrderLineEdit.
+        // "Manage order lines" — one row per changed line, written once. See OrderLineEdit.
         'order_line_edit' => [
             'order_item_id' => 'البند',
             'user_id' => 'المستخدم',

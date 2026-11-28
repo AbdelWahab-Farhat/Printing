@@ -618,7 +618,7 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('orders/{order}/shortages', [OrderController::class, 'setShortages'])
             ->middleware('can:orders.status.shortage')->name('orders.shortages');
 
-        // «إدارة بنود الطلبية» — each line's quantity and stock quantity on any open order, apart
+        // "Manage order lines" — each line's quantity and stock quantity on any open order, apart
         // from the ordinary edit, which keeps its own locks (owner's decision, 2026-11-28). The
         // grant keeps the old full edit's key so existing roles keep it. What may change, and
         // why not, is ManageLineFields' answer; the preview checks the same and writes nothing.

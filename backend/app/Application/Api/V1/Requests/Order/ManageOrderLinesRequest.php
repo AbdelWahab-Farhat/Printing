@@ -13,7 +13,7 @@ use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * «إدارة بنود الطلبية»: the boxes that changed, keyed by line id —
+ * "Manage order lines": the boxes that changed, keyed by line id —
  * `{"lines": {"12": {"quantity": "250"}, "14": {"stock_quantity": "9.5"}}}`.
  *
  * **Its rules are the description's.** {@see ManageLineFields} built the `manage_lines` the app

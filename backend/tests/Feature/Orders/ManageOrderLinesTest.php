@@ -53,10 +53,10 @@ use Tests\Support\WalksPastIntake;
 use Tests\TestCase;
 
 /**
- * «إدارة بنود الطلبية»: each line's quantity and stock quantity on any open order, described by the
+ * "Manage order lines": each line's quantity and stock quantity on any open order, described by the
  * server (`manage_lines`) and enforced by the same description.
  *
- * Every stock scenario here draws for real — through «جاهزة للطباعة», the press and «جاهزة» —
+ * Every stock scenario here draws for real — through "Ready to print", the press and "Ready" —
  * and checks the shelf, the cost and the money the save leaves behind, not only the figures on
  * the line. See Docs/orders/ORDER-LINES-MANAGE.md.
  *
@@ -213,7 +213,7 @@ class ManageOrderLinesTest extends TestCase
     }
 
     /**
-     * Drawn at «جاهزة للطباعة» (or «جاهزة» on the plain road).
+     * Drawn at "Ready to print" (or "Ready" on the plain road).
      *
      * @param  array<string, mixed>  $fields
      */
@@ -224,7 +224,7 @@ class ManageOrderLinesTest extends TestCase
         return $order->refresh();
     }
 
-    /** On through the press: the artwork the press asks for, then «قيد الطباعة». */
+    /** On through the press: the artwork the press asks for, then "Printing". */
     private function pressed(Order $order): Order
     {
         $this->givePrintableArtwork($order);
@@ -234,7 +234,7 @@ class ManageOrderLinesTest extends TestCase
     }
 
     /**
-     * On to «جاهزة», where labour is costed — confirming each weighed line's figure as the press
+     * On to "Ready", where labour is costed — confirming each weighed line's figure as the press
      * is asked to.
      *
      * @param  array<string, mixed>  $fields
@@ -423,7 +423,7 @@ class ManageOrderLinesTest extends TestCase
 
     public function test_before_the_press_a_drawn_line_is_drawn_again_at_its_new_quantity(): void
     {
-        // Arrange — 300 drawn at «جاهزة للطباعة» off a shelf of 1,000 costing 2.000 each.
+        // Arrange — 300 drawn at "Ready to print" off a shelf of 1,000 costing 2.000 each.
         $size = $this->bagSize();
         $warehouse = Warehouse::factory()->create();
         $this->shelve($warehouse, $size, '1000');
@@ -567,7 +567,7 @@ class ManageOrderLinesTest extends TestCase
 
     public function test_at_ready_a_weight_correction_restates_labour_and_the_order_cogs(): void
     {
-        // Arrange — labour at 3.000 a kilo, costed at «جاهزة» on 50 kg.
+        // Arrange — labour at 3.000 a kilo, costed at "Ready" on 50 kg.
         $size = $this->bagSize('25*35', null, PricingUnit::Piece, PricingUnit::Kilogram);
         ManufacturingCostRate::factory()->forProduct($size->product)->type(ManufacturingCostType::Labor)->rate('3.000')->create();
         $warehouse = Warehouse::factory()->create();
@@ -593,7 +593,7 @@ class ManageOrderLinesTest extends TestCase
 
     public function test_a_plain_line_after_ready_goes_back_on_the_shelf_and_is_costed_again(): void
     {
-        // Arrange — the plain road: drawn and costed together at «جاهزة».
+        // Arrange — the plain road: drawn and costed together at "Ready".
         $size = $this->bagSize('سادة', $this->plain());
         ManufacturingCostRate::factory()->forProduct($size->product)->type(ManufacturingCostType::Labor)->rate('0.100')->create();
         $warehouse = Warehouse::factory()->create();
@@ -618,7 +618,7 @@ class ManageOrderLinesTest extends TestCase
 
     public function test_an_outsourced_line_is_priced_and_costed_again_and_has_no_stock_box(): void
     {
-        // Arrange — a وسيط line costed at «جاهزة» at 0.500 a piece.
+        // Arrange — an outsourced line costed at "Ready" at 0.500 a piece.
         $size = $this->bagSize('وسيط', ProductCategory::factory()->outsourced()->create());
         $order = $this->order([[$size, '300']], OrderStatus::Ready, ['ready_at' => now()]);
         $line = $order->items()->sole();

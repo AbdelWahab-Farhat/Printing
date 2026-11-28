@@ -7,7 +7,7 @@ namespace App\Domain\Order\DTOs;
 use App\Domain\Order\Support\ManageLineFields;
 
 /**
- * One line as «إدارة بنود الطلبية» describes it: what it is, what it costs now, and the boxes the
+ * One line as "Manage order lines" describes it: what it is, what it costs now, and the boxes the
  * screen draws for it. Built by {@see ManageLineFields}.
  */
 final readonly class ManagedLine

@@ -687,7 +687,7 @@ abstract final class Routes {
 
   static const String orderManagePath = 'manage';
 
-  /// «إدارة بنود الطلبية»: each line's quantity and stock quantity, as the server describes them.
+  /// "Manage order lines": each line's quantity and stock quantity, as the server describes them.
   static String manageOrder(int id) => '/orders/$id/manage';
 
   /// An order's money: the three numbers, the ledger, and the two ways of writing to it.
@@ -1213,7 +1213,7 @@ abstract final class AppRouter {
             builder: (context, state) =>
                 OrderEditPage(orderId: int.parse(state.pathParameters['id']!)),
           ),
-          // Apart from «تعديل الطلبية», which keeps its locks whoever opens it. No guard of its
+          // Apart from "Edit order", which keeps its locks whoever opens it. No guard of its
           // own: the button is drawn only where the server described the screen, and the server
           // asks the grant again.
           GoRoute(

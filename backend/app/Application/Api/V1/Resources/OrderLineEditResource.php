@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * One line changed through «إدارة بنود الطلبية»: who, when, in which status, and each figure
+ * One line changed through "Manage order lines": who, when, in which status, and each figure
  * before and after. Read-only — the row is never edited.
  *
  * @mixin OrderLineEdit

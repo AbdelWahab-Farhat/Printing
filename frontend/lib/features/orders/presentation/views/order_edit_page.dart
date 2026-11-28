@@ -346,7 +346,7 @@ class _Form extends StatelessWidget {
     cubit.add(product: picked.product, variant: picked.variant);
   }
 
-  /// Saves, asking first when the save would move an office pickup to «إعادة إرسال».
+  /// Saves, asking first when the save would move an office pickup to "Resend".
   Future<void> _save(BuildContext context) async {
     final cubit = context.read<OrderInvoiceCubit>();
 

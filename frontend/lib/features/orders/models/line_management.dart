@@ -4,7 +4,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'line_management.freezed.dart';
 part 'line_management.g.dart';
 
-/// «إدارة بنود الطلبية» as the server described it for one order — `manage_lines`.
+/// "Manage order lines" as the server described it for one order — `manage_lines`.
 ///
 /// **This app holds none of its rules.** Which box is open, which is locked and why, its label,
 /// its unit, its bounds: all of it arrives here, built by `ManageLineFields` on the server, and
@@ -18,7 +18,7 @@ abstract class LineManagement with _$LineManagement {
     String? reason,
     @Default(<ManagedLine>[]) List<ManagedLine> lines,
 
-    /// Sentences for the whole screen — «السعر يتبع الكمية», «الطلبية عند شركة الشحن…». Read,
+    /// Sentences for the whole screen — "the price follows the quantity", "the order is with the carrier…". Read,
     /// never answered.
     @Default(<TransitionField>[]) List<TransitionField> notices,
   }) = _LineManagement;
@@ -55,7 +55,7 @@ abstract class ManagedLine with _$ManagedLine {
   factory ManagedLine.fromJson(Map<String, dynamic> json) => _$ManagedLineFromJson(json);
 }
 
-/// One line changed through «إدارة بنود الطلبية» — `line_edits` on the order. Read-only: the
+/// One line changed through "Manage order lines" — `line_edits` on the order. Read-only: the
 /// server never rewrites one.
 @freezed
 abstract class OrderLineEdit with _$OrderLineEdit {

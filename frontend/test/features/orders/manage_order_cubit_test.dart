@@ -9,7 +9,7 @@ import 'package:dayaa/features/orders/repositories/order_repository_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-/// «إدارة بنود الطلبية»: the screen remembers what was typed and sends what moved — and nothing
+/// "Manage order lines": the screen remembers what was typed and sends what moved — and nothing
 /// else. Every rule it follows is on the fields the server sent, so these tests hand it fields
 /// and watch what travels back.
 ///

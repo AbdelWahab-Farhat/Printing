@@ -17,12 +17,12 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use LogicException;
 
 /**
- * One line changed through «إدارة بنود الطلبية»: who, when, in which status, and every figure that
+ * One line changed through "Manage order lines": who, when, in which status, and every figure that
  * moved with it — quantity, stock quantity, unit price, line total and the order's total.
  *
  * **Written once by {@see ManageOrderLines} and never edited.** Updating a row is refused
- * outright: a record of what somebody changed that could itself be changed would answer «من غيّر
- * هذا؟» with whatever the last writer wanted. It soft deletes and is audited because every model
+ * outright: a record of what somebody changed that could itself be changed would answer "who
+ * changed this?" with whatever the last writer wanted. It soft deletes and is audited because every model
  * in `app/Domain/` is, and its creation lands in the order's history through
  * {@see Order::auditTrailSubjects()}.
  *

@@ -223,7 +223,7 @@ abstract class TransitionField with _$TransitionField {
     @Default(<PrintColor>[])
     List<PrintColor> colors,
 
-    /// The unit the figure is counted in («كجم», «قطعة»), as the server named it. Null on every
+    /// The unit the figure is counted in ("kg", "piece"), as the server named it. Null on every
     /// status-change field; set on the line management screen.
     String? unit,
 

@@ -17,7 +17,7 @@ T _$identity<T>(T value) => value;
 mixin _$LineManagement {
 
 /// Whether the screen opens at all. When false, [reason] says why and every box is locked.
- bool get available; String? get reason; List<ManagedLine> get lines;/// Sentences for the whole screen — «السعر يتبع الكمية», «الطلبية عند شركة الشحن…». Read,
+ bool get available; String? get reason; List<ManagedLine> get lines;/// Sentences for the whole screen — "the price follows the quantity", "the order is with the carrier…". Read,
 /// never answered.
  List<TransitionField> get notices;
 /// Create a copy of LineManagement
@@ -234,10 +234,10 @@ class _LineManagement extends LineManagement {
   return EqualUnmodifiableListView(_lines);
 }
 
-/// Sentences for the whole screen — «السعر يتبع الكمية», «الطلبية عند شركة الشحن…». Read,
+/// Sentences for the whole screen — "the price follows the quantity", "the order is with the carrier…". Read,
 /// never answered.
  final  List<TransitionField> _notices;
-/// Sentences for the whole screen — «السعر يتبع الكمية», «الطلبية عند شركة الشحن…». Read,
+/// Sentences for the whole screen — "the price follows the quantity", "the order is with the carrier…". Read,
 /// never answered.
 @override@JsonKey() List<TransitionField> get notices {
   if (_notices is EqualUnmodifiableListView) return _notices;

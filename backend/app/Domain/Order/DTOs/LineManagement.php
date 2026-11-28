@@ -7,7 +7,7 @@ namespace App\Domain\Order\DTOs;
 use App\Domain\Order\Support\ManageLineFields;
 
 /**
- * Everything «إدارة بنود الطلبية» may do to one order, as {@see ManageLineFields} worked it out.
+ * Everything "Manage order lines" may do to one order, as {@see ManageLineFields} worked it out.
  *
  * **The description and the rules are the same object**, as they are for a status change: the
  * resource sends {@see toArray()}, the request derives its validation from {@see fields()}, and

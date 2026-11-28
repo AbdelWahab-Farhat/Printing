@@ -1431,7 +1431,7 @@ abstract final class Injector {
           updateInvoice: sl<UpdateOrderInvoice>(),
         ),
       )
-      // «إدارة بنود الطلبية», opened on the `manage_lines` its screen just read.
+      // "Manage order lines", opened on the `manage_lines` its screen just read.
       ..registerFactoryParam<ManageOrderCubit, Order, void>(
         (order, _) => ManageOrderCubit(order: order, repository: sl<OrderRepository>()),
       )

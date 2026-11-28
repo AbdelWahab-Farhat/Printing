@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * One row per line changed through «إدارة بنود الطلبية» — who changed it, in which status, and
+ * One row per line changed through "Manage order lines" — who changed it, in which status, and
  * every figure that moved with it, before and after.
  *
  * **Append-only.** A row is written once, in the transaction that made the change, and never
@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\Schema;
  * total, move again later — the next edit, a partial delivery — and a row that pointed at them
  * would describe today instead of the day it was written.
  *
- * The stock quantities are null on a line that has nothing off the shelf (before the draw, or a
- * وسيط line), because there was no figure to record.
+ * The stock quantities are null on a line that has nothing off the shelf (before the draw, or an
+ * outsourced line), because there was no figure to record.
  */
 return new class extends Migration
 {
@@ -33,7 +33,7 @@ return new class extends Migration
             // without inventing a user. Everything through the API carries the signed-in one.
             $table->foreignId('user_id')->nullable()->constrained('users');
 
-            // The status the order stood in when the line was changed — «قيد الطباعة» says the
+            // The status the order stood in when the line was changed — "Printing" says the
             // press had run, which is half of what the row means.
             $table->string('order_status', 30);
 

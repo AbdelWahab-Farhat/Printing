@@ -25,12 +25,12 @@ use App\Domain\Order\Support\ManageLineFields;
 use Illuminate\Support\Facades\DB;
 
 /**
- * «إدارة بنود الطلبية»: each line's quantity and what it draws from the shelf, on any open order,
+ * "Manage order lines": each line's quantity and what it draws from the shelf, on any open order,
  * within the rules {@see ManageLineFields} describes (owner's decisions, 2026-11-28).
  *
  * **No price is ever sent.** A moved quantity is priced again exactly as the ordinary edit prices
  * it ({@see AddOrderItem::reprice()}): a listed product at the tier for the new quantity, a
- * «حسب الطلب» line at the price it already carries.
+ * quote-on-request line at the price it already carries.
  *
  * **Everything the save moves, it settles in the same transaction**, with the order row locked
  * first — the lock {@see UpdateOrder} and {@see ChangeOrderStatus} take, for the same reason:
@@ -40,8 +40,8 @@ use Illuminate\Support\Facades\DB;
  *    again through {@see OrderStockDrawn}. Printed bags never come back to the plain shelf from
  *    here: after the press a printed line's quantity is locked, and only what left the shelf for
  *    it can be corrected (the scale was misread).
- * 2. The cost, once the order has been costed at «جاهزة»: labour, machine time and overhead
- *    restated at the new produced quantity ({@see RescaleLineRateCosts}), a وسيط line's vendor
+ * 2. The cost, once the order has been costed at "Ready": labour, machine time and overhead
+ *    restated at the new produced quantity ({@see RescaleLineRateCosts}), an outsourced line's vendor
  *    cost at its new quantity, and the order's `total_cogs` added up again.
  * 3. The money. The totals, and — when the grand total moved — the payments recalculated, which
  *    is what re-posts the fund's cash and the investors' share.
@@ -99,7 +99,7 @@ final class ManageOrderLines
             return $order->refresh();
         });
 
-        // **After the commit, as UpdateOrder does.** On an order parked on «نواقص» the shortage
+        // **After the commit, as UpdateOrder does.** On an order parked on "Shortage" the shortage
         // rows mirror the lines, and a moved quantity is the listener's to mirror.
         if ($updated->status === OrderStatus::Shortage) {
             OrderShortagesRecorded::dispatch(
@@ -296,8 +296,8 @@ final class ManageOrderLines
             ));
         }
 
-        // 3. The cost, on an order costed at «جاهزة»: whatever a line now produces, or is billed
-        // for on a وسيط line, is costed again. Before «جاهزة» there is nothing but the material,
+        // 3. The cost, on an order costed at "Ready": whatever a line now produces, or is billed
+        // for on an outsourced line, is costed again. Before "Ready" there is nothing but the material,
         // which the redraw above already restated.
         if ($order->ready_at !== null) {
             foreach ($plan->edits as $edit) {
@@ -339,7 +339,7 @@ final class ManageOrderLines
         $id = (int) $item->getKey();
 
         if ($item->productionMode() === ProductionMode::Outsourced) {
-            // Costed at «جاهزة» on what it was billed for; costed again on what it is billed for now.
+            // Costed at "Ready" on what it was billed for; costed again on what it is billed for now.
             if ($item->outsourcing_cost !== null
                 && $item->unit_cost !== null
                 && bccomp($billableBefore[$id], $item->billableQuantity(), 3) !== 0) {

@@ -566,7 +566,7 @@ class Order extends Model implements HasAuditTrail
     }
 
     /**
-     * The lines changed through «إدارة بنود الطلبية», newest first — the order screen reads the
+     * The lines changed through "Manage order lines", newest first — the order screen reads the
      * latest change before the oldest.
      *
      * @return HasMany<OrderLineEdit, $this>
@@ -1472,7 +1472,7 @@ class Order extends Model implements HasAuditTrail
             // The ledger belongs in the order's story for the same reason the lines do — «من
             // ألغى دفعة الـ٥٠٠؟» is asked of the order, not of a table nobody knows the name of.
             (new OrderPayment)->getMorphClass() => $this->payments()->withTrashed()->pluck('id')->all(),
-            // «إدارة بنود الطلبية»: who changed a line's quantity, and every figure that moved
+            // "Manage order lines": who changed a line's quantity, and every figure that moved
             // with it — asked of the order, like the lines themselves.
             (new OrderLineEdit)->getMorphClass() => $this->lineEdits()->withTrashed()->pluck('id')->all(),
         ];

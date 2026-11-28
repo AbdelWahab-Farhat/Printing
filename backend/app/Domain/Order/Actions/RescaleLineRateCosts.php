@@ -16,7 +16,7 @@ use App\Support\DecimalText;
  * **At the rate the line was costed at, not today's.** Each standing rate-driven entry is voided
  * by a reversal pointing back at it and written again at the same `rate` × the line's new
  * {@see OrderItem::producedQuantity()}. Looking the rate up again would re-price the part of the
- * run nobody touched whenever the rate table had moved since «جاهزة».
+ * run nobody touched whenever the rate table had moved since "Ready".
  *
  * **Never edited, never deleted** — the rule `production_cost_entries` has always followed; see
  * {@see ReverseOrderStockDeduction}. The losses are not touched: they are not rate-driven, and a

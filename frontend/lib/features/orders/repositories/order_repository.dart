@@ -204,7 +204,7 @@ abstract interface class OrderRepository {
     Map<String, Object?> fields,
   });
 
-  /// «إدارة بنود الطلبية»: the boxes that changed, keyed by the field key the server described
+  /// "Manage order lines": the boxes that changed, keyed by the field key the server described
   /// them under (`lines.12.quantity`). Answers with the order as the server left it; a refusal
   /// comes back under the same keys.
   Future<Either<Failure, Order>> manageLines(int orderId, {required Map<String, String> answers});

@@ -7,8 +7,8 @@ namespace App\Domain\Order\DTOs;
 use App\Domain\Order\Actions\ManageOrderLines;
 
 /**
- * Everything one save of «إدارة بنود الطلبية» will change, worked out before it is written — what
- * the confirmation shows («الإجمالي: 330 ← 275») and what {@see ManageOrderLines} then applies.
+ * Everything one save of "Manage order lines" will change, worked out before it is written — what
+ * the confirmation shows ("Total: 330 to 275") and what {@see ManageOrderLines} then applies.
  */
 final readonly class LineEditPlan
 {

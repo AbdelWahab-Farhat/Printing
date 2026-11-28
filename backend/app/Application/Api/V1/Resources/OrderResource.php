@@ -442,7 +442,7 @@ class OrderResource extends JsonResource
             'items' => OrderItemResource::collection($this->whenLoaded('items')),
             'designs' => OrderDesignResource::collection($this->whenLoaded('designs')),
             'transitions' => OrderStatusTransitionResource::collection($this->whenLoaded('transitions')),
-            // «إدارة بنود الطلبية» — the latest line changes, newest first, with every figure
+            // "Manage order lines" — the latest line changes, newest first, with every figure
             // before and after. On the single-order endpoints only, where loadForDisplay() reads
             // them; the order's full history (`/logs`) has every one.
             'line_edits' => OrderLineEditResource::collection($this->whenLoaded('lineEdits')),
@@ -623,7 +623,7 @@ class OrderResource extends JsonResource
             // only thing `UpdateOrder` accepts. See `Order::discountIsEditable()`.
             'discount_is_editable' => $this->discountIsEditable(),
 
-            // **«إدارة بنود الطلبية», described rather than flagged.** Whether the screen opens,
+            // **"Manage order lines", described rather than flagged.** Whether the screen opens,
             // why not, and per line every box it draws — label, unit, value, bounds, and whether
             // it is locked and why. The app draws it as sent and the endpoint validates against
             // the same description; see {@see ManageLineFields}. For a holder of the grant, and on

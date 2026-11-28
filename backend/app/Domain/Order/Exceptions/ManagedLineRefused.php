@@ -8,7 +8,7 @@ use App\Domain\Order\Support\ManageLineFields;
 use App\Support\Exceptions\DomainException;
 
 /**
- * One or more boxes on «إدارة بنود الطلبية» refused — each under its own key (`lines.12.quantity`),
+ * One or more boxes on "Manage order lines" refused — each under its own key (`lines.12.quantity`),
  * so the app draws the sentence under the box it belongs to, whichever line that is.
  *
  * Thrown by the action when {@see ManageLineFields::refusals()} finds something against the order

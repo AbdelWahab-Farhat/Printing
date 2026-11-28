@@ -7,7 +7,7 @@ namespace App\Domain\Order\DTOs;
 use App\Domain\Order\Support\ManageLineFields;
 
 /**
- * What «إدارة بنود الطلبية» sent for one line: only the boxes that changed, so either may be null.
+ * What "Manage order lines" sent for one line: only the boxes that changed, so either may be null.
  *
  * Keyed by the line's id, never its position, so a refusal finds its way back to the box it is
  * about. {@see answers()} lays it out the way {@see ManageLineFields} keys its fields.

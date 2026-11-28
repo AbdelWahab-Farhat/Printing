@@ -686,7 +686,7 @@ abstract final class OrderEndpoints {
   /// timeline, a number on the order is corrected.
   static String shortages(int orderId) => '/orders/$orderId/shortages';
 
-  /// «إدارة بنود الطلبية» — each line's quantity and stock quantity, as the order's
+  /// "Manage order lines" — each line's quantity and stock quantity, as the order's
   /// `manage_lines` describes them. See [OrderRepository.manageLines].
   static String lines(int orderId) => '/orders/$orderId/lines';
 

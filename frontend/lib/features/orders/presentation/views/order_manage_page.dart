@@ -15,7 +15,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-/// «إدارة بنود الطلبية» — each line's quantity and what it draws from the shelf.
+/// "Manage order lines" — each line's quantity and what it draws from the shelf.
 ///
 /// **Drawn from `manage_lines`, and nothing else.** The server sends every box with its label,
 /// unit, value and lock; this screen puts them on the page with [TransitionFieldInput], sends

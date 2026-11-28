@@ -380,7 +380,7 @@ class OrderItem extends Model
 
     /**
      * What this line has off the shelf right now, in the shelf's unit — nothing for a line that
-     * never drew (a وسيط line, or any line before the draw).
+     * never drew (an outsourced line, or any line before the draw).
      *
      * What a redraw puts back first, so it is the figure every plan to move this line's stock is
      * weighed against.

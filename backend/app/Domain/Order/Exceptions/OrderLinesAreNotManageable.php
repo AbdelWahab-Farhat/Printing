@@ -8,7 +8,7 @@ use App\Domain\Order\Support\ManageLineFields;
 use App\Support\Exceptions\DomainException;
 
 /**
- * «إدارة بنود الطلبية» is shut on this order — the reason {@see ManageLineFields} gave, asked again
+ * "Manage order lines" is shut on this order — the reason {@see ManageLineFields} gave, asked again
  * on the locked row so a delivery or a cancellation that landed while the screen was open is
  * refused rather than edited around.
  */

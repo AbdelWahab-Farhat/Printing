@@ -216,10 +216,10 @@ mixin _$Order {
 @JsonKey(name: 'undo_delivery_to_label') String? get undoDeliveryToLabel;/// The journey, in the domain's own order — see [OrderProgress].
  OrderProgress get progress;/// Whether products may still be added, removed or have their quantity changed. Open until
 /// the press starts, closed from «قيد الطباعة» onwards.
-@JsonKey(name: 'items_are_editable') bool get itemsAreEditable;/// «إدارة بنود الطلبية», described by the server: whether it opens, why not, and every box
+@JsonKey(name: 'items_are_editable') bool get itemsAreEditable;/// "Manage order lines", described by the server: whether it opens, why not, and every box
 /// of every line with its label, unit, value and lock. Null unless the reader holds
 /// `orders.edit_fully` and the payload is a single order. See [LineManagement].
-@JsonKey(name: 'manage_lines') LineManagement? get manageLines;/// The latest line changes made through «إدارة بنود الطلبية», newest first. Null on a list
+@JsonKey(name: 'manage_lines') LineManagement? get manageLines;/// The latest line changes made through "Manage order lines", newest first. Null on a list
 /// row, which does not carry them.
 @JsonKey(name: 'line_edits') List<OrderLineEdit>? get lineEdits;/// Whether saving the lines moves stock as well — true from «جاهزة للطباعة» until the
 /// press, where the shelf has already been drawn. A removed product goes back on the shelf,
@@ -1093,14 +1093,14 @@ class _Order extends Order {
 /// Whether products may still be added, removed or have their quantity changed. Open until
 /// the press starts, closed from «قيد الطباعة» onwards.
 @override@JsonKey(name: 'items_are_editable') final  bool itemsAreEditable;
-/// «إدارة بنود الطلبية», described by the server: whether it opens, why not, and every box
+/// "Manage order lines", described by the server: whether it opens, why not, and every box
 /// of every line with its label, unit, value and lock. Null unless the reader holds
 /// `orders.edit_fully` and the payload is a single order. See [LineManagement].
 @override@JsonKey(name: 'manage_lines') final  LineManagement? manageLines;
-/// The latest line changes made through «إدارة بنود الطلبية», newest first. Null on a list
+/// The latest line changes made through "Manage order lines", newest first. Null on a list
 /// row, which does not carry them.
  final  List<OrderLineEdit>? _lineEdits;
-/// The latest line changes made through «إدارة بنود الطلبية», newest first. Null on a list
+/// The latest line changes made through "Manage order lines", newest first. Null on a list
 /// row, which does not carry them.
 @override@JsonKey(name: 'line_edits') List<OrderLineEdit>? get lineEdits {
   final value = _lineEdits;

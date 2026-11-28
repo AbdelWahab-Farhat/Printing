@@ -131,7 +131,7 @@ abstract final class AppIcons {
   static IconData get edit =>
       _pick(Icons.edit_outlined, CupertinoIcons.pencil);
 
-  /// «إدارة بنود الطلبية». A pencil on a list, kin to [edit] and plainly not the same button.
+  /// "Manage order lines". A pencil on a list, kin to [edit] and plainly not the same button.
   static IconData get manageOrder =>
       _pick(Icons.edit_note_rounded, CupertinoIcons.square_pencil);
 

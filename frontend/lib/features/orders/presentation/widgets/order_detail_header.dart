@@ -66,10 +66,10 @@ class OrderDetailHeader extends StatelessWidget {
   /// promising a screen that would answer 403 is worse than no affordance.
   final VoidCallback? onOpenLog;
 
-  /// «إدارة بنود الطلبية». Null unless the server described the screen as open for this reader
+  /// "Manage order lines". Null unless the server described the screen as open for this reader
   /// (`manage_lines.available`), and on an archived order.
   ///
-  /// **In the bar rather than on the dial**: it is a different act from «تعديل الطلبية», which
+  /// **In the bar rather than on the dial**: it is a different act from "Edit order", which
   /// keeps every lock it always had.
   final VoidCallback? onManage;
 

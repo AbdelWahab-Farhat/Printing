@@ -13,7 +13,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'manage_order_cubit.freezed.dart';
 
-/// «إدارة بنود الطلبية» for one order, opened on the `manage_lines` the server described.
+/// "Manage order lines" for one order, opened on the `manage_lines` the server described.
 @freezed
 abstract class ManageOrderState with _$ManageOrderState {
   const factory ManageOrderState({
@@ -195,7 +195,7 @@ class ManageOrderCubit extends Cubit<ManageOrderState> {
     return now.isNotEmpty && trimDecimals(now) != trimDecimals(was);
   }
 
-  /// «١٢٫٥» → `12.5`: Arabic-Indic digits and either decimal mark, as the keyboard sends them.
+  /// Arabic-Indic digits and either decimal mark, as the keyboard sends them, to `12.5`.
   static String _normalised(String input) =>
       Validators.toWesternDigits(input.trim()).replaceAll('٫', '.').replaceAll(',', '.');
 }

@@ -826,7 +826,7 @@ class OrderService
             // «تعويض عن #…» and «عُوِّضت بالطلبية #…» — numbers only, on the order screen.
             'compensatedOrder:id,code,customer_id,is_compensation',
             'compensations:id,code,compensates_order_id',
-            // «إدارة بنود الطلبية»: the latest line changes, and who made them. Loading them is
+            // "Manage order lines": the latest line changes, and who made them. Loading them is
             // also what tells the resource this is a single order, worth describing the line
             // management screen for — see OrderResource::offers().
             'lineEdits' => fn ($query) => $query->limit(20),

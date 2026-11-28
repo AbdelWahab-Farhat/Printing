@@ -56,7 +56,7 @@ mixin _$TransitionField {
 /// `above`. Null on every other kind.
 @JsonKey(name: 'confirm_when') TransitionFieldThreshold? get confirmWhen;/// The inks a [TransitionFieldType.printColors] reminder shows. Absent — and so empty — on
 /// every other kind.
-@JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson) List<PrintColor> get colors;/// The unit the figure is counted in («كجم», «قطعة»), as the server named it. Null on every
+@JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson) List<PrintColor> get colors;/// The unit the figure is counted in ("kg", "piece"), as the server named it. Null on every
 /// status-change field; set on the line management screen.
  String? get unit;/// **Shown, never answered.** The box draws [value] read-only and nothing is sent for it —
 /// the server refuses it outright. [lockReason] says why when the lock is a refusal; null
@@ -394,7 +394,7 @@ class _TransitionField extends TransitionField {
   return EqualUnmodifiableListView(_colors);
 }
 
-/// The unit the figure is counted in («كجم», «قطعة»), as the server named it. Null on every
+/// The unit the figure is counted in ("kg", "piece"), as the server named it. Null on every
 /// status-change field; set on the line management screen.
 @override final  String? unit;
 /// **Shown, never answered.** The box draws [value] read-only and nothing is sent for it —
