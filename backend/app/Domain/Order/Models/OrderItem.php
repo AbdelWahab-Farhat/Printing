@@ -379,6 +379,18 @@ class OrderItem extends Model
     }
 
     /**
+     * What this line has off the shelf right now, in the shelf's unit — nothing for a line that
+     * never drew (a وسيط line, or any line before the draw).
+     *
+     * What a redraw puts back first, so it is the figure every plan to move this line's stock is
+     * weighed against.
+     */
+    public function drawnStockQuantity(): string
+    {
+        return $this->fulfillment_stock_movement_id === null ? '0' : $this->producedQuantity();
+    }
+
+    /**
      * What this line actually produced, physically — the same number {@see DeductOrderStock}
      * takes out of the warehouse.
      *
