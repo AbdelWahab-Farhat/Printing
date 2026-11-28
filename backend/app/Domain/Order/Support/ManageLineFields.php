@@ -41,14 +41,18 @@ use App\Support\DecimalText;
  *
  * 1. The order — under review, delivered, settled, cancelled, rejected, instant or archived: the
  *    whole form, with one reason.
- * 2. A courier holding the parcel — an open Nawris parcel, or "Out for delivery": nothing that changes
- *    the total, so every quantity. A correction of what left the shelf changes no total and stays.
+ * 2. A courier holding the parcel — an open Nawris parcel, "Out for delivery", or a return still
+ *    with the courier or the carrier, whichever courier it is: nothing that changes the total, so
+ *    every quantity. A correction of what left the shelf changes no total and stays. Back at the
+ *    office ("Returned office", "Resend") the parcel is ours again, unless Nawris still holds it.
  * 3. The press — from "Printing" a printed line's quantity is ink on bags; fewer bags taken is
  *    a partial delivery, never bags back on the plain shelf.
  * 4. A draw that cannot move again — see {@see RedrawGuard}: every box that would move it.
- * 5. An unpriced quote-on-request line — it has no price to follow its quantity with.
+ * 5. A product archived, or a size removed, since the order was taken — it has no catalogue
+ *    entry to price a new quantity from. What left the shelf can still be corrected.
+ * 6. An unpriced quote-on-request line — it has no price to follow its quantity with.
  *
- * A outsourced line has no stock box at all: its goods were never on a shelf of ours.
+ * An outsourced line has no stock box at all: its goods were never on a shelf of ours.
  */
 final class ManageLineFields
 {
@@ -87,6 +91,27 @@ final class ManageLineFields
 
     public const WITH_THE_COURIER = 'الطلبية مع المندوب: لا يمكن تغيير الإجمالي';
 
+    public const PRODUCT_ARCHIVED = 'المنتج مؤرشف: لا يمكن إعادة تسعيره';
+
+    /**
+     * The ceiling on either box. A million bags or kilos on one line is far past any real order,
+     * and it keeps quantity × price inside the columns the totals are written to.
+     */
+    public const MAX_QUANTITY = 1000000;
+
+    /** A figure the columns can hold: up to seven whole digits and three decimals, no sign. */
+    private const DECIMAL = '/^\d{1,7}(\.\d{1,3})?$/';
+
+    /**
+     * Where the courier physically holds the parcel, whoever the courier is.
+     *
+     * @var list<OrderStatus>
+     */
+    private const WITH_A_COURIER = [
+        OrderStatus::OutForDelivery,
+        OrderStatus::ReturnedCourier,
+    ];
+
     public static function quantityKey(OrderItem $item): string
     {
         return "lines.{$item->getKey()}.quantity";
@@ -106,6 +131,8 @@ final class ManageLineFields
     {
         $order->loadMissing([
             'items.product.productCategory.parent',
+            // How a line is made, even once its product is archived — see OrderItem::productionMode().
+            'items.archivedProduct.productCategory.parent',
             'items.variant.stockItem',
             'items.variant.priceTiers',
         ]);
@@ -113,8 +140,8 @@ final class ManageLineFields
         $shut = self::unavailableBecause($order);
 
         $totalLock = match (true) {
-            $parcelOpen => self::AT_THE_CARRIER,
-            $order->status === OrderStatus::OutForDelivery => self::WITH_THE_COURIER,
+            $parcelOpen, $order->status === OrderStatus::ReturnedCarrier => self::AT_THE_CARRIER,
+            in_array($order->status, self::WITH_A_COURIER, true) => self::WITH_THE_COURIER,
             default => null,
         };
 
@@ -167,14 +194,22 @@ final class ManageLineFields
                 continue;
             }
 
-            if (! is_numeric($answer)) {
-                $refusals[$key] = "{$field->label} يجب أن يكون رقماً";
+            // Digits, a point and three decimals at most — before any arithmetic, which would
+            // choke on «2e1» or overflow on a figure no column can hold.
+            if (preg_match(self::DECIMAL, $answer) !== 1) {
+                $refusals[$key] = "{$field->label}: رقمٌ بثلاث خانات عشرية على الأكثر";
 
                 continue;
             }
 
             if ($field->min !== null && bccomp($answer, self::decimal($field->min), 3) < 0) {
                 $refusals[$key] = "{$field->label} لا يقل عن ".DecimalText::trim(self::decimal($field->min));
+
+                continue;
+            }
+
+            if ($field->max !== null && bccomp($answer, self::decimal($field->max), 3) > 0) {
+                $refusals[$key] = "{$field->label} لا يزيد على ".DecimalText::trim(self::decimal($field->max));
 
                 continue;
             }
@@ -193,6 +228,27 @@ final class ManageLineFields
 
             if (isset($answers[$field->requiredWith]) && ! isset($answers[$field->key])) {
                 $refusals[$field->key] ??= "{$field->label} مطلوب مع تغيير الكمية";
+            }
+        }
+
+        // A box reset by another must be typed anew when that one moves: the old figure belongs
+        // to the old value. Sent back unchanged it would leave the shelf as it was.
+        foreach ($management->fields() as $field) {
+            $partner = $field->resetWith === null ? null : $management->field($field->resetWith);
+
+            if ($field->locked || $partner === null || ! isset($answers[$field->key], $answers[$partner->key])) {
+                continue;
+            }
+
+            $moved = $partner->value === null
+                || preg_match(self::DECIMAL, $answers[$partner->key]) !== 1
+                || bccomp($answers[$partner->key], $partner->value, 3) !== 0;
+
+            if ($moved
+                && $field->value !== null
+                && preg_match(self::DECIMAL, $answers[$field->key]) === 1
+                && bccomp($answers[$field->key], $field->value, 3) === 0) {
+                $refusals[$field->key] ??= "أدخل {$field->label} للكمية الجديدة — القديمة كانت للكمية السابقة";
             }
         }
 
@@ -248,9 +304,12 @@ final class ManageLineFields
         $lock = match (true) {
             $shut !== null => $shut,
             $totalLock !== null => $totalLock,
-            $item->isPrinted() && self::pressRan($order) => self::PRINTED_QUANTITY_LOCKED,
+            $item->productionMode() === ProductionMode::InHouse && self::pressRan($order) => self::PRINTED_QUANTITY_LOCKED,
             $drawn && $drawLock !== null => $drawLock,
-            ! $item->isPriced() && ! (bool) $item->product?->hasListedPrices() => 'بند بلا سعر: يُسعَّر من «تعديل الطلبية» أولاً',
+            // Nothing to price a new quantity from: the catalogue no longer holds the product, or
+            // the size. Archived, not changed — so the line keeps the price it was sold at.
+            $item->product === null || $item->variant === null => self::PRODUCT_ARCHIVED,
+            ! $item->isPriced() && ! $item->product->hasListedPrices() => 'بند بلا سعر: يُسعَّر من «تعديل الطلبية» أولاً',
             default => null,
         };
 
@@ -265,6 +324,7 @@ final class ManageLineFields
             key: self::quantityKey($item),
             label: self::quantityLabel($item->pricing_unit),
             min: (float) self::quantityFloor($item),
+            max: self::MAX_QUANTITY,
             hint: $hint,
             value: (string) $item->quantity,
             whole: $item->pricing_unit->requiresWholeQuantities(),
@@ -323,6 +383,7 @@ final class ManageLineFields
             // Above zero: a line that keeps its quantity keeps some goods. Taking all of them
             // back is a partial delivery or a cancellation, not a correction.
             min: $unit->requiresWholeQuantities() ? 1 : 0.001,
+            max: self::MAX_QUANTITY,
             hint: $lock !== null ? null : (
                 $quantity->locked
                     ? 'تصحيح ما خرج من المخزن فقط — الكمية لا تتغيّر'
@@ -333,8 +394,10 @@ final class ManageLineFields
             unit: $unit->label(),
             locked: $lock !== null,
             lockReason: $lock,
-            // A moved quantity takes a fresh figure with it: the old weight was for the old count.
+            // A moved quantity takes a fresh figure with it: the old weight was for the old count,
+            // so the box empties when the quantity moves and the old figure is refused beside it.
             requiredWith: $quantity->locked ? null : $quantity->key,
+            resetWith: $quantity->locked ? null : $quantity->key,
         );
     }
 

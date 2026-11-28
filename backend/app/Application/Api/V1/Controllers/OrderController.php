@@ -599,7 +599,7 @@ class OrderController extends Controller
         /** @var User $actor */
         $actor = $request->user();
 
-        $updated = ($manage)($order, $request->changes(), $actor);
+        $updated = ($manage)($order, $request->changes(), $actor, $request->version());
 
         return $this->success(
             new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
@@ -616,7 +616,7 @@ class OrderController extends Controller
      */
     public function previewLines(ManageOrderLinesRequest $request, Order $order, ManageOrderLines $manage): JsonResponse
     {
-        return $this->success($manage->preview($order, $request->changes())->toArray());
+        return $this->success($manage->preview($order, $request->changes(), $request->version())->toArray());
     }
 
     public function setShortages(SetOrderShortagesRequest $request, Order $order): JsonResponse

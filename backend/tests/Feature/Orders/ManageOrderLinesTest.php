@@ -247,13 +247,18 @@ class ManageOrderLinesTest extends TestCase
     }
 
     /**
-     * @param  array<int, array<string, string>>  $lines  line id => the boxes that changed
+     * A save, sent with the `manage_lines.version` the order describes right now — what the
+     * screen does when it was drawn from the order as it stands. Pass [$version] to send another.
+     *
+     * @param  array<int|string, array<string, string>>  $lines  line id => the boxes that changed
      * @param  array<string, string>|null  $headers
      */
-    private function manage(Order $order, array $lines, ?array $headers = null): TestResponse
+    private function manage(Order $order, array $lines, ?array $headers = null, ?string $version = null): TestResponse
     {
+        $version ??= (string) ($this->described($order)['version'] ?? '');
+
         return $this->withHeaders($headers ?? $this->manager())
-            ->putJson("/api/v1/orders/{$order->id}/lines", ['lines' => $lines]);
+            ->putJson("/api/v1/orders/{$order->id}/lines", ['lines' => $lines, 'version' => $version]);
     }
 
     /**
@@ -407,7 +412,10 @@ class ManageOrderLinesTest extends TestCase
 
         // Act
         $response = $this->withHeaders($this->manager())
-            ->postJson("/api/v1/orders/{$order->id}/lines/preview", ['lines' => [$line->id => ['quantity' => '200']]]);
+            ->postJson("/api/v1/orders/{$order->id}/lines/preview", [
+                'lines' => [$line->id => ['quantity' => '200']],
+                'version' => $this->described($order)['version'],
+            ]);
 
         // Assert
         $response->assertOk()
@@ -894,6 +902,216 @@ class ManageOrderLinesTest extends TestCase
 
         // Assert
         Event::assertDispatched(OrderShortagesRecorded::class);
+    }
+
+    // ─────────────────────────── review fixes ───────────────────────────
+
+    public function test_a_weighed_line_cut_before_the_press_takes_a_new_weight_not_the_old_one(): void
+    {
+        // Arrange — 1,000 bags weighed out at 50 kg at the handover.
+        $size = $this->bagSize('25*35', null, PricingUnit::Piece, PricingUnit::Kilogram);
+        $warehouse = Warehouse::factory()->create();
+        $this->shelve($warehouse, $size, '200');
+        $order = $this->order([[$size, '1000']]);
+        $line = $order->items()->sole();
+        $order = $this->drawn($order, $warehouse, [TransitionFields::stockQuantityKey($line) => '50']);
+
+        // Act — cut to 500 with the old weight sent back, as a pre-filled box would send it.
+        $described = $this->described($order);
+        $refused = $this->manage($order, [$line->id => ['quantity' => '500', 'stock_quantity' => '50']]);
+
+        // Assert — the box says it empties with the quantity, and the old figure is refused.
+        $weight = $this->fieldOf($described, ManageLineFields::stockQuantityKey($line));
+        $this->assertSame(ManageLineFields::quantityKey($line), $weight['reset_with']);
+        $refused->assertStatus(422)->assertJsonValidationErrors(ManageLineFields::stockQuantityKey($line));
+        $this->assertSame('150.000', $this->balanceOf($warehouse, $size));
+
+        // Act — with the weight of 500 bags.
+        $this->manage($order, [$line->id => ['quantity' => '500', 'stock_quantity' => '25']])->assertOk();
+
+        // Assert — 25 kg back on the plain shelf, and the line costed on 25.
+        $line->refresh();
+        $this->assertSame('175.000', $this->balanceOf($warehouse, $size));
+        $this->assertSame('25.000', (string) $line->warehouse_quantity);
+        $this->assertSame('50.00', (string) $line->material_cost);
+        $this->assertSame('500.000', (string) $line->quantity);
+    }
+
+    public function test_a_save_built_on_a_stale_screen_is_refused(): void
+    {
+        // Arrange — the screen opens, then somebody else corrects the weight.
+        $size = $this->bagSize('25*35', null, PricingUnit::Piece, PricingUnit::Kilogram);
+        $warehouse = Warehouse::factory()->create();
+        $this->shelve($warehouse, $size, '200');
+        $order = $this->order([[$size, '1000']]);
+        $line = $order->items()->sole();
+        $order = $this->drawn($order, $warehouse, [TransitionFields::stockQuantityKey($line) => '50']);
+        $opened = (string) $this->described($order)['version'];
+        $this->manage($order, [$line->id => ['stock_quantity' => '48']])->assertOk();
+
+        // Act — the first screen saves what it was drawn with.
+        $response = $this->manage($order, [$line->id => ['stock_quantity' => '50']], version: $opened);
+
+        // Assert — refused, and the other person's correction stands.
+        $response->assertStatus(422)->assertJsonValidationErrors('version');
+        $this->assertSame('48.000', (string) $line->refresh()->warehouse_quantity);
+    }
+
+    public function test_an_outsourced_line_s_default_rate_costs_follow_its_quantity(): void
+    {
+        // Arrange — a وسيط line costed at "Ready": 0.500 a piece from the vendor, and a default
+        // overhead of 0.100 a piece applied to every line.
+        $size = $this->bagSize('وسيط', ProductCategory::factory()->outsourced()->create());
+        $order = $this->order([[$size, '300']], OrderStatus::Ready, ['ready_at' => now()]);
+        $line = $order->items()->sole();
+        ProductionCostEntry::factory()->forItem($line)->create([
+            'cost_type' => ManufacturingCostType::Overhead,
+            'quantity' => '300.000',
+            'rate' => '0.100',
+            'amount' => '30.00',
+        ]);
+        $line->forceFill([
+            'unit_cost' => '0.500',
+            'outsourcing_cost' => '150.00',
+            'overhead_cost' => '30.00',
+            'cogs' => '180.00',
+        ])->save();
+        $order->forceFill(['total_cogs' => '180.00'])->save();
+
+        // Act
+        $this->manage($order, [$line->id => ['quantity' => '600']])->assertOk();
+
+        // Assert
+        $line->refresh();
+        $this->assertSame('300.00', (string) $line->outsourcing_cost);
+        $this->assertSame('60.00', (string) $line->overhead_cost);
+        $this->assertSame('360.00', (string) $line->cogs);
+        $this->cogsAddUp($order);
+    }
+
+    /**
+     * @return array<string, array{0: string}>
+     */
+    public static function figuresNoColumnCanTake(): array
+    {
+        return [
+            'an exponent' => ['2e1'],
+            'too large' => ['99999999999'],
+            'four decimals' => ['20.12345'],
+            'a sign' => ['-5'],
+        ];
+    }
+
+    #[DataProvider('figuresNoColumnCanTake')]
+    public function test_a_figure_no_column_can_take_is_refused_under_its_box(string $figure): void
+    {
+        // Arrange — plain bags sold by the kilo.
+        $size = $this->bagSize('سادة', $this->plain(), PricingUnit::Kilogram, PricingUnit::Kilogram, '9.000');
+        $order = $this->order([[$size, '12.5']]);
+        $line = $order->items()->sole();
+
+        // Act
+        $response = $this->manage($order, [$line->id => ['quantity' => $figure]]);
+
+        // Assert — a 422 under the box, never a 500, and nothing written.
+        $response->assertStatus(422)->assertJsonValidationErrors(ManageLineFields::quantityKey($line));
+        $this->assertSame('12.500', (string) $line->refresh()->quantity);
+    }
+
+    public function test_a_line_id_written_another_way_is_refused(): void
+    {
+        // Arrange
+        $order = $this->order([[$this->bagSize(), '300']]);
+        $line = $order->items()->sole();
+
+        // Act
+        $response = $this->manage($order, ['0'.$line->id => ['quantity' => '200']]);
+
+        // Assert
+        $response->assertStatus(422)->assertJsonValidationErrors('lines');
+        $this->assertSame('300.000', (string) $line->refresh()->quantity);
+    }
+
+    public function test_an_archived_product_locks_its_quantity_but_not_its_weight(): void
+    {
+        // Arrange — printed bags weighed out at 50 kg, then the product archived.
+        $size = $this->bagSize('25*35', null, PricingUnit::Piece, PricingUnit::Kilogram);
+        $warehouse = Warehouse::factory()->create();
+        $this->shelve($warehouse, $size, '200');
+        $order = $this->order([[$size, '1000']]);
+        $line = $order->items()->sole();
+        $order = $this->drawn($order, $warehouse, [TransitionFields::stockQuantityKey($line) => '50']);
+        $size->product->delete();
+
+        // Act
+        $described = $this->described($order);
+        $refused = $this->manage($order, [$line->id => ['quantity' => '900']]);
+        $corrected = $this->manage($order, [$line->id => ['stock_quantity' => '49']]);
+
+        // Assert
+        $quantity = $this->fieldOf($described, ManageLineFields::quantityKey($line));
+        $this->assertTrue($quantity['locked']);
+        $this->assertSame(ManageLineFields::PRODUCT_ARCHIVED, $quantity['lock_reason']);
+        $refused->assertStatus(422)->assertJsonValidationErrors(ManageLineFields::quantityKey($line));
+        $corrected->assertOk();
+        $this->assertSame('151.000', $this->balanceOf($warehouse, $size));
+    }
+
+    public function test_an_archived_plain_product_is_still_read_as_plain(): void
+    {
+        // Arrange — plain bags on an order past the press, their product archived since.
+        $size = $this->bagSize('سادة', $this->plain());
+        $order = $this->order([[$size, '300']], OrderStatus::Printing);
+        $line = $order->items()->sole();
+        $size->product->delete();
+
+        // Act
+        $quantity = $this->fieldOf($this->described($order), ManageLineFields::quantityKey($line));
+
+        // Assert — locked for the archive, not mistaken for printed bags.
+        $this->assertSame(ManageLineFields::PRODUCT_ARCHIVED, $quantity['lock_reason']);
+    }
+
+    /**
+     * @return array<string, array{0: OrderStatus, 1: string|null}>
+     */
+    public static function whereTheParcelIs(): array
+    {
+        return [
+            'returned, with the courier' => [OrderStatus::ReturnedCourier, ManageLineFields::WITH_THE_COURIER],
+            'returned, with the carrier' => [OrderStatus::ReturnedCarrier, ManageLineFields::AT_THE_CARRIER],
+            'back at the office' => [OrderStatus::ReturnedOffice, null],
+            'going out again' => [OrderStatus::Resend, null],
+        ];
+    }
+
+    #[DataProvider('whereTheParcelIs')]
+    public function test_the_total_is_locked_while_a_courier_holds_the_parcel(OrderStatus $status, ?string $lock): void
+    {
+        // Arrange — plain bags, so the press says nothing about their quantity.
+        $order = $this->order([[$this->bagSize('سادة', $this->plain()), '300']], $status);
+        $line = $order->items()->sole();
+
+        // Act
+        $quantity = $this->fieldOf($this->described($order), ManageLineFields::quantityKey($line));
+
+        // Assert
+        $this->assertSame($lock, $quantity['lock_reason']);
+        $this->assertSame($lock !== null, $quantity['locked']);
+    }
+
+    public function test_resend_with_a_nawris_parcel_still_open_is_locked(): void
+    {
+        // Arrange
+        $order = $this->order([[$this->bagSize('سادة', $this->plain()), '300']], OrderStatus::Resend);
+        $line = $order->items()->sole();
+        NawrisParcelOrder::factory()->create(['order_id' => $order->getKey()]);
+
+        // Act
+        $quantity = $this->fieldOf($this->described($order), ManageLineFields::quantityKey($line));
+
+        // Assert
+        $this->assertSame(ManageLineFields::AT_THE_CARRIER, $quantity['lock_reason']);
     }
 
     // ─────────────────────────── helpers: deals and the fund ───────────────────────────

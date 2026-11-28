@@ -223,6 +223,7 @@ class OrderTransitionFieldsTest extends TestCase
                 'locked' => false,
                 'lock_reason' => null,
                 'follows' => null,
+                'reset_with' => null,
             ],
             [
                 'key' => 'reason',
@@ -247,6 +248,7 @@ class OrderTransitionFieldsTest extends TestCase
                 'locked' => false,
                 'lock_reason' => null,
                 'follows' => null,
+                'reset_with' => null,
             ],
         ], $designing['fields']);
     }

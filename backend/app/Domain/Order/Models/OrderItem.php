@@ -129,10 +129,17 @@ class OrderItem extends Model
      *
      * Callers must eager-load `product.productCategory.parent`; strict mode turns a forgotten
      * load into an exception rather than a query per line.
+     *
+     * **An archived product still says what it was**, where the caller loaded
+     * {@see archivedProduct()} too: `product` reads null once it is soft-deleted, and falling back
+     * to `in_house` there would treat a plain line as printed.
      */
     public function productionMode(): ProductionMode
     {
-        return $this->product?->productCategory?->productionMode() ?? ProductionMode::InHouse;
+        $product = $this->product
+            ?? ($this->relationLoaded('archivedProduct') ? $this->archivedProduct : null);
+
+        return $product?->productCategory?->productionMode() ?? ProductionMode::InHouse;
     }
 
     /**
@@ -318,6 +325,17 @@ class OrderItem extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    /**
+     * The product even once it is archived — for the questions an archived product can still
+     * answer, like how it is made. Never for pricing: an archived product is not sold again.
+     *
+     * @return BelongsTo<Product, $this>
+     */
+    public function archivedProduct(): BelongsTo
+    {
+        return $this->belongsTo(Product::class, 'product_id')->withTrashed();
     }
 
     /**

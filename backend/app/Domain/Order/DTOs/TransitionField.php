@@ -121,6 +121,13 @@ final class TransitionField
          * than being typed twice. Only ever set on a locked field.
          */
         public readonly ?string $follows = null,
+        /**
+         * The key whose change empties this box: its answer belonged to the old value of that
+         * one, so it has to be typed again. The weight drawn for 1,000 bags says nothing about
+         * 500 — a screen that sent it back unchanged would leave the shelf as it was. The app
+         * clears the box when that key moves; the endpoint refuses the old figure beside it.
+         */
+        public readonly ?string $resetWith = null,
     ) {}
 
     /**
@@ -278,6 +285,7 @@ final class TransitionField
         ?string $lockReason = null,
         ?string $follows = null,
         ?string $requiredWith = null,
+        ?string $resetWith = null,
     ): self {
         return new self(
             key: $key,
@@ -300,6 +308,7 @@ final class TransitionField
             locked: $locked,
             lockReason: $lockReason,
             follows: $follows,
+            resetWith: $resetWith,
         );
     }
 
@@ -537,6 +546,8 @@ final class TransitionField
             'lock_reason' => $this->lockReason,
             // The key whose answer this read-only box shows as it changes, or null.
             'follows' => $this->follows,
+            // The key whose change empties this box, so it is typed again — or null.
+            'reset_with' => $this->resetWith,
             // On the print-colors reminder alone, so no other field in the bag grows a key.
             ...(in_array($this->type, [TransitionFieldType::PrintColors, TransitionFieldType::PrintColorsInput], true)
                 ? ['colors' => $this->colors]
@@ -640,6 +651,9 @@ final class TransitionField
                     $presence,
                     ...$conditional,
                     'numeric',
+                    // Three places at most, the scale every quantity column keeps: a fourth would
+                    // be rounded away without anybody seeing it.
+                    $this->whole ? null : 'decimal:0,3',
                     $this->min === null ? null : "min:{$this->min}",
                     $this->max === null ? null : "max:{$this->max}",
                     $this->whole ? 'regex:/^\d+(\.0+)?$/' : null,
@@ -759,8 +773,12 @@ final class TransitionField
                 $path($this->key).'.required_with' => "{$this->label} مطلوب مع تغيير الكمية",
                 $path($this->key).'.numeric' => "{$this->label} يجب أن يكون رقماً",
                 $path($this->key).'.min' => "{$this->label} لا يقل عن ".DecimalText::trim((string) ($this->min ?? 0)),
-                $path($this->key).'.max' => "{$this->label} أكبر مما في الطلبية",
-                // A count of pieces is whole for the same reason an deposit is, and says so in its
+                // A bound a status change takes from the order; a plain ceiling everywhere else.
+                $path($this->key).'.max' => $this->unit === null
+                    ? "{$this->label} أكبر مما في الطلبية"
+                    : "{$this->label} لا يزيد على ".DecimalText::trim((string) ($this->max ?? 0)),
+                $path($this->key).'.decimal' => "{$this->label}: ثلاث خانات عشرية على الأكثر",
+                // A count of pieces is whole for the same reason a deposit is, and says so in its
                 // own words.
                 $path($this->key).'.regex' => $this->unit === null
                     ? "{$this->label} بالدينار الكامل، بلا كسور"

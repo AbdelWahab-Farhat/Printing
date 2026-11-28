@@ -72,9 +72,9 @@ final class ManageOrderLines
      * @throws OrderLinesAreNotManageable
      * @throws ManagedLineRefused
      */
-    public function preview(Order $order, array $changes): LineEditPlan
+    public function preview(Order $order, array $changes, ?string $version = null): LineEditPlan
     {
-        return $this->plan($order->refresh(), $changes);
+        return $this->plan($order->refresh(), $changes, $version);
     }
 
     /**
@@ -84,15 +84,15 @@ final class ManageOrderLines
      * @throws ManagedLineRefused
      * @throws OrderStockShortfall
      */
-    public function __invoke(Order $order, array $changes, User $actor): Order
+    public function __invoke(Order $order, array $changes, User $actor, ?string $version = null): Order
     {
-        $updated = DB::transaction(function () use ($order, $changes, $actor): Order {
+        $updated = DB::transaction(function () use ($order, $changes, $actor, $version): Order {
             Order::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
             $order->refresh();
 
             // Asked again of the locked row, so a parcel handed to the carrier or a press started
             // while the screen was open is refused rather than edited around.
-            $plan = $this->plan($order, $changes);
+            $plan = $this->plan($order, $changes, $version);
 
             $this->apply($order, $plan, $actor);
 
@@ -120,12 +120,21 @@ final class ManageOrderLines
      * @throws OrderLinesAreNotManageable
      * @throws ManagedLineRefused
      */
-    private function plan(Order $order, array $changes): LineEditPlan
+    private function plan(Order $order, array $changes, ?string $version): LineEditPlan
     {
         $management = ManageLineFields::for($order, $this->carrier->openParcelFor($order) !== null);
 
         if (! $management->available) {
             throw OrderLinesAreNotManageable::make((string) $management->reason);
+        }
+
+        // **Built on the order as it stands, or not at all.** A screen opened before somebody else
+        // corrected a weight, before the press started or before the parcel was handed over
+        // would send figures that are no longer the order's. Refused; the screen reads it again.
+        if ($version !== null && ! hash_equals($management->version(), $version)) {
+            throw ManagedLineRefused::make([
+                'version' => 'تغيّرت الطلبية منذ فتح الشاشة — راجع البنود ثم احفظ من جديد',
+            ]);
         }
 
         $refusals = ManageLineFields::refusals($management, OrderLineChange::answers($changes));
@@ -338,17 +347,17 @@ final class ManageOrderLines
     {
         $id = (int) $item->getKey();
 
-        if ($item->productionMode() === ProductionMode::Outsourced) {
-            // Costed at "Ready" on what it was billed for; costed again on what it is billed for now.
-            if ($item->outsourcing_cost !== null
-                && $item->unit_cost !== null
-                && bccomp($billableBefore[$id], $item->billableQuantity(), 3) !== 0) {
-                $this->applyOutsourcingCosts->costLine($item, $item->billableQuantity());
-            }
-
-            return;
+        // An outsourced line's vendor cost: costed at "Ready" on what it was billed for, costed
+        // again on what it is billed for now.
+        if ($item->productionMode() === ProductionMode::Outsourced
+            && $item->outsourcing_cost !== null
+            && $item->unit_cost !== null
+            && bccomp($billableBefore[$id], $item->billableQuantity(), 3) !== 0) {
+            $this->applyOutsourcingCosts->costLine($item, $item->billableQuantity());
         }
 
+        // Every line's rate-driven costs, outsourced ones included: a default rate — one with no
+        // product named — is applied to them at "Ready" like to any other line.
         if (bccomp($producedBefore[$id], $item->producedQuantity(), 3) !== 0) {
             ($this->rescaleRateCosts)($item, $actorId);
         }

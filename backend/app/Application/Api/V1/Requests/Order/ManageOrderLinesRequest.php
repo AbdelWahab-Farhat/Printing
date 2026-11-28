@@ -49,7 +49,9 @@ class ManageOrderLinesRequest extends FormRequest
                 $lineIds = array_map(fn ($line): int => $line->id, $this->management()->lines);
 
                 foreach ((array) $value as $id => $boxes) {
-                    if (! in_array((int) $id, $lineIds, true)) {
+                    // The id as the description wrote it: «012» or «12.0» would read as line 12
+                    // here and be refused, or worse ignored, further on.
+                    if (preg_match('/^[1-9]\d*$/', (string) $id) !== 1 || ! in_array((int) $id, $lineIds, true)) {
                         $fail("البند رقم {$id} ليس من بنود هذه الطلبية — أعد فتح الطلبية");
 
                         return;
@@ -65,6 +67,10 @@ class ManageOrderLinesRequest extends FormRequest
                 }
             }],
             'lines.*' => ['array'],
+
+            // The `manage_lines.version` the screen was drawn from. A save built on a screen
+            // that is no longer the order is refused by the action — see LineManagement::version().
+            'version' => ['required', 'string', 'size:40'],
         ];
 
         foreach ($this->management()->fields() as $field) {
@@ -79,7 +85,10 @@ class ManageOrderLinesRequest extends FormRequest
      */
     public function messages(): array
     {
-        $messages = ['lines.required' => 'لم يتغيّر شيء في البنود'];
+        $messages = [
+            'lines.required' => 'لم يتغيّر شيء في البنود',
+            'version.required' => 'أعد فتح الشاشة: هذه النسخة من التطبيق لا ترسل نسخة الطلبية',
+        ];
 
         foreach ($this->management()->fields() as $field) {
             $messages += $field->messages(bag: null);
@@ -100,6 +109,12 @@ class ManageOrderLinesRequest extends FormRequest
         }
 
         return $attributes;
+    }
+
+    /** The `manage_lines.version` the screen was drawn from. */
+    public function version(): string
+    {
+        return (string) $this->validated('version');
     }
 
     /**
