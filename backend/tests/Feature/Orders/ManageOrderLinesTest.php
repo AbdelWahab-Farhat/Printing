@@ -959,7 +959,7 @@ class ManageOrderLinesTest extends TestCase
 
     public function test_an_outsourced_line_s_default_rate_costs_follow_its_quantity(): void
     {
-        // Arrange — a وسيط line costed at "Ready": 0.500 a piece from the vendor, and a default
+        // Arrange — an outsourced line costed at "Ready": 0.500 a piece from the vendor, and a default
         // overhead of 0.100 a piece applied to every line.
         $size = $this->bagSize('وسيط', ProductCategory::factory()->outsourced()->create());
         $order = $this->order([[$size, '300']], OrderStatus::Ready, ['ready_at' => now()]);
