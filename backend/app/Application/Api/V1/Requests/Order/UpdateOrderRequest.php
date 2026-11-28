@@ -99,6 +99,37 @@ class UpdateOrderRequest extends StoreOrderRequest
             // «جاهزة للطباعة» asked for the first time. Whether it is needed is the action's
             // question — it depends on the line and the order, not on the request.
             'items.*.warehouse_quantity' => ['nullable', 'numeric', 'gt:0', 'decimal:0,3', 'max:999999999'],
+
+            // **The removed full edit's fields, refused rather than dropped — for one release.**
+            // Staff app 1.20.0 and 1.20.1 send them on every save from a holder of
+            // `orders.edit_fully`; dropped silently, a typed price would read as saved. The
+            // refusal tells the person to update the app. Remove these once no 1.20.x is left.
+            'delivery_price' => ['prohibited'],
+            'delivery_cost' => ['prohibited'],
+            'shipping_company_id' => ['prohibited'],
+            'courier_name' => ['prohibited'],
+            'courier_phone' => ['prohibited'],
+            'deposit_expected_amount' => ['prohibited'],
+            'placed_at' => ['prohibited'],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        $update = 'حدّث التطبيق: هذه الحقول لم تعد تُعدَّل من هنا';
+
+        return [
+            ...parent::messages(),
+            'delivery_price.prohibited' => $update,
+            'delivery_cost.prohibited' => $update,
+            'shipping_company_id.prohibited' => $update,
+            'courier_name.prohibited' => $update,
+            'courier_phone.prohibited' => $update,
+            'deposit_expected_amount.prohibited' => $update,
+            'placed_at.prohibited' => $update,
         ];
     }
 }
