@@ -2,6 +2,7 @@ import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/permissions/app_permission.dart';
 import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/session/session.dart';
+import 'package:dayaa/core/storage/quick_access_store.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +38,10 @@ const bool showManufacturingCostRates = false;
 /// Its own file rather than a private class in `root_page.dart`: the shell needs a
 /// [StatefulNavigationShell] to build at all, and this does not — so out here it is testable
 /// under a bare router, which is where its permission rules are pinned down.
+///
+/// **«الوصول السريع» sits above the headings**: up to [QuickAccessStore.max] rows the employee
+/// picks from the headings below, saved on this phone per user. It is added on top; the
+/// headings and their rows are unchanged, and only grow a ＋ / ✓ while the list is edited.
 class RootDrawer extends StatefulWidget {
   const RootDrawer({super.key});
 
@@ -52,6 +57,39 @@ class _RootDrawerState extends State<RootDrawer> {
   /// to the heading holding the screen currently on top.
   int? _open;
   bool _chosen = false;
+
+  /// The saved quick-access routes, read once per signed-in user. May name screens this account
+  /// can no longer open; those are filtered out when drawn, not deleted.
+  List<String> _pins = const [];
+  int? _pinsUserId;
+  bool _pinsLoaded = false;
+
+  /// Whether «تعديل» is on: rows under the headings pin instead of opening.
+  bool _editing = false;
+
+  void _loadPins(int? userId) {
+    if (_pinsLoaded && _pinsUserId == userId) return;
+    _pinsLoaded = true;
+    _pinsUserId = userId;
+    _pins = userId == null ? const [] : sl<QuickAccessStore>().read(userId);
+  }
+
+  /// Pins [route], or unpins it when it is pinned already. [shownCount] is how many pins are
+  /// on screen, which is what the limit counts.
+  void _togglePin(String route, int shownCount) {
+    final next = List.of(_pins);
+    if (next.contains(route)) {
+      next.remove(route);
+    } else if (shownCount < QuickAccessStore.max) {
+      next.add(route);
+    } else {
+      return;
+    }
+
+    setState(() => _pins = next);
+    final userId = _pinsUserId;
+    if (userId != null) sl<QuickAccessStore>().write(userId, next);
+  }
 
   /// The rows, in the order they appear, grouped as the panel groups them.
   ///
@@ -440,10 +478,45 @@ class _RootDrawerState extends State<RootDrawer> {
     final holdingCurrent = visible.indexWhere((s) => s.items.any((i) => _isActive(i.route)));
     final open = _chosen ? _open : (holdingCurrent >= 0 ? holdingCurrent : null);
 
+    // Quick access draws only rows this account can open now, so a pin whose permission was
+    // taken away is hidden here (and kept saved) rather than leading to a 403.
+    _loadPins(session.user?.id);
+    final byRoute = {
+      for (final s in visible)
+        for (final item in s.items) item.route: item,
+    };
+    final pinned = [
+      for (final route in _pins) ?byRoute[route],
+    ].take(QuickAccessStore.max).toList();
+    final pinnedRoutes = {for (final item in pinned) item.route};
+    final full = pinned.length >= QuickAccessStore.max;
+
+    void startEditing() => setState(() {
+      _editing = true;
+      // Something to pick from straight away.
+      if (open == null && visible.isNotEmpty) {
+        _chosen = true;
+        _open = 0;
+      }
+    });
+
+    // Offset by one: the quick-access block is the first entry, the headings follow it.
     return ListView.builder(
       padding: EdgeInsets.symmetric(vertical: 8.h),
-      itemCount: visible.length,
-      itemBuilder: (context, index) {
+      itemCount: visible.length + (byRoute.isEmpty ? 0 : 1),
+      itemBuilder: (context, position) {
+        if (byRoute.isNotEmpty && position == 0) {
+          return _QuickAccess(
+            pinned: pinned,
+            editing: _editing,
+            isActive: _isActive,
+            onEdit: startEditing,
+            onDone: () => setState(() => _editing = false),
+            onUnpin: (item) => _togglePin(item.route, pinned.length),
+          );
+        }
+
+        final index = byRoute.isEmpty ? position : position - 1;
         final (:section, :items) = visible[index];
         final isOpen = index == open;
 
@@ -481,8 +554,25 @@ class _RootDrawerState extends State<RootDrawer> {
                             icon: item.icon.data,
                             label: item.label,
                             route: item.route,
-                            active: _isActive(item.route),
+                            // Lit once: in quick access when it is pinned, here otherwise.
+                            active:
+                                !_editing &&
+                                !pinnedRoutes.contains(item.route) &&
+                                _isActive(item.route),
                             nested: true,
+                            // While editing, a tap pins or unpins instead of opening; once six
+                            // are pinned, an unpinned row does nothing.
+                            navigates: !_editing,
+                            onTap: _editing
+                                ? _pinAction(item, pinnedRoutes, full, pinned.length)
+                                : null,
+                            trailing: _editing
+                                ? _PinButton(
+                                    label: item.label,
+                                    pinned: pinnedRoutes.contains(item.route),
+                                    onTap: _pinAction(item, pinnedRoutes, full, pinned.length),
+                                  )
+                                : null,
                           ),
                       ],
                     )
@@ -501,6 +591,120 @@ class _RootDrawerState extends State<RootDrawer> {
   /// slash is load-bearing — without it `/products` would claim `/product-categories`.
   bool _isActive(String route) =>
       _location == route || _location.startsWith('$route/');
+
+  /// What tapping [item] does while editing: unpin it, pin it, or nothing when the list is full.
+  VoidCallback? _pinAction(_Link item, Set<String> pinnedRoutes, bool full, int shownCount) =>
+      pinnedRoutes.contains(item.route) || !full
+      ? () => _togglePin(item.route, shownCount)
+      : null;
+}
+
+/// «الوصول السريع»: the header with its count and «تعديل», then the pinned rows.
+class _QuickAccess extends StatelessWidget {
+  const _QuickAccess({
+    required this.pinned,
+    required this.editing,
+    required this.isActive,
+    required this.onEdit,
+    required this.onDone,
+    required this.onUnpin,
+  });
+
+  final List<_Link> pinned;
+  final bool editing;
+  final bool Function(String route) isActive;
+  final VoidCallback onEdit;
+  final VoidCallback onDone;
+  final ValueChanged<_Link> onUnpin;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = context.colorScheme.onSurfaceVariant;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Drawn like a heading, so it reads as one more entry in the same list.
+        ListTile(
+          leading: Icon(AppIcons.quickAccess, color: muted),
+          title: Text(
+            'الوصول السريع',
+            style: context.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${pinned.length}/${QuickAccessStore.max}',
+                style: context.textTheme.bodySmall?.copyWith(color: muted),
+              ),
+              SizedBox(width: 4.w),
+              TextButton(
+                onPressed: editing ? onDone : onEdit,
+                child: Text(editing ? 'تم' : 'تعديل'),
+              ),
+            ],
+          ),
+        ),
+        if (editing)
+          Padding(
+            padding: EdgeInsetsDirectional.only(start: 32.w, end: 16.w, bottom: 4.h),
+            child: Text(
+              'اختر حتى ${QuickAccessStore.max} صفحات من الأقسام بالأسفل بزر ＋، أو احذف من هنا.',
+              style: context.textTheme.bodySmall?.copyWith(color: muted, height: 1.6),
+            ),
+          ),
+        if (pinned.isEmpty && !editing)
+          ListTile(
+            contentPadding: EdgeInsetsDirectional.only(start: 32.w, end: 16.w),
+            leading: Icon(AppIcons.add, size: 20.w, color: context.colorScheme.primary),
+            title: Text(
+              'إضافة صفحات',
+              style: context.textTheme.bodyMedium?.copyWith(color: context.colorScheme.primary),
+            ),
+            onTap: onEdit,
+          ),
+        for (final item in pinned)
+          _LinkTile(
+            icon: item.icon.data,
+            label: item.label,
+            route: item.route,
+            active: !editing && isActive(item.route),
+            nested: true,
+            navigates: !editing,
+            onTap: editing ? () => onUnpin(item) : null,
+            trailing: editing
+                ? IconButton(
+                    tooltip: 'إزالة ${item.label} من الوصول السريع',
+                    onPressed: () => onUnpin(item),
+                    icon: Icon(AppIcons.unpin, color: context.colorScheme.error),
+                  )
+                : null,
+          ),
+        const Divider(height: 1),
+      ],
+    );
+  }
+}
+
+/// The ＋ / ✓ on a heading's row while quick access is being edited. Greyed when six are
+/// pinned and this row is not one of them.
+class _PinButton extends StatelessWidget {
+  const _PinButton({required this.label, required this.pinned, required this.onTap});
+
+  final String label;
+  final bool pinned;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: pinned ? 'إزالة $label من الوصول السريع' : 'إضافة $label إلى الوصول السريع',
+    onPressed: onTap,
+    icon: Icon(
+      pinned ? AppIcons.picked : AppIcons.pin,
+      color: pinned ? context.colorScheme.primary : context.colorScheme.onSurfaceVariant,
+    ),
+  );
 }
 
 /// One heading and the rows filed under it.
@@ -639,11 +843,20 @@ class _LinkTile extends StatelessWidget {
     required this.route,
     required this.active,
     this.nested = false,
+    this.navigates = true,
+    this.onTap,
+    this.trailing,
   });
 
   final IconData icon;
   final String label;
   final String route;
+
+  /// Whether a tap opens [route]. Off while quick access is edited, when [onTap] (if any)
+  /// pins or unpins instead.
+  final bool navigates;
+  final VoidCallback? onTap;
+  final Widget? trailing;
 
   /// Whether this is the screen being read. Drawn as a tint rather than a bolder weight, so the
   /// row does not change width when the reader arrives on it.
@@ -678,12 +891,15 @@ class _LinkTile extends StatelessWidget {
               )
             : context.textTheme.bodyLarge?.copyWith(color: tint),
       ),
-      onTap: () {
-        // Closed first: leaving the drawer open behind the screen it opened means finding it
-        // still there on the way back.
-        Navigator.of(context).pop();
-        context.push(route);
-      },
+      trailing: trailing,
+      onTap: !navigates
+          ? onTap
+          : () {
+              // Closed first: leaving the drawer open behind the screen it opened means finding
+              // it still there on the way back.
+              Navigator.of(context).pop();
+              context.push(route);
+            },
     );
   }
 }

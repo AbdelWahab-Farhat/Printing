@@ -156,6 +156,25 @@ class InstantOrderBoardsTest extends TestCase
             ->assertJsonPath('data.order_type_label', 'فورية');
     }
 
+    public function test_the_shop_status_board_counts_normal_orders_and_leaves_instant_ones_to_their_own_board(): void
+    {
+        // Arrange — one instant order and one normal order, both «جديدة».
+        $branch = $this->counterBranch();
+        [$product, $variant] = $this->plainProduct();
+        $this->stockUp($branch->default_warehouse_id, $variant, '10');
+        $employee = $this->branchEmployee($branch);
+        $this->takeInstantOrder($branch, $employee, $product, $variant, 1);
+        Order::factory()->status(OrderStatus::New)->create();
+
+        // Act
+        $data = $this->withHeaders($this->headersFor($this->admin()))->getJson('/api/v1/home/summary')
+            ->assertOk()->json('data');
+
+        // Assert — each board counts its own order, so neither is counted twice.
+        $this->assertSame(1, collect($data['statuses'])->firstWhere('status', 'new')['count']);
+        $this->assertSame(1, collect($data['instant']['statuses'])->firstWhere('status', 'new')['count']);
+    }
+
     public function test_the_home_board_is_absent_without_the_instant_grant(): void
     {
         $user = User::factory()->create();

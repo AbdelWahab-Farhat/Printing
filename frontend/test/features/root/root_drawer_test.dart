@@ -1,5 +1,7 @@
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/session/session.dart';
+import 'package:dayaa/core/storage/quick_access_store.dart';
+import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/root/presentation/widgets/root_drawer.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +9,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// The sidebar, now that its rows are filed under headings.
 ///
@@ -57,15 +60,28 @@ void main() {
 
   final scaffoldKey = GlobalKey<ScaffoldState>();
 
-  Future<void> arrange(List<String> permissions) async {
+  /// [pins] is what this phone already has saved, per user id.
+  Future<void> arrange(
+    List<String> permissions, {
+    int userId = 1,
+    Map<int, List<String>> pins = const {},
+  }) async {
     await Injector.reset();
-    sl.registerSingleton<Session>(
-      Session()
-        ..adopt(
-          AuthUser(id: 1, name: 'عبدالوهاب', phone: '0911234567', permissions: permissions),
+    SharedPreferences.setMockInitialValues({
+      for (final MapEntry(:key, :value) in pins.entries) QuickAccessStore.keyFor(key): value,
+    });
+    sl
+      ..registerSingleton<Session>(
+        Session()..adopt(
+          AuthUser(id: userId, name: 'عبدالوهاب', phone: '0911234567', permissions: permissions),
         ),
-    );
+      )
+      ..registerSingleton<QuickAccessStore>(
+        QuickAccessStore(await SharedPreferences.getInstance()),
+      );
   }
+
+  List<String> saved(int userId) => sl<QuickAccessStore>().read(userId);
 
   tearDown(Injector.reset);
 
@@ -99,7 +115,16 @@ void main() {
     );
   }
 
-  Future<void> open(WidgetTester tester, {String at = '/'}) async {
+  /// Opens the drawer on a phone-sized screen (the app's design size), since «الوصول السريع» on
+  /// top pushes the last headings past the default 800×600 test surface. [phone] false keeps a
+  /// size the test set itself.
+  Future<void> open(WidgetTester tester, {String at = '/', bool phone = true}) async {
+    if (phone) {
+      tester.view
+        ..physicalSize = const Size(430 * 3, 932 * 3)
+        ..devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+    }
     await tester.pumpWidget(host(initialLocation: at));
     await tester.pumpAndSettle();
     scaffoldKey.currentState!.openDrawer();
@@ -301,7 +326,7 @@ void main() {
       ..devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await arrange(allGrants);
-    await open(tester);
+    await open(tester, phone: false);
 
     // Act
     await tester.tap(find.text('المنتجات والخدمات'));
@@ -527,6 +552,10 @@ void main() {
           ),
         ),
       );
+      SharedPreferences.setMockInitialValues({});
+      sl.registerSingleton<QuickAccessStore>(
+        QuickAccessStore(await SharedPreferences.getInstance()),
+      );
       await open(tester);
 
       // Act
@@ -552,5 +581,145 @@ void main() {
     // Assert
     expect(find.text('مهام اليوم'), findsOneWidget);
     expect(find.text('لوحة المتابعة'), findsNothing);
+  });
+
+  group('quick access', () {
+    /// Six pages [allGrants] can open, all under the first two headings.
+    const sixPins = [
+      '/products',
+      '/product-categories',
+      '/business-fields',
+      '/purchase-orders',
+      '/shipping-companies',
+      '/cities',
+    ];
+
+    testWidgets('with nothing pinned it offers to add pages', (tester) async {
+      // Arrange
+      await arrange(allGrants);
+
+      // Act
+      await open(tester);
+
+      // Assert
+      expect(find.text('الوصول السريع'), findsOneWidget);
+      expect(find.text('0/6'), findsOneWidget);
+      expect(find.text('إضافة صفحات'), findsOneWidget);
+    });
+
+    testWidgets('a page pinned from its heading shows on top and is saved', (tester) async {
+      // Arrange
+      await arrange(allGrants);
+      await open(tester);
+
+      // Act — «تعديل» opens the first heading, so its rows are there to pin.
+      await tester.tap(find.text('تعديل'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('إضافة المنتجات إلى الوصول السريع'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('تم'));
+      await tester.pumpAndSettle();
+
+      // Assert — on top and still under its heading, which is still open.
+      expect(find.text('1/6'), findsOneWidget);
+      expect(find.text('المنتجات'), findsNWidgets(2));
+      expect(saved(1), ['/products']);
+    });
+
+    testWidgets('a seventh page cannot be pinned', (tester) async {
+      // Arrange
+      await arrange(allGrants, pins: {1: sixPins});
+      await open(tester);
+
+      // Act
+      await tester.tap(find.text('تعديل'));
+      await tester.pumpAndSettle();
+      expect(find.text('6/6'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('المالية'), 120);
+      await tester.tap(find.text('المالية'));
+      await tester.pumpAndSettle();
+
+      // Assert — the ＋ is there but dead, and nothing was added.
+      final add = tester.widget<IconButton>(
+        find.ancestor(
+          of: find.byTooltip('إضافة الحسابات والكاش إلى الوصول السريع'),
+          matching: find.byType(IconButton),
+        ),
+      );
+      expect(add.onPressed, isNull);
+      expect(saved(1), sixPins);
+    });
+
+    testWidgets('a pinned page is removed with its − while editing', (tester) async {
+      // Arrange
+      await arrange(allGrants, pins: {1: ['/products', '/employees']});
+      await open(tester);
+
+      // Act
+      await tester.tap(find.text('تعديل'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(AppIcons.unpin).first);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('1/6'), findsOneWidget);
+      expect(saved(1), ['/employees']);
+    });
+
+    testWidgets('each employee on the phone sees their own pins', (tester) async {
+      // Arrange — two people have pinned on this phone; the second is signed in.
+      await arrange(allGrants, userId: 2, pins: {1: ['/products'], 2: ['/employees']});
+
+      // Act
+      await open(tester);
+
+      // Assert — no heading is open, so a row on screen is a pinned row.
+      expect(find.text('الموظفون'), findsOneWidget);
+      expect(find.text('المنتجات'), findsNothing);
+    });
+
+    testWidgets('a pin whose permission was taken away is hidden but kept', (tester) async {
+      // Arrange — pinned الموظفون once; may no longer read staff.
+      await arrange(['products.view'], pins: {1: ['/employees', '/products']});
+
+      // Act
+      await open(tester);
+
+      // Assert — hidden and not counted, but still saved for when the grant comes back.
+      expect(find.text('الموظفون'), findsNothing);
+      expect(find.text('المنتجات'), findsOneWidget);
+      expect(find.text('1/6'), findsOneWidget);
+      expect(saved(1), ['/employees', '/products']);
+    });
+
+    testWidgets('a pinned row opens its screen and closes the drawer', (tester) async {
+      // Arrange
+      await arrange(allGrants, pins: {1: ['/employees']});
+      await open(tester);
+
+      // Act
+      await tester.tap(find.text('الموظفون'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(tester.takeException(), isNull);
+      expect(find.text('الموظفون'), findsNothing);
+    });
+
+    testWidgets('the screen being read is lit once, in quick access', (tester) async {
+      // Arrange
+      await arrange(allGrants, pins: {1: ['/product-categories']});
+
+      // Act — its heading unfolds too, so the row is drawn twice.
+      await open(tester, at: '/product-categories');
+
+      // Assert
+      final tiles = tester.widgetList<ListTile>(
+        find.ancestor(of: find.text('تصنيفات المنتجات'), matching: find.byType(ListTile)),
+      );
+      expect(tiles, hasLength(2));
+      expect(tiles.where((t) => t.selected), hasLength(1));
+      expect(tiles.first.selected, isTrue);
+    });
   });
 }

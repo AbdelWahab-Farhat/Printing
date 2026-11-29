@@ -13,10 +13,10 @@ import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
 import 'package:dayaa/features/home/presentation/widgets/employee_card.dart';
 import 'package:dayaa/features/home/presentation/widgets/instant_board_section.dart';
+import 'package:dayaa/features/home/presentation/widgets/order_status_tabs.dart';
 import 'package:dayaa/features/home/presentation/widgets/payment_board.dart';
 import 'package:dayaa/features/home/presentation/widgets/quick_actions.dart';
 import 'package:dayaa/features/home/presentation/widgets/ready_message_box.dart';
-import 'package:dayaa/features/home/presentation/widgets/status_board.dart';
 import 'package:dayaa/features/home/presentation/widgets/summary_tiles.dart';
 import 'package:dayaa/features/internal_tickets/presentation/viewmodel/internal_tickets_home_cubit.dart';
 import 'package:dayaa/features/internal_tickets/presentation/widgets/internal_tickets_card_section.dart';
@@ -109,28 +109,24 @@ class _HomeView extends StatelessWidget {
                 FollowupHomeBox(onOpen: () => _openFollowups(context)),
                 SizedBox(height: 20.h),
               ],
-              // The branch counter's board (INSTANT-ORDERS-PLAN.md §11): «طلب فوري», the search,
-              // and what waits at the counter. Absent for anybody without the instant grant.
+              // The branch counter's board (INSTANT-ORDERS-PLAN.md §11): the search, «طلب فوري»,
+              // and — for counter staff only — the instant counters. Whoever also runs the
+              // workshop reads those counters in the «الطلبات الفورية» tab further down.
+              // Absent for anybody without the instant grant.
               if (summary.instant case final board?) ...[
                 _OrderSearchBox(onTap: () => context.go(Routes.orders)),
                 SizedBox(height: 16.h),
-                InstantBoardSection(
-                  board: board,
-                  onNewOrder: () => context.push(Routes.newInstantOrder),
-                  onOpenStatus: (status) => _openOrders(
-                    context,
-                    OrdersFilter(
-                      title: 'الطلبات الفورية — ${status.label}',
-                      statuses: [status.status],
-                      orderType: 'instant',
-                    ),
+                if (_isCounterOnly(summary) || board.canCreate) ...[
+                  InstantBoardSection(
+                    board: board,
+                    showCounters: _isCounterOnly(summary),
+                    onNewOrder: () => context.push(Routes.newInstantOrder),
+                    onOpenStatus: (status) => _openInstantOrders(context, status),
+                    onOpenLate: () => _openLateOrders(context),
                   ),
-                  onOpenLate: () => _openOrders(
-                    context,
-                    const OrdersFilter(title: 'طلبات فورية متأخرة', isLate: true),
-                  ),
-                ),
-                SizedBox(height: 24.h),
+                  SizedBox(height: 24.h),
+                ] else
+                  SizedBox(height: 8.h),
               ],
               // **The counter layout ends there** (§11): an employee who sells but does not run
               // the workshop has no use for the shop-wide boards below — and hiding them hides
@@ -240,17 +236,35 @@ class _HomeView extends StatelessWidget {
                     : null,
               ),
               SizedBox(height: 24.h),
-              StatusBoard(
+              OrderStatusTabs(
                 statuses: summary.statuses,
+                instant: summary.instant,
                 // The card's own word travels with it: this app holds no table of status names,
                 // so the title of the screen it opens can only come from the card that opened it.
-                onOpen: (status) => _openOrders(
+                // `normal`, because that is what the server counted the card from.
+                onOpenStatus: (status) => _openOrders(
                   context,
-                  OrdersFilter(title: status.label, statuses: [status.status]),
+                  OrdersFilter(title: status.label, statuses: [status.status], orderType: 'normal'),
                 ),
+                onOpenInstantStatus: (status) => _openInstantOrders(context, status),
+                onOpenLate: () => _openLateOrders(context),
               ),
     ];
   }
+
+  void _openInstantOrders(BuildContext context, OrderStatusCount status) => _openOrders(
+    context,
+    OrdersFilter(
+      title: 'الطلبات الفورية — ${status.label}',
+      statuses: [status.status],
+      orderType: 'instant',
+    ),
+  );
+
+  void _openLateOrders(BuildContext context) => _openOrders(
+    context,
+    const OrdersFilter(title: 'طلبات فورية متأخرة', isLate: true),
+  );
 
   void _openOrders(BuildContext context, OrdersFilter filter) {
     // Pushed over the shell rather than switching to the orders tab: this screen shows exactly

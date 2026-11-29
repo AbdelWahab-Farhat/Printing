@@ -841,4 +841,17 @@ abstract final class AppIcons {
   /// A card that could be picked and is not.
   static IconData get unpicked =>
       _pick(Icons.radio_button_unchecked_rounded, CupertinoIcons.circle);
+
+  // ── الوصول السريع ──────────────────────────────────────────────────────────
+
+  /// The sidebar's quick-access block: the pages one tap away.
+  static IconData get quickAccess => _pick(Icons.bolt_rounded, CupertinoIcons.bolt_fill);
+
+  /// A row that can be pinned to quick access and is not yet.
+  static IconData get pin =>
+      _pick(Icons.add_circle_outline_rounded, CupertinoIcons.add_circled);
+
+  /// Take a page out of quick access.
+  static IconData get unpin =>
+      _pick(Icons.remove_circle_outline_rounded, CupertinoIcons.minus_circle);
 }

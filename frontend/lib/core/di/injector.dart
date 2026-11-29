@@ -12,6 +12,7 @@ import 'package:dayaa/core/realtime/channel_signer.dart';
 import 'package:dayaa/core/realtime/pusher_realtime_client.dart';
 import 'package:dayaa/core/realtime/realtime_client.dart';
 import 'package:dayaa/core/session/session.dart';
+import 'package:dayaa/core/storage/quick_access_store.dart';
 import 'package:dayaa/core/storage/token_storage.dart';
 import 'package:dayaa/core/store_update/store_update.dart';
 import 'package:dayaa/core/voice/voice_note_cache.dart';
@@ -431,6 +432,8 @@ abstract final class Injector {
       ..registerSingleton<SharedPreferences>(prefs)
       ..registerSingleton<TokenStorage>(tokens)
       ..registerSingleton<Session>(session)
+      // The sidebar's pinned pages, per employee, on this phone.
+      ..registerSingleton<QuickAccessStore>(QuickAccessStore(prefs))
       ..registerSingleton<Dio>(
         DioClient.create(
           tokens: tokens,
