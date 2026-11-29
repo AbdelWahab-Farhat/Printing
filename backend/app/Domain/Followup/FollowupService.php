@@ -10,9 +10,11 @@ use App\Domain\Followup\Actions\ReassignFollowups;
 use App\Domain\Followup\Actions\RecordFollowupAttempt;
 use App\Domain\Followup\Actions\SetMarketingOptOut;
 use App\Domain\Followup\DTOs\FollowupAttemptData;
+use App\Domain\Followup\Enums\FollowupOutcome;
 use App\Domain\Followup\Exceptions\FollowupRefused;
 use App\Domain\Followup\Models\CustomerFollowup;
 use App\Domain\Followup\Models\CustomerFollowupAttempt;
+use App\Domain\Followup\Queries\FollowupAttemptsQuery;
 use App\Domain\Followup\Queries\FollowupBoardQuery;
 use App\Domain\Followup\Queries\FollowupListQuery;
 use App\Domain\Followup\Queries\FollowupOrders;
@@ -22,6 +24,7 @@ use App\Domain\Followup\Support\FollowupPolicy;
 use App\Domain\Identity\Models\User;
 use App\Domain\Order\Models\Order;
 use App\Domain\Settings\SettingsService;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 
@@ -40,6 +43,7 @@ class FollowupService
         private readonly SettingsService $settings,
         private readonly FollowupBoardQuery $board,
         private readonly FollowupOrders $orders,
+        private readonly FollowupAttemptsQuery $attempts,
     ) {}
 
     /**
@@ -159,6 +163,16 @@ class FollowupService
     public function board(string $from, string $to, ?int $userId = null): array
     {
         return ($this->board)($from, $to, $this->policy()->orderWindowDays, $userId);
+    }
+
+    /**
+     * The attempts behind a number on the board, one page at a time.
+     *
+     * @return LengthAwarePaginator<int, CustomerFollowupAttempt>
+     */
+    public function boardAttempts(string $from, string $to, string $scope, ?int $userId = null, ?FollowupOutcome $outcome = null, int $perPage = 20): LengthAwarePaginator
+    {
+        return ($this->attempts)($from, $to, $scope, $userId, $outcome, $perPage);
     }
 
     /**

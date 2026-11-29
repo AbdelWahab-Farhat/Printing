@@ -39,6 +39,12 @@ class FollowupAttemptResource extends JsonResource
                 'id' => $this->order->id,
                 'code' => $this->order->code,
             ]),
+            // Loaded where the list spans customers — the board's attempt list.
+            'customer' => $this->whenLoaded('customer', fn () => $this->customer === null ? null : [
+                'id' => $this->customer->id,
+                'code' => $this->customer->code,
+                'name' => $this->customer->name,
+            ]),
             'contacted_at' => $this->contacted_at->toIso8601String(),
             'user' => $this->whenLoaded('user', fn () => $this->user === null ? null : [
                 'id' => $this->user->id,

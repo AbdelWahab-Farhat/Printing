@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/router/app_router.dart';
+import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/dates.dart';
 import 'package:dayaa/core/utils/digits.dart';
@@ -52,6 +53,31 @@ class _BoardView extends StatelessWidget {
     await context.read<FollowupBoardCubit>().setPeriod(
       picked.start,
       picked.end,
+    );
+  }
+
+  /// Opens the attempts behind a number, for the period on screen and the card's employee.
+  void _openAttempts(
+    BuildContext context,
+    FollowupBoardState state,
+    FollowupBoardFigures figures, {
+    required String title,
+    required FollowupAttemptScope scope,
+    String? outcome,
+  }) {
+    unawaited(
+      context.push<void>(
+        Routes.followupBoardAttempts,
+        extra: FollowupAttemptsFilter(
+          from: state.from,
+          to: state.to,
+          title: title,
+          scope: scope,
+          userId: figures.userId,
+          userName: figures.userName,
+          outcome: outcome,
+        ),
+      ),
     );
   }
 
@@ -126,6 +152,14 @@ class _BoardView extends StatelessWidget {
                     title: 'الكل',
                     figures: board.totals,
                     showOutcomes: true,
+                    onOpen: (title, scope, {outcome}) => _openAttempts(
+                      context,
+                      state,
+                      board.totals,
+                      title: title,
+                      scope: scope,
+                      outcome: outcome,
+                    ),
                   ),
                   SizedBox(height: 16.h),
                   Text('الموظفون', style: context.textTheme.titleMedium),
@@ -134,6 +168,14 @@ class _BoardView extends StatelessWidget {
                     _FiguresCard(
                       title: row.userName ?? '—',
                       figures: row,
+                      onOpen: (title, scope, {outcome}) => _openAttempts(
+                        context,
+                        state,
+                        row,
+                        title: title,
+                        scope: scope,
+                        outcome: outcome,
+                      ),
                       onTap: row.userId == null
                           ? null
                           : () => context.push(
@@ -183,10 +225,19 @@ class _BoardView extends StatelessWidget {
   }
 }
 
+/// Opens the attempts behind one number; [outcome] is set for an outcome row.
+typedef _OpenAttempts =
+    void Function(
+      String title,
+      FollowupAttemptScope scope, {
+      String? outcome,
+    });
+
 class _FiguresCard extends StatelessWidget {
   const _FiguresCard({
     required this.title,
     required this.figures,
+    required this.onOpen,
     this.showOutcomes = false,
     this.onTap,
   });
@@ -195,6 +246,10 @@ class _FiguresCard extends StatelessWidget {
   final FollowupBoardFigures figures;
   final bool showOutcomes;
   final VoidCallback? onTap;
+
+  /// «منجزة», «محاولات», «تواصل فعلي» and each outcome row open their attempts. The other
+  /// numbers are open tasks, which the employee's own list shows.
+  final _OpenAttempts onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -223,14 +278,28 @@ class _FiguresCard extends StatelessWidget {
                 runSpacing: 6.h,
                 children: [
                   _Figure(label: 'مستحقة', value: '${figures.due}'),
-                  _Figure(label: 'منجزة', value: '${figures.done}'),
+                  _Figure(
+                    label: 'منجزة',
+                    value: '${figures.done}',
+                    onTap: () => onOpen('المنجزة', FollowupAttemptScope.done),
+                  ),
                   _Figure(
                     label: 'متأخرة',
                     value: '${figures.late}',
                     isAlert: figures.late > 0,
                   ),
-                  _Figure(label: 'محاولات', value: '${figures.attempts}'),
-                  _Figure(label: 'تواصل فعلي', value: '${figures.contacts}'),
+                  _Figure(
+                    label: 'محاولات',
+                    value: '${figures.attempts}',
+                    onTap: () =>
+                        onOpen('المحاولات', FollowupAttemptScope.attempts),
+                  ),
+                  _Figure(
+                    label: 'تواصل فعلي',
+                    value: '${figures.contacts}',
+                    onTap: () =>
+                        onOpen('التواصل الفعلي', FollowupAttemptScope.contacts),
+                  ),
                   _Figure(
                     label: 'عملاء تم التواصل معهم',
                     value: '${figures.customersContacted}',
@@ -252,11 +321,37 @@ class _FiguresCard extends StatelessWidget {
                 Text('النتائج', style: context.textTheme.titleSmall),
                 SizedBox(height: 4.h),
                 for (final outcome in figures.outcomes)
-                  Row(
-                    children: [
-                      Expanded(child: Text(outcome.label, style: muted)),
-                      Text('${outcome.count}'),
-                    ],
+                  InkWell(
+                    onTap: outcome.count == 0 || outcome.key.isEmpty
+                        ? null
+                        : () => onOpen(
+                            outcome.label,
+                            FollowupAttemptScope.attempts,
+                            outcome: outcome.key,
+                          ),
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 4.h),
+                      child: Row(
+                        children: [
+                          Expanded(child: Text(outcome.label, style: muted)),
+                          Text(
+                            '${outcome.count}',
+                            style: outcome.count == 0
+                                ? null
+                                : TextStyle(
+                                    color: context.colorScheme.primary,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                          ),
+                          if (outcome.count > 0)
+                            Icon(
+                              AppIcons.forward,
+                              size: 18.sp,
+                              color: context.colorScheme.onSurfaceVariant,
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
               ],
             ],
@@ -272,24 +367,30 @@ class _Figure extends StatelessWidget {
     required this.label,
     required this.value,
     this.isAlert = false,
+    this.onTap,
   });
 
   final String label;
   final String value;
   final bool isAlert;
 
+  /// Set on a number that opens its list; drawn in the primary colour so it reads as a link.
+  /// Wins the tap over the card around it.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-
-    return Column(
+    final figure = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
           value,
           style: context.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w800,
-            color: isAlert ? scheme.error : null,
+            color: isAlert
+                ? scheme.error
+                : (onTap != null ? scheme.primary : null),
           ),
         ),
         Text(
@@ -299,6 +400,17 @@ class _Figure extends StatelessWidget {
           ),
         ),
       ],
+    );
+
+    if (onTap == null) return figure;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8.r),
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
+        child: figure,
+      ),
     );
   }
 }

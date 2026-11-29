@@ -228,6 +228,10 @@ abstract final class FollowupEndpoints {
   /// «لوحة المتابعة» — `from`, `to`, optional `user_id`.
   static const String board = '/followups/board';
 
+  /// The attempts behind a board number — the board's period and employee, plus `scope`
+  /// (attempts / contacts / done) and `outcome`. Paginated.
+  static const String boardAttempts = '/followups/board/attempts';
+
   /// The orders «تم إنشاء طلب» may name for a customer.
   static String linkableOrders(int customerId) => '/customers/$customerId/followup-orders';
 

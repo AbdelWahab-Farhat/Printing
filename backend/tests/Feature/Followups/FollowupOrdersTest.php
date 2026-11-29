@@ -234,4 +234,94 @@ class FollowupOrdersTest extends FollowupTestCase
         $this->board('2025-01-01', '2026-11-30')->assertStatus(422);
         $this->board('2026-11-30', '2026-11-01')->assertStatus(422);
     }
+
+    // ── the attempts behind a board number ────────────────────────────────────────────────────
+
+    private function boardAttempts(string $from, string $to, array $query = [], ?User $reader = null): TestResponse
+    {
+        $reader ??= $this->manager();
+
+        return $this->getJson('/api/v1/followups/board/attempts?'.http_build_query(['from' => $from, 'to' => $to, ...$query]), $this->headersOf($reader));
+    }
+
+    public function test_each_board_number_opens_the_attempts_it_counted(): void
+    {
+        // Arrange
+        $huda = $this->worker('هدى');
+        $reem = $this->worker('ريم');
+        foreach (range(1, 4) as $i) {
+            $this->customer("عميل {$i}", '2026-08-01');
+        }
+        DB::table('company_settings')->update(['followup_daily_quota' => 2]);
+        $this->generate();
+        $hudas = CustomerFollowup::query()->where('assignee_id', $huda->id)->orderBy('id')->get();
+        $reems = CustomerFollowup::query()->where('assignee_id', $reem->id)->orderBy('id')->get();
+        $this->postJson("/api/v1/followups/{$hudas[0]->id}/attempts", ['outcome' => 'interested'], $this->headersOf($huda))->assertCreated();
+        $this->postJson("/api/v1/followups/{$hudas[1]->id}/attempts", ['outcome' => 'no_answer'], $this->headersOf($huda))->assertCreated();
+        $this->onDay('2026-11-28', '09:00');
+        $this->postJson("/api/v1/followups/{$reems[0]->id}/attempts", [
+            'outcome' => 'complaint',
+            'note' => 'الطباعة باهتة',
+        ], $this->headersOf($reem))->assertCreated();
+        $board = $this->board('2026-11-28', '2026-11-28');
+
+        // Act
+        $all = $this->boardAttempts('2026-11-28', '2026-11-28');
+        $hudaAttempts = $this->boardAttempts('2026-11-28', '2026-11-28', ['user_id' => $huda->id]);
+        $contacts = $this->boardAttempts('2026-11-28', '2026-11-28', ['scope' => 'contacts']);
+        $done = $this->boardAttempts('2026-11-28', '2026-11-28', ['scope' => 'done']);
+        $complaints = $this->boardAttempts('2026-11-28', '2026-11-28', ['outcome' => 'complaint']);
+        $otherDay = $this->boardAttempts('2026-11-29', '2026-11-30');
+
+        // Assert
+        $all->assertOk()->assertJsonPath('meta.total', $board->json('data.totals.attempts'));
+        $hudaAttempts->assertJsonPath('meta.total', 2);
+        $contacts->assertJsonPath('meta.total', $board->json('data.totals.contacts'));
+        $done->assertJsonPath('meta.total', $board->json('data.totals.done'));
+        $this->assertSame(['complaint', 'interested'], array_column(array_column($done->json('data'), 'outcome'), 'key'));
+        $complaints->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.customer.id', $reems[0]->customer_id)
+            ->assertJsonPath('data.0.user.name', 'ريم')
+            ->assertJsonPath('data.0.note', 'الطباعة باهتة');
+        $otherDay->assertJsonPath('meta.total', 0);
+    }
+
+    public function test_done_lists_only_the_attempt_that_closed_the_task(): void
+    {
+        // Arrange
+        $huda = $this->worker('هدى');
+        $ahmed = $this->customer('أحمد', '2026-08-01');
+        $sara = $this->customer('سارة');
+        DB::table('company_settings')->update(['followup_no_answer_tries' => 2]);
+        $this->generate();
+        $task = $this->openTaskOf($ahmed);
+        $this->postJson("/api/v1/followups/{$task->id}/attempts", ['outcome' => 'no_answer'], $this->headersOf($huda))->assertCreated();
+        $this->onDay('2026-11-29');
+        $this->postJson("/api/v1/followups/{$task->id}/attempts", ['outcome' => 'no_answer'], $this->headersOf($huda))->assertCreated();
+        // From the customer page, with no task open: an attempt, not a closed task.
+        $this->postJson("/api/v1/customers/{$sara->id}/followup-attempts", ['outcome' => 'interested'], $this->headersOf($huda))->assertCreated();
+
+        // Act
+        $attempts = $this->boardAttempts('2026-11-28', '2026-11-29');
+        $done = $this->boardAttempts('2026-11-28', '2026-11-29', ['scope' => 'done']);
+
+        // Assert
+        $attempts->assertJsonPath('meta.total', 3);
+        $done->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.followup_id', $task->id)
+            ->assertJsonPath('data.0.id', CustomerFollowupAttempt::query()->where('followup_id', $task->id)->max('id'));
+        $this->board('2026-11-28', '2026-11-29')->assertJsonPath('data.totals.done', 1);
+    }
+
+    public function test_the_attempt_list_is_for_view_all_or_manage(): void
+    {
+        // Arrange
+        $huda = $this->worker('هدى');
+
+        // Act / Assert
+        $this->boardAttempts('2026-11-01', '2026-11-30', [], $huda)->assertForbidden();
+        $this->boardAttempts('2026-11-01', '2026-11-30', ['scope' => 'everything'])->assertStatus(422);
+        $this->boardAttempts('2026-11-01', '2026-11-30', ['outcome' => 'angry'])->assertStatus(422);
+        $this->boardAttempts('2025-01-01', '2026-11-30')->assertStatus(422);
+    }
 }

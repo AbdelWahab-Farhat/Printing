@@ -42,7 +42,9 @@ import 'package:dayaa/features/design_tickets/presentation/views/design_ticket_t
 import 'package:dayaa/features/design_tickets/presentation/views/design_tickets_page.dart';
 import 'package:dayaa/features/employee_wallet/presentation/views/employee_wallet_page.dart';
 import 'package:dayaa/features/employee_wallet/presentation/views/my_wallet_page.dart';
+import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/presentation/views/customer_followup_log_page.dart';
+import 'package:dayaa/features/followups/presentation/views/followup_attempts_page.dart';
 import 'package:dayaa/features/followups/presentation/views/followup_board_page.dart';
 import 'package:dayaa/features/followups/presentation/views/followup_settings_page.dart';
 import 'package:dayaa/features/followups/presentation/views/followup_workers_page.dart';
@@ -248,6 +250,10 @@ abstract final class Routes {
 
   /// «لوحة المتابعة». Behind `customer_followups.view_all` or `.manage`.
   static const String followupBoard = '/followup-board';
+
+  /// The attempts behind a board number. Same grants as the board; opened only from it, with a
+  /// `FollowupAttemptsFilter` as the payload.
+  static const String followupBoardAttempts = '/followup-board/attempts';
 
   /// «موظفو المتابعة». Same grants as the board.
   static const String followupWorkers = '/followup-workers';
@@ -921,6 +927,23 @@ abstract final class AppRouter {
             ? null
             : Routes.home,
         builder: (context, state) => const FollowupBoardPage(),
+      ),
+      GoRoute(
+        path: Routes.followupBoardAttempts,
+        // No filter means the list was not opened from the board (a reload, a stray link):
+        // the board is where the question is asked.
+        redirect: (context, state) {
+          final allowed = sl<Session>().canAny(const [
+            AppPermission.viewAllCustomerFollowups,
+            AppPermission.manageCustomerFollowups,
+          ]);
+
+          if (!allowed) return Routes.home;
+
+          return state.payload is FollowupAttemptsFilter ? null : Routes.followupBoard;
+        },
+        builder: (context, state) =>
+            FollowupAttemptsPage(filter: state.payload! as FollowupAttemptsFilter),
       ),
       GoRoute(
         path: Routes.followupWorkers,

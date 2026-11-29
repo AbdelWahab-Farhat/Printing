@@ -368,6 +368,7 @@ Route::prefix('v1')->group(function (): void {
         Route::get('followups/workers', [FollowupController::class, 'workers'])->name('followups.workers');
         // «لوحة المتابعة» — view_all or manage, checked inside.
         Route::get('followups/board', [FollowupController::class, 'board'])->name('followups.board');
+        Route::get('followups/board/attempts', [FollowupController::class, 'boardAttempts'])->name('followups.board.attempts');
         Route::get('customers/{customer}/followup-orders', [FollowupController::class, 'linkableOrders'])
             ->middleware('can:customer_followups.work')->name('customers.followup-orders');
         Route::post('followups/reassign', [FollowupController::class, 'reassignAll'])

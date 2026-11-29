@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/features/followups/models/followup_models.dart';
 
 /// «متابعة العملاء» on the server.
@@ -26,6 +27,12 @@ abstract interface class FollowupRepository {
     required DateTime from,
     required DateTime to,
     int? userId,
+  });
+
+  /// The attempts behind a board number, newest first, a page at a time.
+  Future<Either<Failure, Paginated<FollowupAttempt>>> boardAttempts(
+    FollowupAttemptsFilter filter, {
+    required int page,
   });
 
   /// Moves one open task onto another worker.

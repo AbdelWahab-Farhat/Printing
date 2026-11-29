@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/core/router/pop_result.dart';
 import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
@@ -58,6 +59,12 @@ class _FakeRepository implements FollowupRepository {
     required DateTime from,
     required DateTime to,
     int? userId,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<Either<Failure, Paginated<FollowupAttempt>>> boardAttempts(
+    FollowupAttemptsFilter filter, {
+    required int page,
   }) => throw UnimplementedError();
 
   @override

@@ -170,13 +170,20 @@ class FollowupAttempt {
     this.userName,
     this.orderId,
     this.orderCode,
+    this.customerId,
+    this.customerName,
+    this.customerCode,
   });
 
   factory FollowupAttempt.fromJson(Map<String, dynamic> json) {
     final user = json['user'] as Map<String, dynamic>?;
     final order = json['order'] as Map<String, dynamic>?;
+    final customer = json['customer'] as Map<String, dynamic>?;
 
     return FollowupAttempt(
+      customerId: customer?['id'] as int?,
+      customerName: customer?['name'] as String?,
+      customerCode: customer?['code'] as String?,
       orderId: order?['id'] as int?,
       orderCode: order?['code'] as String?,
       id: json['id'] as int,
@@ -204,6 +211,53 @@ class FollowupAttempt {
   /// The order this «تم إنشاء طلب» is directly linked to — the id to open it, the code to show.
   final int? orderId;
   final String? orderCode;
+
+  /// Sent only where a list spans customers — the board's attempt list. Null on a customer's
+  /// own log, which already knows whose it is.
+  final int? customerId;
+  final String? customerName;
+  final String? customerCode;
+}
+
+/// Which attempts a board number stands for — `scope` on `followups/board/attempts`.
+enum FollowupAttemptScope {
+  /// Every attempt recorded in the period («محاولات»).
+  attempts('attempts'),
+
+  /// Those where somebody answered («تواصل فعلي»).
+  contacts('contacts'),
+
+  /// The attempt that closed each task closed in the period («منجزة»).
+  done('done');
+
+  const FollowupAttemptScope(this.wire);
+
+  final String wire;
+}
+
+/// The question behind a tapped board number: the board's period and employee, the scope, and
+/// maybe one answer. [title] is what the list's app bar says it is showing.
+@immutable
+class FollowupAttemptsFilter {
+  const FollowupAttemptsFilter({
+    required this.from,
+    required this.to,
+    required this.title,
+    this.scope = FollowupAttemptScope.attempts,
+    this.userId,
+    this.userName,
+    this.outcome,
+  });
+
+  final DateTime from;
+  final DateTime to;
+  final String title;
+  final FollowupAttemptScope scope;
+  final int? userId;
+  final String? userName;
+
+  /// An outcome's wire value, e.g. `complaint`.
+  final String? outcome;
 }
 
 /// An order «تم إنشاء طلب» may name — the picker in the outcome sheet.
@@ -276,7 +330,8 @@ class FollowupBoardFigures {
       outcomes: [
         for (final row in json['outcomes'] as List<dynamic>? ?? const [])
           (
-            label: (row as Map<String, dynamic>)['label'] as String,
+            key: (row as Map<String, dynamic>)['key'] as String? ?? '',
+            label: row['label'] as String,
             count: row['count'] as int? ?? 0,
           ),
       ],
@@ -296,7 +351,8 @@ class FollowupBoardFigures {
   final int attempts;
   final int contacts;
   final int customersContacted;
-  final List<({String label, int count})> outcomes;
+  /// Attempts per answer; `key` is the outcome's wire value, which the attempt list filters on.
+  final List<({String key, String label, int count})> outcomes;
   final int directCount;
   final String directValue;
   final int afterContactCount;

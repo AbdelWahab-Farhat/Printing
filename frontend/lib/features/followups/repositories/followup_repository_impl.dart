@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/network/api_endpoints.dart';
+import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/core/network/safe_request.dart';
 import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/repositories/followup_repository.dart';
@@ -78,6 +79,27 @@ class FollowupRepositoryImpl implements FollowupRepository {
         },
       ),
       parse: (data) => FollowupBoard.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, Paginated<FollowupAttempt>>> boardAttempts(
+    FollowupAttemptsFilter filter, {
+    required int page,
+  }) {
+    return safePaginatedRequest<FollowupAttempt>(
+      () => _dio.get(
+        FollowupEndpoints.boardAttempts,
+        queryParameters: {
+          'from': _day(filter.from),
+          'to': _day(filter.to),
+          'scope': filter.scope.wire,
+          'user_id': ?filter.userId,
+          'outcome': ?filter.outcome,
+          'page': page,
+        },
+      ),
+      parseItem: FollowupAttempt.fromJson,
     );
   }
 

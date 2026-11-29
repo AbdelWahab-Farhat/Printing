@@ -370,3 +370,20 @@ back the app records «تم إنشاء طلب» on the task with that order.
    is a link for holders of `orders.view` and plain text for anybody else; on the done card it
    takes the tap, the rest of the card still opens the customer's log. App only — the attempt
    payload already carried `order.id`.
+ - 2026-11-29 — **the board's numbers open the attempts behind them**, so a manager can review
+   past work, not only today's. Asked for after «لديه شكوى: 4» on the board could not say which
+   four customers.
+   - `GET followups/board/attempts?from&to[&user_id][&scope][&outcome][&page]` (view_all /
+     manage, same period checks as the board, paginated, newest first) —
+     `FollowupAttemptsQuery`. `scope`: `attempts` (every attempt in the period), `contacts`
+     (everything but «لم يرد»), `done` (the last attempt of every task closed in the period, read
+     off the task's `closed_at`, so it matches the board's «منجزة»). `outcome` narrows any scope.
+     Each line now carries `customer` (id, code, name).
+   - App: on every card «منجزة», «محاولات» and «تواصل فعلي» are links; on «الكل» each outcome
+     row with a count is one. They open «/followup-board/attempts» for the period and card's
+     employee: customer, answer, employee, time, reason, next date, linked order, note. A line
+     opens the customer's «سجل المتابعة». «مستحقة» / «متأخرة» stay plain — open tasks are on
+     the employee's own list.
+   - Tests: `FollowupOrdersTest` (each list's total equals the board number; «done» lists only
+     the closing attempt; grants and bad filters); `test/features/followups/followup_attempts_page_test.dart`.
+   - Not done: `Docs/openapi.json` not regenerated. Uncommitted.

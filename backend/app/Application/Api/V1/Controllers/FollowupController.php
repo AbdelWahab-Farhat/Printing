@@ -10,9 +10,11 @@ use App\Application\Api\V1\Resources\Followup\FollowupAttemptResource;
 use App\Application\Api\V1\Resources\Followup\FollowupResource;
 use App\Application\Controller;
 use App\Domain\Customer\Models\Customer;
+use App\Domain\Followup\Enums\FollowupOutcome;
 use App\Domain\Followup\FollowupService;
 use App\Domain\Followup\Models\CustomerFollowup;
 use App\Domain\Followup\Models\CustomerFollowupAttempt;
+use App\Domain\Followup\Queries\FollowupAttemptsQuery;
 use App\Domain\Followup\Queries\FollowupListQuery;
 use App\Domain\Identity\Enums\PermissionName;
 use App\Domain\Identity\Models\User;
@@ -214,31 +216,36 @@ class FollowupController extends Controller
      */
     public function board(Request $request): JsonResponse
     {
-        abort_unless($this->reader($request)->canAny([
-            PermissionName::ViewAllCustomerFollowups->value,
-            PermissionName::ManageCustomerFollowups->value,
-        ]), 403);
-
-        $validated = $request->validate([
-            'from' => ['required', 'date_format:Y-m-d'],
-            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'user_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
-        ], [
-            'from.required' => 'حدّد بداية الفترة',
-            'to.required' => 'حدّد نهاية الفترة',
-            'to.after_or_equal' => 'نهاية الفترة قبل بدايتها',
-        ]);
-
-        $from = (string) $validated['from'];
-        $to = (string) $validated['to'];
-
-        if (CarbonImmutable::parse($from)->diffInDays(CarbonImmutable::parse($to)) > 366) {
-            throw ValidationException::withMessages(['to' => 'الفترة لا تتجاوز سنة']);
-        }
-
-        $userId = isset($validated['user_id']) ? (int) $validated['user_id'] : null;
+        ['from' => $from, 'to' => $to, 'user_id' => $userId] = $this->boardPeriod($request);
 
         return $this->success($this->followups->board($from, $to, $userId));
+    }
+
+    /**
+     * The attempts behind a board number
+     *
+     * Same period and employee as the board. `scope`: `attempts` (every attempt, default),
+     * `contacts` (somebody answered) or `done` (the attempt that closed each task closed in the
+     * period); `outcome` narrows to one answer. Newest first, paginated.
+     */
+    public function boardAttempts(Request $request): JsonResponse
+    {
+        ['from' => $from, 'to' => $to, 'user_id' => $userId] = $this->boardPeriod($request, [
+            'scope' => ['sometimes', Rule::in(FollowupAttemptsQuery::SCOPES)],
+            'outcome' => ['sometimes', 'nullable', Rule::enum(FollowupOutcome::class)],
+            'per_page' => ['sometimes', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $page = $this->followups->boardAttempts(
+            $from,
+            $to,
+            (string) $request->input('scope', FollowupAttemptsQuery::SCOPE_ATTEMPTS),
+            $userId,
+            $request->filled('outcome') ? FollowupOutcome::from((string) $request->input('outcome')) : null,
+            (int) $request->input('per_page', 20),
+        );
+
+        return $this->successWithPagination(FollowupAttemptResource::collection($page));
     }
 
     /**
@@ -297,6 +304,46 @@ class FollowupController extends Controller
             'attempt' => new FollowupAttemptResource($attempt),
             'open_task' => $open === null ? null : new FollowupResource($open),
             'marketing_opt_out' => $customer->hasOptedOutOfMarketing(),
+        ];
+    }
+
+    /**
+     * The board's question — a period of a year at most, and maybe one employee — checked once for
+     * the board and the lists it opens, so the two never read different periods. For `view_all`
+     * or `manage`.
+     *
+     * @param  array<string, mixed>  $extraRules
+     * @return array{from: string, to: string, user_id: ?int}
+     */
+    private function boardPeriod(Request $request, array $extraRules = []): array
+    {
+        abort_unless($this->reader($request)->canAny([
+            PermissionName::ViewAllCustomerFollowups->value,
+            PermissionName::ManageCustomerFollowups->value,
+        ]), 403);
+
+        $validated = $request->validate([
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'user_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
+            ...$extraRules,
+        ], [
+            'from.required' => 'حدّد بداية الفترة',
+            'to.required' => 'حدّد نهاية الفترة',
+            'to.after_or_equal' => 'نهاية الفترة قبل بدايتها',
+        ]);
+
+        $from = (string) $validated['from'];
+        $to = (string) $validated['to'];
+
+        if (CarbonImmutable::parse($from)->diffInDays(CarbonImmutable::parse($to)) > 366) {
+            throw ValidationException::withMessages(['to' => 'الفترة لا تتجاوز سنة']);
+        }
+
+        return [
+            'from' => $from,
+            'to' => $to,
+            'user_id' => isset($validated['user_id']) ? (int) $validated['user_id'] : null,
         ];
     }
 

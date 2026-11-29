@@ -126,6 +126,8 @@ import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_
 import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repository.dart';
 import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repository_impl.dart';
 import 'package:dayaa/features/employee_wallet/usecases/employee_wallet_usecases.dart';
+import 'package:dayaa/features/followups/models/followup_models.dart';
+import 'package:dayaa/features/followups/presentation/viewmodel/followup_attempts_cubit.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_board_cubit.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_log_cubit.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_settings_cubit.dart';
@@ -1535,6 +1537,9 @@ abstract final class Injector {
       )
       ..registerFactory<FollowupBoardCubit>(
         () => FollowupBoardCubit(repository: sl<FollowupRepository>()),
+      )
+      ..registerFactoryParam<FollowupAttemptsCubit, FollowupAttemptsFilter, void>(
+        (filter, _) => FollowupAttemptsCubit(repository: sl<FollowupRepository>(), filter: filter),
       )
       ..registerFactory<FollowupWorkersCubit>(
         () => FollowupWorkersCubit(repository: sl<FollowupRepository>()),
