@@ -208,6 +208,45 @@ abstract final class SettingsEndpoints {
   static const String customerMessages = '/settings/customer-messages';
 }
 
+/// «متابعة العملاء» — Docs/customers/CUSTOMER-FOLLOWUP-PLAN.md.
+abstract final class FollowupEndpoints {
+  /// My open tasks due today or earlier; `assignee_id` reads a colleague's (view_all / manage).
+  static const String today = '/followups/today';
+
+  /// Everyone who gets a daily list, with today's load — for «نقل المهام».
+  static const String workers = '/followups/workers';
+
+  /// One employee's open tasks to another — all, or the `followup_ids` sent.
+  static const String reassignAll = '/followups/reassign';
+
+  /// Every open task one employee holds, to choose which to move.
+  static String openTasksOf(int userId) => '/followups/open/$userId';
+
+  /// «إعدادات المتابعة».
+  static const String settings = '/settings/followups';
+
+  /// «لوحة المتابعة» — `from`, `to`, optional `user_id`.
+  static const String board = '/followups/board';
+
+  /// The orders «تم إنشاء طلب» may name for a customer.
+  static String linkableOrders(int customerId) => '/customers/$customerId/followup-orders';
+
+  /// POST an outcome on a task.
+  static String attempts(int taskId) => '/followups/$taskId/attempts';
+
+  /// PATCH one task onto another worker.
+  static String assignee(int taskId) => '/followups/$taskId/assignee';
+
+  /// The customer's log (GET).
+  static String customerLog(int customerId) => '/customers/$customerId/followups';
+
+  /// POST an outcome from the customer page — lands on the open task when there is one.
+  static String customerAttempts(int customerId) => '/customers/$customerId/followup-attempts';
+
+  /// PATCH «لا يرغب بالتواصل».
+  static String optOut(int customerId) => '/customers/$customerId/marketing-opt-out';
+}
+
 abstract final class HomeEndpoints {
   /// Four counts and one row per order status, in one call — they are read together and go
   /// stale together.

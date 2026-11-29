@@ -83,6 +83,14 @@ return Application::configure(basePath: dirname(__DIR__))
             ->dailyAt('08:00')
             ->timezone((string) config('app.business_timezone', 'Africa/Tripoli'))
             ->withoutOverlapping();
+
+        // «متابعة العملاء»: today's follow-up tasks, at 07:00 Tripoli. Idempotent; on an off day it
+        // only closes stale tasks. A missed run is caught up when an employee opens the screen.
+        // CUSTOMER-FOLLOWUP-PLAN.md D14.
+        $schedule->command('followups:generate')
+            ->dailyAt('07:00')
+            ->timezone((string) config('app.business_timezone', 'Africa/Tripoli'))
+            ->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         // An unauthenticated API request must never redirect to a web login page — there

@@ -115,6 +115,8 @@ final class AuditAttributeLabels
             'name' => 'اسم العميل',
             'city_id' => 'مدينة العميل',
             'region_id' => 'منطقة العميل',
+            'marketing_opt_out_at' => 'لا يرغب بالتواصل التسويقي منذ',
+            'marketing_opt_out_by' => 'سجّل عدم الرغبة بالتواصل',
         ],
         'customer_shop' => [
             'customer_id' => 'العميل',
@@ -706,6 +708,29 @@ final class AuditAttributeLabels
             'reverses_entry_id' => 'تعكس الحركة',
             'investment_period_id' => 'الفترة',
         ],
+        // «متابعة العملاء» — CUSTOMER-FOLLOWUP-PLAN.md.
+        'customer_followup' => [
+            'customer_id' => 'العميل',
+            'reason' => 'سبب المتابعة',
+            'assignee_id' => 'الموظف',
+            'due_on' => 'موعد المهمة',
+            'agreed_on' => 'الموعد المتفق عليه',
+            'outcome' => 'النتيجة',
+            'cancel_reason' => 'سبب الإلغاء',
+            'no_answer_count' => 'مرات «لم يرد»',
+            'closed_at' => 'أُغلقت في',
+            'closed_by' => 'أغلقها',
+        ],
+        'customer_followup_attempt' => [
+            'customer_id' => 'العميل',
+            'followup_id' => 'المهمة',
+            'reason' => 'سبب المتابعة',
+            'user_id' => 'الموظف',
+            'outcome' => 'النتيجة',
+            'note' => 'الملاحظة',
+            'callback_on' => 'موعد المتابعة',
+            'contacted_at' => 'وقت التواصل',
+        ],
         // «محفظة الزبون» — Docs/payments/CUSTOMER-WALLET.md. Nothing here is ever edited; the
         // history says who wrote each row and when.
         'customer_wallet_entry' => [
@@ -1157,6 +1182,20 @@ final class AuditAttributeLabels
             'return_carrier_message' => 'رسالة الراجع — راجع لدى شركة التوصيل',
             'vendor_request_message' => 'رسالة المورد — طلبيات التصنيع',
             'courier_contact_message' => 'رسالة المندوب — رقم المندوب للزبون',
+            // «إعدادات المتابعة» — CUSTOMER-FOLLOWUP-PLAN.md §3.
+            'followup_daily_quota' => 'المتابعة — عدد المنقطعين يومياً لكل موظف',
+            'followup_lapsed_days' => 'المتابعة — منقطع بعد (يوم بلا طلبية)',
+            'followup_delivered_after_days' => 'المتابعة — بعد الاستلام بـ (يوم)',
+            'followup_lapsed_cooldown_days' => 'المتابعة — لا تواصل مع منقطع قبل (يوم)',
+            'followup_not_interested_cooldown_days' => 'المتابعة — بعد «غير مهتم» لا تواصل قبل (يوم)',
+            'followup_delivered_cooldown_days' => 'المتابعة — لا متابعة استلام بعد تواصل قبل (يوم)',
+            'followup_no_answer_tries' => 'المتابعة — محاولات «لم يرد» قبل الإغلاق',
+            'followup_owner_days' => 'المتابعة — يبقى العميل مع موظفه (يوم)',
+            'followup_off_days' => 'المتابعة — أيام العطلة',
+            'followup_order_window_days' => 'المتابعة — تُحسب الطلبية بعد التواصل خلال (يوم)',
+            'followup_lapsed_message' => 'رسالة المتابعة — عميل منقطع',
+            'followup_delivered_message' => 'رسالة المتابعة — بعد الاستلام',
+            'followup_callback_message' => 'رسالة المتابعة — موعد متفق عليه',
             'updated_by' => 'عدّلها',
         ],
         // Only ever an announcement. Notifications as a class are outside the audit trail — see

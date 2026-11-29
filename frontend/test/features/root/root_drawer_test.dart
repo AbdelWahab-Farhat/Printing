@@ -507,4 +507,50 @@ void main() {
     // Assert
     expect(find.text('المعاملات المالية'), findsOneWidget);
   });
+  testWidgets(
+    '«مهام اليوم» is for follow-up employees, not administrators — they never get tasks',
+    (tester) async {
+      // Arrange — an administrator holding every follow-up grant
+      await Injector.reset();
+      sl.registerSingleton<Session>(
+        Session()..adopt(
+          const AuthUser(
+            id: 1,
+            name: 'المالك',
+            phone: '0911234567',
+            isAdmin: true,
+            permissions: [
+              'customer_followups.work',
+              'customer_followups.view_all',
+              'customer_followups.manage',
+            ],
+          ),
+        ),
+      );
+      await open(tester);
+
+      // Act
+      await tester.tap(find.text('متابعة العملاء'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('مهام اليوم'), findsNothing);
+      expect(find.text('لوحة المتابعة'), findsOneWidget);
+      expect(find.text('موظفو المتابعة'), findsOneWidget);
+    },
+  );
+
+  testWidgets('a follow-up employee sees her list and not the board', (tester) async {
+    // Arrange
+    await arrange(['customer_followups.work']);
+    await open(tester);
+
+    // Act
+    await tester.tap(find.text('متابعة العملاء'));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(find.text('مهام اليوم'), findsOneWidget);
+    expect(find.text('لوحة المتابعة'), findsNothing);
+  });
 }

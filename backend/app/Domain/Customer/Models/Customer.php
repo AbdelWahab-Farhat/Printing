@@ -106,7 +106,26 @@ class Customer extends Model implements Authenticatable, Commentable, HasAuditTr
             // driver hands back into the date the resource formats. Absent on every other path,
             // which is why the resource asks `whenHas` before reading it.
             'last_order_at' => 'datetime',
+            // «لا يرغب بالتواصل» — CUSTOMER-FOLLOWUP-PLAN.md D5. Never fillable: stamped with who
+            // and when by SetMarketingOptOut, so a customer edit cannot clear it in passing.
+            'marketing_opt_out_at' => 'datetime',
         ];
+    }
+
+    /** Whether the customer asked for no marketing contact — no follow-up task is made for them. */
+    public function hasOptedOutOfMarketing(): bool
+    {
+        return $this->marketing_opt_out_at !== null;
+    }
+
+    /**
+     * Who recorded «لا يرغب بالتواصل».
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function marketingOptOutBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'marketing_opt_out_by');
     }
 
     /**

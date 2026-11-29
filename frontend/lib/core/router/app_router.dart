@@ -42,6 +42,11 @@ import 'package:dayaa/features/design_tickets/presentation/views/design_ticket_t
 import 'package:dayaa/features/design_tickets/presentation/views/design_tickets_page.dart';
 import 'package:dayaa/features/employee_wallet/presentation/views/employee_wallet_page.dart';
 import 'package:dayaa/features/employee_wallet/presentation/views/my_wallet_page.dart';
+import 'package:dayaa/features/followups/presentation/views/customer_followup_log_page.dart';
+import 'package:dayaa/features/followups/presentation/views/followup_board_page.dart';
+import 'package:dayaa/features/followups/presentation/views/followup_settings_page.dart';
+import 'package:dayaa/features/followups/presentation/views/followup_workers_page.dart';
+import 'package:dayaa/features/followups/presentation/views/followups_page.dart';
 import 'package:dayaa/features/home/presentation/views/home_page.dart';
 import 'package:dayaa/features/instant_orders/presentation/views/instant_order_page.dart';
 import 'package:dayaa/features/internal_tickets/models/internal_ticket_query.dart';
@@ -233,6 +238,23 @@ abstract final class Routes {
 
   /// «رسائل الزبائن» — the wording of the ready and return messages. Behind `settings.view`.
   static const String customerMessages = '/customer-messages';
+
+  /// «متابعة العملاء» — today's list. Behind `customer_followups.work`.
+  static const String followups = '/followups';
+
+  /// «إعدادات المتابعة». Behind `customer_followups.manage`.
+  static const String followupSettings = '/followup-settings';
+
+  /// «لوحة المتابعة». Behind `customer_followups.view_all` or `.manage`.
+  static const String followupBoard = '/followup-board';
+
+  /// «موظفو المتابعة». Same grants as the board.
+  static const String followupWorkers = '/followup-workers';
+
+  /// A colleague's list, from the board. Same grants as the board.
+  static const String followupsOfPath = '/followups/team/:id';
+
+  static String followupsOf(int userId) => '/followups/team/$userId';
 
   /// الحسابات والكاش — اللوحة، وصفحة الحساب الواحد.
   static const String treasury = '/treasury';
@@ -593,6 +615,9 @@ abstract final class Routes {
 
   static String customerComments(int id) => '/customers/$id/comments';
 
+  /// «سجل المتابعة» of one customer.
+  static String customerFollowups(int id) => '/customers/$id/followups';
+
   /// «محفظة العميل» — خلف `customers.wallet.view`. Docs/payments/CUSTOMER-WALLET.md.
   static const String customerWalletPath = '/customers/:id/wallet';
 
@@ -874,6 +899,51 @@ abstract final class AppRouter {
         redirect: (context, state) =>
             sl<Session>().can(AppPermission.viewCompanySettings) ? null : Routes.home,
         builder: (context, state) => const CustomerMessagesPage(),
+      ),
+      GoRoute(
+        path: Routes.followups,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.workCustomerFollowups) ? null : Routes.home,
+        builder: (context, state) => const FollowupsPage(),
+      ),
+      GoRoute(
+        path: Routes.followupBoard,
+        redirect: (context, state) => sl<Session>().canAny(const [
+          AppPermission.viewAllCustomerFollowups,
+          AppPermission.manageCustomerFollowups,
+        ])
+            ? null
+            : Routes.home,
+        builder: (context, state) => const FollowupBoardPage(),
+      ),
+      GoRoute(
+        path: Routes.followupWorkers,
+        redirect: (context, state) => sl<Session>().canAny(const [
+          AppPermission.viewAllCustomerFollowups,
+          AppPermission.manageCustomerFollowups,
+        ])
+            ? null
+            : Routes.home,
+        builder: (context, state) => const FollowupWorkersPage(),
+      ),
+      GoRoute(
+        path: Routes.followupsOfPath,
+        redirect: (context, state) => sl<Session>().canAny(const [
+          AppPermission.viewAllCustomerFollowups,
+          AppPermission.manageCustomerFollowups,
+        ])
+            ? null
+            : Routes.home,
+        builder: (context, state) => FollowupsPage(
+          assigneeId: int.parse(state.pathParameters['id']!),
+          assigneeName: state.payload as String?,
+        ),
+      ),
+      GoRoute(
+        path: Routes.followupSettings,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.manageCustomerFollowups) ? null : Routes.home,
+        builder: (context, state) => const FollowupSettingsPage(),
       ),
       GoRoute(
         path: Routes.treasury,
@@ -1812,6 +1882,21 @@ abstract final class AppRouter {
               subject: CommentSubject.customer(int.parse(state.pathParameters['id']!)),
               // As above: whose notes these are, without a second request.
               ownerName: state.payload as String?,
+            ),
+          ),
+          // «سجل المتابعة» — behind any of the three follow-up grants, as on the server.
+          GoRoute(
+            path: 'followups',
+            redirect: (context, state) => sl<Session>().canAny(const [
+              AppPermission.workCustomerFollowups,
+              AppPermission.viewAllCustomerFollowups,
+              AppPermission.manageCustomerFollowups,
+            ])
+                ? null
+                : Routes.customer(int.parse(state.pathParameters['id']!)),
+            builder: (context, state) => CustomerFollowupLogPage(
+              customerId: int.parse(state.pathParameters['id']!),
+              customerName: state.payload as String?,
             ),
           ),
           // Guarded here rather than only on the arm that opens it, so a deep link cannot walk

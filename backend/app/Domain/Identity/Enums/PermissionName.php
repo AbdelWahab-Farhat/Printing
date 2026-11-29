@@ -486,6 +486,14 @@ enum PermissionName: string
     // The branch settings: active switch, default warehouse, accounts, employees, late hours.
     case ManageBranches = 'branches.manage';
 
+    // «متابعة العملاء» — Docs/customers/CUSTOMER-FOLLOWUP-PLAN.md. **Holding `work` is what puts
+    // an employee on the daily list**: the morning run hands tasks to its holders and nobody
+    // else, so administrators (who pass every check through `Gate::before`) never get tasks.
+    // Reading everyone's work and shaping the numbers are separate trusts.
+    case WorkCustomerFollowups = 'customer_followups.work';
+    case ViewAllCustomerFollowups = 'customer_followups.view_all';
+    case ManageCustomerFollowups = 'customer_followups.manage';
+
     public function label(): string
     {
         return match ($this) {
@@ -617,6 +625,9 @@ enum PermissionName: string
             self::ChooseInstantOrderAccount => 'اختيار حساب غير حساب الفرع عند تسليم طلب فوري',
             self::DeliverBranchPickupOrders => 'تسليم طلبات «استلام مكتب» في فروعه فقط',
             self::ManageBranches => 'إدارة إعدادات الفروع',
+            self::WorkCustomerFollowups => 'تنفيذ مهام متابعة العملاء (تظهر له قائمة يومية)',
+            self::ViewAllCustomerFollowups => 'عرض مهام وسجل متابعة كل الموظفين',
+            self::ManageCustomerFollowups => 'إدارة إعدادات المتابعة وتوزيع المهام',
             self::ViewProfitAndLossReport => 'عرض تقرير الأرباح والخسائر',
             self::ViewSalesStatisticsReport => 'عرض إحصائيات المبيعات',
         };
@@ -720,6 +731,9 @@ enum PermissionName: string
             self::ChooseInstantOrderAccount,
             self::DeliverBranchPickupOrders,
             self::ManageBranches => 'الطلبات الفورية والفروع',
+            self::WorkCustomerFollowups,
+            self::ViewAllCustomerFollowups,
+            self::ManageCustomerFollowups => 'متابعة العملاء',
         };
     }
 

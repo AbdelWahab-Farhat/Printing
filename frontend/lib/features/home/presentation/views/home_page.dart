@@ -7,6 +7,8 @@ import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/features/customers/presentation/widgets/customer_picker_sheet.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/my_wallet_row.dart';
+import 'package:dayaa/features/followups/presentation/viewmodel/followup_today_cubit.dart';
+import 'package:dayaa/features/followups/presentation/widgets/followup_home_box.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
 import 'package:dayaa/features/home/presentation/widgets/employee_card.dart';
@@ -47,6 +49,9 @@ class HomePage extends StatelessWidget {
         ),
         // محفظةُ الموظف على بطاقته، للسبب نفسه: يقرؤها سحبُ التحديث مع الرئيسية.
         BlocProvider<MyWalletCubit>(create: (_) => sl<MyWalletCubit>()..load()),
+        // «متابعة العملاء» — only for those who get a daily list; nobody else sends the request.
+        if (_HomeView.getsFollowupTasks)
+          BlocProvider<FollowupTodayCubit>(create: (_) => sl<FollowupTodayCubit>()..load()),
       ],
       child: const _HomeView(),
     );
@@ -70,6 +75,7 @@ class _HomeView extends StatelessWidget {
             context.read<HomeCubit>().refresh(),
             context.read<InternalTicketsHomeCubit>().load(),
             context.read<MyWalletCubit>().load(),
+            if (_showsFollowups) context.read<FollowupTodayCubit>().load(),
           ]),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -95,6 +101,12 @@ class _HomeView extends StatelessWidget {
               SizedBox(height: 20.h),
               if (_actionsFor(context) case final actions when actions.isNotEmpty) ...[
                 QuickActions(actions: actions),
+                SizedBox(height: 20.h),
+              ],
+              // «متابعة العملاء» — the caller's own queue for today (CUSTOMER-FOLLOWUP-PLAN.md),
+              // above the shop-wide boards like the other one-person queues.
+              if (_showsFollowups) ...[
+                FollowupHomeBox(onOpen: () => _openFollowups(context)),
                 SizedBox(height: 20.h),
               ],
               // The branch counter's board (INSTANT-ORDERS-PLAN.md §11): «طلب فوري», the search,
@@ -129,6 +141,25 @@ class _HomeView extends StatelessWidget {
         ),
       },
     );
+  }
+
+  /// Whether this reader gets a daily follow-up list — and so has the box and its Cubit.
+  bool get _showsFollowups => getsFollowupTasks;
+
+  /// Whether this reader is handed follow-up tasks: holds the work grant and is not an
+  /// administrator — who passes every check but is never given tasks, and would only ever see
+  /// the box at zero.
+  static bool get getsFollowupTasks {
+    final session = sl<Session>();
+
+    return session.can(AppPermission.workCustomerFollowups) && !session.isAdmin;
+  }
+
+  /// Opens «مهام اليوم», and reads the box again on the way back: calls made there change it.
+  Future<void> _openFollowups(BuildContext context) async {
+    final cubit = context.read<FollowupTodayCubit>();
+    await context.push<Object?>(Routes.followups);
+    if (!cubit.isClosed) await cubit.load();
   }
 
   /// Whether this reader works the counter and not the workshop.

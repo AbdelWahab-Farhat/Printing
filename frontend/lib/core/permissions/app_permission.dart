@@ -442,7 +442,13 @@ enum AppPermission {
     'اختيار حساب غير حساب الفرع عند تسليم طلب فوري',
   ),
   deliverBranchPickupOrders('pickup_orders.deliver', 'تسليم طلبات «استلام مكتب» في فروعه فقط'),
-  manageBranches('branches.manage', 'إدارة إعدادات الفروع');
+  manageBranches('branches.manage', 'إدارة إعدادات الفروع'),
+
+  // «متابعة العملاء» — CUSTOMER-FOLLOWUP-PLAN.md. Holding `work` is what puts an employee on the
+  // morning run's lists; reading everyone's work and shaping the numbers are separate trusts.
+  workCustomerFollowups('customer_followups.work', 'تنفيذ مهام متابعة العملاء (تظهر له قائمة يومية)'),
+  viewAllCustomerFollowups('customer_followups.view_all', 'عرض مهام وسجل متابعة كل الموظفين'),
+  manageCustomerFollowups('customer_followups.manage', 'إدارة إعدادات المتابعة وتوزيع المهام');
 
   const AppPermission(this.wire, this.label);
 

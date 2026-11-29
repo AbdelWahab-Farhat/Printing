@@ -46,6 +46,20 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'courier_contact_message',
     // Hours an instant order may wait in «جديدة» before it is flagged «متأخرة».
     'instant_order_late_hours',
+    // «إعدادات المتابعة» — CUSTOMER-FOLLOWUP-PLAN.md §3.
+    'followup_daily_quota',
+    'followup_lapsed_days',
+    'followup_delivered_after_days',
+    'followup_lapsed_cooldown_days',
+    'followup_not_interested_cooldown_days',
+    'followup_delivered_cooldown_days',
+    'followup_no_answer_tries',
+    'followup_owner_days',
+    'followup_off_days',
+    'followup_order_window_days',
+    'followup_lapsed_message',
+    'followup_delivered_message',
+    'followup_callback_message',
 ])]
 class CompanySetting extends Model implements HasAuditTrail
 {
@@ -65,6 +79,16 @@ class CompanySetting extends Model implements HasAuditTrail
             // سعرُ السادة بثلاث خاناتٍ أينما كُتب — على الصفقة، وعلى طبقة التكلفة، وهنا.
             'default_plain_sale_price' => 'decimal:3',
             'instant_order_late_hours' => 'integer',
+            'followup_daily_quota' => 'integer',
+            'followup_lapsed_days' => 'integer',
+            'followup_delivered_after_days' => 'integer',
+            'followup_lapsed_cooldown_days' => 'integer',
+            'followup_not_interested_cooldown_days' => 'integer',
+            'followup_delivered_cooldown_days' => 'integer',
+            'followup_no_answer_tries' => 'integer',
+            'followup_owner_days' => 'integer',
+            'followup_off_days' => 'array',
+            'followup_order_window_days' => 'integer',
         ];
     }
 }

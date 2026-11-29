@@ -125,6 +125,13 @@ import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_
 import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repository.dart';
 import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repository_impl.dart';
 import 'package:dayaa/features/employee_wallet/usecases/employee_wallet_usecases.dart';
+import 'package:dayaa/features/followups/presentation/viewmodel/followup_board_cubit.dart';
+import 'package:dayaa/features/followups/presentation/viewmodel/followup_log_cubit.dart';
+import 'package:dayaa/features/followups/presentation/viewmodel/followup_settings_cubit.dart';
+import 'package:dayaa/features/followups/presentation/viewmodel/followup_today_cubit.dart';
+import 'package:dayaa/features/followups/presentation/viewmodel/followup_workers_cubit.dart';
+import 'package:dayaa/features/followups/repositories/followup_repository.dart';
+import 'package:dayaa/features/followups/repositories/followup_repository_impl.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
 import 'package:dayaa/features/home/repositories/home_repository.dart';
 import 'package:dayaa/features/home/repositories/home_repository_impl.dart';
@@ -1508,7 +1515,29 @@ abstract final class Injector {
       )
       // «إعدادات الفروع».
       ..registerLazySingleton<BranchRepository>(() => BranchRepositoryImpl(sl<Dio>()))
-      ..registerFactory<BranchesCubit>(() => BranchesCubit(sl<BranchRepository>()));
+      ..registerFactory<BranchesCubit>(() => BranchesCubit(sl<BranchRepository>()))
+      // «متابعة العملاء» — CUSTOMER-FOLLOWUP-PLAN.md. The log is parameterised by the customer.
+      ..registerLazySingleton<FollowupRepository>(() => FollowupRepositoryImpl(sl<Dio>()))
+      // Parameterised by whose list: null for my own, an id for a colleague's (managers).
+      ..registerFactoryParam<FollowupTodayCubit, int?, void>(
+        (assigneeId, _) => FollowupTodayCubit(
+          repository: sl<FollowupRepository>(),
+          assigneeId: assigneeId,
+        ),
+      )
+      ..registerFactory<FollowupBoardCubit>(
+        () => FollowupBoardCubit(repository: sl<FollowupRepository>()),
+      )
+      ..registerFactory<FollowupWorkersCubit>(
+        () => FollowupWorkersCubit(repository: sl<FollowupRepository>()),
+      )
+      ..registerFactoryParam<FollowupLogCubit, int, void>(
+        (customerId, _) =>
+            FollowupLogCubit(repository: sl<FollowupRepository>(), customerId: customerId),
+      )
+      ..registerFactory<FollowupSettingsCubit>(
+        () => FollowupSettingsCubit(repository: sl<FollowupRepository>()),
+      );
   }
 
   /// التقارير — the figures the business is read by, rather than the records it is made of.

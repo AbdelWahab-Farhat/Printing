@@ -340,11 +340,12 @@ class OrderReturnMessageTest extends TestCase
         $response = $this->withHeaders($this->auth(PermissionName::ViewCompanySettings))
             ->getJson('/api/v1/settings/customer-messages');
 
-        // Assert — four customer texts, the vendor text (OUTSOURCED-PRODUCTS.md §10) and the
-        // courier text (NAWRIS-INTEGRATION.md §5.5).
+        // Assert — four customer texts, the vendor text (OUTSOURCED-PRODUCTS.md §10), the
+        // courier text (NAWRIS-INTEGRATION.md §5.5) and the three follow-up texts
+        // (CUSTOMER-FOLLOWUP-PLAN.md).
         $response->assertOk()
             ->assertJsonPath('data.placeholder', CustomerMessage::INVOICE_PLACEHOLDER)
-            ->assertJsonCount(6, 'data.messages')
+            ->assertJsonCount(9, 'data.messages')
             ->assertJsonPath('data.messages.4.key', 'vendor_request')
             ->assertJsonPath('data.messages.5.key', 'courier_contact')
             ->assertJsonPath('data.messages.5.placeholders', [

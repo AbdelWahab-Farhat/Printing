@@ -20,6 +20,7 @@ use App\Application\Api\V1\Controllers\EmployeeWalletController;
 use App\Application\Api\V1\Controllers\ExpenseCategoryController;
 use App\Application\Api\V1\Controllers\EzonePayWebhookController;
 use App\Application\Api\V1\Controllers\FakeEzonePayController;
+use App\Application\Api\V1\Controllers\FollowupController;
 use App\Application\Api\V1\Controllers\FundBreakdownController;
 use App\Application\Api\V1\Controllers\HealthController;
 use App\Application\Api\V1\Controllers\HomeController;
@@ -357,6 +358,39 @@ Route::prefix('v1')->group(function (): void {
         // الموظفُ لا يكتب في تذكرةٍ مغلقة، فهذا طريقُه إليها: يفتحها عن قصد ثم يكتب.
         Route::post('support/tickets/{ticket}/reopen', [SupportTicketController::class, 'reopen'])
             ->whereNumber('ticket')->middleware('can:support.manage')->name('support.tickets.reopen');
+
+        // ── متابعة العملاء ──────────────────────────────────────────────────────────────
+        // Daily call lists and the customer's follow-up log — CUSTOMER-FOLLOWUP-PLAN.md. `today`
+        // and `log` check their grants inside: a worker reads her own list, a holder of
+        // `view_all` or `manage` may read a colleague's.
+        Route::get('followups/today', [FollowupController::class, 'today'])->name('followups.today');
+        // «موظفو المتابعة» — view_all or manage, checked inside.
+        Route::get('followups/workers', [FollowupController::class, 'workers'])->name('followups.workers');
+        // «لوحة المتابعة» — view_all or manage, checked inside.
+        Route::get('followups/board', [FollowupController::class, 'board'])->name('followups.board');
+        Route::get('customers/{customer}/followup-orders', [FollowupController::class, 'linkableOrders'])
+            ->middleware('can:customer_followups.work')->name('customers.followup-orders');
+        Route::post('followups/reassign', [FollowupController::class, 'reassignAll'])
+            ->middleware('can:customer_followups.manage')->name('followups.reassign-all');
+        Route::get('followups/open/{user}', [FollowupController::class, 'openTasks'])
+            ->whereNumber('user')
+            ->middleware('can:customer_followups.manage')->name('followups.open');
+        Route::post('followups/{followup}/attempts', [FollowupController::class, 'recordOnTask'])
+            ->whereNumber('followup')
+            ->middleware('can:customer_followups.work')->name('followups.attempts.store');
+        Route::patch('followups/{followup}/assignee', [FollowupController::class, 'reassign'])
+            ->whereNumber('followup')
+            ->middleware('can:customer_followups.manage')->name('followups.assignee');
+        Route::get('customers/{customer}/followups', [FollowupController::class, 'log'])
+            ->name('customers.followups.index');
+        Route::post('customers/{customer}/followup-attempts', [FollowupController::class, 'recordOnCustomer'])
+            ->middleware('can:customer_followups.work')->name('customers.followup-attempts.store');
+        Route::patch('customers/{customer}/marketing-opt-out', [FollowupController::class, 'setOptOut'])
+            ->middleware('can:customer_followups.manage')->name('customers.marketing-opt-out');
+        Route::get('settings/followups', [FollowupController::class, 'settings'])
+            ->middleware('can:customer_followups.manage')->name('settings.followups.show');
+        Route::put('settings/followups', [FollowupController::class, 'updateSettings'])
+            ->middleware('can:customer_followups.manage')->name('settings.followups.update');
 
         // ── التذاكر الداخلية ─────────────────────────────────────────────────────────────
         // موظفٌ يكتب إلى زميل، كما في بريمولا — INTERNAL-TICKETS-DESIGN. **بلا `can:` على أيٍّ منها**:

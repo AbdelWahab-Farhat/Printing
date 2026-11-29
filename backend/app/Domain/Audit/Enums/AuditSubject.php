@@ -28,6 +28,8 @@ use App\Domain\DesignTicket\Models\DesignTicketFileFace;
 use App\Domain\DesignTicket\Models\DesignTicketMessage;
 use App\Domain\DesignTicket\Models\DesignTicketMessageAttachment;
 use App\Domain\EmployeeWallet\Models\EmployeeWalletEntry;
+use App\Domain\Followup\Models\CustomerFollowup;
+use App\Domain\Followup\Models\CustomerFollowupAttempt;
 use App\Domain\Identity\Models\EmployeeServicePrice;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Identity\Models\User;
@@ -249,6 +251,10 @@ enum AuditSubject: string
     case PaymentIntent = 'payment_intent';
     case OnlinePaymentMethod = 'online_payment_method';
 
+    // «متابعة العملاء» — CUSTOMER-FOLLOWUP-PLAN.md.
+    case CustomerFollowup = 'customer_followup';
+    case CustomerFollowupAttempt = 'customer_followup_attempt';
+
     /**
      * @return class-string<Model>
      */
@@ -337,6 +343,8 @@ enum AuditSubject: string
             self::EmployeeWalletEntry => EmployeeWalletEntry::class,
             self::PaymentIntent => PaymentIntent::class,
             self::OnlinePaymentMethod => OnlinePaymentMethod::class,
+            self::CustomerFollowup => CustomerFollowup::class,
+            self::CustomerFollowupAttempt => CustomerFollowupAttempt::class,
         };
     }
 
@@ -428,6 +436,8 @@ enum AuditSubject: string
             self::EmployeeWalletEntry => 'حركة محفظة موظف',
             self::PaymentIntent => 'محاولة دفع إلكتروني',
             self::OnlinePaymentMethod => 'طريقة دفع إلكتروني',
+            self::CustomerFollowup => 'مهمة متابعة عميل',
+            self::CustomerFollowupAttempt => 'محاولة تواصل مع عميل',
         };
     }
 

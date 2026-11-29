@@ -263,6 +263,20 @@ class _Actions extends StatelessWidget {
           onTap: (context) =>
               context.push(Routes.customerComments(customer.id), extra: customer.name),
         ),
+        // «سجل المتابعة» — CUSTOMER-FOLLOWUP-PLAN.md. Beside the notes, not inside them: the notes
+        // stay as they were. Shown to the employee who makes the calls; a reader of everyone's
+        // work or the manager reaches it the same way (the route lets any of the three in).
+        AppAction(
+          label: 'سجل المتابعة',
+          icon: AppIcons.phone,
+          permission: sl<Session>().can(AppPermission.workCustomerFollowups)
+              ? AppPermission.workCustomerFollowups
+              : sl<Session>().can(AppPermission.viewAllCustomerFollowups)
+              ? AppPermission.viewAllCustomerFollowups
+              : AppPermission.manageCustomerFollowups,
+          onTap: (context) =>
+              context.push(Routes.customerFollowups(customer.id), extra: customer.name),
+        ),
         AppAction(
           label: 'سجل التعديلات',
           icon: AppIcons.history,

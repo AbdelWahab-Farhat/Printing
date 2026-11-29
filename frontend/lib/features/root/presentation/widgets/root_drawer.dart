@@ -267,6 +267,46 @@ class _RootDrawerState extends State<RootDrawer> {
         ),
       ],
     ),
+    // «متابعة العملاء» — CUSTOMER-FOLLOWUP-PLAN.md. The list is the worker's, the settings the
+    // manager's; somebody holding neither sees no heading.
+    _Section(
+      title: 'متابعة العملاء',
+      icon: _SectionIcon.followups,
+      items: [
+        _Link(
+          icon: _LinkIcon.followups,
+          label: 'مهام اليوم',
+          route: Routes.followups,
+          permission: AppPermission.workCustomerFollowups,
+          // The morning run never hands an administrator tasks.
+          hiddenForAdmins: true,
+        ),
+        _Link(
+          icon: _LinkIcon.report,
+          label: 'لوحة المتابعة',
+          route: Routes.followupBoard,
+          anyOf: [
+            AppPermission.viewAllCustomerFollowups,
+            AppPermission.manageCustomerFollowups,
+          ],
+        ),
+        _Link(
+          icon: _LinkIcon.employees,
+          label: 'موظفو المتابعة',
+          route: Routes.followupWorkers,
+          anyOf: [
+            AppPermission.viewAllCustomerFollowups,
+            AppPermission.manageCustomerFollowups,
+          ],
+        ),
+        _Link(
+          icon: _LinkIcon.settings,
+          label: 'إعدادات المتابعة',
+          route: Routes.followupSettings,
+          permission: AppPermission.manageCustomerFollowups,
+        ),
+      ],
+    ),
     _Section(
       title: 'الإدارة والصلاحيات',
       icon: _SectionIcon.employees,
@@ -487,6 +527,7 @@ class _Link {
     this.permission,
     this.anyOf = const [],
     this.shown = true,
+    this.hiddenForAdmins = false,
   });
 
   final _LinkIcon icon;
@@ -503,9 +544,17 @@ class _Link {
   /// Whether the row is offered at all, permissions aside. See [showManufacturingCostRates].
   final bool shown;
 
-  bool isOpenTo(Session session) => anyOf.isNotEmpty
-      ? session.canAny(anyOf)
-      : permission == null || session.can(permission!);
+  /// For a screen of one's own work that an administrator never has: they pass every permission
+  /// check, so without this they would be shown a list that is always empty.
+  final bool hiddenForAdmins;
+
+  bool isOpenTo(Session session) {
+    if (hiddenForAdmins && session.isAdmin) return false;
+
+    return anyOf.isNotEmpty
+        ? session.canAny(anyOf)
+        : permission == null || session.can(permission!);
+  }
 }
 
 /// The glyphs, behind an enum because [AppIcons] resolves per platform at runtime and the rows
@@ -517,10 +566,12 @@ enum _SectionIcon {
   report,
   employees,
   archive,
-  treasury;
+  treasury,
+  followups;
 
   IconData get data => switch (this) {
     _SectionIcon.treasury => AppIcons.treasury,
+    _SectionIcon.followups => AppIcons.phone,
     _SectionIcon.products => AppIcons.products,
     _SectionIcon.purchaseOrders => AppIcons.purchaseOrders,
     _SectionIcon.investorDeals => AppIcons.investorDeals,
@@ -553,9 +604,11 @@ enum _LinkIcon {
   orderArchive,
   treasury,
   wallet,
-  expense;
+  expense,
+  followups;
 
   IconData get data => switch (this) {
+    _LinkIcon.followups => AppIcons.today,
     _LinkIcon.treasury => AppIcons.treasury,
     _LinkIcon.wallet => AppIcons.wallet,
     _LinkIcon.expense => AppIcons.expense,
