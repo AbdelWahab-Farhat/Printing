@@ -725,6 +725,13 @@ abstract final class OrderEndpoints {
   /// timeline, a number on the order is corrected.
   static String shortages(int orderId) => '/orders/$orderId/shortages';
 
+  /// "Manage order lines" — each line's quantity and stock quantity, as the order's
+  /// `manage_lines` describes them. See [OrderRepository.manageLines].
+  static String lines(int orderId) => '/orders/$orderId/lines';
+
+  /// The same body, checked the same way, and nothing written: the totals before and after.
+  static String linesPreview(int orderId) => '/orders/$orderId/lines/preview';
+
   /// «هل أُبلِغ الزبون أنّ طلبه جاهز؟» — recording that an employee sent the customer the message
   /// saying their order is ready, and taking that record back.
   ///

@@ -7,15 +7,12 @@ namespace App\Domain\Order\Actions;
 use App\Domain\Catalog\Enums\ProductionMode;
 use App\Domain\Identity\Enums\PermissionName;
 use App\Domain\Identity\Models\User;
-use App\Domain\Inventory\InventoryService;
 use App\Domain\Order\DTOs\OrderItemData;
-use App\Domain\Order\DTOs\StockShortfall;
 use App\Domain\Order\Enums\ManufacturingCostType;
 use App\Domain\Order\Events\OrderStockDrawn;
 use App\Domain\Order\Exceptions\EditedLineNeedsAStockQuantity;
 use App\Domain\Order\Exceptions\EditingDrawnLinesRequiresPermission;
 use App\Domain\Order\Exceptions\FulfillmentRequiresAnActor;
-use App\Domain\Order\Exceptions\FulfillmentWarehouseIsDeleted;
 use App\Domain\Order\Exceptions\LineQuantityBelowItsShortage;
 use App\Domain\Order\Exceptions\OrderItemsAreLocked;
 use App\Domain\Order\Exceptions\OrderLineNotOnOrder;
@@ -26,6 +23,7 @@ use App\Domain\Order\Exceptions\ScrappedLineCannotBeRemoved;
 use App\Domain\Order\Models\Order;
 use App\Domain\Order\Models\OrderItem;
 use App\Domain\Order\Models\ProductionCostEntry;
+use App\Domain\Order\Support\RedrawGuard;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -56,7 +54,7 @@ final class SyncOrderItems
     public function __construct(
         private readonly AddOrderItem $addItem,
         private readonly RedrawOrderLineStock $redraw,
-        private readonly InventoryService $inventory,
+        private readonly GuardShelfCovers $guardShelfCovers,
     ) {}
 
     /**
@@ -76,16 +74,12 @@ final class SyncOrderItems
         Order $order,
         array $items,
         ?User $actor = null,
-        bool $ignoreStatusLock = false,
         // An instant order's own edit has already checked its own grant and branch
         // (UpdateInstantOrder); its stock was drawn at creation, not at «جاهزة للطباعة», so the
         // production grants asked below are not the question for it.
         bool $stockMoveAuthorised = false,
     ): Order {
-        // `ignoreStatusLock` is `orders.edit_fully`, asked by UpdateOrder. It lifts only this
-        // lock: the stock guards below still stand, so lines whose draw cannot be re-posted
-        // stay refused.
-        if (! $ignoreStatusLock && ! $order->itemsAreEditable()) {
+        if (! $order->itemsAreEditable()) {
             throw OrderItemsAreLocked::make($order->status);
         }
 
@@ -118,7 +112,7 @@ final class SyncOrderItems
             && ($added !== [] || $removed->isNotEmpty() || $changed !== [] || $this->weightsMoved($existing, $kept));
 
         if ($movesStock) {
-            $this->guardStockMayMove($order, $existing, $actor, $stockMoveAuthorised);
+            $this->guardStockMayMove($order, $actor, $stockMoveAuthorised);
         }
 
         $this->guardRemovals($removed);
@@ -217,12 +211,10 @@ final class SyncOrderItems
     /**
      * Refuses a stock-moving edit the order cannot safely take.
      *
-     * @param  Collection<int, OrderItem>  $existing
-     *
      * @throws EditingDrawnLinesRequiresPermission
      * @throws RedrawnOrderLinesAreLocked
      */
-    private function guardStockMayMove(Order $order, Collection $existing, ?User $actor, bool $authorised): void
+    private function guardStockMayMove(Order $order, ?User $actor, bool $authorised): void
     {
         if ($actor === null) {
             throw FulfillmentRequiresAnActor::make();
@@ -237,23 +229,12 @@ final class SyncOrderItems
             throw EditingDrawnLinesRequiresPermission::make();
         }
 
-        // **A restore drew this order a second time**, beside a first draw the ledger settled —
-        // re-posting the lines would correct that settled payment. See the exception.
-        if ($order->stock_redrawn_at !== null) {
-            throw RedrawnOrderLinesAreLocked::make();
-        }
+        // A restored or reinstated order, or a retired warehouse — see RedrawGuard, which the
+        // line management screen asks too.
+        $refusal = RedrawGuard::refusal($order);
 
-        // **And a reinstated cancellation left its lines pointing at draws already put back.**
-        // Redrawing one would reverse a reversed movement — the partial UNIQUE refuses that with
-        // a raw 500 — and the order has no stock on it to move in the first place.
-        $drawn = $existing->filter(fn (OrderItem $item): bool => $item->fulfillment_stock_movement_id !== null);
-
-        if ($drawn->count() !== $order->linesWithStockStillDrawn()->count()) {
-            throw RedrawnOrderLinesAreLocked::make();
-        }
-
-        if (! $order->fulfillmentWarehouse()->exists()) {
-            throw FulfillmentWarehouseIsDeleted::make((string) $order->code);
+        if ($refusal !== null) {
+            throw $refusal;
         }
     }
 
@@ -328,12 +309,12 @@ final class SyncOrderItems
             $plan[] = ['item' => $item, 'figure' => (string) $this->stockFigure($item, $index, $items[$index], true)];
         }
 
-        $this->guardTheShelfCovers($order, $plan);
+        ($this->guardShelfCovers)($order, $plan, 'items');
 
         // Shrinking draws before growing ones; `usort` is stable, so equal deltas keep their order.
         usort($plan, fn (array $a, array $b): int => bccomp(
-            bcsub($a['figure'], $this->drawnNow($a['item']), 3),
-            bcsub($b['figure'], $this->drawnNow($b['item']), 3),
+            bcsub($a['figure'], $a['item']->drawnStockQuantity(), 3),
+            bcsub($b['figure'], $b['item']->drawnStockQuantity(), 3),
             3,
         ));
 
@@ -361,7 +342,7 @@ final class SyncOrderItems
 
         // A weight that came back unchanged is somebody confirming it, not a new figure.
         if ($data->warehouseQuantity !== null
-            && bccomp($data->warehouseQuantity, $this->drawnNow($item), 3) !== 0) {
+            && bccomp($data->warehouseQuantity, $item->drawnStockQuantity(), 3) !== 0) {
             return $data->warehouseQuantity;
         }
 
@@ -375,60 +356,6 @@ final class SyncOrderItems
         }
 
         return null;
-    }
-
-    /**
-     * Weighs the whole plan against the order's warehouse before anything moves.
-     *
-     * Per shelf, like {@see DeductOrderStock}: two lines on one pile add up. What the plan puts
-     * back counts as available, because it is put back first.
-     *
-     * @param  list<array{item: OrderItem, figure: string}>  $plan
-     *
-     * @throws OrderStockShortfall
-     */
-    private function guardTheShelfCovers(Order $order, array $plan): void
-    {
-        $shelves = [];
-        $returned = [];
-        $required = [];
-
-        foreach ($plan as $step) {
-            $shelf = $this->inventory->stockItemFor($step['item']->variant);
-            $key = (int) $shelf->getKey();
-
-            $shelves[$key] = $shelf;
-            $returned[$key] = bcadd($returned[$key] ?? '0', $this->drawnNow($step['item']), 3);
-            $required[$key] = bcadd($required[$key] ?? '0', $step['figure'], 3);
-        }
-
-        $balances = $this->inventory->balancesFor((int) $order->fulfillment_warehouse_id, array_keys($shelves));
-
-        $shortfalls = [];
-
-        foreach ($shelves as $key => $shelf) {
-            $available = bcadd($balances[$key] ?? '0', $returned[$key], 3);
-
-            if (bccomp($available, $required[$key], 3) >= 0) {
-                continue;
-            }
-
-            $shortfalls[] = new StockShortfall(
-                name: $shelf->displayName(),
-                available: $available,
-                required: $required[$key],
-            );
-        }
-
-        if ($shortfalls !== []) {
-            throw OrderStockShortfall::make($shortfalls, 'items');
-        }
-    }
-
-    /** What this line has off the shelf right now — nothing for a line that never drew. */
-    private function drawnNow(OrderItem $item): string
-    {
-        return $item->fulfillment_stock_movement_id === null ? '0' : $item->producedQuantity();
     }
 
     private function quantityMoved(OrderItem $item, string $quantity): bool
@@ -450,7 +377,7 @@ final class SyncOrderItems
 
             if ($data->warehouseQuantity !== null
                 && $item->isStockedInAnotherUnit()
-                && bccomp($data->warehouseQuantity, $this->drawnNow($item), 3) !== 0) {
+                && bccomp($data->warehouseQuantity, $item->drawnStockQuantity(), 3) !== 0) {
                 return true;
             }
         }

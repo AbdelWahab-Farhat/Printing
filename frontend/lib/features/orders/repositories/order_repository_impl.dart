@@ -10,6 +10,7 @@ import 'package:dayaa/core/network/safe_request.dart';
 import 'package:dayaa/core/print_colors/print_color.dart';
 import 'package:dayaa/features/orders/models/additional_cost_reason.dart';
 import 'package:dayaa/features/orders/models/delivery_payer_change.dart';
+import 'package:dayaa/features/orders/models/line_management.dart';
 import 'package:dayaa/features/orders/models/line_shortage_entry.dart';
 import 'package:dayaa/features/orders/models/new_order.dart';
 import 'package:dayaa/features/orders/models/order.dart';
@@ -273,7 +274,6 @@ class OrderRepositoryImpl implements OrderRepository {
     String? additionalCostNote,
     bool? isUrgent,
     ({int? id})? vendor,
-    OrderFullEdit? fullEdit,
   }) async {
     // `PUT` replaces the whole order, so the fields this screen does not touch have to be sent
     // back as they are — omitting `city_id` would be an instruction to clear the destination.
@@ -337,8 +337,6 @@ class OrderRepositoryImpl implements OrderRepository {
             // whose absence means "leave them alone" rather than "clear them", which is what
             // lets an address be corrected on an order whose lines are already closed.
             if (lines != null) 'items': lines.map((line) => line.toJson()).toList(growable: false),
-            // Only from a reader holding `orders.edit_fully`; see [OrderFullEdit].
-            ...?fullEdit?.toJson(),
           },
         ),
         parse: (data) => Order.fromJson(data as Map<String, dynamic>),
@@ -434,6 +432,58 @@ class OrderRepositoryImpl implements OrderRepository {
           },
       },
     });
+  }
+
+  @override
+  Future<Either<Failure, Order>> manageLines(
+    int orderId, {
+    required Map<String, String> answers,
+    required String version,
+  }) {
+    return safeRequest<Order>(
+      () => _dio.put(
+        OrderEndpoints.lines(orderId),
+        data: {...nestedByKey(answers), 'version': version},
+      ),
+      parse: (data) => Order.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, LineEditPreview>> previewLines(
+    int orderId, {
+    required Map<String, String> answers,
+    required String version,
+  }) {
+    return safeRequest<LineEditPreview>(
+      () => _dio.post(
+        OrderEndpoints.linesPreview(orderId),
+        data: {...nestedByKey(answers), 'version': version},
+      ),
+      parse: (data) => LineEditPreview.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  /// `{'lines.12.quantity': '250'}` → `{'lines': {'12': {'quantity': '250'}}}`.
+  ///
+  /// **A key's dots are its path**, which is how the server reads a nested body and how it names
+  /// a refusal — so a box is sent under exactly the key it was described with, and nothing here
+  /// knows what a line is.
+  static Map<String, dynamic> nestedByKey(Map<String, String> answers) {
+    final body = <String, dynamic>{};
+
+    for (final MapEntry(:key, :value) in answers.entries) {
+      final path = key.split('.');
+      var node = body;
+
+      for (final segment in path.take(path.length - 1)) {
+        node = (node[segment] ??= <String, dynamic>{}) as Map<String, dynamic>;
+      }
+
+      node[path.last] = value;
+    }
+
+    return body;
   }
 
   @override

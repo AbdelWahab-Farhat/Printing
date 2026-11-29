@@ -50,10 +50,10 @@ use App\Domain\Order\Exceptions\CompensationCannotChange;
 use App\Domain\Order\Exceptions\CompensationRequiresPermission;
 use App\Domain\Order\Exceptions\CompensationTakesNoCharges;
 use App\Domain\Order\Exceptions\DeliveryPayerCannotChange;
-use App\Domain\Order\Exceptions\DesignFeeCannotChange;
-use App\Domain\Order\Exceptions\DesignFeeRequiresPermission;
 use App\Domain\Order\Exceptions\DepositConfirmationNeedsADeposit;
 use App\Domain\Order\Exceptions\DepositConfirmationNeedsASecondPerson;
+use App\Domain\Order\Exceptions\DesignFeeCannotChange;
+use App\Domain\Order\Exceptions\DesignFeeRequiresPermission;
 use App\Domain\Order\Exceptions\ReadyMessageNeedsAReadyOrder;
 use App\Domain\Order\Exceptions\ReturnMessageNeedsAReturnedOrder;
 use App\Domain\Order\Exceptions\ScrapRequiresAnActor;
@@ -826,6 +826,12 @@ class OrderService
             // «تعويض عن #…» and «عُوِّضت بالطلبية #…» — numbers only, on the order screen.
             'compensatedOrder:id,code,customer_id,is_compensation',
             'compensations:id,code,compensates_order_id',
+            // "Manage order lines": the latest line changes, and who made them. Loading them is
+            // also what tells the resource this is a single order, worth describing the line
+            // management screen for — see OrderResource::offers().
+            'lineEdits' => fn ($query) => $query->limit(20),
+            'lineEdits.user:id,name',
+            'lineEdits.item' => fn ($query) => $query->select(['id', 'product_name', 'variant_label']),
         ]);
     }
 

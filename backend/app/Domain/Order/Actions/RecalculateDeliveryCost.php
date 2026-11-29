@@ -49,8 +49,9 @@ final class RecalculateDeliveryCost
             return '0.00';
         }
 
-        // A figure an administrator typed wins over both derivations: it is the reason the
-        // override exists. See the migration that added `delivery_cost_override`.
+        // **A figure typed through the removed full order edit still stands** (owner's decision,
+        // 2026-11-28): it was promised to hold until the city or the region changes, and the
+        // edit and the move to resend clear it exactly then. Nothing can write a new one.
         if ($order->delivery_cost_override !== null) {
             return Money::round((string) $order->delivery_cost_override);
         }

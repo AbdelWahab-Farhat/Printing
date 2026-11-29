@@ -222,6 +222,24 @@ abstract class TransitionField with _$TransitionField {
     @JsonKey(fromJson: PrintColor.listFromJson, toJson: PrintColor.listToJson)
     @Default(<PrintColor>[])
     List<PrintColor> colors,
+
+    /// The unit the figure is counted in ("kg", "piece"), as the server named it. Null on every
+    /// status-change field; set on the line management screen.
+    String? unit,
+
+    /// **Shown, never answered.** The box draws [value] read-only and nothing is sent for it —
+    /// the server refuses it outright. [lockReason] says why when the lock is a refusal; null
+    /// when the box simply follows another one.
+    @Default(false) bool locked,
+    @JsonKey(name: 'lock_reason') String? lockReason,
+
+    /// The key of the field whose answer this read-only box shows as it changes — the stock
+    /// quantity of a line stocked in the unit it is sold in is the quantity itself.
+    String? follows,
+
+    /// The key whose change empties this box: its answer belonged to the old value of that one,
+    /// so it has to be typed again. The server refuses the old figure beside a moved partner.
+    @JsonKey(name: 'reset_with') String? resetWith,
   }) = _TransitionField;
 
   const TransitionField._();

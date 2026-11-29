@@ -113,12 +113,11 @@ enum PermissionName: string
     // See ORDER-LINES-ADD-REMOVE.md §4, decision 9.
     case EditDrawnOrderLines = 'orders.items.edit_after_draw';
 
-    // Editing every field of an order in any status, delivered, settled and cancelled included,
-    // plus the fields nothing else edits once they are set: the delivery price and cost, the
-    // shipping company and courier, the weight, the expected deposit and the order date.
-    // Asked **on top of** `orders.manage`. It lifts the status locks only; the discount, the
-    // additional cost and drawn stock still ask for their own grants. Seeded on nobody: an
-    // administrator has it through `Gate::before`, and a role is given it on the roles screen.
+    // Managing an order's lines: each line's quantity and stock quantity on any open order,
+    // within the rules ManageLineFields describes (owner's decision, 2026-11-28). The key is the
+    // old full edit's, kept so the roles that hold it keep it; the full edit itself is gone.
+    // Seeded on nobody: an administrator has it through `Gate::before`, and a role is given it
+    // on the roles screen. See Docs/orders/ORDER-LINES-MANAGE.md.
     case EditOrdersFully = 'orders.edit_fully';
 
     // «طلبية تعويض» — sending goods out for free. Its own grant rather than the discount's: the
@@ -524,7 +523,7 @@ enum PermissionName: string
             self::AddOrderAdditionalCost => 'إضافة تكلفة إضافية على الطلبية',
             self::ManageOrderDesigns => 'إدارة تصاميم الطلبية واعتمادها',
             self::EditDrawnOrderLines => 'تعديل بنود الطلبية بعد خروج البضاعة من المخزن',
-            self::EditOrdersFully => 'تعديل الطلبية بالكامل في أي حالة',
+            self::EditOrdersFully => 'إدارة بنود الطلبية',
             self::CompensationOrders => 'إنشاء طلبية تعويض (بضاعة بلا مقابل)',
             self::SetOrderDesignFee => 'رؤية وتحديد أجرة التصميم على الطلبية',
             self::ConfirmReadyMessage => 'رسائل الزبائن (الجاهزية والراجع)',

@@ -971,6 +971,13 @@ final class ChangeOrderStatus
     {
         $attributes = $destination->columns();
 
+        // A new destination ends a delivery cost typed through the removed full edit, as an edit
+        // to the city does — see RecalculateDeliveryCost.
+        if ((int) $order->city_id !== (int) $attributes['city_id']
+            || (int) $order->region_id !== (int) ($attributes['region_id'] ?? 0)) {
+            $attributes['delivery_cost_override'] = null;
+        }
+
         if (array_key_exists(TransitionFields::ADDRESS_DETAILS, $fields)) {
             $street = trim((string) ($fields[TransitionFields::ADDRESS_DETAILS] ?? ''));
             $attributes['address_details'] = $street === '' ? null : $street;

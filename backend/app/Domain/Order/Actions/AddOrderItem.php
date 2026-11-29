@@ -127,6 +127,32 @@ final class AddOrderItem
     }
 
     /**
+     * The unit price [$item] would take at [$quantity], without writing anything — exactly the
+     * figure {@see reprice()} writes when it is sent that quantity and no price.
+     *
+     * For the line management screen, which shows the new total before it is saved and must not
+     * work it out a second way.
+     *
+     * @throws ManualPriceRequired
+     * @throws QuantityBelowMinimum
+     */
+    public function priceAt(OrderItem $item, string $quantity): ?string
+    {
+        $data = new OrderItemData(
+            productId: (int) $item->product_id,
+            productVariantId: (int) $item->product_variant_id,
+            quantity: $quantity,
+            unitPrice: $item->unit_price === null ? null : (string) $item->unit_price,
+            notes: $item->notes,
+            sortOrder: (int) $item->sort_order,
+        );
+
+        [$product, $variant] = $this->resolve($data);
+
+        return $this->price($product, $variant, $data);
+    }
+
+    /**
      * @return array{0: Product, 1: ProductVariant}
      */
     private function resolve(OrderItemData $data): array

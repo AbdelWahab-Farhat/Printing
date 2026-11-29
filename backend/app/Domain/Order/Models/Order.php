@@ -138,7 +138,8 @@ class Order extends Model implements HasAuditTrail
             // the carrier, and the cost only through RecalculateDeliveryCost.
             'delivery_paid_by' => DeliveryPayer::class,
             'delivery_cost' => 'decimal:2',
-            // A cost an administrator typed, preferred by RecalculateDeliveryCost. Null: derive it.
+            // A cost typed through the removed full order edit, preferred by
+            // RecalculateDeliveryCost until the destination moves. Nothing writes a new one.
             'delivery_cost_override' => 'decimal:2',
             'discount' => 'decimal:2',
             // The charge that goes the other way — packaging, transport, a change to what was
@@ -565,6 +566,17 @@ class Order extends Model implements HasAuditTrail
     public function payments(): HasMany
     {
         return $this->hasMany(OrderPayment::class)->orderBy('paid_at')->orderBy('id');
+    }
+
+    /**
+     * The lines changed through "Manage order lines", newest first — the order screen reads the
+     * latest change before the oldest.
+     *
+     * @return HasMany<OrderLineEdit, $this>
+     */
+    public function lineEdits(): HasMany
+    {
+        return $this->hasMany(OrderLineEdit::class)->orderByDesc('id');
     }
 
     /**
@@ -1463,6 +1475,9 @@ class Order extends Model implements HasAuditTrail
             // The ledger belongs in the order's story for the same reason the lines do — «من
             // ألغى دفعة الـ٥٠٠؟» is asked of the order, not of a table nobody knows the name of.
             (new OrderPayment)->getMorphClass() => $this->payments()->withTrashed()->pluck('id')->all(),
+            // "Manage order lines": who changed a line's quantity, and every figure that moved
+            // with it — asked of the order, like the lines themselves.
+            (new OrderLineEdit)->getMorphClass() => $this->lineEdits()->withTrashed()->pluck('id')->all(),
         ];
     }
 }

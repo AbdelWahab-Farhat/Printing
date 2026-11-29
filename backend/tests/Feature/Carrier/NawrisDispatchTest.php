@@ -133,6 +133,41 @@ class NawrisDispatchTest extends TestCase
         $this->assertSame('3702994', $parcel->code);
     }
 
+    // ── an amount that moved while the parcel was being sent ──────────────────────────────
+
+    public function test_a_parcel_whose_amount_moved_during_the_send_is_flagged(): void
+    {
+        // Arrange — while Nawris is answering, the order's lines are managed and the total falls
+        // from 100 to 80: the 100 already on its way is no longer what the customer owes.
+        $order = $this->order();
+        Http::fake(['*' => function () use ($order) {
+            Order::query()->whereKey($order->getKey())->update(['grand_total' => '80.00']);
+
+            return Http::response(['success' => 1, 'result' => ['code' => '3702994', 'bar_code' => 'B-1']], 200);
+        }]);
+
+        // Act
+        $parcel = $this->carrier()->dispatchOrder($order);
+
+        // Assert — sent with 100, flagged as out of step so somebody tells Nawris the 80.
+        Http::assertSent(fn ($request) => (float) $request->data()['amount_to_be_collected'] === 100.0);
+        $this->assertTrue($parcel->refresh()->moneyOutOfSync());
+        $this->assertStringContainsString('80.00', (string) $parcel->sync_error);
+    }
+
+    public function test_a_parcel_sent_with_the_amount_still_owed_is_not_flagged(): void
+    {
+        // Arrange
+        $this->accepted();
+        $order = $this->order();
+
+        // Act
+        $parcel = $this->carrier()->dispatchOrder($order);
+
+        // Assert
+        $this->assertFalse($parcel->refresh()->moneyOutOfSync());
+    }
+
     // ── the money ────────────────────────────────────────────────────────────────────────
 
     public function test_the_cod_is_the_remainder_with_nothing_taken_off_for_delivery(): void

@@ -210,6 +210,9 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
               // shows what everyone has done, including prices the reader may have no other
               // way to see.
               onOpenLog: sl<Session>().can(AppPermission.viewActivityLogs) ? _openLog : null,
+              // "Manage order lines". No grant is asked here: the server describes the screen
+              // only to a holder of `orders.edit_fully`, and whether it is open is read in [_Body].
+              onManage: _manage,
               // `inventory.view`, the ledger's own grant. Whether this order has drawn anything
               // to show is the order's own condition and is read in [_Body].
               onOpenStock: sl<Session>().can(AppPermission.viewInventory) ? _openStock : null,
@@ -515,6 +518,18 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
 
     final updated = cubit.state.order;
     if (updated != null) context.handBack(updated);
+  }
+
+  /// "Manage order lines", on a screen of its own; re-read afterwards like every edit here.
+  Future<void> _manage() async {
+    final cubit = context.read<OrderDetailCubit>();
+    final order = cubit.state.order;
+    if (order == null) return;
+
+    final changed = await context.pushForResult<bool>(Routes.manageOrder(order.id));
+    if (changed != true || !mounted) return;
+
+    await cubit.load();
   }
 
   /// Corrects what is missing, which corrects what the order costs.
@@ -1166,6 +1181,7 @@ class _Body extends StatelessWidget {
     required this.onVendorCost,
     required this.onOpenNotes,
     required this.onOpenLog,
+    required this.onManage,
     required this.onOpenStock,
     required this.onSendToCarrier,
     required this.onResendShipment,
@@ -1224,6 +1240,10 @@ class _Body extends StatelessWidget {
 
   /// Null without `logs.view`.
   final VoidCallback? onOpenLog;
+
+  /// "Manage order lines". Drawn only where the server described the screen as open — see the
+  /// call site.
+  final Future<void> Function() onManage;
 
   /// Null without `inventory.view`. Offered only once the order has drawn — see [_hasDrawn].
   final VoidCallback? onOpenStock;
@@ -1344,6 +1364,9 @@ class _Body extends StatelessWidget {
           order: order,
           onOpenNotes: onOpenNotes,
           onOpenLog: onOpenLog,
+          // The server's own answer, `manage_lines.available` — absent for a reader without the
+          // grant, false where the order is shut to it, and never on an archived order.
+          onManage: !order.isArchived && (order.manageLines?.available ?? false) ? onManage : null,
           onOpenStock: _hasDrawn ? onOpenStock : null,
           onSendToCarrier: _maySendToCarrier ? onSendToCarrier : null,
           onResendShipment: _mayResendToCarrier ? onResendShipment : null,

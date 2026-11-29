@@ -4,6 +4,7 @@ import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/features/customers/models/customer.dart';
 import 'package:dayaa/features/customers/models/customer_design.dart';
 import 'package:dayaa/features/orders/models/additional_cost_reason.dart';
+import 'package:dayaa/features/orders/models/line_management.dart';
 import 'package:dayaa/features/orders/models/order_flow.dart';
 import 'package:dayaa/features/orders/models/order_payment.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
@@ -254,9 +255,6 @@ abstract class Order with _$Order {
     /// What delivery costs us: `'0.00'` while the recipient pays; the city's rate, then what
     /// the carrier really kept, when we do. Already inside [grossProfit].
     @JsonKey(name: 'delivery_cost') @Default('0.00') String deliveryCost,
-
-    /// A delivery cost an administrator typed by hand, or null while [deliveryCost] is derived.
-    @JsonKey(name: 'delivery_cost_override') String? deliveryCostOverride,
     required String discount,
 
     /// A charge added to the order that no line on it describes — «تغليف خاص»، «نقل».
@@ -377,8 +375,6 @@ abstract class Order with _$Order {
     @JsonKey(name: 'address_details') String? addressDetails,
     String? notes,
 
-    /// The carrier's id beside its name snapshot; null when none was named.
-    @JsonKey(name: 'shipping_company_id') int? shippingCompanyId,
     @JsonKey(name: 'shipping_company') String? shippingCompany,
     @JsonKey(name: 'tracking_number') String? trackingNumber,
 
@@ -394,9 +390,6 @@ abstract class Order with _$Order {
     /// and what `OrderResource` publishes. It was read from `courier_name`, a key the server has
     /// never sent, so it parsed as null on every order ever fetched.
     @JsonKey(name: 'courier_phone') String? courierPhone,
-
-    /// The courier's name, typed on the full edit screen. Null until somebody does.
-    @JsonKey(name: 'courier_name') String? courierName,
 
     @JsonKey(name: 'cancellation_reason') String? cancellationReason,
 
@@ -435,6 +428,15 @@ abstract class Order with _$Order {
     /// Whether products may still be added, removed or have their quantity changed. Open until
     /// the press starts, closed from «قيد الطباعة» onwards.
     @JsonKey(name: 'items_are_editable') @Default(false) bool itemsAreEditable,
+
+    /// "Manage order lines", described by the server: whether it opens, why not, and every box
+    /// of every line with its label, unit, value and lock. Null unless the reader holds
+    /// `orders.edit_fully` and the payload is a single order. See [LineManagement].
+    @JsonKey(name: 'manage_lines') LineManagement? manageLines,
+
+    /// The latest line changes made through "Manage order lines", newest first. Null on a list
+    /// row, which does not carry them.
+    @JsonKey(name: 'line_edits') List<OrderLineEdit>? lineEdits,
 
     /// Whether saving the lines moves stock as well — true from «جاهزة للطباعة» until the
     /// press, where the shelf has already been drawn. A removed product goes back on the shelf,

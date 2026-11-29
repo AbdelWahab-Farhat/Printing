@@ -13,6 +13,7 @@ use App\Domain\Order\Enums\OrderType;
 use App\Domain\Order\Models\Order;
 use App\Domain\Order\Models\OrderItem;
 use App\Domain\Order\Support\CustomerMessageTexts;
+use App\Domain\Order\Support\ManageLineFields;
 use App\Domain\Order\Support\StockEffectPreview;
 use App\Domain\Order\Support\TransitionFields;
 use App\Domain\Settings\SettingsService;
@@ -220,11 +221,6 @@ class OrderResource extends JsonResource
             'delivery_paid_by' => $this->payer()->value,
             'delivery_paid_by_label' => $this->payer()->label(),
             'delivery_cost' => (string) ($this->delivery_cost ?? '0.00'),
-            // A cost an administrator typed by hand, or null when it is derived. Sent so the full
-            // edit screen can tell «automatic» from a figure somebody chose.
-            'delivery_cost_override' => $this->delivery_cost_override === null
-                ? null
-                : (string) $this->delivery_cost_override,
             'discount' => (string) $this->discount,
             // Beside the discount and never folded into it: an order's total is read as «هذا ما
             // أُضيف وهذا ما خُصم», and one net figure explains neither. The reason travels with
@@ -368,7 +364,6 @@ class OrderResource extends JsonResource
             // which survives the company being renamed or removed from the list.
             'shipping_company_id' => $this->shipping_company_id,
             'shipping_company' => $this->shipping_company,
-            'courier_name' => $this->courier_name,
             'courier_phone' => $this->courier_phone,
             'tracking_number' => $this->tracking_number,
 
@@ -447,6 +442,10 @@ class OrderResource extends JsonResource
             'items' => OrderItemResource::collection($this->whenLoaded('items')),
             'designs' => OrderDesignResource::collection($this->whenLoaded('designs')),
             'transitions' => OrderStatusTransitionResource::collection($this->whenLoaded('transitions')),
+            // "Manage order lines" — the latest line changes, newest first, with every figure
+            // before and after. On the single-order endpoints only, where loadForDisplay() reads
+            // them; the order's full history (`/logs`) has every one.
+            'line_edits' => OrderLineEditResource::collection($this->whenLoaded('lineEdits')),
 
             // **The ledger itself is deliberately not here.** It has its own endpoint behind its
             // own permission — `GET /orders/{order}/payments`, `orders.payments.view` — and
@@ -623,6 +622,24 @@ class OrderResource extends JsonResource
             // every status but «إلغاء تام» and «مرفوض»; on a delivered or settled order it is the
             // only thing `UpdateOrder` accepts. See `Order::discountIsEditable()`.
             'discount_is_editable' => $this->discountIsEditable(),
+
+            // **"Manage order lines", described rather than flagged.** Whether the screen opens,
+            // why not, and per line every box it draws — label, unit, value, bounds, and whether
+            // it is locked and why. The app draws it as sent and the endpoint validates against
+            // the same description; see {@see ManageLineFields}. For a holder of the grant, and on
+            // the single-order endpoints only (the ones that load `lineEdits`): a list row does
+            // not need it, and building it reads every line's catalogue entry.
+            //
+            // The parcel is the one the controller attached — an order may not know a carrier
+            // exists — so an order still with Nawris locks its quantities here as the save does.
+            'manage_lines' => $this->when(
+                $this->resource->relationLoaded('lineEdits')
+                    && (bool) $request->user()?->can(PermissionName::EditOrdersFully->value),
+                fn (): array => ManageLineFields::for(
+                    $this->resource,
+                    isset($this->nawris_parcel) && (bool) ($this->nawris_parcel['is_open'] ?? false),
+                )->toArray(),
+            ),
 
             // «التوصيل على: المستلم / علينا» — open until the courier has collected, for whoever
             // may change an order. See `Order::deliveryPayerIsEditable()`.
