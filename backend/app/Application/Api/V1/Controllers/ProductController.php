@@ -108,8 +108,8 @@ class ProductController extends Controller
     /**
      * Activate or deactivate a product
      *
-     * Products are never deleted — deactivating takes one off the catalogue while past orders
-     * keep pointing at it.
+     * The ordinary way to retire a product: deactivating takes it off the catalogue while past
+     * orders keep pointing at it. Archiving (`DELETE`) is only for a product nothing refers to.
      */
     public function setActivation(SetActivationRequest $request, Product $product): JsonResponse
     {
@@ -119,6 +119,56 @@ class ProductController extends Controller
             new ProductResource($updated),
             $updated->is_active ? 'تم تنشيط المنتج' : 'تم إلغاء تنشيط المنتج',
         );
+    }
+
+    /**
+     * Archive a product
+     *
+     * For a product that should never have been entered — a duplicate, a typo. A soft delete:
+     * the product leaves the catalogue and every picker, and keeps its sizes, prices and photos
+     * for a restore.
+     *
+     * Refused with 422 while any order line, shortage, investor deal, billboard or manufacturing
+     * cost rate points at the product; the message names which. Deactivate such a product
+     * instead.
+     */
+    public function destroy(Product $product): JsonResponse
+    {
+        $archived = $this->catalog->archive($product);
+
+        return $this->success(new ProductResource($archived), 'تم حذف المنتج ونقله إلى الأرشيف');
+    }
+
+    /**
+     * List archived products
+     *
+     * Takes the same filters as the catalogue listing, over archived products only.
+     */
+    public function archive(Request $request): JsonResponse
+    {
+        $filters = ProductFilters::fromArray(
+            $request->only([
+                'search', 'category', 'product_category_id', 'pricing_unit', 'pricing_mode', 'is_active',
+            ]),
+        );
+        $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
+
+        return $this->successWithPagination(
+            ProductResource::collection($this->catalog->paginateArchived($filters, $perPage)),
+        );
+    }
+
+    /**
+     * Restore an archived product
+     *
+     * Puts it back in the catalogue exactly as it left, active or not. Restoring a product that
+     * is not archived changes nothing and answers 200.
+     */
+    public function restore(Product $product): JsonResponse
+    {
+        $restored = $this->catalog->restore($product);
+
+        return $this->success(new ProductResource($restored), 'تمت استعادة المنتج');
     }
 
     /**

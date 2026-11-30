@@ -62,6 +62,14 @@ enum PermissionName: string
     // number is. The same split `inventory.view_cost` already draws over stock.
     case ViewProductCost = 'products.view_cost';
 
+    // Archiving a product, reading the archive and bringing one back. **One grant for all three**,
+    // unlike orders: archiving a product moves no stock and no money, and the action refuses any
+    // product that something still points at, so there is no lesser and greater version of the
+    // decision to split between people. Not folded into `products.manage` because taking a row
+    // out of the catalogue is rarer than editing one, and the business decides who does it.
+    // See Docs/products/PRODUCT-ARCHIVE.md.
+    case ArchiveProducts = 'products.archive';
+
     // Delivery map — cities and the regions inside them share one pair: a region is never
     // administered by anyone who is not also administering its city.
     // The home screen's banners. **One permission, not a view/manage pair**, because nobody
@@ -500,6 +508,7 @@ enum PermissionName: string
             self::ViewProducts => 'عرض المنتجات والأسعار',
             self::ManageProducts => 'إضافة وتعديل المنتجات والأسعار',
             self::ViewProductCost => 'عرض سعر تكلفة المنتجات الوسيطة',
+            self::ArchiveProducts => 'أرشفة المنتجات واستعادتها',
             self::ManageBillboards => 'إدارة لوحة الإعلانات في تطبيق العميل',
             self::ViewSupportTickets => 'عرض تذاكر الدعم',
             self::ManageSupportTickets => 'الرد على التذاكر وإسنادها وإغلاقها',
@@ -632,7 +641,8 @@ enum PermissionName: string
             self::ViewCustomers, self::ManageCustomers,
             self::ModerateComments => 'الملاحظات',
             self::ViewBusinessFields, self::ManageBusinessFields => 'مجالات العمل',
-            self::ViewProducts, self::ManageProducts, self::ViewProductCost => 'المنتجات',
+            self::ViewProducts, self::ManageProducts, self::ViewProductCost,
+            self::ArchiveProducts => 'المنتجات',
             self::ManageBillboards, self::ViewSupportTickets, self::ManageSupportTickets => 'تطبيق العميل',
             self::ViewDeliveryLocations, self::ManageDeliveryLocations => 'مدن ومناطق التوصيل',
             self::ViewShippingCompanies, self::ManageShippingCompanies => 'شركات التوصيل',

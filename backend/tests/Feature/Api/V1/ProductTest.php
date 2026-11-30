@@ -842,22 +842,6 @@ class ProductTest extends TestCase
         $response->assertStatus(422)->assertJsonValidationErrors('is_active');
     }
 
-    // ─────────────────────────── deletion is not offered ───────────────────────────
-
-    public function test_products_cannot_be_deleted(): void
-    {
-        // Arrange
-        $product = Product::factory()->create();
-        $headers = $this->auth();
-
-        // Act — deactivation replaces deletion, so the route does not exist.
-        $response = $this->withHeaders($headers)->deleteJson("/api/v1/products/{$product->id}");
-
-        // Assert
-        $response->assertStatus(405);
-        $this->assertDatabaseHas('products', ['id' => $product->id]);
-    }
-
     // ─────────────────────────── cascade ───────────────────────────
 
     public function test_force_deleting_a_product_cascades_to_variants_and_prices(): void

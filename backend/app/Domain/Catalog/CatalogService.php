@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog;
 
+use App\Domain\Catalog\Actions\ArchiveProduct;
 use App\Domain\Catalog\Actions\CreateProduct;
 use App\Domain\Catalog\Actions\CreateProductCategory;
 use App\Domain\Catalog\Actions\DeleteProductCategory;
@@ -11,6 +12,7 @@ use App\Domain\Catalog\Actions\PointVariantsAtStockItem;
 use App\Domain\Catalog\Actions\QuoteProductPrice;
 use App\Domain\Catalog\Actions\RemoveProductCategoryImage;
 use App\Domain\Catalog\Actions\ReorderProductCategories;
+use App\Domain\Catalog\Actions\RestoreProduct;
 use App\Domain\Catalog\Actions\SetProductCategoryImage;
 use App\Domain\Catalog\Actions\UpdateProduct;
 use App\Domain\Catalog\Actions\UpdateProductCategory;
@@ -63,6 +65,8 @@ class CatalogService
         private readonly ReorderProductCategories $reorderCategories,
         private readonly SetProductCategoryImage $setCategoryImage,
         private readonly RemoveProductCategoryImage $removeCategoryImage,
+        private readonly ArchiveProduct $archiveProduct,
+        private readonly RestoreProduct $restoreProduct,
     ) {}
 
     // ── التصنيفات ────────────────────────────────────────────────────────────────
@@ -137,6 +141,29 @@ class CatalogService
     }
 
     /**
+     * The archive — archived products only, through the same filters as the catalogue.
+     *
+     * @return LengthAwarePaginator<int, Product>
+     */
+    public function paginateArchived(ProductFilters $filters, int $perPage = 15): LengthAwarePaginator
+    {
+        return ($this->listQuery)($filters, $perPage, archived: true);
+    }
+
+    /**
+     * Archives a product nothing refers to — see {@see ArchiveProduct} for what holds one back.
+     */
+    public function archive(Product $product): Product
+    {
+        return $this->loadForDisplay(($this->archiveProduct)($product));
+    }
+
+    public function restore(Product $product): Product
+    {
+        return $this->loadForDisplay(($this->restoreProduct)($product));
+    }
+
+    /**
      * One product with everything pricing needs already loaded.
      *
      * Eager-loads the tiers because the caller is about to quote against them, and strict mode
@@ -168,6 +195,14 @@ class CatalogService
     {
         $product->update(['is_active' => $isActive]);
 
+        return $this->loadForDisplay($product);
+    }
+
+    /**
+     * Everything ProductResource renders for one product.
+     */
+    private function loadForDisplay(Product $product): Product
+    {
         return $product->load(['variants.priceTiers', 'variants.stockItem', 'images', 'productCategory.parent', 'stockItemGroup']);
     }
 

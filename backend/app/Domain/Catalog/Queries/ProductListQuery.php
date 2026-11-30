@@ -9,15 +9,21 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
  * The catalogue listing, in the order the printed catalogue uses.
+ *
+ * The same query reads the archive when `$archived` is true — the same filters and the same
+ * order, over archived products only. The flag is an argument rather than a filter on purpose:
+ * it comes from the route, never from the query string, so the archive's own grant cannot be
+ * walked around with `?archived=1` on the ordinary listing.
  */
 final class ProductListQuery
 {
     /**
      * @return LengthAwarePaginator<int, Product>
      */
-    public function __invoke(ProductFilters $filters, int $perPage = 15): LengthAwarePaginator
+    public function __invoke(ProductFilters $filters, int $perPage = 15, bool $archived = false): LengthAwarePaginator
     {
         return Product::query()
+            ->when($archived, fn ($q) => $q->onlyTrashed())
             // Two levels deep: the resource renders every variant's price list, which would
             // otherwise be a query per variant per row.
             ->with(['variants.priceTiers', 'variants.stockItem', 'images', 'productCategory.parent', 'stockItemGroup'])

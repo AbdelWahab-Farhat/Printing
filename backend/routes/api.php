@@ -446,6 +446,13 @@ Route::prefix('v1')->group(function (): void {
 
         // Reading the catalogue and pricing a quantity are everyday work; changing what things
         // cost is not. Hence two permissions rather than one.
+        // The archive. **Declared before the resource routes**, for the reason the order archive
+        // is: `products/{product}` would read the word «archive» as a product id and 404. Behind
+        // `products.view` as well as its own grant, so the archive is never a back door into a
+        // catalogue the reader may not see. See Docs/products/PRODUCT-ARCHIVE.md.
+        Route::get('products/archive', [ProductController::class, 'archive'])
+            ->middleware(['can:products.view', 'can:products.archive'])->name('products.archive');
+
         Route::apiResource('products', ProductController::class)
             ->only(['index', 'show'])
             ->middleware('can:products.view');
@@ -455,11 +462,23 @@ Route::prefix('v1')->group(function (): void {
         Route::post('products/{product}/quote', [ProductController::class, 'quote'])
             ->middleware('can:products.view')->name('products.quote');
 
-        // Same rule as customers: a product is deactivated, never deleted, so past orders keep
-        // pointing at a row that still exists.
+        // A product that has been used is deactivated, never deleted, so past orders keep
+        // pointing at a row that still exists. The destroy route below does not contradict
+        // that: it archives (soft deletes) only a product nothing refers to, and refuses any
+        // other — see ArchiveProduct.
         Route::apiResource('products', ProductController::class)
             ->only(['store', 'update'])
             ->middleware('can:products.manage');
+
+        Route::delete('products/{product}', [ProductController::class, 'destroy'])
+            ->middleware('can:products.archive')->name('products.destroy');
+
+        // `withTrashed()` so the binding finds an archived product at all; without it every
+        // restore would be a 404. Only this route opens archived products — every other one
+        // keeps the ordinary binding, so an archived product cannot be edited or priced.
+        Route::post('products/{product}/restore', [ProductController::class, 'restore'])
+            ->withTrashed()
+            ->middleware('can:products.archive')->name('products.restore');
 
         Route::patch('products/{product}/activation', [ProductController::class, 'setActivation'])
             ->middleware('can:products.manage')->name('products.activation');

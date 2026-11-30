@@ -93,6 +93,9 @@ class ProductResource extends JsonResource
 
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
+            // Null for every product in the catalogue; set only on the archive listing and on the
+            // answer to an archive call. See Docs/products/PRODUCT-ARCHIVE.md.
+            'archived_at' => $this->deleted_at?->toIso8601String(),
         ];
     }
 }
