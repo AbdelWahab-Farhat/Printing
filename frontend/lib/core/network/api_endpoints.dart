@@ -606,6 +606,16 @@ abstract final class ProductEndpoints {
 
   static String quote(int productId) => '/products/$productId/quote';
 
+  /// «أرشيف المنتجات» — archived products only, under the same filters as [index].
+  ///
+  /// **Declared on the server before `/products/{product}`**, or the binding would read the word
+  /// «archive» as a product id and answer 404 — the same trap `OrderEndpoints.archive` sits
+  /// beside.
+  static const String archive = '/products/archive';
+
+  /// Brings an archived product back. Archiving itself is `DELETE` on [show].
+  static String restore(int productId) => '/products/$productId/restore';
+
   /// A product's photographs — where one is added.
   ///
   /// **There is deliberately no listing endpoint here, and that shapes the screen.** The server

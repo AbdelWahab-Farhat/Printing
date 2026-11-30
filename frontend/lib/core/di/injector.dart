@@ -236,6 +236,7 @@ import 'package:dayaa/features/orders/usecases/set_order_shortages.dart';
 import 'package:dayaa/features/orders/usecases/take_order.dart';
 import 'package:dayaa/features/orders/usecases/undo_order_step.dart';
 import 'package:dayaa/features/orders/usecases/update_order_invoice.dart';
+import 'package:dayaa/features/products/presentation/viewmodel/archived_products_cubit.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/product_categories_cubit.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/product_detail_cubit.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/product_images_cubit.dart';
@@ -246,6 +247,7 @@ import 'package:dayaa/features/products/repositories/product_category_repository
 import 'package:dayaa/features/products/repositories/product_category_repository_impl.dart';
 import 'package:dayaa/features/products/repositories/product_repository.dart';
 import 'package:dayaa/features/products/repositories/product_repository_impl.dart';
+import 'package:dayaa/features/products/usecases/archive_product.dart';
 import 'package:dayaa/features/products/usecases/delete_product_category.dart';
 import 'package:dayaa/features/products/usecases/delete_product_image.dart';
 import 'package:dayaa/features/products/usecases/get_price_quote.dart';
@@ -1147,6 +1149,23 @@ abstract final class Injector {
         (productId, _) => ProductDetailCubit(
           productId: productId,
           getProduct: sl<GetProduct>(),
+          archiveProduct: sl<ArchiveProduct>(),
+        ),
+      )
+      // «أرشيف المنتجات» — see Docs/products/PRODUCT-ARCHIVE.md.
+      ..registerLazySingleton<ArchiveProduct>(
+        () => ArchiveProduct(sl<ProductRepository>()),
+      )
+      ..registerLazySingleton<RestoreProduct>(
+        () => RestoreProduct(sl<ProductRepository>()),
+      )
+      ..registerLazySingleton<GetArchivedProducts>(
+        () => GetArchivedProducts(sl<ProductRepository>()),
+      )
+      ..registerFactory<ArchivedProductsCubit>(
+        () => ArchivedProductsCubit(
+          getArchivedProducts: sl<GetArchivedProducts>(),
+          restoreProduct: sl<RestoreProduct>(),
         ),
       )
       ..registerLazySingleton<UploadProductImage>(

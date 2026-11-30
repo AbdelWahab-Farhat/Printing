@@ -42,7 +42,11 @@ class ProductsCubit extends PagedCubit<Product> {
   /// the wrong one until somebody pulls to refresh — and one that was stopped leaves the
   /// picker, which is the whole reason the picker asks for orderable products only.
   @override
+  ///
+  /// And one that was archived from its own screen leaves the catalogue altogether: the detail
+  /// screen hands it back stamped with `archived_at`, and this is what drops the row.
   bool belongs(Product item) =>
+      !item.isArchived &&
       (productCategoryId == null || item.productCategoryId == productCategoryId) &&
       (!onlyOrderable || item.isActive);
 

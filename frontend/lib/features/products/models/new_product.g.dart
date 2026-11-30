@@ -19,6 +19,7 @@ _NewProduct _$NewProductFromJson(Map<String, dynamic> json) => _NewProduct(
   pricingMode: json['pricing_mode'] as String,
   minOrderQuantity: json['min_order_quantity'] as String,
   isInstantSale: json['is_instant_sale'] as bool?,
+  isActive: json['is_active'] as bool?,
   variants:
       (json['variants'] as List<dynamic>?)
           ?.map((e) => NewProductVariant.fromJson(e as Map<String, dynamic>))
@@ -38,6 +39,7 @@ Map<String, dynamic> _$NewProductToJson(_NewProduct instance) =>
       'pricing_mode': instance.pricingMode,
       'min_order_quantity': instance.minOrderQuantity,
       'is_instant_sale': ?instance.isInstantSale,
+      'is_active': ?instance.isActive,
       'variants': instance.variants.map((e) => e.toJson()).toList(),
     };
 

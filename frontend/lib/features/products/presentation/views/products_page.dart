@@ -66,7 +66,22 @@ class _ProductsViewState extends State<_ProductsView> {
     final cubit = context.read<ProductsCubit>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('المنتجات')),
+      appBar: AppBar(
+        title: const Text('المنتجات'),
+        actions: [
+          // «أرشيف المنتجات», behind its own grant. The catalogue re-reads only when something
+          // was restored there: where a restored product sits is the server's `sort_order`.
+          if (sl<Session>().can(AppPermission.archiveProducts))
+            IconButton(
+              tooltip: 'أرشيف المنتجات',
+              icon: Icon(AppIcons.archive),
+              onPressed: () async {
+                final restored = await context.pushForResult<bool>(Routes.archivedProducts);
+                if (restored == true) await cubit.refresh();
+              },
+            ),
+        ],
+      ),
       floatingActionButton: sl<Session>().can(AppPermission.manageProducts)
           // A ternary rather than `PermissionGate`, and deliberately: a `SizedBox.shrink()` in
           // the FAB slot still occupies it and shifts the Scaffold's bottom inset. The grep of

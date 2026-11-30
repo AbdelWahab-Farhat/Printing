@@ -10,6 +10,7 @@ import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/dates.dart';
 import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
+import 'package:dayaa/core/widgets/app_dialog.dart';
 import 'package:dayaa/core/widgets/app_speed_dial.dart';
 import 'package:dayaa/core/widgets/permission_gate.dart';
 import 'package:dayaa/core/widgets/web_frame.dart';
@@ -45,11 +46,12 @@ import 'package:go_router/go_router.dart';
 /// «جاهزة» nothing else in the app would ever mention it — so it is stated here, beside the size
 /// it is about, rather than left to be discovered.
 ///
-/// Read-only now. One action opens the form; the other two are a history and the photographs.
-/// The «وحدة المخزون» action that used to sit here went with its endpoint: a pile is not one
-/// product's, so what it is counted in belongs to the shelf, and moving it is done from the
-/// stock-item screen — where it empties the shelf through a recorded adjustment. Stopping a
-/// product is still an endpoint the app does not call.
+/// One action opens the form — which is also where a product is stopped; the others are a
+/// history, the photographs, and «حذف المنتج», which moves a product nothing refers to into
+/// «أرشيف المنتجات» and closes this screen. The «وحدة المخزون» action that used to sit here went
+/// with its endpoint: a pile is not one product's, so what it is counted in belongs to the shelf,
+/// and moving it is done from the stock-item screen — where it empties the shelf through a
+/// recorded adjustment.
 class ProductDetailPage extends StatelessWidget {
   const ProductDetailPage({required this.productId, super.key});
 
@@ -76,6 +78,38 @@ class _ProductDetailView extends StatefulWidget {
 /// lifecycle, not business state — the Cubit owns the product itself.
 class _ProductDetailViewState extends State<_ProductDetailView> {
   final _changes = Changes<Product>();
+
+  /// «حذف المنتج» — into «أرشيف المنتجات», after a confirmation that says what it means.
+  ///
+  /// The refusal is the server's: a product on any order (or shortage, deal, billboard, cost
+  /// rate) is refused by name with the advice to stop it instead, and that sentence is shown as
+  /// sent. On success the archived row has already been handed back by the listener, so the
+  /// catalogue behind drops it; this screen closes, because an archived product has no page.
+  Future<void> _archive(BuildContext context) async {
+    final cubit = context.read<ProductDetailCubit>();
+
+    final confirmed = await showDestructiveDialog(
+      context: context,
+      title: 'حذف المنتج؟',
+      description:
+          'يُنقل إلى «أرشيف المنتجات» ويختفي من الكتالوج، ويمكن استعادته من هناك. '
+          'لا يُحذف منتج عليه طلبيات — أوقفه من «تعديل المنتج» بدلاً من ذلك.',
+    );
+
+    if (confirmed != true || !context.mounted) return;
+
+    final failure = await cubit.archive();
+    if (!context.mounted) return;
+
+    if (failure != null) {
+      context.showFailure(failure);
+
+      return;
+    }
+
+    context.showSuccess('نُقل المنتج إلى الأرشيف');
+    context.pop();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -110,6 +144,7 @@ class _ProductDetailViewState extends State<_ProductDetailView> {
 
               if (saved != null) cubit.show(saved);
             },
+            onArchive: _archive,
           );
         },
       ),
@@ -139,10 +174,13 @@ class _ProductDetailViewState extends State<_ProductDetailView> {
 /// filter, so a reader who may look at the catalogue and not change it sees exactly one button
 /// rather than a dial with a single arm.
 class _Actions extends StatelessWidget {
-  const _Actions({required this.product, required this.onEdit});
+  const _Actions({required this.product, required this.onEdit, required this.onArchive});
 
   final Product product;
   final Future<void> Function(BuildContext context) onEdit;
+
+  /// «حذف المنتج» — see `_ProductDetailViewState._archive`.
+  final Future<void> Function(BuildContext context) onArchive;
 
   @override
   Widget build(BuildContext context) {
@@ -172,6 +210,16 @@ class _Actions extends StatelessWidget {
             Routes.activityLog(AuditSubject.product, product.id),
             extra: product.name,
           ),
+        ),
+        // Last and in the warning tone, as «حذف الطلبية» is on an order. Offered on every
+        // product: whether something still refers to it is the server's to know, and its
+        // refusal says what and what to do instead.
+        AppAction(
+          label: 'حذف المنتج',
+          icon: AppIcons.delete,
+          tone: AppActionTone.warning,
+          permission: AppPermission.archiveProducts,
+          onTap: onArchive,
         ),
       ],
     );

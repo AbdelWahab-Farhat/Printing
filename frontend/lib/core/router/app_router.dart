@@ -93,6 +93,7 @@ import 'package:dayaa/features/orders/presentation/views/order_status_page.dart'
 import 'package:dayaa/features/orders/presentation/views/orders_page.dart';
 import 'package:dayaa/features/orders/presentation/views/payment_settlement_page.dart';
 import 'package:dayaa/features/products/models/product.dart';
+import 'package:dayaa/features/products/presentation/views/archived_products_page.dart';
 import 'package:dayaa/features/products/presentation/views/product_categories_page.dart';
 import 'package:dayaa/features/products/presentation/views/product_detail_page.dart';
 import 'package:dayaa/features/products/presentation/views/product_form_page.dart';
@@ -644,6 +645,10 @@ abstract final class Routes {
       '/logs/${subject.path}/$id';
 
   static const String addProduct = '/products/new';
+
+  /// «أرشيف المنتجات». **Declared before [productDetailPath]**, for the reason
+  /// [archivedOrders] is: `:id` would capture the literal word «archive».
+  static const String archivedProducts = '/products/archive';
 
   /// The same form, opened on a product that exists. A child of the detail route, because that
   /// is what it is: correcting *this* product.
@@ -1889,6 +1894,14 @@ abstract final class AppRouter {
             ? null
             : Routes.products,
         builder: (context, state) => const ProductFormPage(),
+      ),
+      // Before `/products/:id` as well, so `:id` never captures «archive». Guarded on its own
+      // grant, exactly as the button that opens it is.
+      GoRoute(
+        path: Routes.archivedProducts,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.archiveProducts) ? null : Routes.products,
+        builder: (context, state) => const ArchivedProductsPage(),
       ),
       // After `/products/new`, and that ordering is load-bearing: go_router matches in
       // declaration order, so `:id` declared first would capture the literal `new` and

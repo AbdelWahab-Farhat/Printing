@@ -60,6 +60,41 @@ class ProductRepositoryImpl implements ProductRepository {
   }
 
   @override
+  Future<Either<Failure, Paginated<Product>>> archivedProducts({
+    String? search,
+    int page = 1,
+    int perPage = 20,
+  }) {
+    return safePaginatedRequest<Product>(
+      () => _dio.get(
+        ProductEndpoints.archive,
+        queryParameters: <String, dynamic>{
+          'page': page,
+          'per_page': perPage,
+          if (search != null && search.isNotEmpty) 'search': search,
+        },
+      ),
+      parseItem: Product.fromJson,
+    );
+  }
+
+  @override
+  Future<Either<Failure, Product>> archive(int productId) {
+    return safeRequest<Product>(
+      () => _dio.delete(ProductEndpoints.show(productId)),
+      parse: (data) => Product.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, Product>> restore(int productId) {
+    return safeRequest<Product>(
+      () => _dio.post(ProductEndpoints.restore(productId)),
+      parse: (data) => Product.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
   Future<Either<Failure, PriceQuote>> quote({
     required int productId,
     required int variantId,

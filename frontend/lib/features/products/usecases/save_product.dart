@@ -53,6 +53,9 @@ class SaveProduct {
     List<DraftVariant> variants = const [],
     PickedFile? image,
     bool? isInstantSale,
+
+    /// «المنتج نشط». Null leaves it as it is — see [NewProduct.isActive].
+    bool? isActive,
   }) {
     if (id == null && image == null) {
       // The form validates this before submitting, so reaching here is a bug rather than a user
@@ -86,6 +89,7 @@ class SaveProduct {
       pricingMode: pricingMode,
       minOrderQuantity: _number(minOrderQuantity),
       isInstantSale: isInstantSale,
+      isActive: isActive,
       variants: [
         for (final variant in variants)
           NewProductVariant(

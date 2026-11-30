@@ -71,6 +71,9 @@ enum AppPermission {
   // nothing else, so the server omits the key entirely for anybody without this — the same
   // arrangement `inventory.view_cost` has with the ledger.
   viewProductCost('products.view_cost', 'عرض سعر تكلفة المنتجات الوسيطة'),
+  // Archiving a product nothing refers to, reading «أرشيف المنتجات» and restoring from it — one
+  // grant for the three, as on the server. See Docs/products/PRODUCT-ARCHIVE.md.
+  archiveProducts('products.archive', 'أرشفة المنتجات واستعادتها'),
 
   // Delivery map — cities and regions share one pair; a region is never administered by
   // somebody who is not also administering its city.

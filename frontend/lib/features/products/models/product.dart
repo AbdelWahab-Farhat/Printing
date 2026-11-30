@@ -84,6 +84,12 @@ abstract class Product with _$Product {
     /// to parse should leave a line off a screen rather than take the whole screen down.
     @JsonKey(name: 'created_at') DateTime? createdAt,
     @JsonKey(name: 'updated_at') DateTime? updatedAt,
+
+    /// When the product was moved to «أرشيف المنتجات», or null for one in the catalogue.
+    ///
+    /// Set only on the archive listing and on the answer to an archive call — every other
+    /// endpoint hides archived products. See Docs/products/PRODUCT-ARCHIVE.md.
+    @JsonKey(name: 'archived_at') DateTime? archivedAt,
   }) = _Product;
 
   const Product._();
@@ -130,6 +136,9 @@ abstract class Product with _$Product {
   /// reported and never treated as a fault.
   List<ProductVariant> get unlinkedVariants =>
       variants.where((variant) => !variant.isStocked).toList(growable: false);
+
+  /// Whether the product sits in «أرشيف المنتجات» rather than the catalogue.
+  bool get isArchived => archivedAt != null;
 
   bool get hasDescription => description != null && description!.trim().isNotEmpty;
 
