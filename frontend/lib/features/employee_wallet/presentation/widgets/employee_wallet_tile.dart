@@ -81,6 +81,8 @@ class EmployeeWalletTile extends StatelessWidget {
                             textDirection: TextDirection.ltr,
                             style: context.textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.w800,
+                              // Below zero the employee owes the company.
+                              color: wallet.balance.startsWith('-') ? scheme.error : null,
                             ),
                           ),
                         ),

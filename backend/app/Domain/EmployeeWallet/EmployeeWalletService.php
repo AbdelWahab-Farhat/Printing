@@ -71,12 +71,16 @@ final class EmployeeWalletService
         );
     }
 
-    public function withdraw(int $userId, EmployeeMoneyData $data, User $actor): EmployeeWalletEntry
+    /**
+     * @param  bool  $mayGoBelowZero  the actor holds `users.wallet.below_zero` — an advance may
+     *                                then leave the wallet negative ({@see RecordEmployeeMoney})
+     */
+    public function withdraw(int $userId, EmployeeMoneyData $data, User $actor, bool $mayGoBelowZero = false): EmployeeWalletEntry
     {
         $this->guardNotOwn($actor, $userId);
 
         return $this->announced(
-            ($this->money)($userId, EmployeeWalletEntryType::Withdrawal, $data, (int) $actor->getKey()),
+            ($this->money)($userId, EmployeeWalletEntryType::Withdrawal, $data, (int) $actor->getKey(), $mayGoBelowZero),
             $actor,
         );
     }
@@ -148,6 +152,10 @@ final class EmployeeWalletService
         return self::SALARY_TOKEN_PREFIX.$monthKey;
     }
 
+    /**
+     * @param  bool  $mayGoBelowZero  the actor holds `users.wallet.below_zero` — a debit may then
+     *                                leave the wallet negative ({@see AdjustEmployeeWallet})
+     */
     public function adjust(
         int $userId,
         string $amount,
@@ -155,11 +163,12 @@ final class EmployeeWalletService
         string $reason,
         ?string $clientToken,
         User $actor,
+        bool $mayGoBelowZero = false,
     ): EmployeeWalletEntry {
         $this->guardNotOwn($actor, $userId);
 
         return $this->announced(
-            ($this->adjust)($userId, $amount, $credit, $reason, $clientToken, (int) $actor->getKey()),
+            ($this->adjust)($userId, $amount, $credit, $reason, $clientToken, (int) $actor->getKey(), $mayGoBelowZero),
             $actor,
         );
     }

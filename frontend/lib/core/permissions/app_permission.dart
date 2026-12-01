@@ -378,6 +378,8 @@ enum AppPermission {
   topUpCustomerWallets('customers.wallet.topup', 'شحن محفظة عميل'),
   adjustCustomerWallets('customers.wallet.adjust', 'تعديل رصيد محفظة عميل'),
   reverseCustomerWalletEntries('customers.wallet.reverse', 'عكس حركة على محفظة عميل'),
+  // On top of the adjust grant: a debit may leave the wallet negative — CUSTOMER-WALLET §٩.
+  takeCustomerWalletsBelowZero('customers.wallet.below_zero', 'خصم من محفظة عميل تحت الصفر'),
 
   // «محفظة الموظف» — Docs/employees/EMPLOYEE-WALLET-DESIGN.md §٦. ستُّ ثقات: استلامُ مالٍ من موظف،
   // ووعدُه بمال، وصرفُه له ثلاثُ درجاتٍ مختلفة. وقراءةُ الموظف محفظتَه هو بلا صلاحية.
@@ -390,6 +392,9 @@ enum AppPermission {
   withdrawFromEmployeeWallets('users.wallet.withdraw', 'سحب من محفظة موظف'),
   adjustEmployeeWallets('users.wallet.adjust', 'تعديل رصيد محفظة موظف'),
   reverseEmployeeWalletEntries('users.wallet.reverse', 'عكس حركة على محفظة موظف'),
+  // On top of the adjust or withdraw grant: a debit or an advance may leave the wallet negative —
+  // EMPLOYEE-WALLET-DESIGN §١٥.
+  takeEmployeeWalletsBelowZero('users.wallet.below_zero', 'خصم وسحب من محفظة موظف تحت الصفر'),
 
   // الدفع الإلكتروني عبر EzonePay — CUSTOMER-WALLET §٥. تحويلُ Ezone إلى المصرف تحت
   // `treasury.record` كأيّ تحويل.

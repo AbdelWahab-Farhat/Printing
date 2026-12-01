@@ -6,6 +6,7 @@ import 'package:dayaa/core/utils/fixed_point.dart';
 import 'package:dayaa/core/utils/validators.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/core/widgets/app_text_field.dart';
+import 'package:dayaa/features/wallet/presentation/widgets/confirm_below_zero.dart';
 import 'package:dayaa/features/wallet/presentation/widgets/wallet_balance_after.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -25,25 +26,38 @@ typedef AdjustSubmit = Future<Failure?> Function({
 /// بعد التعديل يُحسب وهو يُكتب، فلا يُكتشف نقصٌ أكبرُ من الرصيد برسالة رفضٍ من الخادم.
 ///
 /// تبقى مفتوحةً على رفض الخادم وتُغلق على قبوله. تعود `true` حين حُفظ.
+///
+/// [mayGoBelowZero]: the person holds the wallet's `below_zero` grant, so a debit is not capped
+/// at the balance; one that leaves the wallet negative is confirmed first.
 Future<bool?> showAdjustWalletSheet({
   required BuildContext context,
   required String balance,
   required AdjustSubmit onSubmit,
+  bool mayGoBelowZero = false,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _AdjustSheet(balance: balance, onSubmit: onSubmit),
+    builder: (_) => _AdjustSheet(
+      balance: balance,
+      onSubmit: onSubmit,
+      mayGoBelowZero: mayGoBelowZero,
+    ),
   );
 }
 
 class _AdjustSheet extends StatefulWidget {
-  const _AdjustSheet({required this.balance, required this.onSubmit});
+  const _AdjustSheet({
+    required this.balance,
+    required this.onSubmit,
+    required this.mayGoBelowZero,
+  });
 
   /// الرصيدُ كما قرأته الصفحة — منه يُحسب ما بعد التعديل. والخادمُ هو الحَكَم إن تغيّر في الأثناء.
   final String balance;
   final AdjustSubmit onSubmit;
+  final bool mayGoBelowZero;
 
   @override
   State<_AdjustSheet> createState() => _AdjustSheetState();
@@ -95,8 +109,9 @@ class _AdjustSheetState extends State<_AdjustSheet> {
     if (amount == null) return 'المبلغ يجب أن يكون رقماً';
     if (amount <= 0) return 'المبلغ يجب أن يكون أكبر من صفر';
 
-    // النقصُ لا ينزل بالمحفظة تحت الصفر — يقوله الخادم، ويُقال هنا قبل الإرسال.
-    if (!_credit && thousandths(text) > thousandths(widget.balance)) {
+    // النقصُ لا ينزل بالمحفظة تحت الصفر — يقوله الخادم، ويُقال هنا قبل الإرسال — إلا لمن يملك
+    // صلاحية «تحت الصفر».
+    if (!_credit && !widget.mayGoBelowZero && thousandths(text) > thousandths(widget.balance)) {
       return 'في المحفظة ${widget.balance.grouped} د.ل فقط';
     }
 
@@ -105,6 +120,9 @@ class _AdjustSheetState extends State<_AdjustSheet> {
 
   Future<void> _submit() async {
     if (_isSaving || !(_formKey.currentState?.validate() ?? false)) return;
+
+    if (!_credit && !await confirmBelowZero(context, _after)) return;
+    if (!mounted) return;
 
     setState(() => _isSaving = true);
 

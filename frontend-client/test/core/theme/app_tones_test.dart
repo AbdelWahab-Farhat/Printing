@@ -158,12 +158,13 @@ void main() {
       expect(header, lessThan(page));
     });
 
-    test('the title and the line under it both read on it', () {
+    test('the title, the line under it and a wallet debt all read on it', () {
       // Arrange
       final pairs = [
         for (final scheme in schemes) ...[
           (ink: scheme.onHeader, on: scheme.header, floor: 7.0),
           (ink: scheme.onHeaderVariant, on: scheme.header, floor: 4.5),
+          (ink: scheme.onHeaderDebt, on: scheme.header, floor: 4.5),
         ],
       ];
 

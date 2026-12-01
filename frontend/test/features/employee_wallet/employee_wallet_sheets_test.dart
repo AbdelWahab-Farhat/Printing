@@ -348,7 +348,7 @@ void main() {
     late List<EmployeeMoneyDraft> sent;
     late bool? closedWith;
 
-    Future<void> open(WidgetTester tester, {String balance = '1500.00'}) async {
+    Future<void> open(WidgetTester tester, {String balance = '1500.00', bool mayGoBelowZero = false}) async {
       sent = [];
       closedWith = null;
 
@@ -356,6 +356,7 @@ void main() {
         closedWith = await showEmployeeWithdrawSheet(
           context: context,
           balance: balance,
+          mayGoBelowZero: mayGoBelowZero,
           onSubmit: (draft) async {
             sent.add(draft);
 
@@ -408,6 +409,47 @@ void main() {
       // Assert
       expect(sent.single.amount, '1500');
       expect(closedWith, isTrue);
+    });
+
+    testWidgets('with users.wallet.below_zero, an advance past the balance asks, then goes', (tester) async {
+      // Arrange
+      await open(tester, mayGoBelowZero: true);
+      await tester.enterText(field('المبلغ'), '1800');
+      await tester.pump();
+
+      // Act
+      await tester.tap(button('سحب'));
+      await tester.pumpAndSettle();
+
+      // Assert — no ceiling; the debt is named before anything is sent.
+      expect(find.text('في المحفظة 1,500 د.ل فقط'), findsNothing);
+      expect(find.text('سيصبح على المحفظة دَين 300 د.ل. متأكد؟'), findsOneWidget);
+      expect(sent, isEmpty);
+
+      // Act
+      await tester.tap(find.text('متابعة'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(sent.single.amount, '1800');
+      expect(closedWith, isTrue);
+    });
+
+    testWidgets('with users.wallet.below_zero, cancelling the question sends nothing', (tester) async {
+      // Arrange
+      await open(tester, mayGoBelowZero: true);
+      await tester.enterText(field('المبلغ'), '1800');
+      await tester.pump();
+      await tester.tap(button('سحب'));
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text('إلغاء')));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(sent, isEmpty);
+      expect(closedWith, isNull);
     });
 
     testWidgets('الطرق الأربع كلها معروضة', (tester) async {

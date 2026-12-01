@@ -326,6 +326,8 @@ class _Actions extends StatelessWidget {
     final saved = await showAdjustWalletSheet(
       context: context,
       balance: balance,
+      // A debit may leave the wallet negative. The server decides the same way.
+      mayGoBelowZero: sl<Session>().can(AppPermission.takeCustomerWalletsBelowZero),
       onSubmit: ({required amount, required credit, required reason}) async {
         final result = await header.adjust(amount: amount, credit: credit, reason: reason);
 
