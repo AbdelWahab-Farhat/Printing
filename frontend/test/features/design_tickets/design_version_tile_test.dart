@@ -1,3 +1,4 @@
+import 'package:dayaa/core/theme/app_tones.dart';
 import 'package:dayaa/features/customers/models/customer_design.dart';
 import 'package:dayaa/features/design_tickets/models/design_ticket_file.dart';
 import 'package:dayaa/features/design_tickets/presentation/widgets/design_version_tile.dart';
@@ -17,7 +18,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   DesignTicketFile version({
     required DesignSubmissionStatus status,
-    required String note,
+    required String? note,
+    String? designerNote,
   }) => DesignTicketFile(
     id: 3,
     designTicketId: 1,
@@ -29,6 +31,7 @@ void main() {
     status: status,
     statusLabel: status == DesignSubmissionStatus.approved ? 'معتمد' : 'تعديل مطلوب',
     reviewNote: note,
+    note: designerNote,
   );
 
   Widget host(DesignTicketFile file) => ScreenUtilInit(
@@ -79,5 +82,46 @@ void main() {
     // Assert
     expect(find.text('المطلوب تعديله'), findsOneWidget);
     expect(find.text('كبّر الشعار'), findsOneWidget);
+  });
+
+  testWidgets('the designer\'s note is its own green box, above the reviewer\'s answer', (
+    tester,
+  ) async {
+    // Arrange
+    final file = version(
+      status: DesignSubmissionStatus.changesRequested,
+      note: 'كبّر الشعار',
+      designerNote: 'غيّرت الخط\nهل اللون صحيح؟',
+    );
+
+    // Act
+    await tester.pumpWidget(host(file));
+    await tester.pumpAndSettle();
+
+    // Assert — green, with the line break as typed, and the red box still there under it.
+    final context = tester.element(find.byType(DesignVersionTile));
+    final box = tester.widget<VersionNoteBox>(
+      find.ancestor(of: find.text('ملاحظة المصمم'), matching: find.byType(VersionNoteBox)),
+    );
+    expect(box.background, Theme.of(context).colorScheme.paidContainer);
+    expect(find.text('غيّرت الخط\nهل اللون صحيح؟'), findsOneWidget);
+    expect(find.text('المطلوب تعديله'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('ملاحظة المصمم')).dy,
+      lessThan(tester.getTopLeft(find.text('المطلوب تعديله')).dy),
+    );
+  });
+
+  testWidgets('no designer note, no green box', (tester) async {
+    // Arrange
+    final file = version(status: DesignSubmissionStatus.proposed, note: null);
+
+    // Act
+    await tester.pumpWidget(host(file));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(find.text('ملاحظة المصمم'), findsNothing);
+    expect(find.byType(VersionNoteBox), findsNothing);
   });
 }

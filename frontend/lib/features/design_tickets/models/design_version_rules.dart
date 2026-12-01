@@ -10,6 +10,9 @@ abstract final class DesignVersionRules {
   /// Keeps the card's cover strip to two rows.
   static const int maxImages = 6;
 
+  /// The designer's note on a version — `note: max:2000` in `SubmitDesignVersionRequest`.
+  static const int maxNoteLength = 2000;
+
   /// Images only — a PDF cannot be drawn on the card. A print PDF goes in the ticket chat.
   static const List<String> extensions = ['jpg', 'jpeg', 'png', 'webp'];
 

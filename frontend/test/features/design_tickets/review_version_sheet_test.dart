@@ -28,7 +28,7 @@ void main() {
   late ReviewChoice? answer;
 
   /// Opens the sheet and keeps whatever it answered with.
-  Widget host({ReviewPay? pay}) => ScreenUtilInit(
+  Widget host({ReviewPay? pay, DesignTicketFile reviewed = version}) => ScreenUtilInit(
     designSize: const Size(430, 932),
     builder: (context, _) => MaterialApp(
       locale: const Locale('ar'),
@@ -47,7 +47,7 @@ void main() {
                 onPressed: () async {
                   answer = await showReviewVersionSheet(
                     context: context,
-                    version: version,
+                    version: reviewed,
                     pay: pay,
                   );
                 },
@@ -62,8 +62,12 @@ void main() {
 
   setUp(() => answer = null);
 
-  Future<void> open(WidgetTester tester, {ReviewPay? pay}) async {
-    await tester.pumpWidget(host(pay: pay));
+  Future<void> open(
+    WidgetTester tester, {
+    ReviewPay? pay,
+    DesignTicketFile reviewed = version,
+  }) async {
+    await tester.pumpWidget(host(pay: pay, reviewed: reviewed));
     await tester.tap(find.text('افتح'));
     await tester.pumpAndSettle();
   }
@@ -93,6 +97,23 @@ void main() {
 
     // Assert
     expect(find.text('تُغلق التذكرة ويُحفظ التصميم في حساب الزبون. لا يمكن التراجع.'), findsOneWidget);
+  });
+
+  testWidgets('the designer\'s note is on the sheet, read before the verdict', (tester) async {
+    // Arrange - Act
+    await open(tester, reviewed: version.copyWith(note: 'غيّرت الخط\nهل اللون صحيح؟'));
+
+    // Assert
+    expect(find.text('ملاحظة المصمم'), findsOneWidget);
+    expect(find.text('غيّرت الخط\nهل اللون صحيح؟'), findsOneWidget);
+  });
+
+  testWidgets('a version sent without words shows no note box', (tester) async {
+    // Arrange - Act
+    await open(tester);
+
+    // Assert
+    expect(find.text('ملاحظة المصمم'), findsNothing);
   });
 
   testWidgets('both verdicts are buttons, and neither is a segment', (tester) async {

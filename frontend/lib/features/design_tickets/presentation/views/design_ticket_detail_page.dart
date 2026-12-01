@@ -207,11 +207,12 @@ class _DesignTicketDetailView extends StatelessWidget {
   Future<void> _uploadVersion(BuildContext context) async {
     final cubit = context.read<DesignTicketDetailCubit>();
 
-    final images = await showDesignVersionImagesSheet(context: context);
+    final upload = await showDesignVersionImagesSheet(context: context);
 
     // Dismissing the sheet is a decision to do nothing, not a failure.
-    if (images == null || !context.mounted) return;
+    if (upload == null || !context.mounted) return;
 
+    final images = upload.images;
     final refusal = DesignVersionRules.refusal([for (final image in images) image.name]);
 
     if (refusal != null) {
@@ -238,7 +239,7 @@ class _DesignTicketDetailView extends StatelessWidget {
 
     await _run(
       context,
-      () => cubit.submit(images: images, printColors: colors),
+      () => cubit.submit(images: images, note: upload.note, printColors: colors),
       'تم إرسال التصميم للمراجعة',
     );
   }

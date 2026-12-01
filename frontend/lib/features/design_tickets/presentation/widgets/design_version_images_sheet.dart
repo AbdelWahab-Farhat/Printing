@@ -5,18 +5,29 @@ import 'package:dayaa/core/files/attachment_picker.dart';
 import 'package:dayaa/core/files/picked_file.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
+import 'package:dayaa/core/widgets/app_text_field.dart';
 import 'package:dayaa/core/widgets/attachment_sheet.dart';
 import 'package:dayaa/core/widgets/picked_file_tiles.dart';
 import 'package:dayaa/features/design_tickets/models/design_version_rules.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-/// «صور التصميم»: the images of one version, gathered one pick at a time.
-///
-/// Returns them in the order they were added, which is the order the server stores them in
-/// (face 1 first). Null when the sheet is dismissed: nothing is uploaded.
-Future<List<PickedFile>?> showDesignVersionImagesSheet({required BuildContext context}) {
-  return showModalBottomSheet<List<PickedFile>>(
+/// What «صور التصميم» hands back: the images, and what the designer wants to say with them.
+@immutable
+class DesignVersionUpload {
+  const DesignVersionUpload({required this.images, this.note});
+
+  /// In the order they were added, which is the order the server stores them in (face 1 first).
+  final List<PickedFile> images;
+
+  /// «غيّرت الخط… هل اللون صحيح؟» — null when the box was left empty. Line breaks are kept.
+  final String? note;
+}
+
+/// «صور التصميم»: the images of one version, gathered one pick at a time, and an optional note
+/// for the reviewer. Null when the sheet is dismissed: nothing is uploaded.
+Future<DesignVersionUpload?> showDesignVersionImagesSheet({required BuildContext context}) {
+  return showModalBottomSheet<DesignVersionUpload>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
@@ -42,8 +53,29 @@ class DesignVersionImagesSheet extends StatefulWidget {
 class _DesignVersionImagesSheetState extends State<DesignVersionImagesSheet> {
   final List<PickedFile> _images = [];
 
+  /// «ملاحظة للمراجِع». Disposed with this state, not by the opener: the sheet's exit
+  /// animation still draws the field after the future has answered.
+  final TextEditingController _note = TextEditingController();
+
   /// Why the last pick did not all go in. Cleared on the next add or removal.
   String? _notice;
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  void _next() {
+    final note = _note.text.trim();
+
+    Navigator.of(context).pop(
+      DesignVersionUpload(
+        images: List<PickedFile>.of(_images),
+        note: note.isEmpty ? null : note,
+      ),
+    );
+  }
 
   bool get _isFull => _images.length >= DesignVersionRules.maxImages;
 
@@ -99,7 +131,13 @@ class _DesignVersionImagesSheetState extends State<DesignVersionImagesSheet> {
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
+        // The keyboard's height too, so the note box is not typed into blind.
+        padding: EdgeInsets.fromLTRB(
+          16.w,
+          0,
+          16.w,
+          MediaQuery.viewInsetsOf(context).bottom + 16.h,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,13 +166,20 @@ class _DesignVersionImagesSheetState extends State<DesignVersionImagesSheet> {
               SizedBox(height: 10.h),
               Text(notice, style: text.bodySmall?.copyWith(color: scheme.error)),
             ],
-            SizedBox(height: 20.h),
-            AppButton(
-              label: 'التالي',
-              onPressed: _isEnough
-                  ? () => Navigator.of(context).pop(List<PickedFile>.of(_images))
-                  : null,
+            SizedBox(height: 16.h),
+            // What the designer did, or wants to ask, shown to the reviewer in green above
+            // their verdict. Optional: most rounds need no words.
+            AppTextField(
+              controller: _note,
+              label: 'ملاحظة للمراجِع (اختياري)',
+              hint: 'غيّرت الخط… هل اللون صحيح؟',
+              keyboardType: TextInputType.multiline,
+              minLines: 3,
+              maxLines: 8,
+              maxLength: DesignVersionRules.maxNoteLength,
             ),
+            SizedBox(height: 16.h),
+            AppButton(label: 'التالي', onPressed: _isEnough ? _next : null),
           ],
         ),
       ),
