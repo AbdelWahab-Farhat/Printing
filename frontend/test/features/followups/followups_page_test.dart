@@ -41,18 +41,29 @@ class _FakeRepository implements FollowupRepository {
   })?
   recorded;
 
+  /// How many reads of the linkable orders fail before one answers.
+  int ordersFailures = 0;
+
   @override
   Future<Either<Failure, List<FollowupLinkableOrder>>> linkableOrders(
     int customerId,
-  ) async => Right([
-    FollowupLinkableOrder(
-      id: 55,
-      code: 'ORD-55',
-      statusLabel: 'بدون عربون',
-      grandTotal: '750.00',
-      placedAt: DateTime(2026, 11, 27),
-    ),
-  ]);
+  ) async {
+    if (ordersFailures > 0) {
+      ordersFailures--;
+
+      return const Left(Failure.network(message: 'تعذّر الاتصال'));
+    }
+
+    return Right([
+      FollowupLinkableOrder(
+        id: 55,
+        code: 'ORD-55',
+        statusLabel: 'بدون عربون',
+        grandTotal: '750.00',
+        placedAt: DateTime(2026, 11, 27),
+      ),
+    ]);
+  }
 
   @override
   Future<Either<Failure, FollowupBoard>> board({
@@ -73,11 +84,14 @@ class _FakeRepository implements FollowupRepository {
     required int toUserId,
   }) => throw UnimplementedError();
 
+  /// How many times the list was read.
+  int todayReads = 0;
+
   @override
   Future<Either<Failure, FollowupToday>> today({int? assigneeId}) async =>
       Right(
         FollowupToday(
-          date: '2026-11-28',
+          date: (todayReads++, '2026-11-28').$2,
           tasks: tasks,
           lateCount: 1,
           doneToday: 2,
@@ -125,9 +139,12 @@ class _FakeRepository implements FollowupRepository {
     Map<String, Object> values,
   ) => throw UnimplementedError();
 
+  /// What «نقل» reads as the people a task may go to.
+  Either<Failure, List<FollowupWorker>> workersAnswer = const Right([]);
+
   @override
-  Future<Either<Failure, List<FollowupWorker>>> workers() =>
-      throw UnimplementedError();
+  Future<Either<Failure, List<FollowupWorker>>> workers() async =>
+      workersAnswer;
 
   @override
   Future<Either<Failure, int>> reassignAll({
@@ -178,17 +195,21 @@ FollowupTask _task({
 void main() {
   late _FakeRepository repository;
 
-  Future<void> register(List<FollowupTask> tasks) async {
+  Future<void> register(
+    List<FollowupTask> tasks, {
+    int userId = 1,
+    List<String> permissions = const ['customer_followups.work'],
+  }) async {
     await sl.reset();
     repository = _FakeRepository(tasks);
     sl
       ..registerSingleton<Session>(
         Session()..adopt(
-          const AuthUser(
-            id: 1,
+          AuthUser(
+            id: userId,
             name: 'هدى',
             phone: '0911234567',
-            permissions: ['customer_followups.work'],
+            permissions: permissions,
           ),
         ),
       )
@@ -198,17 +219,17 @@ void main() {
       );
   }
 
-  Widget host() => ScreenUtilInit(
+  Widget host({int? assigneeId, String? assigneeName}) => ScreenUtilInit(
     designSize: const Size(430, 932),
-    builder: (context, _) => const MaterialApp(
-      locale: Locale('ar'),
-      supportedLocales: [Locale('ar')],
-      localizationsDelegates: [
+    builder: (context, _) => MaterialApp(
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar')],
+      localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: FollowupsPage(),
+      home: FollowupsPage(assigneeId: assigneeId, assigneeName: assigneeName),
     ),
   );
 
@@ -352,6 +373,34 @@ void main() {
   );
 
   testWidgets(
+    'orders that could not be read say so and retry, not «no recent orders»',
+    (tester) async {
+      // Arrange
+      await register([_task(id: 7, name: 'أحمد')]);
+      repository.ordersFailures = 1;
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('تسجيل النتيجة'));
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.text('تم إنشاء طلب'));
+      await tester.pumpAndSettle();
+
+      // Assert — the failure, not an empty list
+      expect(find.text('تعذّر الاتصال'), findsOneWidget);
+      expect(find.textContaining('لا طلبيات حديثة'), findsNothing);
+
+      // Act — retry
+      await tester.tap(find.text('إعادة المحاولة'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('ORD-55 — بدون عربون'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     '«المنجزة اليوم» shows what was closed today, with its answer and note',
     (tester) async {
       // Arrange
@@ -387,6 +436,101 @@ void main() {
       expect(find.text('يريد عرض سعر'), findsOneWidget);
     },
   );
+
+  group('«نقل» on a colleague\'s list', () {
+    Future<void> openColleague(WidgetTester tester) async {
+      // A manager (9) reading هدى's (1) list.
+      await register(
+        [_task(id: 7, name: 'أحمد')],
+        userId: 9,
+        permissions: ['customer_followups.manage'],
+      );
+      await tester.pumpWidget(host(assigneeId: 1, assigneeName: 'هدى'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('offers every worker but the one who holds the task', (
+      tester,
+    ) async {
+      // Arrange
+      await openColleague(tester);
+      repository.workersAnswer = const Right([
+        FollowupWorker(id: 1, name: 'هدى', openFollowups: 4),
+        FollowupWorker(id: 2, name: 'ريم', openFollowups: 3),
+      ]);
+
+      // Act
+      await tester.tap(find.text('نقل'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.widgetWithText(ListTile, 'ريم'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'هدى'), findsNothing);
+    });
+
+    testWidgets('a failed read of the workers says so instead of an empty '
+        'sheet', (tester) async {
+      // Arrange
+      await openColleague(tester);
+      repository.workersAnswer = const Left(
+        Failure.network(message: 'تعذّر الاتصال'),
+      );
+
+      // Act
+      await tester.tap(find.text('نقل'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('تعذّر الاتصال'), findsOneWidget);
+      expect(find.textContaining('نقل أحمد إلى'), findsNothing);
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    });
+  });
+
+  testWidgets('coming back to the app on a later day reads the list again', (
+    tester,
+  ) async {
+    // Arrange — the list on screen is for 2026-11-28, and this run is later
+    await register([_task(id: 1, name: 'أحمد')]);
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+    final before = repository.todayReads;
+
+    // Act — the phone is put away and picked up again
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(repository.todayReads, before + 1);
+  });
+
+  test('the same day is not read again on coming back', () async {
+    // Arrange
+    final repository = _FakeRepository(const []);
+    final cubit = FollowupTodayCubit(repository: repository);
+    await cubit.load();
+
+    // Act
+    await cubit.reloadIfStale(DateTime(2026, 11, 28, 23, 59));
+    final sameDay = repository.todayReads;
+    await cubit.reloadIfStale(DateTime(2026, 11, 29, 7));
+
+    // Assert
+    expect(sameDay, 1);
+    expect(repository.todayReads, 2);
+    await cubit.close();
+  });
 
   testWidgets('an empty day says so', (tester) async {
     // Arrange

@@ -98,6 +98,10 @@ class _OutcomeSheetState extends State<_OutcomeSheet> {
   /// Null until «تم إنشاء طلب» is first picked; then the customer's linkable orders.
   List<FollowupLinkableOrder>? _orders;
   bool _loadingOrders = false;
+
+  /// Why the orders could not be read — shown with a retry, never as «no orders»: saving
+  /// unlinked on a dropped connection would lose the direct credit (D11).
+  String? _ordersError;
   int? _orderId;
 
   /// The quick days, counted from today: tomorrow, in three days, in a week.
@@ -139,13 +143,19 @@ class _OutcomeSheetState extends State<_OutcomeSheet> {
     final load = widget.loadOrders;
     if (load == null) return;
 
-    setState(() => _loadingOrders = true);
+    setState(() {
+      _loadingOrders = true;
+      _ordersError = null;
+    });
     final result = await load();
     if (!mounted) return;
 
     setState(() {
       _loadingOrders = false;
-      _orders = result.fold((_) => const [], (orders) => orders);
+      result.fold(
+        (failure) => _ordersError = failure.message,
+        (orders) => _orders = orders,
+      );
     });
   }
 
@@ -160,7 +170,8 @@ class _OutcomeSheetState extends State<_OutcomeSheet> {
       context: context,
       initialDate: _callbackOn ?? tomorrow,
       firstDate: tomorrow,
-      lastDate: DateTime(_today.year + 1, _today.month, _today.day),
+      // The server's limit is 365 days ahead, not the same date next year (a leap day apart).
+      lastDate: _inDays(365),
       helpText: 'موعد المتابعة',
     );
 
@@ -320,6 +331,24 @@ class _OutcomeSheetState extends State<_OutcomeSheet> {
     final scheme = context.colorScheme;
 
     if (_loadingOrders) return const LinearProgressIndicator();
+
+    final error = _ordersError;
+    if (error != null) {
+      return Row(
+        children: [
+          Expanded(
+            child: Text(
+              error,
+              style: context.textTheme.bodySmall?.copyWith(color: scheme.error),
+            ),
+          ),
+          TextButton(
+            onPressed: () => unawaited(_fetchOrders()),
+            child: const Text('إعادة المحاولة'),
+          ),
+        ],
+      );
+    }
 
     if ((_orders ?? const []).isEmpty) {
       return Text(

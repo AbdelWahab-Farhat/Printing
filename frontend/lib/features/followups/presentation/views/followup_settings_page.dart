@@ -272,9 +272,11 @@ class _FormState extends State<_Form> {
       return;
     }
 
+    // Only what changed (CUSTOMER-FOLLOWUP-API.md): sending the rest would put back, unseen,
+    // whatever another manager saved since this screen was opened.
     final values = <String, Object>{
-      ..._values,
-      'off_days': _offDays.toList()..sort(),
+      for (final field in _changed) field.key: _values[field.key]!,
+      if (_offDaysChanged) 'off_days': _offDays.toList()..sort(),
     };
 
     setState(() => _saving = true);

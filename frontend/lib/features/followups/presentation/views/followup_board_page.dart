@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:dayaa/core/di/injector.dart';
+import 'package:dayaa/core/permissions/app_permission.dart';
 import 'package:dayaa/core/router/app_router.dart';
+import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/arabic_counts.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
@@ -79,7 +81,14 @@ class _BoardView extends StatelessWidget {
         leading: AppFrame.menuButtonFor(context),
         title: const Text('لوحة المتابعة'),
       ),
-      body: BlocBuilder<FollowupBoardCubit, FollowupBoardState>(
+      // A refresh that fails keeps the figures it had (they are still this period's), so say so
+      // rather than let them pass for fresh ones.
+      body: BlocConsumer<FollowupBoardCubit, FollowupBoardState>(
+        listenWhen: (previous, current) =>
+            current.failure != null &&
+            previous.failure == null &&
+            current.board != null,
+        listener: (context, state) => context.showError(state.failure!.message),
         builder: (context, state) {
           final board = state.board;
           final cubit = context.read<FollowupBoardCubit>();
@@ -184,6 +193,9 @@ class _BoardView extends StatelessWidget {
 class _PeriodBar extends StatelessWidget {
   const _PeriodBar({required this.state});
 
+  /// The longest period the board answers for (`FollowupController::boardPeriod`).
+  static const int _maxPeriodDays = 366;
+
   final FollowupBoardState state;
 
   Future<void> _pickRange(BuildContext context) async {
@@ -197,6 +209,13 @@ class _PeriodBar extends StatelessWidget {
     );
 
     if (picked == null || !context.mounted) return;
+
+    // The server reads a year at most; refuse a longer one here, before it costs a request.
+    if (picked.end.difference(picked.start).inDays > _maxPeriodDays) {
+      context.showError('الفترة لا تتجاوز سنة');
+
+      return;
+    }
 
     await context.read<FollowupBoardCubit>().setPeriod(
       picked.start,
@@ -848,6 +867,7 @@ class _OrdersSectionState extends State<_OrdersSection> {
     final scheme = context.colorScheme;
     final orders = widget.orders;
     final shown = _all ? orders : orders.take(_preview).toList();
+    final canOpenOrders = sl<Session>().can(AppPermission.viewOrders);
     final muted = context.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
@@ -882,7 +902,11 @@ class _OrdersSectionState extends State<_OrdersSection> {
                 for (final (index, order) in shown.indexed) ...[
                   if (index > 0) Divider(height: 1, color: scheme.followupEdge),
                   InkWell(
-                    onTap: () => context.push(Routes.order(order.id)),
+                    // The order opens only for those who may read orders, as everywhere else
+                    // a follow-up screen names one (FollowupOrderLink).
+                    onTap: canOpenOrders
+                        ? () => context.push(Routes.order(order.id))
+                        : null,
                     child: Padding(
                       padding: EdgeInsets.symmetric(
                         horizontal: 14.w,

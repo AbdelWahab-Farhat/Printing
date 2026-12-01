@@ -108,7 +108,7 @@ void main() {
     expect(saveButton(tester).onPressed, isNull);
   });
 
-  testWidgets('a stepper changes one number, and «حفظ» sends it with the rest', (
+  testWidgets('a stepper changes one number, and «حفظ» sends only that number', (
     tester,
   ) async {
     // Arrange
@@ -129,13 +129,37 @@ void main() {
     await tester.tap(find.text('حفظ'));
     await tester.pumpAndSettle();
 
+    // Assert — the rest stays out, so it cannot undo another manager's change
+    final sent =
+        verify(() => repository.updateSettings(captureAny())).captured.single
+            as Map<String, Object>;
+    expect(sent, {'daily_quota': 6});
+
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a new day off is sent alone, in ISO weekdays', (tester) async {
+    // Arrange — Friday (5) is already off
+    tall(tester);
+    await register(['customer_followups.manage']);
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    // Act — Saturday off as well
+    await toTheEnd(tester);
+    await tester.tap(find.text('السبت'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+
     // Assert
     final sent =
         verify(() => repository.updateSettings(captureAny())).captured.single
             as Map<String, Object>;
-    expect(sent['daily_quota'], 6);
-    expect(sent['lapsed_days'], 60);
-    expect(sent['off_days'], [5]);
+    expect(sent, {
+      'off_days': [5, 6],
+    });
 
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();

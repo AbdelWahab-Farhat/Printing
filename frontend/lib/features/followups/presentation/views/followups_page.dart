@@ -10,6 +10,7 @@ import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/widgets/app_tab_bar.dart';
 import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_today_cubit.dart';
+import 'package:dayaa/features/followups/presentation/widgets/followup_day_watch.dart';
 import 'package:dayaa/features/followups/presentation/widgets/followup_done_card.dart';
 import 'package:dayaa/features/followups/presentation/widgets/followup_outcome_sheet.dart';
 import 'package:dayaa/features/followups/presentation/widgets/followup_task_card.dart';
@@ -40,9 +41,11 @@ class FollowupsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<FollowupTodayCubit>(param1: assigneeId)..load(),
-      child: _FollowupsView(
-        isColleague: assigneeId != null && !sl<Session>().isSelf(assigneeId!),
-        title: assigneeName == null ? 'مهام اليوم' : 'مهام $assigneeName',
+      child: FollowupDayWatch(
+        child: _FollowupsView(
+          isColleague: assigneeId != null && !sl<Session>().isSelf(assigneeId!),
+          title: assigneeName == null ? 'مهام اليوم' : 'مهام $assigneeName',
+        ),
       ),
     );
   }
@@ -117,10 +120,24 @@ class _FollowupsView extends StatelessWidget {
 
     if (!context.mounted) return;
 
-    final options = workers.fold(
-      (_) => const <FollowupWorker>[],
-      (workers) => workers,
-    );
+    final unread = workers.fold((failure) => failure, (_) => null);
+    if (unread != null) {
+      context.showError(unread.message);
+
+      return;
+    }
+
+    // Everyone who gets a list but the one who holds the task now.
+    final options = [
+      for (final worker in workers.getOrElse(() => const []))
+        if (worker.id != cubit.assigneeId) worker,
+    ];
+
+    if (options.isEmpty) {
+      context.showInfo('لا يوجد موظف متابعة آخر تُنقل إليه المهمة');
+
+      return;
+    }
     final to = await showModalBottomSheet<FollowupWorker>(
       context: context,
       showDragHandle: true,
