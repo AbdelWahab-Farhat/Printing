@@ -104,6 +104,37 @@ class FollowupApiTest extends FollowupTestCase
         $byManager->assertOk()->assertJsonCount(1, 'data.done');
     }
 
+    public function test_a_done_card_shows_the_attempt_that_closed_it_not_a_later_one(): void
+    {
+        // Arrange — Huda closes Ahmed's task «مهتم» at 10:30, then reaches him again from his
+        // page at noon with a complaint.
+        $huda = $this->worker('هدى');
+        $ahmed = $this->customer('أحمد', '2026-08-01');
+        $this->generate();
+        $task = $this->openTaskOf($ahmed);
+        $this->onDay('2026-11-28', '10:30');
+        $this->postJson("/api/v1/followups/{$task->id}/attempts", [
+            'outcome' => 'interested',
+            'note' => 'يريد عرض سعر',
+        ], $this->headersOf($huda))->assertCreated();
+        $this->onDay('2026-11-28', '12:00');
+        $this->postJson("/api/v1/customers/{$ahmed->id}/followup-attempts", [
+            'outcome' => 'complaint',
+            'note' => 'تأخر التوصيل',
+        ], $this->headersOf($huda))->assertCreated();
+
+        // Act
+        $response = $this->getJson('/api/v1/followups/today', $this->headersOf($huda));
+
+        // Assert
+        $response->assertOk()
+            ->assertJsonCount(1, 'data.done')
+            ->assertJsonPath('data.done.0.id', $task->id)
+            ->assertJsonPath('data.done.0.last_attempt.outcome.key', 'interested')
+            ->assertJsonPath('data.done.0.last_attempt.note', 'يريد عرض سعر')
+            ->assertJsonPath('data.done.0.last_attempt.followup_id', $task->id);
+    }
+
     public function test_a_colleagues_list_needs_view_all(): void
     {
         // Arrange

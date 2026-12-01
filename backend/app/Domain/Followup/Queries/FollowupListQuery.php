@@ -121,6 +121,10 @@ final class FollowupListQuery
     /**
      * Stamps `last_order_at` and `last_attempt` on each task.
      *
+     * An open task's `last_attempt` is the customer's latest, whatever task it was on. A closed
+     * task's is its own closing attempt (CUSTOMER-FOLLOWUP-API.md §Task): a later call to the
+     * same customer — a callback the next morning — must not take its place on «المنجزة اليوم».
+     *
      * @param  Collection<int, CustomerFollowup>  $tasks
      * @return Collection<int, CustomerFollowup>
      */
@@ -131,6 +135,8 @@ final class FollowupListQuery
         if ($customerIds === []) {
             return $tasks;
         }
+
+        $closedIds = $tasks->reject(fn (CustomerFollowup $task) => $task->isOpen())->pluck('id')->all();
 
         $lastOrders = Order::query()
             ->whereIn('customer_id', $customerIds)
@@ -148,10 +154,21 @@ final class FollowupListQuery
             ->get()
             ->keyBy('customer_id');
 
+        $closingAttempts = $closedIds === [] ? new Collection : CustomerFollowupAttempt::query()
+            ->with('user')
+            ->whereIn('id', CustomerFollowupAttempt::query()
+                ->whereIn('followup_id', $closedIds)
+                ->groupBy('followup_id')
+                ->select(DB::raw('max(id)')))
+            ->get()
+            ->keyBy('followup_id');
+
         foreach ($tasks as $task) {
             $at = $lastOrders[$task->customer_id] ?? null;
             $task->setAttribute('last_order_at', $at !== null ? CarbonImmutable::parse((string) $at, 'UTC') : null);
-            $task->setRelation('lastAttempt', $lastAttempts[$task->customer_id] ?? null);
+            $task->setRelation('lastAttempt', $task->isOpen()
+                ? ($lastAttempts[$task->customer_id] ?? null)
+                : ($closingAttempts[$task->id] ?? null));
         }
 
         return $tasks;

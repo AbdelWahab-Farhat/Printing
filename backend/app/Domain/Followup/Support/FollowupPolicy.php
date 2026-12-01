@@ -65,6 +65,29 @@ final readonly class FollowupPolicy
     }
 
     /**
+     * Reads back what {@see toArray()} wrote — the settings a day's run was made with (D7).
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public static function fromArray(array $values): self
+    {
+        $defaults = new self;
+
+        return new self(
+            dailyQuota: (int) ($values['daily_quota'] ?? $defaults->dailyQuota),
+            lapsedDays: (int) ($values['lapsed_days'] ?? $defaults->lapsedDays),
+            deliveredAfterDays: (int) ($values['delivered_after_days'] ?? $defaults->deliveredAfterDays),
+            lapsedCooldownDays: (int) ($values['lapsed_cooldown_days'] ?? $defaults->lapsedCooldownDays),
+            notInterestedCooldownDays: (int) ($values['not_interested_cooldown_days'] ?? $defaults->notInterestedCooldownDays),
+            deliveredCooldownDays: (int) ($values['delivered_cooldown_days'] ?? $defaults->deliveredCooldownDays),
+            noAnswerTries: (int) ($values['no_answer_tries'] ?? $defaults->noAnswerTries),
+            ownerDays: (int) ($values['owner_days'] ?? $defaults->ownerDays),
+            offDays: array_values(array_map('intval', (array) ($values['off_days'] ?? $defaults->offDays))),
+            orderWindowDays: (int) ($values['order_window_days'] ?? $defaults->orderWindowDays),
+        );
+    }
+
+    /**
      * @return array<string, int|list<int>>
      */
     public function toArray(): array
