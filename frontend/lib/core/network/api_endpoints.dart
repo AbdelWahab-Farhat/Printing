@@ -695,10 +695,10 @@ abstract final class OrderEndpoints {
   /// «التذاكر المرتبطة» — تذاكرُ الموظفين والتصميم والعملاء التي تحمل هذه الطلبية، كلٌّ بنوعه.
   static String tickets(int orderId) => '/orders/$orderId/tickets';
 
-  /// Putting an archived order back in the shop. A POST for the reason [status] and [reinstate]
+  /// Putting an archived order back in the shop. A POST for the reason [status] and [undoStatus]
   /// are: the order's history gains a row.
   ///
-  /// **And it is not [reinstate].** «تراجع عن الإلغاء» undoes a recorded business event and
+  /// **And it is not [undoStatus].** «تراجع عن الإلغاء» undoes a recorded business event and
   /// deliberately leaves the warehouse alone; this undoes a *record that should never have
   /// existed*, so the stock is drawn again — at today's cost, which is what the confirmation
   /// says out loud. See §١ of ORDER-DELETE-AND-ARCHIVE.md.
@@ -708,21 +708,16 @@ abstract final class OrderEndpoints {
   /// well as changing the field, so it is an event rather than an edit to a value.
   static String status(int orderId) => '/orders/$orderId/status';
 
-  /// Undoing a cancellation made by mistake. A POST for the same reason [status] is one: the
-  /// order's timeline gains a row.
+  /// «تراجع عن الحالة» — one step back from wherever the order stands. ORDER-STATUS-UNDO.md.
   ///
-  /// **It carries no destination, and there is none to send.** The server puts the order back
-  /// in the status its own timeline says it was cancelled from — read `reinstateTo` off the
-  /// order to name that status on the button. An optional `reason` is a note on the row.
-  static String reinstate(int orderId) => '/orders/$orderId/reinstate';
-
-  /// Taking an order back out of «تم التسوية» to «تم الاستلام», so money on it can be corrected —
-  /// the server refuses a reversal that would leave a settled order owing. `reason` is required.
-  static String unsettle(int orderId) => '/orders/$orderId/unsettle';
-
-  /// Taking back a delivery recorded by mistake. Like [reinstate], no destination: the server
-  /// reads where the order was delivered from — see `undoDeliveryTo`. `reason` is required.
-  static String undoDelivery(int orderId) => '/orders/$orderId/undo-delivery';
+  /// A GET returns the plan (where it goes, what is reversed, what must be answered, or why it
+  /// is refused) and writes nothing; a POST with `from_status`, `reason` and `answers` runs it.
+  /// **It carries no destination**: the server reads it off the order's timeline, and
+  /// `undoStatusTo` on the order names it beforehand for the button.
+  ///
+  /// It replaces the app's use of `/reinstate`, `/unsettle` and `/undo-delivery` (decision ١١).
+  /// Those stay on the server for older app versions.
+  static String undoStatus(int orderId) => '/orders/$orderId/undo-status';
 
   /// What is missing from each line — and so what the customer is charged, since a line is
   /// billed for what is left of it. A PATCH rather than a POST: nothing is recorded on the

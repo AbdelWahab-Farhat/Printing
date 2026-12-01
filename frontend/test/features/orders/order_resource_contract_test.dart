@@ -119,6 +119,14 @@ void main() {
     'cancelled_at': 'the timeline reads `transitions`, not the per-status columns',
 
     'sort_order': 'the server sends the lines already in order; the app renders them as sent',
+
+    // The three single-purpose undos, kept on the server for older app versions. This app uses
+    // `undo_status_to` and «تراجع إلى «X»» for every status (ORDER-STATUS-UNDO decision ١١).
+    'reinstate_to': 'replaced by `undo_status_to`; kept on the server for older builds',
+    'reinstate_to_label': 'replaced by `undo_status_to_label`; kept on the server for older builds',
+    'can_unsettle': 'replaced by `undo_status_to`; kept on the server for older builds',
+    'undo_delivery_to': 'replaced by `undo_status_to`; kept on the server for older builds',
+    'undo_delivery_to_label': 'replaced by `undo_status_to_label`; kept on the server for older builds',
   };
 
   for (final MapEntry(key: name, value: generated) in contracts.entries) {

@@ -322,14 +322,33 @@ final class CarrierService
      */
     public function refuseIfCarrierReportedDelivery(Order $order): void
     {
+        $parcel = $this->parcelThatReportedDelivery($order);
+
+        if ($parcel !== null) {
+            throw DeliveryWasReportedByTheCarrier::make((string) ($parcel->code ?? $parcel->getKey()));
+        }
+    }
+
+    /**
+     * Whether Nawris is the one that said this order was delivered — the same reading as the
+     * refusal above, as a fact. «تراجع عن الحالة» allows that undo with a warning instead
+     * (ORDER-STATUS-UNDO.md, decision ١٨).
+     */
+    public function carrierReportedDelivery(Order $order): bool
+    {
+        return $this->parcelThatReportedDelivery($order) !== null;
+    }
+
+    private function parcelThatReportedDelivery(Order $order): ?NawrisParcel
+    {
         $parcel = NawrisParcel::query()
             ->whereHas('links', fn ($q) => $q->where('order_id', $order->getKey()))
             ->latest('id')
             ->first();
 
-        if ($parcel !== null && $parcel->remote_status_code === NawrisStatusCode::Delivered->value) {
-            throw DeliveryWasReportedByTheCarrier::make((string) ($parcel->code ?? $parcel->getKey()));
-        }
+        return $parcel !== null && $parcel->remote_status_code === NawrisStatusCode::Delivered->value
+            ? $parcel
+            : null;
     }
 
     /**

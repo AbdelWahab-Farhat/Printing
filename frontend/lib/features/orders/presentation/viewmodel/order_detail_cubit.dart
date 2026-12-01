@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart' show Either;
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/features/orders/models/delivery_payer_change.dart';
 import 'package:dayaa/features/orders/models/order.dart';
+import 'package:dayaa/features/orders/models/status_undo_plan.dart';
 import 'package:dayaa/features/orders/usecases/archive_order.dart';
 import 'package:dayaa/features/orders/usecases/change_delivery_payer.dart';
 import 'package:dayaa/features/orders/usecases/change_order_compensation.dart';
@@ -11,9 +12,8 @@ import 'package:dayaa/features/orders/usecases/confirm_deposit_receipt.dart';
 import 'package:dayaa/features/orders/usecases/confirm_ready_message.dart';
 import 'package:dayaa/features/orders/usecases/get_order.dart';
 import 'package:dayaa/features/orders/usecases/manage_order_designs.dart';
-import 'package:dayaa/features/orders/usecases/reinstate_order.dart';
 import 'package:dayaa/features/orders/usecases/set_order_design_fee.dart';
-import 'package:dayaa/features/orders/usecases/undo_order_step.dart';
+import 'package:dayaa/features/orders/usecases/undo_order_status.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -41,9 +41,8 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     required GetOrder getOrder,
     required AddOrderDesign addDesign,
     required ReviewOrderDesign reviewDesign,
-    required ReinstateOrder reinstateOrder,
-    required UnsettleOrder unsettleOrder,
-    required UndoOrderDelivery undoOrderDelivery,
+    required PreviewStatusUndo previewStatusUndo,
+    required UndoOrderStatus undoOrderStatus,
     required DeleteOrder deleteOrder,
     required RestoreOrder restoreOrder,
     required ConfirmReadyMessage confirmReadyMessage,
@@ -57,9 +56,8 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
        _getOrder = getOrder,
        _addDesign = addDesign,
        _reviewDesign = reviewDesign,
-       _reinstateOrder = reinstateOrder,
-       _unsettleOrder = unsettleOrder,
-       _undoOrderDelivery = undoOrderDelivery,
+       _previewStatusUndo = previewStatusUndo,
+       _undoOrderStatus = undoOrderStatus,
        _deleteOrder = deleteOrder,
        _restoreOrder = restoreOrder,
        _confirmReadyMessage = confirmReadyMessage,
@@ -78,18 +76,14 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
 
   /// **The one status this Cubit does write**, and the exception that proves the rule above it.
   /// Moving an order belongs to [OrderStatusCubit] because a move asks for whatever its
-  /// destination wants; undoing a cancellation asks for nothing and offers no choice — the
-  /// server reads where the order goes off its own timeline — so sending somebody to a screen
-  /// that would draw one button and no fields is a screen for the sake of symmetry.
-  final ReinstateOrder _reinstateOrder;
-
-  /// The two other undos of one recorded move, held here for the reason [_reinstateOrder] is:
-  /// no destination to choose, no fields beyond a reason, and the answer *is* the order.
-  final UnsettleOrder _unsettleOrder;
-  final UndoOrderDelivery _undoOrderDelivery;
+  /// destination wants; «تراجع عن الحالة» offers no choice — the server reads where the order
+  /// goes off its own timeline — and what it asks fits in a dialog, so a screen of its own would
+  /// be a screen for the sake of symmetry.
+  final PreviewStatusUndo _previewStatusUndo;
+  final UndoOrderStatus _undoOrderStatus;
 
   /// **The other two statuses this Cubit writes**, and they are not statuses at all — which is
-  /// why they are here beside the reinstate rather than on the move screen. Neither offers a
+  /// why they are here beside the undo rather than on the move screen. Neither offers a
   /// destination and neither asks for a field: the whole of each is a confirmation carrying the
   /// server's own preview of what it will do to the warehouse.
   final DeleteOrder _deleteOrder;
@@ -175,53 +169,45 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     return null;
   }
 
-  /// Undoes a cancellation made by mistake, putting the order back where it stood.
+  /// What «تراجع عن الحالة» would do, read when the button is tapped.
   ///
-  /// **Answers with the failure rather than parking it in the state**, like [addDesigns]: the
-  /// order underneath is still perfectly drawable, and the screen has a snackbar for the
-  /// server's sentence.
+  /// **Asked every time rather than kept on the order.** The plan needs the carrier and the
+  /// shortages, which the order resource may not ask, and it changes with every payment, scrap
+  /// and move — a copy from the last show would describe an undo that no longer exists.
   ///
-  /// The order comes back changed in more than its status — it is no longer final, its
-  /// `available_transitions` are a real list again, and the cancellation banner is gone — so the
-  /// response replaces what is on screen rather than being followed by a re-read.
-  Future<Failure?> reinstate({String? reason}) =>
-      _undo(() => _reinstateOrder(_orderId, reason: reason));
-
-  /// «تراجع عن التسوية» — back to «تم الاستلام», so money on the order can be corrected.
-  Future<Failure?> unsettle({required String reason}) =>
-      _undo(() => _unsettleOrder(_orderId, reason: reason));
-
-  /// «تراجع عن التسليم» — back to wherever the order was delivered from.
-  Future<Failure?> undoDelivery({required String reason}) =>
-      _undo(() => _undoOrderDelivery(_orderId, reason: reason));
-
-  /// The shape the three undos share: spin, send, and put the answer on screen — or the order as
-  /// it was, beside the failure, when the server refuses.
-  Future<Failure?> _undo(Future<Either<Failure, Order>> Function() send) async {
+  /// The screen is marked busy while it is asked, so a second tap cannot open a second dialog.
+  /// Null when there is no order yet or something else is already running.
+  Future<Either<Failure, StatusUndoPlan>?> previewUndo() async {
     final order = state.order;
     if (order == null || state.isWorking) return null;
 
     emit(OrderDetailState.loaded(order: order, isWorking: true));
 
-    final result = await send();
+    final result = await _previewStatusUndo(_orderId);
 
     if (isClosed) return null;
 
-    return result.fold(
-      (failure) {
-        // Back to the order exactly as it was: nothing about it changed, and leaving the screen
-        // spinning over a refusal is how a tap looks like it worked.
-        emit(OrderDetailState.loaded(order: order));
+    emit(OrderDetailState.loaded(order: state.order ?? order));
 
-        return failure;
-      },
-      (updated) {
-        emit(OrderDetailState.loaded(order: updated));
-
-        return null;
-      },
-    );
+    return result;
   }
+
+  /// Takes the order one step back — out of any status, «إلغاء تام» and «تم التسوية» included.
+  ///
+  /// **Answers with the failure rather than parking it in the state**, like [addDesigns]: the
+  /// dialog that asked stays open and shows it, under the very question when the server keyed it
+  /// `answers.{key}`.
+  ///
+  /// The order comes back changed in more than its status — its transitions, its stock and its
+  /// money may all differ — so the response replaces what is on screen rather than being
+  /// followed by a re-read.
+  Future<Failure?> undoStatus({
+    required String fromStatus,
+    required String reason,
+    required Map<String, Object> answers,
+  }) => _write(
+    () => _undoOrderStatus(_orderId, fromStatus: fromStatus, reason: reason, answers: answers),
+  );
 
   /// Archives the order, and keeps it on screen.
   ///
@@ -231,7 +217,7 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
   /// the place of «حذف», and somebody who pressed it by mistake can undo it without going and
   /// finding it in الأرشيف first. The list behind is handed the same row and drops it.
   ///
-  /// **Answers with the failure rather than parking it in the state**, exactly as [reinstate]
+  /// **Answers with the failure rather than parking it in the state**, exactly as [undoStatus]
   /// does — and this one has more to say than most: «عليها مبلغ مدفوع» and «لها طرد مفتوح لدى
   /// نورس» each name the thing to do first, and neither could be written here without this app
   /// holding a copy of a ledger and of a parcel's state at the carrier.
@@ -241,7 +227,7 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
   ///
   /// The order comes back live, so this screen redraws as an ordinary order: its transitions are
   /// a real list once more and its `stock_effect` flips to the delete's preview. Nothing is
-  /// re-read afterwards for the reason [reinstate] gives — the response *is* the answer, and a
+  /// re-read afterwards for the reason [undoStatus] gives — the response *is* the answer, and a
   /// second GET would only be a chance for the two to disagree.
   ///
   /// The refusals worth naming: a shelf that no longer holds enough, and a warehouse retired
@@ -255,7 +241,7 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
   /// **The switch follows the server, never the tap.** The order that comes back carries the
   /// stamp and the name behind it, neither of which this app can invent, so the row redraws from
   /// the answer; a refusal leaves the switch exactly where it was, which is [_write]'s whole
-  /// shape. Nothing is re-read afterwards, for the reason [reinstate] gives.
+  /// shape. Nothing is re-read afterwards, for the reason [undoStatus] gives.
   Future<Failure?> confirmReadyMessage({required bool sent}) =>
       _write(() => _confirmReadyMessage(_orderId, sent: sent));
 

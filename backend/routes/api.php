@@ -42,6 +42,7 @@ use App\Application\Api\V1\Controllers\OrderPaymentController;
 use App\Application\Api\V1\Controllers\OrderPaymentFilterController;
 use App\Application\Api\V1\Controllers\OrderPaymentReviewController;
 use App\Application\Api\V1\Controllers\OrderPaymentSettlementController;
+use App\Application\Api\V1\Controllers\OrderStatusUndoController;
 use App\Application\Api\V1\Controllers\OrderTicketController;
 use App\Application\Api\V1\Controllers\PermissionController;
 use App\Application\Api\V1\Controllers\ProductCategoryController;
@@ -635,6 +636,14 @@ Route::prefix('v1')->group(function (): void {
         // And out of «تم الاستلام», back to wherever the order was delivered from.
         Route::post('orders/{order}/undo-delivery', [OrderController::class, 'undoDelivery'])
             ->middleware('can:orders.status.undo_delivery')->name('orders.undo_delivery');
+
+        // «تراجع عن الحالة» — one step back from any status (ORDER-STATUS-UNDO.md). The preview
+        // writes nothing and the undo re-plans under the lock; both cost the one grant, which
+        // nobody holds until the owner hands it out.
+        Route::get('orders/{order}/undo-status', [OrderStatusUndoController::class, 'show'])
+            ->middleware('can:orders.status.undo')->name('orders.undo_status.show');
+        Route::post('orders/{order}/undo-status', [OrderStatusUndoController::class, 'store'])
+            ->middleware('can:orders.status.undo')->name('orders.undo_status');
 
         // What is missing from each line — and therefore what the customer is charged, since a
         // line is billed for what is left of it. `can:` sits here rather than in the request

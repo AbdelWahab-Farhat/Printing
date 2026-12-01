@@ -29,6 +29,7 @@ use App\Domain\Investor\Listeners\PostPurchaseWhenScrapIsDrawn;
 use App\Domain\Investor\Listeners\PostPurchaseWhenStockIsRedrawn;
 use App\Domain\Investor\Listeners\ReleaseProfitWhenBothGatesOpen;
 use App\Domain\Investor\Listeners\ReturnExpenseChargesWhenStockComesBack;
+use App\Domain\Investor\Listeners\ReversePurchaseWhenScrapIsReversed;
 use App\Domain\Investor\Listeners\UnwindEarningsWhenDeliveryIsUndone;
 use App\Domain\Investor\Listeners\UnwindEarningsWhenOrderIsDeleted;
 use App\Domain\Notification\Channels\CustomerPushChannel;
@@ -39,9 +40,9 @@ use App\Domain\Notification\Listeners\NotifyCustomerWhenWalletToppedUp;
 use App\Domain\Notification\Listeners\NotifyEmployeeWhenWalletMoves;
 use App\Domain\Notification\Listeners\NotifyOnInternalTicketActivity;
 use App\Domain\Notification\Listeners\NotifyWhenCustomerWritesToSupport;
+use App\Domain\Notification\Listeners\NotifyWhenDesignFeeIsFilled;
 use App\Domain\Notification\Listeners\NotifyWhenDesignTicketIsAssigned;
 use App\Domain\Notification\Listeners\NotifyWhenDesignTicketMessageIsPosted;
-use App\Domain\Notification\Listeners\NotifyWhenDesignFeeIsFilled;
 use App\Domain\Notification\Listeners\NotifyWhenDesignTicketProgresses;
 use App\Domain\Notification\Listeners\NotifyWhenInternalTicketClosesForSilence;
 use App\Domain\Notification\Listeners\NotifyWhenInternalTicketReplyIsOverdue;
@@ -49,6 +50,7 @@ use App\Domain\Notification\Listeners\NotifyWhenOrderDepositIsChosen;
 use App\Domain\Notification\Listeners\NotifyWhenOrderEntersShortage;
 use App\Domain\Notification\Listeners\NotifyWhenOrderIsRequested;
 use App\Domain\Notification\Listeners\NotifyWhenOrderStatusChanges;
+use App\Domain\Notification\Listeners\NotifyWhenOrderStatusIsUndone;
 use App\Domain\Notification\Listeners\NotifyWhenSalariesPosted;
 use App\Domain\Notification\Listeners\NotifyWhenShortageIsAssigned;
 use App\Domain\Notification\Support\FcmClient;
@@ -67,8 +69,10 @@ use App\Domain\Order\Events\OrderProfitFinalised;
 use App\Domain\Order\Events\OrderProfitUnwound;
 use App\Domain\Order\Events\OrderRequested;
 use App\Domain\Order\Events\OrderScrapDrawn;
+use App\Domain\Order\Events\OrderScrapReversed;
 use App\Domain\Order\Events\OrderShortagesRecorded;
 use App\Domain\Order\Events\OrderStatusChanged;
+use App\Domain\Order\Events\OrderStatusUndone;
 use App\Domain\Order\Events\OrderStockDrawn;
 use App\Domain\Order\Events\OrderStockRedrawn;
 use App\Domain\Order\Queries\OrderCustomerActivity;
@@ -237,6 +241,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(OrderDeliveryUndone::class, UnwindEarningsWhenDeliveryIsUndone::class);
         Event::listen(OrderStockDrawn::class, PostPurchasesWhenStockLeaves::class);
         Event::listen(OrderScrapDrawn::class, PostPurchaseWhenScrapIsDrawn::class);
+        // And its mirror: a scrap entered by mistake and taken back (ORDER-STATUS-UNDO.md ١٤).
+        Event::listen(OrderScrapReversed::class, ReversePurchaseWhenScrapIsReversed::class);
 
         // **A draw beside a settled one, not a correction of it** — which is why a restore has
         // an event of its own rather than a second dispatch of `OrderStockDrawn`: its fresh draw
@@ -264,6 +270,8 @@ class AppServiceProvider extends ServiceProvider
         // of what is worth a bell, so a second listener can want a different subset without
         // touching Orders. Same queued, after-commit bargain as the line above.
         Event::listen(OrderStatusChanged::class, NotifyWhenOrderStatusChanges::class);
+        // «تراجع عن الحالة» — staff only, the same queued, after-commit bargain.
+        Event::listen(OrderStatusUndone::class, NotifyWhenOrderStatusIsUndone::class);
 
         // وولادةُ الطلبية من التطبيق ليست انتقالاً يسمعه السطرُ أعلاه — تولد «بانتظار المراجعة»
         // ولا تنتقل إليها — فلها حدثُها. البرنامجُ نفسه: مُدرَجٌ وبعد الإيداع.

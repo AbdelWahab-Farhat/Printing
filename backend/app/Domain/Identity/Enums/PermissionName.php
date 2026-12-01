@@ -210,6 +210,12 @@ enum PermissionName: string
     // credited with. Granted on day one to the roles that can mark an order delivered. See
     // `UndoOrderDelivery`.
     case UndoOrderDelivery = 'orders.status.undo_delivery';
+
+    // **«تراجع عن الحالة» — one step back from wherever the order stands**, reversing what that
+    // move did: stock back to its batches, a deposit back out of the ledger, production costs
+    // taken off. Wider than every grant above it, so nobody holds it until the owner hands it out
+    // (owner's decision, 2026-11-30). See Docs/orders/ORDER-STATUS-UNDO.md.
+    case UndoOrderStatus = 'orders.status.undo';
     case RecordCourierReturn = 'orders.status.returned_courier';
     case RecordCarrierReturn = 'orders.status.returned_carrier';
     case RecordOfficeReturn = 'orders.status.returned_office';
@@ -544,6 +550,7 @@ enum PermissionName: string
             self::SettleOrders => 'تسوية مبلغ الطلبية',
             self::UnsettleOrders => 'التراجع عن تسوية الطلبية',
             self::UndoOrderDelivery => 'التراجع عن تسليم الطلبية',
+            self::UndoOrderStatus => 'التراجع عن حالة الطلبية خطوةً إلى الوراء',
             self::RecordCourierReturn => 'تسجيل راجع لدى المندوب',
             self::RecordCarrierReturn => 'تسجيل راجع لدى شركة التوصيل',
             self::RecordOfficeReturn => 'تسجيل راجع مكتب',
@@ -671,6 +678,7 @@ enum PermissionName: string
             // roles screen is read by somebody deciding what a job involves.
             self::RecordPartialDelivery,
             self::UndoOrderDelivery, self::SettleOrders, self::UnsettleOrders,
+            self::UndoOrderStatus,
             self::RecordCourierReturn, self::RecordCarrierReturn,
             self::RecordOfficeReturn, self::ResendOrders,
             self::CancelOrders => 'حالات الطلبيات',

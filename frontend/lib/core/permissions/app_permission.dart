@@ -219,6 +219,10 @@ enum AppPermission {
   /// العقد مع الخادم حالةً بحالة — `permission_contract_test`.
   unsettleOrders('orders.status.unsettle', 'التراجع عن تسوية الطلبية'),
   undoOrderDelivery('orders.status.undo_delivery', 'التراجع عن تسليم الطلبية'),
+
+  /// «تراجع إلى «X»» on any status (ORDER-STATUS-UNDO.md). Granted to nobody; the owner hands it
+  /// out. The app does not ask it either: the server sends `undo_status_to` only to its holders.
+  undoOrderStatus('orders.status.undo', 'التراجع عن حالة الطلبية خطوةً إلى الوراء'),
   recordCourierReturn(
     'orders.status.returned_courier',
     'تسجيل راجع لدى المندوب',

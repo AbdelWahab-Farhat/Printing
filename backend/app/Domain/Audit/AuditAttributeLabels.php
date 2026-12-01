@@ -504,6 +504,8 @@ final class AuditAttributeLabels
             'to_status' => 'إلى حالة',
             'reason' => 'السبب',
             'user_id' => 'المستخدم',
+            'undoes_transition_id' => 'تتراجع عن الحركة',
+            'effects' => 'أثر الحركة',
         ],
         // "Manage order lines" — one row per changed line, written once. See OrderLineEdit.
         'order_line_edit' => [

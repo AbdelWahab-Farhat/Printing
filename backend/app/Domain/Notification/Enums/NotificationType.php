@@ -21,6 +21,7 @@ use App\Domain\Notification\Definitions\OrderAwaitsReview;
 use App\Domain\Notification\Definitions\OrderDesignFeeFilledFromPay;
 use App\Domain\Notification\Definitions\OrderReachedShortage;
 use App\Domain\Notification\Definitions\OrderReachedStatus;
+use App\Domain\Notification\Definitions\OrderStatusWasUndone;
 use App\Domain\Notification\Definitions\SalariesPostedSummary;
 use App\Domain\Notification\Definitions\ShortageAssignedToYou;
 
@@ -49,6 +50,14 @@ enum NotificationType: string
      * status itself rides in the payload. See {@see OrderReachedStatus}.
      */
     case OrderStatusChanged = 'order.status';
+
+    /**
+     * «تراجع عن الحالة» took an order one step back — staff only, never the customer
+     * (ORDER-STATUS-UNDO.md, decision ٤). Its own type rather than a scope of the one above: an
+     * undo is not a status reached, and muting «جاهزة» must not hide that «جاهزة» was taken back.
+     * See {@see OrderStatusWasUndone}.
+     */
+    case OrderStatusUndone = 'order.status_undone';
 
     /**
      * طلبيةٌ وصلت من تطبيق العميل، وتنتظر مَن يقبلها أو يرفضها.
@@ -152,6 +161,7 @@ enum NotificationType: string
         return match ($this) {
             self::OrderShortage => OrderReachedShortage::class,
             self::OrderStatusChanged => OrderReachedStatus::class,
+            self::OrderStatusUndone => OrderStatusWasUndone::class,
             self::OrderRequested => OrderAwaitsReview::class,
             self::OrderDepositChosen => CustomerChoseDeposit::class,
             self::OrderDesignFeeFilled => OrderDesignFeeFilledFromPay::class,
@@ -182,6 +192,7 @@ enum NotificationType: string
         return match ($this) {
             self::OrderShortage => 'warning',
             self::OrderStatusChanged => 'order',
+            self::OrderStatusUndone => 'warning',
             // المفتاحُ نفسه: طلبيةٌ هي الخبر، والتطبيقُ يعرف رسمها منذ أول نسخة.
             self::OrderRequested => 'order',
             self::OrderDepositChosen => 'order',
@@ -221,6 +232,7 @@ enum NotificationType: string
         return match ($this) {
             self::OrderShortage => 'نواقص طلبية',
             self::OrderStatusChanged => 'حالة طلبية',
+            self::OrderStatusUndone => 'تراجع عن حالة طلبية',
             self::OrderRequested => 'طلبية من التطبيق',
             self::OrderDepositChosen => 'عربون اختاره العميل',
             self::OrderDesignFeeFilled => 'أجرة تصميم تلقائية',

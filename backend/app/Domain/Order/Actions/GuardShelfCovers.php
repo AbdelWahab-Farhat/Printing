@@ -39,6 +39,21 @@ final class GuardShelfCovers
      */
     public function __invoke(Order $order, array $plan, string $field): void
     {
+        $refusal = $this->refusal($order, $plan, $field);
+
+        if ($refusal !== null) {
+            throw $refusal;
+        }
+    }
+
+    /**
+     * The same judgement, returned rather than thrown — for a preview that reports a refusal as
+     * a sentence (`PlanStatusUndo`) instead of stopping on it.
+     *
+     * @param  list<array{item: OrderItem, figure: string, field?: string}>  $plan
+     */
+    public function refusal(Order $order, array $plan, string $field): ?OrderStockShortfall
+    {
         $shelves = [];
         $returned = [];
         $required = [];
@@ -82,8 +97,8 @@ final class GuardShelfCovers
             $reportedUnder ??= $askedBy[$key] ?? null;
         }
 
-        if ($shortfalls !== []) {
-            throw OrderStockShortfall::make($shortfalls, $reportedUnder ?? $field);
-        }
+        return $shortfalls === []
+            ? null
+            : OrderStockShortfall::make($shortfalls, $reportedUnder ?? $field);
     }
 }

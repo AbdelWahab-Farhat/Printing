@@ -480,6 +480,16 @@ final class InvestorService
     }
 
     /**
+     * Reverse what a scrap draw paid the deals — see {@see PostDealStockPurchases::reverseForMovement()}.
+     *
+     * @return list<InvestorWalletEntry>
+     */
+    public function reverseStockPurchaseForMovement(int $stockMovementId): array
+    {
+        return $this->postStockPurchases->reverseForMovement($stockMovementId);
+    }
+
+    /**
      * «هذه الطلبية — من أخذ منها، وكم، وهل أخذه فعلاً» — see {@see OrderInvestorSharesQuery}.
      *
      * Empty for every order that drew on nothing but the company's own stock.

@@ -15,14 +15,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// here turning a code into Arabic would give up both.
 ///
 /// **A bespoke dialog rather than `showDestructiveDialog`**, for the reason
-/// `reinstate_order_dialog.dart` is one: there is a *list* in the middle of the body. The shared
+/// `undo_status_dialog.dart` is one: there is a *list* in the middle of the body. The shared
 /// dialog takes a single centred paragraph, and «كيس شحن 25*35 — 300 قطعة» folded into a
 /// sentence is exactly the thing somebody needs to read down, item by item, before agreeing to
 /// move it.
 ///
 /// **The list is the loud part, not the title.** Whether the goods come back or go out again is
 /// what the reader is being asked about, so the lines sit in the error container the way the
-/// reinstate dialog's own warning does — and on a [StockEffectKind.none] there is no panel at
+/// undo dialog's own warnings do — and on a [StockEffectKind.none] there is no panel at
 /// all, because a red box around «لا يتحرّك شيء» is a warning about nothing.
 ///
 /// Returns `true` when confirmed and null otherwise — the same three-way answer

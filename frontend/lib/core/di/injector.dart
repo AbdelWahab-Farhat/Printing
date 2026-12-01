@@ -239,12 +239,11 @@ import 'package:dayaa/features/orders/usecases/manage_order_designs.dart';
 import 'package:dayaa/features/orders/usecases/manage_order_payments.dart';
 import 'package:dayaa/features/orders/usecases/record_scrap_loss.dart';
 import 'package:dayaa/features/orders/usecases/record_vendor_cost.dart';
-import 'package:dayaa/features/orders/usecases/reinstate_order.dart';
 import 'package:dayaa/features/orders/usecases/save_order_invoice_pdf.dart';
 import 'package:dayaa/features/orders/usecases/set_order_design_fee.dart';
 import 'package:dayaa/features/orders/usecases/set_order_shortages.dart';
 import 'package:dayaa/features/orders/usecases/take_order.dart';
-import 'package:dayaa/features/orders/usecases/undo_order_step.dart';
+import 'package:dayaa/features/orders/usecases/undo_order_status.dart';
 import 'package:dayaa/features/orders/usecases/update_order_invoice.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/product_categories_cubit.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/product_detail_cubit.dart';
@@ -1231,18 +1230,14 @@ abstract final class Injector {
       ..registerLazySingleton<ChangeOrderStatus>(
         () => ChangeOrderStatus(sl<OrderRepository>()),
       )
-      // Undoing a cancellation. Its own use case rather than an arm of ChangeOrderStatus: the
+      // «تراجع عن الحالة». Its own use cases rather than an arm of ChangeOrderStatus: the
       // server treats it as the undo of a recorded move rather than a move on the map, and it
-      // takes no destination — see [ReinstateOrder].
-      ..registerLazySingleton<ReinstateOrder>(
-        () => ReinstateOrder(sl<OrderRepository>()),
+      // takes no destination — see [UndoOrderStatus].
+      ..registerLazySingleton<PreviewStatusUndo>(
+        () => PreviewStatusUndo(sl<OrderRepository>()),
       )
-      // The same kind of undo, out of «تم التسوية» and out of «تم الاستلام».
-      ..registerLazySingleton<UnsettleOrder>(
-        () => UnsettleOrder(sl<OrderRepository>()),
-      )
-      ..registerLazySingleton<UndoOrderDelivery>(
-        () => UndoOrderDelivery(sl<OrderRepository>()),
+      ..registerLazySingleton<UndoOrderStatus>(
+        () => UndoOrderStatus(sl<OrderRepository>()),
       )
       ..registerLazySingleton<SetOrderShortages>(
         () => SetOrderShortages(sl<OrderRepository>()),
@@ -1471,12 +1466,11 @@ abstract final class Injector {
           getOrder: sl<GetOrder>(),
           addDesign: sl<AddOrderDesign>(),
           reviewDesign: sl<ReviewOrderDesign>(),
-          reinstateOrder: sl<ReinstateOrder>(),
-          unsettleOrder: sl<UnsettleOrder>(),
-          undoOrderDelivery: sl<UndoOrderDelivery>(),
-          // Both here rather than on a Cubit of the archive's own, for the reason the reinstate
-          // is: the answer to either *is* the order, so the screen that has to redraw it is the
-          // one that should hold the call.
+          previewStatusUndo: sl<PreviewStatusUndo>(),
+          undoOrderStatus: sl<UndoOrderStatus>(),
+          // Both here rather than on a Cubit of the archive's own, for the reason the undo is:
+          // the answer to either *is* the order, so the screen that has to redraw it is the one
+          // that should hold the call.
           deleteOrder: sl<DeleteOrder>(),
           restoreOrder: sl<RestoreOrder>(),
           confirmReadyMessage: sl<ConfirmReadyMessage>(),

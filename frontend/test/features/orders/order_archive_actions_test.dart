@@ -19,8 +19,7 @@ import 'package:dayaa/features/orders/usecases/confirm_deposit_receipt.dart';
 import 'package:dayaa/features/orders/usecases/confirm_ready_message.dart';
 import 'package:dayaa/features/orders/usecases/get_order.dart';
 import 'package:dayaa/features/orders/usecases/manage_order_designs.dart';
-import 'package:dayaa/features/orders/usecases/reinstate_order.dart';
-import 'package:dayaa/features/orders/usecases/undo_order_step.dart';
+import 'package:dayaa/features/orders/usecases/undo_order_status.dart';
 import 'package:dayaa/features/orders/usecases/update_order_invoice.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -72,11 +71,7 @@ void main() {
   Order order({
     DateTime? deletedAt,
     StockEffect? effect = returning,
-    OrderStatus? reinstateTo,
-    String? reinstateToLabel,
   }) => Order(
-    reinstateTo: reinstateTo,
-    reinstateToLabel: reinstateToLabel,
     id: 55,
     code: '55',
     status: OrderStatus.ready,
@@ -141,9 +136,8 @@ void main() {
           getOrder: GetOrder(repository),
           addDesign: AddOrderDesign(repository),
           reviewDesign: ReviewOrderDesign(repository),
-          reinstateOrder: ReinstateOrder(repository),
-          unsettleOrder: UnsettleOrder(repository),
-          undoOrderDelivery: UndoOrderDelivery(repository),
+          previewStatusUndo: PreviewStatusUndo(repository),
+          undoOrderStatus: UndoOrderStatus(repository),
           deleteOrder: DeleteOrder(repository),
           restoreOrder: RestoreOrder(repository),
           confirmReadyMessage: ConfirmReadyMessage(repository),
@@ -601,34 +595,5 @@ void main() {
     // Assert
     expect(find.text('لا تملك صلاحية تغيير حالة هذه الطلبية'), findsNothing);
     expect(find.text('الطلبية في الأرشيف — لا تُغيَّر حالتها قبل استعادتها'), findsNothing);
-  });
-
-  testWidgets('an archived cancelled order is offered no «تراجع عن الإلغاء»', (tester) async {
-    // Arrange — `reinstate_to` is not withheld from a trashed order, so the button would be
-    // drawn under a note that has just said the order is in الأرشيف: two sentences arguing, and
-    // the tap earns a 404 because every write route refuses a deleted order.
-    //
-    // **A phone-shaped surface rather than the 800×600 default**, because this test's whole
-    // claim is that something is *absent*: the button sits under the note, which is the last
-    // thing the default viewport has room to build, and a sliver that was never built would
-    // pass this test without the fix.
-    tester.view.physicalSize = const Size(1290, 2796);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await sign(
-      ['orders.view', 'orders.payments.view', 'orders.restore'],
-      order(
-        deletedAt: DateTime(2026, 9, 10),
-        effect: rededucting,
-        reinstateTo: OrderStatus.ready,
-        reinstateToLabel: 'جاهزة',
-      ),
-    );
-    await tester.pumpWidget(detail());
-    await tester.pumpAndSettle();
-
-    // Assert
-    expect(find.textContaining('تراجع عن الإلغاء'), findsNothing);
   });
 }

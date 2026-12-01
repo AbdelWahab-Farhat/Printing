@@ -19,6 +19,7 @@ import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/orders/models/order_ticket.dart';
 import 'package:dayaa/features/orders/models/orders_sort.dart';
 import 'package:dayaa/features/orders/models/production_cost_entry.dart';
+import 'package:dayaa/features/orders/models/status_undo_plan.dart';
 import 'package:dayaa/features/orders/repositories/order_repository.dart';
 import 'package:dayaa/features/orders/usecases/update_order_invoice.dart';
 import 'package:dio/dio.dart';
@@ -345,30 +346,31 @@ class OrderRepositoryImpl implements OrderRepository {
   }
 
   @override
-  Future<Either<Failure, Order>> reinstate(int orderId, {String? reason}) {
+  Future<Either<Failure, StatusUndoPlan>> previewStatusUndo(int orderId) {
+    return safeRequest<StatusUndoPlan>(
+      () async => _dio.get(OrderEndpoints.undoStatus(orderId)),
+      parse: (data) => StatusUndoPlan.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, Order>> undoStatus(
+    int orderId, {
+    required String fromStatus,
+    required String reason,
+    required Map<String, Object> answers,
+  }) {
     return safeRequest<Order>(
       () async => _dio.post(
-        OrderEndpoints.reinstate(orderId),
-        // An empty note is left out rather than sent as null, the same way [changeStatus]
-        // treats its own: a field somebody did not fill is not a field set to nothing.
-        data: <String, dynamic>{if (reason != null && reason.isNotEmpty) 'reason': reason},
+        OrderEndpoints.undoStatus(orderId),
+        data: <String, dynamic>{
+          'from_status': fromStatus,
+          'reason': reason,
+          // Left out when nothing was asked: an empty JSON array and an empty object are the
+          // same `[]` to PHP, and the request validates `answers` as an array.
+          if (answers.isNotEmpty) 'answers': answers,
+        },
       ),
-      parse: (data) => Order.fromJson(data as Map<String, dynamic>),
-    );
-  }
-
-  @override
-  Future<Either<Failure, Order>> unsettle(int orderId, {required String reason}) {
-    return safeRequest<Order>(
-      () async => _dio.post(OrderEndpoints.unsettle(orderId), data: <String, dynamic>{'reason': reason}),
-      parse: (data) => Order.fromJson(data as Map<String, dynamic>),
-    );
-  }
-
-  @override
-  Future<Either<Failure, Order>> undoDelivery(int orderId, {required String reason}) {
-    return safeRequest<Order>(
-      () async => _dio.post(OrderEndpoints.undoDelivery(orderId), data: <String, dynamic>{'reason': reason}),
       parse: (data) => Order.fromJson(data as Map<String, dynamic>),
     );
   }
