@@ -12,6 +12,7 @@ import 'package:dayaa/core/widgets/filter_option_chip.dart';
 import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_board_cubit.dart';
 import 'package:dayaa/features/followups/presentation/widgets/followup_ui.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -74,7 +75,10 @@ class _BoardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('لوحة المتابعة')),
+      appBar: AppBar(
+        leading: AppFrame.menuButtonFor(context),
+        title: const Text('لوحة المتابعة'),
+      ),
       body: BlocBuilder<FollowupBoardCubit, FollowupBoardState>(
         builder: (context, state) {
           final board = state.board;

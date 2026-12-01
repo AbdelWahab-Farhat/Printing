@@ -5,6 +5,7 @@ import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/storage/quick_access_store.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -896,9 +897,10 @@ class _LinkTile extends StatelessWidget {
           ? onTap
           : () {
               // Closed first: leaving the drawer open behind the screen it opened means finding
-              // it still there on the way back.
+              // it still there on the way back. Opened through the frame so a page from the
+              // menu replaces the one before it instead of piling up above the tabs.
               Navigator.of(context).pop();
-              context.push(route);
+              AppFrame.openFromMenu(context, route);
             },
     );
   }

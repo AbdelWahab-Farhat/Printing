@@ -5,6 +5,7 @@ import 'package:dayaa/core/widgets/search_field.dart';
 import 'package:dayaa/features/cities/models/city.dart';
 import 'package:dayaa/features/cities/presentation/viewmodel/cities_cubit.dart';
 import 'package:dayaa/features/cities/presentation/widgets/city_card.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -40,7 +41,10 @@ class _CitiesView extends StatelessWidget {
     final cubit = context.read<CitiesCubit>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('مدن التوصيل')),
+      appBar: AppBar(
+        leading: AppFrame.menuButtonFor(context),
+        title: const Text('مدن التوصيل'),
+      ),
       body: Column(
         children: [
           Padding(

@@ -15,6 +15,7 @@ import 'package:dayaa/features/investment_fund/presentation/widgets/fund_capital
 import 'package:dayaa/features/investment_fund/presentation/widgets/fund_expense_sheet.dart';
 import 'package:dayaa/features/investment_fund/presentation/widgets/fund_total_card.dart';
 import 'package:dayaa/features/investment_fund/presentation/widgets/period_status_chip.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -75,7 +76,12 @@ class _FundView extends StatelessWidget {
       // شفّافٌ وبلا شريطٍ حين تملكهما الصدفة — سابقتُه `StockItemsPage`. والهيكلُ في الحالتين،
       // لا المستقلّة وحدها: الزرُّ العائم يحتاج هيكلاً يحمله.
       backgroundColor: isEmbedded ? Colors.transparent : null,
-      appBar: isEmbedded ? null : AppBar(title: const Text('الصندوق الاستثماري')),
+      appBar: isEmbedded
+          ? null
+          : AppBar(
+              leading: AppFrame.menuButtonFor(context),
+              title: const Text('الصندوق الاستثماري'),
+            ),
       floatingActionButtonLocation: AppSpeedDial.location,
       floatingActionButton: BlocBuilder<InvestmentFundCubit, InvestmentFundState>(
         builder: (context, state) => switch (state) {

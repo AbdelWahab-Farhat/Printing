@@ -15,6 +15,7 @@ import 'package:dayaa/features/followups/presentation/widgets/followup_outcome_s
 import 'package:dayaa/features/followups/presentation/widgets/followup_task_card.dart';
 import 'package:dayaa/features/followups/presentation/widgets/followup_ui.dart';
 import 'package:dayaa/features/orders/models/order.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -190,7 +191,10 @@ class _FollowupsView extends StatelessWidget {
         isColleague && session.can(AppPermission.manageCustomerFollowups);
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        leading: AppFrame.menuButtonFor(context),
+        title: Text(title),
+      ),
       body: BlocBuilder<FollowupTodayCubit, FollowupTodayState>(
         builder: (context, state) => switch (state) {
           FollowupTodayLoading() => const Center(
