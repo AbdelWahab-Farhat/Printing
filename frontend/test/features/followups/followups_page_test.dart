@@ -227,16 +227,21 @@ void main() {
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
 
-      // Assert
+      // Assert — the day's progress, then the late task under «متأخرة» and the lapsed one
+      // under «عملاء منقطعون», each with its reason and the ways to reach them
+      expect(find.text('2 من 4 منجزة'), findsOneWidget);
+      expect(find.text('2 منجزة'), findsOneWidget);
+      expect(find.text('1 متأخرة'), findsOneWidget);
+      expect(find.text('متأخرة'), findsOneWidget);
+      expect(find.text('عملاء منقطعون'), findsOneWidget);
       expect(find.text('أحمد'), findsOneWidget);
-      expect(find.text('موعد متفق عليه'), findsOneWidget);
+      expect(find.textContaining('موعد متفق عليه · '), findsOneWidget);
       expect(find.text('متأخرة 3 أيام'), findsOneWidget);
       expect(find.text('عميل منقطع'), findsOneWidget);
-      expect(find.text('المنجز اليوم: 2'), findsOneWidget);
-      expect(find.text('اتصال'), findsNWidgets(2));
-      expect(find.text('واتساب'), findsNWidgets(2));
-      expect(find.text('فيسبوك'), findsNWidgets(2));
-      expect(find.text('نسخ الرسالة'), findsNWidgets(2));
+      expect(find.byTooltip('اتصال'), findsNWidgets(2));
+      expect(find.byTooltip('واتساب'), findsNWidgets(2));
+      expect(find.byTooltip('فيسبوك'), findsNWidgets(2));
+      expect(find.byTooltip('نسخ الرسالة'), findsNWidgets(2));
     },
   );
 
@@ -251,15 +256,42 @@ void main() {
     // Act
     await tester.tap(find.text('متابعة لاحقاً'));
     await tester.pump();
-    await tester.tap(find.text('حفظ'));
+    await tester.tap(find.text('حفظ النتيجة'));
     await tester.pump();
 
     // Assert
-    expect(
-      find.text('حدّد موعد المتابعة'),
-      findsNWidgets(2),
-    ); // the button and the error
+    expect(find.text('حدّد موعد المتابعة'), findsOneWidget);
     expect(repository.recorded, isNull);
+  });
+
+  testWidgets('«غداً» sets tomorrow as the day «متابعة لاحقاً» comes back', (
+    tester,
+  ) async {
+    // Arrange
+    await register([_task(id: 1, name: 'أحمد')]);
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('تسجيل النتيجة'));
+    await tester.pumpAndSettle();
+    final now = DateTime.now();
+
+    // Act
+    await tester.tap(find.text('متابعة لاحقاً'));
+    await tester.pump();
+    await tester.tap(find.text('غداً'));
+    await tester.pump();
+    await tester.tap(find.text('حفظ النتيجة'));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(repository.recorded?.outcome, FollowupOutcome.followUpLater);
+    expect(
+      repository.recorded?.callbackOn,
+      DateTime(now.year, now.month, now.day + 1),
+    );
+
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
   });
 
   testWidgets(
@@ -276,7 +308,7 @@ void main() {
       await tester.tap(find.text('مهتم'));
       await tester.pump();
       await tester.enterText(find.byType(TextField).last, 'يريد عرض سعر');
-      await tester.tap(find.text('حفظ'));
+      await tester.tap(find.text('حفظ النتيجة'));
       await tester.pumpAndSettle();
 
       // Assert
@@ -306,8 +338,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('ORD-55 — بدون عربون'));
       await tester.pump();
-      await tester.ensureVisible(find.text('حفظ'));
-      await tester.tap(find.text('حفظ'));
+      await tester.tap(find.text('حفظ النتيجة'));
       await tester.pumpAndSettle();
 
       // Assert
@@ -445,7 +476,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Act
+      // Act — «طلبية جديدة» waits behind «المزيد»
+      await tester.tap(find.byTooltip('المزيد'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('طلبية جديدة'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('حفظ طلبية 70'));

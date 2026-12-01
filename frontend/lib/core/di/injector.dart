@@ -130,6 +130,7 @@ import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_attempts_cubit.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_board_cubit.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_log_cubit.dart';
+import 'package:dayaa/features/followups/presentation/viewmodel/followup_reassign_cubit.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_settings_cubit.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_today_cubit.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_workers_cubit.dart';
@@ -1550,6 +1551,9 @@ abstract final class Injector {
       )
       ..registerFactory<FollowupSettingsCubit>(
         () => FollowupSettingsCubit(repository: sl<FollowupRepository>()),
+      )
+      ..registerFactory<FollowupReassignCubit>(
+        () => FollowupReassignCubit(repository: sl<FollowupRepository>()),
       );
   }
 

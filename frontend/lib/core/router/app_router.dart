@@ -46,6 +46,7 @@ import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/presentation/views/customer_followup_log_page.dart';
 import 'package:dayaa/features/followups/presentation/views/followup_attempts_page.dart';
 import 'package:dayaa/features/followups/presentation/views/followup_board_page.dart';
+import 'package:dayaa/features/followups/presentation/views/followup_reassign_page.dart';
 import 'package:dayaa/features/followups/presentation/views/followup_settings_page.dart';
 import 'package:dayaa/features/followups/presentation/views/followup_workers_page.dart';
 import 'package:dayaa/features/followups/presentation/views/followups_page.dart';
@@ -257,6 +258,9 @@ abstract final class Routes {
 
   /// «موظفو المتابعة». Same grants as the board.
   static const String followupWorkers = '/followup-workers';
+
+  /// «نقل مهام بين الموظفين», opened from «موظفو المتابعة». Behind `customer_followups.manage`.
+  static const String followupReassign = '/followup-workers/reassign';
 
   /// A colleague's list, from the board. Same grants as the board.
   static const String followupsOfPath = '/followups/team/:id';
@@ -954,6 +958,12 @@ abstract final class AppRouter {
             ? null
             : Routes.home,
         builder: (context, state) => const FollowupWorkersPage(),
+      ),
+      GoRoute(
+        path: Routes.followupReassign,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.manageCustomerFollowups) ? null : Routes.home,
+        builder: (context, state) => const FollowupReassignPage(),
       ),
       GoRoute(
         path: Routes.followupsOfPath,
