@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ChatPerson {
 
- int get id; String get name;
+ int get id; String get name;@JsonKey(name: 'photo_url') String? get photoUrl;
 /// Create a copy of ChatPerson
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $ChatPersonCopyWith<ChatPerson> get copyWith => _$ChatPersonCopyWithImpl<ChatPer
 @override
 bool operator ==(Object other) {
   final _this = this as ChatPerson;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatPerson&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ChatPerson&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.photoUrl, _this.photoUrl) || other.photoUrl == _this.photoUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ChatPerson;
-  return Object.hash(runtimeType,_this.id,_this.name);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.photoUrl);
 }
 
 @override
 String toString() {
   final _this = this as ChatPerson;
-  return 'ChatPerson(id: ${_this.id}, name: ${_this.name})';
+  return 'ChatPerson(id: ${_this.id}, name: ${_this.name}, photoUrl: ${_this.photoUrl})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $ChatPersonCopyWith<$Res>  {
   factory $ChatPersonCopyWith(ChatPerson value, $Res Function(ChatPerson) _then) = _$ChatPersonCopyWithImpl;
 @useResult
 $Res call({
- int id, String name
+ int id, String name,@JsonKey(name: 'photo_url') String? photoUrl
 });
 
 
@@ -71,11 +71,12 @@ class _$ChatPersonCopyWithImpl<$Res>
 
 /// Create a copy of ChatPerson
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? photoUrl = freezed,}) {
   return _then(ChatPerson(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,
+as String,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -160,10 +161,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name, @JsonKey(name: 'photo_url')  String? photoUrl)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ChatPerson() when $default != null:
-return $default(_that.id,_that.name);case _:
+return $default(_that.id,_that.name,_that.photoUrl);case _:
   return orElse();
 
 }
@@ -181,10 +182,10 @@ return $default(_that.id,_that.name);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name, @JsonKey(name: 'photo_url')  String? photoUrl)  $default,) {final _that = this;
 switch (_that) {
 case _ChatPerson():
-return $default(_that.id,_that.name);case _:
+return $default(_that.id,_that.name,_that.photoUrl);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -201,10 +202,10 @@ return $default(_that.id,_that.name);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name, @JsonKey(name: 'photo_url')  String? photoUrl)?  $default,) {final _that = this;
 switch (_that) {
 case _ChatPerson() when $default != null:
-return $default(_that.id,_that.name);case _:
+return $default(_that.id,_that.name,_that.photoUrl);case _:
   return null;
 
 }
@@ -216,11 +217,12 @@ return $default(_that.id,_that.name);case _:
 @JsonSerializable()
 
 class _ChatPerson implements ChatPerson {
-  const _ChatPerson({required this.id, required this.name});
+  const _ChatPerson({required this.id, required this.name, @JsonKey(name: 'photo_url') this.photoUrl});
   factory _ChatPerson.fromJson(Map<String, dynamic> json) => _$ChatPersonFromJson(json);
 
 @override final  int id;
 @override final  String name;
+@override@JsonKey(name: 'photo_url') final  String? photoUrl;
 
 /// Create a copy of ChatPerson
 /// with the given fields replaced by the non-null parameter values.
@@ -235,18 +237,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChatPerson&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ChatPerson&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name);
+    return Object.hash(runtimeType,id,name,photoUrl);
 }
 
 @override
 String toString() {
-    return 'ChatPerson(id: $id, name: $name)';
+    return 'ChatPerson(id: $id, name: $name, photoUrl: $photoUrl)';
 }
 
 
@@ -257,7 +259,7 @@ abstract mixin class _$ChatPersonCopyWith<$Res> implements $ChatPersonCopyWith<$
   factory _$ChatPersonCopyWith(_ChatPerson value, $Res Function(_ChatPerson) _then) = __$ChatPersonCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name
+ int id, String name,@JsonKey(name: 'photo_url') String? photoUrl
 });
 
 
@@ -274,11 +276,12 @@ class __$ChatPersonCopyWithImpl<$Res>
 
 /// Create a copy of ChatPerson
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? photoUrl = freezed,}) {
   return _then(_ChatPerson(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,
+as String,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

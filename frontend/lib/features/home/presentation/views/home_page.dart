@@ -4,6 +4,7 @@ import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
+import 'package:dayaa/core/widgets/profile_photo_sheet.dart';
 import 'package:dayaa/features/customers/presentation/widgets/customer_picker_sheet.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/my_wallet_row.dart';
@@ -85,6 +86,7 @@ class _HomeView extends StatelessWidget {
               // ٢٠٢٦-١٠-٢٣. يُردّ من مكانه بلا فتح المحادثة، وبلا عدّادات.
               EmployeeCard(
                 user: user,
+                onChangePhoto: () => _changeMyPhoto(context, hasPhoto: user.photoUrl != null),
                 // الجرسُ بجانب الدور، لا في الشريط — كبطاقة بريمولا.
                 action: const NotificationBell(onCard: true),
                 // سطرُ «محفظتي» تحت رأس البطاقة وفوق التذاكر — الخيار «أ»، ٢٠٢٦-١١-٠٦.
@@ -149,6 +151,24 @@ class _HomeView extends StatelessWidget {
     final session = sl<Session>();
 
     return session.can(AppPermission.workCustomerFollowups) && !session.isAdmin;
+  }
+
+  /// «الصورة الشخصية» from the card: pick or remove, then upload. Backing out says nothing.
+  Future<void> _changeMyPhoto(BuildContext context, {required bool hasPhoto}) async {
+    final cubit = context.read<HomeCubit>();
+    final change = await pickProfilePhotoChange(context, hasPhoto: hasPhoto);
+    if (change == null || !context.mounted) return;
+
+    final failure = await cubit.changePhoto(change);
+    if (!context.mounted) return;
+
+    if (failure != null) {
+      context.showFailure(failure);
+    } else {
+      context.showSuccess(
+        change is RemoveProfilePhoto ? 'تم حذف الصورة الشخصية' : 'تم حفظ الصورة الشخصية',
+      );
+    }
   }
 
   /// Opens «مهام اليوم», and reads the box again on the way back: calls made there change it.

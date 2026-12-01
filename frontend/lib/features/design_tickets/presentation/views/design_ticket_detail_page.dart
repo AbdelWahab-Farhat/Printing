@@ -18,6 +18,7 @@ import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/core/widgets/app_dialog.dart';
 import 'package:dayaa/core/widgets/app_text_field.dart';
 import 'package:dayaa/core/widgets/attachment_sheet.dart';
+import 'package:dayaa/core/widgets/employee_avatar.dart';
 import 'package:dayaa/core/widgets/image_viewer.dart';
 import 'package:dayaa/features/audit/models/audit_subject.dart';
 import 'package:dayaa/features/design_tickets/models/design_ticket.dart';
@@ -904,16 +905,20 @@ class _PersonRow extends StatelessWidget {
             ),
             child: Icon(AppIcons.unassigned, size: 20.r, color: scheme.onSurfaceVariant),
           )
-        : Container(
-            width: 40.r,
-            height: 40.r,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.secondaryContainer),
-            child: Text(
-              name.isEmpty ? '' : name.characters.first,
-              style: text.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: scheme.onSecondaryContainer,
+        : EmployeeAvatar(
+            photoUrl: person?.photoUrl,
+            size: 40.r,
+            fallback: Container(
+              width: 40.r,
+              height: 40.r,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.secondaryContainer),
+              child: Text(
+                name.isEmpty ? '' : name.characters.first,
+                style: text.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onSecondaryContainer,
+                ),
               ),
             ),
           );

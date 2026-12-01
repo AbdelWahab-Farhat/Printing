@@ -139,6 +139,10 @@ Route::prefix('v1')->group(function (): void {
 
         Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('me', [AuthController::class, 'me'])->name('me');
+
+            // Your own profile photo. No `can:` — every employee may change their own face.
+            Route::post('me/photo', [AuthController::class, 'setPhoto'])->name('me.photo.set');
+            Route::delete('me/photo', [AuthController::class, 'removePhoto'])->name('me.photo.remove');
             Route::post('logout', [AuthController::class, 'logout'])->name('logout');
             Route::post('logout-all', [AuthController::class, 'logoutAll'])->name('logout-all');
         });
@@ -216,6 +220,12 @@ Route::prefix('v1')->group(function (): void {
         // stopped, never deleted, so everything it recorded keeps naming somebody who exists.
         Route::patch('users/{user}/activation', [UserController::class, 'setActivation'])
             ->middleware('can:users.manage')->name('users.activation');
+
+        // A colleague's profile photo. Multipart, so POST rather than PUT, as the category image.
+        Route::post('users/{user}/photo', [UserController::class, 'setPhoto'])
+            ->middleware('can:users.manage')->name('users.photo.set');
+        Route::delete('users/{user}/photo', [UserController::class, 'removePhoto'])
+            ->middleware('can:users.manage')->name('users.photo.remove');
 
         // Which group notifications wake this employee's phone — the administrator decides, not
         // the employee. Docs/notifications/PUSH-PREFERENCES.md.

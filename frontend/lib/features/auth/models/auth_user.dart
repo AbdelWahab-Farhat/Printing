@@ -35,6 +35,9 @@ abstract class AuthUser with _$AuthUser {
     /// that predates it simply omits the key.
     @JsonKey(name: 'employee_code') String? employeeCode,
 
+    /// The profile photo, or null — every face then falls back to the first letter of [name].
+    @JsonKey(name: 'photo_url') String? photoUrl,
+
     /// The jobs this account holds. Empty is meaningful — a brand-new employee has none yet.
     @Default(<UserRole>[]) List<UserRole> roles,
 

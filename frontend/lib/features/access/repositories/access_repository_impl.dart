@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/core/files/local_files.dart';
 import 'package:dayaa/core/network/api_endpoints.dart';
 import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/core/network/safe_request.dart';
@@ -154,6 +155,32 @@ class AccessRepositoryImpl implements AccessRepository {
         AccessEndpoints.userActivation(userId),
         data: <String, dynamic>{'is_active': isActive},
       ),
+      parse: (data) => AuthUser.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, AuthUser>> setUserPhoto(
+    int userId, {
+    required String path,
+    required String filename,
+  }) {
+    return safeRequest<AuthUser>(
+      () async => _dio.post(
+        AccessEndpoints.userPhoto(userId),
+        // Streamed from disk, as every upload in this app is.
+        data: FormData.fromMap(<String, dynamic>{
+          'photo': await LocalFiles.multipart(path, filename: filename),
+        }),
+      ),
+      parse: (data) => AuthUser.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, AuthUser>> removeUserPhoto(int userId) {
+    return safeRequest<AuthUser>(
+      () => _dio.delete(AccessEndpoints.userPhoto(userId)),
       parse: (data) => AuthUser.fromJson(data as Map<String, dynamic>),
     );
   }

@@ -12,6 +12,9 @@ abstract final class AuthEndpoints {
   static const String register = '/auth/register';
   static const String login = '/auth/login';
   static const String me = '/auth/me';
+
+  /// My own profile photo — multipart `POST` with `photo` to set it, `DELETE` to remove it.
+  static const String mePhoto = '/auth/me/photo';
   static const String logout = '/auth/logout';
   static const String logoutAll = '/auth/logout-all';
 }
@@ -273,6 +276,9 @@ abstract final class AccessEndpoints {
   /// administrator alone for the password — so collapsing them into one endpoint would hand
   /// every power to the weakest guard. See EMPLOYEE-DETAIL-DESIGN.md §٢.
   static String userPassword(int userId) => '/users/$userId/password';
+
+  /// A colleague's profile photo, behind `users.manage` — `POST` multipart `photo`, or `DELETE`.
+  static String userPhoto(int userId) => '/users/$userId/photo';
 
   static String userSalary(int userId) => '/users/$userId/salary';
 

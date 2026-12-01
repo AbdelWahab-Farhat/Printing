@@ -5,6 +5,7 @@ import 'package:dayaa/core/files/attachment_picker.dart';
 import 'package:dayaa/core/files/attachment_picker_impl.dart';
 import 'package:dayaa/core/files/device_saver.dart';
 import 'package:dayaa/core/files/device_saver_impl.dart';
+import 'package:dayaa/core/files/profile_photo_picker.dart';
 import 'package:dayaa/core/network/api_endpoints.dart';
 import 'package:dayaa/core/network/dio_client.dart';
 import 'package:dayaa/core/push/push_service.dart';
@@ -27,6 +28,7 @@ import 'package:dayaa/features/access/presentation/viewmodel/user_roles_cubit.da
 import 'package:dayaa/features/access/presentation/viewmodel/users_cubit.dart';
 import 'package:dayaa/features/access/repositories/access_repository.dart';
 import 'package:dayaa/features/access/repositories/access_repository_impl.dart';
+import 'package:dayaa/features/access/usecases/change_user_photo.dart';
 import 'package:dayaa/features/access/usecases/create_role.dart';
 import 'package:dayaa/features/access/usecases/create_user.dart';
 import 'package:dayaa/features/access/usecases/delete_role.dart';
@@ -50,6 +52,7 @@ import 'package:dayaa/features/auth/presentation/viewmodel/login_cubit.dart';
 import 'package:dayaa/features/auth/presentation/viewmodel/logout_cubit.dart';
 import 'package:dayaa/features/auth/repositories/auth_repository.dart';
 import 'package:dayaa/features/auth/repositories/auth_repository_impl.dart';
+import 'package:dayaa/features/auth/usecases/change_my_photo.dart';
 import 'package:dayaa/features/auth/usecases/get_current_user.dart';
 import 'package:dayaa/features/auth/usecases/has_stored_session.dart';
 import 'package:dayaa/features/auth/usecases/login.dart';
@@ -451,6 +454,8 @@ abstract final class Injector {
       // — both packages answer through a platform channel that does not exist under
       // `flutter_test`, so the real one would hang there.
       ..registerLazySingleton<AttachmentPicker>(AttachmentPickerImpl.new)
+      // An employee's face, shrunk on the phone before it uploads — see ProfilePhotoPicker.
+      ..registerLazySingleton<ProfilePhotoPicker>(ProfilePhotoPickerImpl.new)
       // والعكس: وضعُ ملفٍّ على الهاتف حيث يجده صاحبه — «الصور» أو «التنزيلات» أو «الملفات».
       ..registerLazySingleton<DeviceSaver>(DeviceSaverImpl.new)
       // «تحديث جديد» على آيفون. **بـDio غير المشترك** كمحرّك الخرائط: السؤال إلى Apple، وتوكن
@@ -622,6 +627,9 @@ abstract final class Injector {
       ..registerLazySingleton<SetUserActivation>(
         () => SetUserActivation(sl<AccessRepository>()),
       )
+      ..registerLazySingleton<ChangeUserPhoto>(
+        () => ChangeUserPhoto(sl<AccessRepository>()),
+      )
       ..registerLazySingleton<SyncUserRoles>(
         () => SyncUserRoles(sl<AccessRepository>()),
       )
@@ -677,6 +685,7 @@ abstract final class Injector {
           setServicePrice: sl<SetEmployeeServicePrice>(),
           setActivation: sl<SetUserActivation>(),
           setAutoSalary: sl<SetUserAutoSalary>(),
+          changePhoto: sl<ChangeUserPhoto>(),
         ),
       )
       ..registerFactory<EmployeeFormCubit>(
@@ -732,6 +741,9 @@ abstract final class Injector {
         () => GetCurrentUser(sl<AuthRepository>()),
       )
       ..registerLazySingleton<Logout>(() => Logout(sl<AuthRepository>()))
+      ..registerLazySingleton<ChangeMyPhoto>(
+        () => ChangeMyPhoto(sl<AuthRepository>()),
+      )
       ..registerLazySingleton<HasStoredSession>(
         () => HasStoredSession(sl<AuthRepository>()),
       )
@@ -805,6 +817,7 @@ abstract final class Injector {
         () => HomeCubit(
           getCurrentUser: sl<GetCurrentUser>(),
           getHomeSummary: sl<GetHomeSummary>(),
+          changeMyPhoto: sl<ChangeMyPhoto>(),
         ),
       );
   }

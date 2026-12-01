@@ -24,6 +24,7 @@ class InternalTicketColleagueResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'employee_code' => $this->employee_code,
+            'photo_url' => $this->resource->photoUrl(),
             'roles' => $this->roles->pluck('name')->values()->all(),
             'open_tickets_with_me' => (int) $this->getAttribute('open_tickets_with_me'),
         ];

@@ -17,7 +17,11 @@ enum ChatAttachmentKind {
 /// موظفٌ باسمه — طرفٌ في المحادثة، أو كاتبُ رسالة.
 @freezed
 abstract class ChatPerson with _$ChatPerson {
-  const factory ChatPerson({required int id, required String name}) = _ChatPerson;
+  const factory ChatPerson({
+    required int id,
+    required String name,
+    @JsonKey(name: 'photo_url') String? photoUrl,
+  }) = _ChatPerson;
 
   factory ChatPerson.fromJson(Map<String, dynamic> json) => _$ChatPersonFromJson(json);
 }

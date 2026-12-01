@@ -2277,7 +2277,7 @@ as int,
 /// @nodoc
 mixin _$Colleague {
 
- int get id; String get name;@JsonKey(name: 'employee_code') String? get employeeCode; List<String> get roles;@JsonKey(name: 'open_tickets_with_me') int get openTicketsWithMe;
+ int get id; String get name;@JsonKey(name: 'employee_code') String? get employeeCode;@JsonKey(name: 'photo_url') String? get photoUrl; List<String> get roles;@JsonKey(name: 'open_tickets_with_me') int get openTicketsWithMe;
 /// Create a copy of Colleague
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2291,20 +2291,20 @@ $ColleagueCopyWith<Colleague> get copyWith => _$ColleagueCopyWithImpl<Colleague>
 @override
 bool operator ==(Object other) {
   final _this = this as Colleague;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Colleague&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.employeeCode, _this.employeeCode) || other.employeeCode == _this.employeeCode)&&const DeepCollectionEquality().equals(other.roles, _this.roles)&&(identical(other.openTicketsWithMe, _this.openTicketsWithMe) || other.openTicketsWithMe == _this.openTicketsWithMe));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Colleague&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.employeeCode, _this.employeeCode) || other.employeeCode == _this.employeeCode)&&(identical(other.photoUrl, _this.photoUrl) || other.photoUrl == _this.photoUrl)&&const DeepCollectionEquality().equals(other.roles, _this.roles)&&(identical(other.openTicketsWithMe, _this.openTicketsWithMe) || other.openTicketsWithMe == _this.openTicketsWithMe));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Colleague;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.employeeCode,const DeepCollectionEquality().hash(_this.roles),_this.openTicketsWithMe);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.employeeCode,_this.photoUrl,const DeepCollectionEquality().hash(_this.roles),_this.openTicketsWithMe);
 }
 
 @override
 String toString() {
   final _this = this as Colleague;
-  return 'Colleague(id: ${_this.id}, name: ${_this.name}, employeeCode: ${_this.employeeCode}, roles: ${_this.roles}, openTicketsWithMe: ${_this.openTicketsWithMe})';
+  return 'Colleague(id: ${_this.id}, name: ${_this.name}, employeeCode: ${_this.employeeCode}, photoUrl: ${_this.photoUrl}, roles: ${_this.roles}, openTicketsWithMe: ${_this.openTicketsWithMe})';
 }
 
 
@@ -2315,7 +2315,7 @@ abstract mixin class $ColleagueCopyWith<$Res>  {
   factory $ColleagueCopyWith(Colleague value, $Res Function(Colleague) _then) = _$ColleagueCopyWithImpl;
 @useResult
 $Res call({
- int id, String name,@JsonKey(name: 'employee_code') String? employeeCode, List<String> roles,@JsonKey(name: 'open_tickets_with_me') int openTicketsWithMe
+ int id, String name,@JsonKey(name: 'employee_code') String? employeeCode,@JsonKey(name: 'photo_url') String? photoUrl, List<String> roles,@JsonKey(name: 'open_tickets_with_me') int openTicketsWithMe
 });
 
 
@@ -2332,11 +2332,12 @@ class _$ColleagueCopyWithImpl<$Res>
 
 /// Create a copy of Colleague
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? employeeCode = freezed,Object? roles = null,Object? openTicketsWithMe = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? employeeCode = freezed,Object? photoUrl = freezed,Object? roles = null,Object? openTicketsWithMe = null,}) {
   return _then(Colleague(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,employeeCode: freezed == employeeCode ? _self.employeeCode : employeeCode // ignore: cast_nullable_to_non_nullable
+as String?,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
 as String?,roles: null == roles ? _self.roles : roles // ignore: cast_nullable_to_non_nullable
 as List<String>,openTicketsWithMe: null == openTicketsWithMe ? _self.openTicketsWithMe : openTicketsWithMe // ignore: cast_nullable_to_non_nullable
 as int,
@@ -2424,10 +2425,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name, @JsonKey(name: 'employee_code')  String? employeeCode,  List<String> roles, @JsonKey(name: 'open_tickets_with_me')  int openTicketsWithMe)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name, @JsonKey(name: 'employee_code')  String? employeeCode, @JsonKey(name: 'photo_url')  String? photoUrl,  List<String> roles, @JsonKey(name: 'open_tickets_with_me')  int openTicketsWithMe)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Colleague() when $default != null:
-return $default(_that.id,_that.name,_that.employeeCode,_that.roles,_that.openTicketsWithMe);case _:
+return $default(_that.id,_that.name,_that.employeeCode,_that.photoUrl,_that.roles,_that.openTicketsWithMe);case _:
   return orElse();
 
 }
@@ -2445,10 +2446,10 @@ return $default(_that.id,_that.name,_that.employeeCode,_that.roles,_that.openTic
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name, @JsonKey(name: 'employee_code')  String? employeeCode,  List<String> roles, @JsonKey(name: 'open_tickets_with_me')  int openTicketsWithMe)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name, @JsonKey(name: 'employee_code')  String? employeeCode, @JsonKey(name: 'photo_url')  String? photoUrl,  List<String> roles, @JsonKey(name: 'open_tickets_with_me')  int openTicketsWithMe)  $default,) {final _that = this;
 switch (_that) {
 case _Colleague():
-return $default(_that.id,_that.name,_that.employeeCode,_that.roles,_that.openTicketsWithMe);case _:
+return $default(_that.id,_that.name,_that.employeeCode,_that.photoUrl,_that.roles,_that.openTicketsWithMe);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2465,10 +2466,10 @@ return $default(_that.id,_that.name,_that.employeeCode,_that.roles,_that.openTic
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name, @JsonKey(name: 'employee_code')  String? employeeCode,  List<String> roles, @JsonKey(name: 'open_tickets_with_me')  int openTicketsWithMe)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name, @JsonKey(name: 'employee_code')  String? employeeCode, @JsonKey(name: 'photo_url')  String? photoUrl,  List<String> roles, @JsonKey(name: 'open_tickets_with_me')  int openTicketsWithMe)?  $default,) {final _that = this;
 switch (_that) {
 case _Colleague() when $default != null:
-return $default(_that.id,_that.name,_that.employeeCode,_that.roles,_that.openTicketsWithMe);case _:
+return $default(_that.id,_that.name,_that.employeeCode,_that.photoUrl,_that.roles,_that.openTicketsWithMe);case _:
   return null;
 
 }
@@ -2480,12 +2481,13 @@ return $default(_that.id,_that.name,_that.employeeCode,_that.roles,_that.openTic
 @JsonSerializable()
 
 class _Colleague implements Colleague {
-  const _Colleague({required this.id, required this.name, @JsonKey(name: 'employee_code') this.employeeCode,  List<String> roles = const <String>[], @JsonKey(name: 'open_tickets_with_me') this.openTicketsWithMe = 0}): _roles = roles;
+  const _Colleague({required this.id, required this.name, @JsonKey(name: 'employee_code') this.employeeCode, @JsonKey(name: 'photo_url') this.photoUrl,  List<String> roles = const <String>[], @JsonKey(name: 'open_tickets_with_me') this.openTicketsWithMe = 0}): _roles = roles;
   factory _Colleague.fromJson(Map<String, dynamic> json) => _$ColleagueFromJson(json);
 
 @override final  int id;
 @override final  String name;
 @override@JsonKey(name: 'employee_code') final  String? employeeCode;
+@override@JsonKey(name: 'photo_url') final  String? photoUrl;
  final  List<String> _roles;
 @override@JsonKey() List<String> get roles {
   if (_roles is EqualUnmodifiableListView) return _roles;
@@ -2508,18 +2510,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Colleague&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.employeeCode, employeeCode) || other.employeeCode == employeeCode)&&const DeepCollectionEquality().equals(other.roles, _roles)&&(identical(other.openTicketsWithMe, openTicketsWithMe) || other.openTicketsWithMe == openTicketsWithMe));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Colleague&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.employeeCode, employeeCode) || other.employeeCode == employeeCode)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&const DeepCollectionEquality().equals(other.roles, _roles)&&(identical(other.openTicketsWithMe, openTicketsWithMe) || other.openTicketsWithMe == openTicketsWithMe));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,employeeCode,const DeepCollectionEquality().hash(_roles),openTicketsWithMe);
+    return Object.hash(runtimeType,id,name,employeeCode,photoUrl,const DeepCollectionEquality().hash(_roles),openTicketsWithMe);
 }
 
 @override
 String toString() {
-    return 'Colleague(id: $id, name: $name, employeeCode: $employeeCode, roles: $roles, openTicketsWithMe: $openTicketsWithMe)';
+    return 'Colleague(id: $id, name: $name, employeeCode: $employeeCode, photoUrl: $photoUrl, roles: $roles, openTicketsWithMe: $openTicketsWithMe)';
 }
 
 
@@ -2530,7 +2532,7 @@ abstract mixin class _$ColleagueCopyWith<$Res> implements $ColleagueCopyWith<$Re
   factory _$ColleagueCopyWith(_Colleague value, $Res Function(_Colleague) _then) = __$ColleagueCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name,@JsonKey(name: 'employee_code') String? employeeCode, List<String> roles,@JsonKey(name: 'open_tickets_with_me') int openTicketsWithMe
+ int id, String name,@JsonKey(name: 'employee_code') String? employeeCode,@JsonKey(name: 'photo_url') String? photoUrl, List<String> roles,@JsonKey(name: 'open_tickets_with_me') int openTicketsWithMe
 });
 
 
@@ -2547,11 +2549,12 @@ class __$ColleagueCopyWithImpl<$Res>
 
 /// Create a copy of Colleague
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? employeeCode = freezed,Object? roles = null,Object? openTicketsWithMe = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? employeeCode = freezed,Object? photoUrl = freezed,Object? roles = null,Object? openTicketsWithMe = null,}) {
   return _then(_Colleague(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,employeeCode: freezed == employeeCode ? _self.employeeCode : employeeCode // ignore: cast_nullable_to_non_nullable
+as String?,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
 as String?,roles: null == roles ? _self._roles : roles // ignore: cast_nullable_to_non_nullable
 as List<String>,openTicketsWithMe: null == openTicketsWithMe ? _self.openTicketsWithMe : openTicketsWithMe // ignore: cast_nullable_to_non_nullable
 as int,

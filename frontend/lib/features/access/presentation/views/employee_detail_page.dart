@@ -12,6 +12,8 @@ import 'package:dayaa/core/widgets/app_dialog.dart';
 import 'package:dayaa/core/widgets/app_speed_dial.dart';
 import 'package:dayaa/core/widgets/card_pressable.dart';
 import 'package:dayaa/core/widgets/copy_text.dart';
+import 'package:dayaa/core/widgets/employee_avatar.dart';
+import 'package:dayaa/core/widgets/profile_photo_sheet.dart';
 import 'package:dayaa/features/access/presentation/viewmodel/employee_detail_cubit.dart';
 import 'package:dayaa/features/access/presentation/widgets/assign_roles_sheet.dart';
 import 'package:dayaa/features/access/presentation/widgets/set_password_sheet.dart';
@@ -188,37 +190,67 @@ class _Identity extends StatelessWidget {
 
   final AuthUser user;
 
+  Future<void> _changePhoto(BuildContext context) async {
+    final cubit = context.read<EmployeeDetailCubit>();
+    final change = await pickProfilePhotoChange(context, hasPhoto: user.photoUrl != null);
+    if (change == null || !context.mounted) return;
+
+    // A failure is shown by the page's listener, like every other change on this screen.
+    if (await cubit.changePhoto(change) && context.mounted) {
+      context.showSuccess(
+        change is RemoveProfilePhoto ? 'تم حذف الصورة الشخصية' : 'تم حفظ الصورة الشخصية',
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
     final isActive = user.isActive;
 
+    final letter = CircleAvatar(
+      radius: 30.r,
+      // The administrator's accent, as the list card draws it — and grey once the account
+      // is stopped, so the avatar agrees with the band underneath it.
+      backgroundColor: !isActive
+          ? scheme.surfaceContainerHigh
+          : user.isAdmin
+          ? scheme.primary
+          : scheme.secondaryContainer,
+      child: Text(
+        // `characters`, not `[0]`: an Arabic grapheme is not one code unit, and slicing it
+        // produces a box.
+        user.name.characters.firstOrNull ?? '؟',
+        style: context.textTheme.headlineSmall?.copyWith(
+          fontWeight: FontWeight.w800,
+          color: !isActive
+              ? scheme.onSurfaceVariant
+              : user.isAdmin
+              ? scheme.onPrimary
+              : scheme.onSecondaryContainer,
+        ),
+      ),
+    );
+
+    final face = EmployeeAvatar(photoUrl: user.photoUrl, size: 60.r, fallback: letter);
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        CircleAvatar(
-          radius: 30.r,
-          // The administrator's accent, as the list card draws it — and grey once the account
-          // is stopped, so the avatar agrees with the band underneath it.
-          backgroundColor: !isActive
-              ? scheme.surfaceContainerHigh
-              : user.isAdmin
-              ? scheme.primary
-              : scheme.secondaryContainer,
-          child: Text(
-            // `characters`, not `[0]`: an Arabic grapheme is not one code unit, and slicing it
-            // produces a box.
-            user.name.characters.firstOrNull ?? '؟',
-            style: context.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: !isActive
-                  ? scheme.onSurfaceVariant
-                  : user.isAdmin
-                  ? scheme.onPrimary
-                  : scheme.onSecondaryContainer,
+        // A manager changes a colleague's photo here; everybody changes their own from the home
+        // card. The cubit keeps the employee on screen while the upload runs.
+        if (sl<Session>().can(AppPermission.manageUsers))
+          Semantics(
+            button: true,
+            label: 'تغيير الصورة الشخصية',
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => _changePhoto(context),
+              child: face,
             ),
-          ),
-        ),
+          )
+        else
+          face,
         SizedBox(width: 12.w),
         Expanded(
           child: Column(
