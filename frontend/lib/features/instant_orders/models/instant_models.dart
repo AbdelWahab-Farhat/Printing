@@ -1,3 +1,4 @@
+import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:flutter/foundation.dart';
 
@@ -173,6 +174,7 @@ class InstantLine {
     required this.unitLabel,
     required this.quantity,
     this.lineId,
+    this.expectedUnitPrice,
   });
 
   /// The order line this one keeps, on an edit. Null for a new line.
@@ -184,6 +186,10 @@ class InstantLine {
   final String unitLabel;
   final double quantity;
 
+  /// The unit price the screen showed for this line, sent so the server refuses the order with
+  /// the new prices when it is no longer the price (spec §9). Set when the order is sent.
+  final String? expectedUnitPrice;
+
   InstantLine withQuantity(double next) => InstantLine(
     lineId: lineId,
     productId: productId,
@@ -194,12 +200,101 @@ class InstantLine {
     quantity: next,
   );
 
+  InstantLine withExpectedPrice(String? price) => InstantLine(
+    lineId: lineId,
+    productId: productId,
+    variantId: variantId,
+    productName: productName,
+    variantLabel: variantLabel,
+    unitLabel: unitLabel,
+    quantity: quantity,
+    expectedUnitPrice: price,
+  );
+
   Map<String, dynamic> toJson() => <String, dynamic>{
     'id': ?lineId,
     'product_id': productId,
     'product_variant_id': variantId,
     'quantity': quantity,
+    'expected_unit_price': ?expectedUnitPrice,
   };
+}
+
+/// «تغير السعر أثناء إنشاء الطلب» — the server refused the order because a line was sent at a
+/// price that is no longer the price (409; spec §9). Every line at the price it would be taken at,
+/// and the new subtotal; nothing was written.
+@immutable
+class InstantPriceChange {
+  const InstantPriceChange({required this.lines, required this.subtotal});
+
+  final List<InstantPriceChangeLine> lines;
+
+  /// The lines added up at the new prices, before any discount.
+  final String subtotal;
+
+  /// The lines whose price changed.
+  List<InstantPriceChangeLine> get changed => [for (final line in lines) if (line.changed) line];
+
+  /// The change a refusal carries, or null when [failure] is some other refusal.
+  static InstantPriceChange? from(Failure failure) {
+    if (failure case ServerFailure(statusCode: 409, data: final data?)) {
+      final lines = data['lines'];
+      if (lines is! List) return null;
+
+      return InstantPriceChange(
+        lines: [
+          for (final row in lines)
+            if (row is Map<String, dynamic>) InstantPriceChangeLine.fromJson(row),
+        ],
+        subtotal: '${data['subtotal'] ?? '0'}',
+      );
+    }
+
+    return null;
+  }
+}
+
+/// One line of an [InstantPriceChange].
+@immutable
+class InstantPriceChangeLine {
+  const InstantPriceChangeLine({
+    required this.index,
+    required this.variantId,
+    required this.productName,
+    required this.sizeLabel,
+    required this.quantity,
+    required this.unitPrice,
+    required this.lineTotal,
+    required this.changed,
+    this.expectedUnitPrice,
+  });
+
+  factory InstantPriceChangeLine.fromJson(Map<String, dynamic> json) => InstantPriceChangeLine(
+    index: json['index'] as int,
+    variantId: json['product_variant_id'] as int,
+    productName: '${json['product_name'] ?? ''}',
+    sizeLabel: '${json['size_label'] ?? ''}',
+    quantity: '${json['quantity']}',
+    expectedUnitPrice: json['expected_unit_price'] as String?,
+    unitPrice: '${json['unit_price']}',
+    lineTotal: '${json['line_total']}',
+    changed: json['changed'] == true,
+  );
+
+  /// The line's position in what was sent.
+  final int index;
+  final int variantId;
+  final String productName;
+  final String sizeLabel;
+  final String quantity;
+
+  /// What the screen showed — struck through.
+  final String? expectedUnitPrice;
+
+  /// What the line would be taken at now.
+  final String unitPrice;
+  final String lineTotal;
+  final bool changed;
 }
 
 /// The order the server took, and anything it wants the employee told.

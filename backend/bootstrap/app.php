@@ -3,6 +3,7 @@
 use App\Application\Api\V1\Middleware\DeshapeArabicInput;
 use App\Support\ApiEnvelope;
 use App\Support\Exceptions\ProvidesApiFailure;
+use App\Support\Exceptions\ProvidesApiFailureData;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Console\Scheduling\Schedule;
@@ -120,7 +121,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // rendered correctly the moment it is written, with no registration step to forget.
         $exceptions->render(function (ProvidesApiFailure $e, Request $request) {
             return $request->is('api/*')
-                ? ApiEnvelope::fail($e->userMessage(), $e->httpStatus(), $e->fieldErrors() ?: null)
+                ? ApiEnvelope::fail(
+                    $e->userMessage(),
+                    $e->httpStatus(),
+                    $e->fieldErrors() ?: null,
+                    $e instanceof ProvidesApiFailureData ? $e->failureData() : null,
+                )
                 : null;
         });
 

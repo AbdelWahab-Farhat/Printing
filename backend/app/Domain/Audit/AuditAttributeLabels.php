@@ -480,6 +480,19 @@ final class AuditAttributeLabels
             'product_id' => 'المنتج',
             'rate_per_unit' => 'التكلفة للوحدة',
         ],
+        // INSTANT-PRICES-HANDOVER.md §4.1.
+        'instant_price_revision' => [
+            'product_id' => 'المنتج',
+            'snapshot' => 'الأسعار',
+            'is_initial' => 'أول سعر مسجّل',
+            'changed_by' => 'عدّلها',
+        ],
+        'instant_price_acknowledgement' => [
+            'user_id' => 'الموظف',
+            'product_id' => 'المنتج',
+            'instant_price_revision_id' => 'تحديث السعر',
+            'acknowledged_at' => 'وقت الاطلاع',
+        ],
         'production_cost_entry' => [
             'order_item_id' => 'بند الطلبية',
             'rate' => 'المعدّل',

@@ -12,6 +12,7 @@ use App\Domain\Notification\Definitions\DesignTicketAssignedToYou;
 use App\Domain\Notification\Definitions\DesignTicketCommentPosted;
 use App\Domain\Notification\Definitions\DesignTicketReachedStatus;
 use App\Domain\Notification\Definitions\EmployeeWalletMovedForYou;
+use App\Domain\Notification\Definitions\InstantPriceWasUpdated;
 use App\Domain\Notification\Definitions\InternalTicketAwaitsYourReply;
 use App\Domain\Notification\Definitions\InternalTicketClosedAfterSilence;
 use App\Domain\Notification\Definitions\InternalTicketMessagePosted;
@@ -144,6 +145,12 @@ enum NotificationType: string
     /** The monthly run posted salaries — one summary. See {@see SalariesPostedSummary}. */
     case SalariesPosted = 'employee_wallet.salaries_posted';
 
+    /**
+     * What the counter sells at changed — to everybody who takes instant orders
+     * (INSTANT-PRICES-HANDOVER.md §4.8). See {@see InstantPriceWasUpdated}.
+     */
+    case InstantPriceChanged = 'instant_sale.price_changed';
+
     /** Somebody wrote a message and sent it to staff. The only one a human composes. */
     case Announcement = 'announcement.manual';
 
@@ -176,6 +183,7 @@ enum NotificationType: string
             self::InternalTicketClosedForSilence => InternalTicketClosedAfterSilence::class,
             self::EmployeeWalletMoved => EmployeeWalletMovedForYou::class,
             self::SalariesPosted => SalariesPostedSummary::class,
+            self::InstantPriceChanged => InstantPriceWasUpdated::class,
             self::Announcement => ManualAnnouncement::class,
         };
     }
@@ -220,6 +228,7 @@ enum NotificationType: string
             // مفتاحٌ جديد، وجرسٌ عاديٌّ في نسخةٍ لا تعرفه — القاعدة التي فوق.
             self::EmployeeWalletMoved => 'wallet',
             self::SalariesPosted => 'wallet',
+            self::InstantPriceChanged => 'announcement',
             self::Announcement => 'announcement',
         };
     }
@@ -247,6 +256,7 @@ enum NotificationType: string
             self::InternalTicketClosedForSilence => 'تذكرة داخلية أُغلقت لعدم الرد',
             self::EmployeeWalletMoved => 'حركة على محفظتك',
             self::SalariesPosted => 'رواتب الشهر',
+            self::InstantPriceChanged => 'تحديث سعر البيع الفوري',
             self::Announcement => 'إشعار عام',
         };
     }

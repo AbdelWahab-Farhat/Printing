@@ -281,9 +281,11 @@ class PushPreferenceTest extends TestCase
             $this->auth($this->admin()),
         )->json('data'), 'type');
 
-        // Assert — «أجرة تصميم تلقائية» made it eight (ORDER-DESIGN-FEE.md), and «تراجع عن
-        // حالة طلبية» nine (ORDER-STATUS-UNDO.md).
-        $this->assertCount(9, $types);
+        // Assert — «أجرة تصميم تلقائية» made it eight (ORDER-DESIGN-FEE.md), «تراجع عن
+        // حالة طلبية» nine (ORDER-STATUS-UNDO.md), and «تحديث سعر البيع الفوري» ten
+        // (INSTANT-PRICES-PLAN.md).
+        $this->assertCount(10, $types);
+        $this->assertContains(NotificationType::InstantPriceChanged->value, $types);
         $this->assertContains(NotificationType::OrderStatusUndone->value, $types);
         $this->assertContains(NotificationType::OrderDesignFeeFilled->value, $types);
         $this->assertNotContains(NotificationType::Announcement->value, $types);

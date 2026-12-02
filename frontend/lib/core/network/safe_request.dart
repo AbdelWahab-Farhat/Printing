@@ -198,6 +198,9 @@ Failure _failureFrom(DioException e) {
       message: message ?? FailureMessages.generic,
       statusCode: status,
       fieldErrors: fieldErrorsOf(body),
+      data: body is Map && body['data'] is Map<String, dynamic>
+          ? body['data'] as Map<String, dynamic>
+          : null,
     ),
   };
 }

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Audit;
 
 use App\Domain\Audit\Contracts\HasAuditTrail;
+use App\Domain\Audit\Enums\AuditEvent;
+use App\Domain\Audit\Enums\AuditSubject;
 use App\Domain\Audit\Models\ActivityLog;
 use App\Domain\Audit\Queries\ActivityFilters;
 use App\Domain\Audit\Queries\ActivityListQuery;
@@ -27,6 +29,31 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 class AuditService
 {
     public function __construct(private readonly ActivityListQuery $listQuery) {}
+
+    /**
+     * Who created each of these records, by record id — the signed-in user on its `created`
+     * entry. Records created by nobody signed in, or with no entry, are absent.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, int>
+     */
+    public function creatorsOf(AuditSubject $subject, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return ActivityLog::query()
+            ->where('subject_type', $subject->value)
+            ->whereIn('subject_id', $ids)
+            ->where('event', AuditEvent::Created->value)
+            ->where('causer_type', AuditSubject::User->value)
+            ->whereNotNull('causer_id')
+            ->orderBy('id')
+            ->get(['subject_id', 'causer_id'])
+            ->mapWithKeys(fn (ActivityLog $entry): array => [(int) $entry->subject_id => (int) $entry->causer_id])
+            ->all();
+    }
 
     /**
      * One record's history — its own entries plus those of anything it owns.

@@ -8,6 +8,7 @@ import 'package:dayaa/core/files/device_saver_impl.dart';
 import 'package:dayaa/core/files/profile_photo_picker.dart';
 import 'package:dayaa/core/network/api_endpoints.dart';
 import 'package:dayaa/core/network/dio_client.dart';
+import 'package:dayaa/core/push/push_arrivals.dart';
 import 'package:dayaa/core/push/push_service.dart';
 import 'package:dayaa/core/realtime/channel_signer.dart';
 import 'package:dayaa/core/realtime/pusher_realtime_client.dart';
@@ -144,6 +145,14 @@ import 'package:dayaa/features/home/repositories/home_repository_impl.dart';
 import 'package:dayaa/features/home/usecases/get_home_summary.dart';
 import 'package:dayaa/features/instant_orders/presentation/viewmodel/instant_order_cubit.dart';
 import 'package:dayaa/features/instant_orders/repositories/instant_order_repository.dart';
+import 'package:dayaa/features/instant_prices/presentation/viewmodel/instant_price_readers_cubit.dart';
+import 'package:dayaa/features/instant_prices/presentation/viewmodel/instant_prices_cubit.dart';
+import 'package:dayaa/features/instant_prices/repositories/instant_price_repository.dart';
+import 'package:dayaa/features/instant_prices/repositories/instant_price_repository_impl.dart';
+import 'package:dayaa/features/instant_prices/repositories/instant_price_store.dart';
+import 'package:dayaa/features/instant_prices/usecases/acknowledge_instant_prices.dart';
+import 'package:dayaa/features/instant_prices/usecases/get_instant_price_readers.dart';
+import 'package:dayaa/features/instant_prices/usecases/get_instant_prices.dart';
 import 'package:dayaa/features/internal_tickets/models/internal_ticket_query.dart';
 import 'package:dayaa/features/internal_tickets/presentation/viewmodel/internal_thread_cubit.dart';
 import 'package:dayaa/features/internal_tickets/presentation/viewmodel/internal_tickets_cubit.dart';
@@ -572,6 +581,8 @@ abstract final class Injector {
       ..registerLazySingleton<UnreadBadgeCubit>(
         () => UnreadBadgeCubit(sl<GetUnreadCount>()),
       )
+      // Pushes that arrive while the app is open, for screens that show what one may change.
+      ..registerLazySingleton<PushArrivals>(PushArrivals.new)
       ..registerFactory<NotificationsCubit>(
         () => NotificationsCubit(
           sl<GetNotifications>(),
@@ -1536,7 +1547,42 @@ abstract final class Injector {
         () => InstantOrderRepositoryImpl(sl<Dio>()),
       )
       ..registerFactoryParam<InstantOrderCubit, Order?, void>(
-        (editing, _) => InstantOrderCubit(repository: sl<InstantOrderRepository>(), editing: editing),
+        (editing, _) => InstantOrderCubit(
+          repository: sl<InstantOrderRepository>(),
+          editing: editing,
+          getPrices: sl<GetInstantPrices>(),
+          acknowledgePrices: sl<AcknowledgeInstantPrices>(),
+        ),
+      )
+      // «البيع الفوري» on the home screen — INSTANT-PRICES-HANDOVER.md. The last prices are saved
+      // per employee, for when the server cannot be reached.
+      ..registerLazySingleton<InstantPriceRepository>(
+        () => InstantPriceRepositoryImpl(
+          sl<Dio>(),
+          InstantPriceStore(sl<SharedPreferences>()),
+          () => sl<Session>().user?.id,
+        ),
+      )
+      ..registerLazySingleton<GetInstantPrices>(() => GetInstantPrices(sl<InstantPriceRepository>()))
+      ..registerLazySingleton<AcknowledgeInstantPrices>(
+        () => AcknowledgeInstantPrices(sl<InstantPriceRepository>()),
+      )
+      ..registerLazySingleton<GetInstantPriceReaders>(
+        () => GetInstantPriceReaders(sl<InstantPriceRepository>()),
+      )
+      // «الاطلاع على الأسعار» on the product page, one per product shown.
+      ..registerFactoryParam<InstantPriceReadersCubit, int, void>(
+        (productId, _) => InstantPriceReadersCubit(
+          getReaders: sl<GetInstantPriceReaders>(),
+          productId: productId,
+        ),
+      )
+      ..registerFactory<InstantPricesCubit>(
+        () => InstantPricesCubit(
+          getPrices: sl<GetInstantPrices>(),
+          acknowledge: sl<AcknowledgeInstantPrices>(),
+          pushes: sl<PushArrivals>().stream,
+        ),
       )
       // «إعدادات الفروع».
       ..registerLazySingleton<BranchRepository>(() => BranchRepositoryImpl(sl<Dio>()))

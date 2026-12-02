@@ -890,4 +890,31 @@ abstract final class AppIcons {
   /// Take a page out of quick access.
   static IconData get unpin =>
       _pick(Icons.remove_circle_outline_rounded, CupertinoIcons.minus_circle);
+
+  // ── البيع الفوري ───────────────────────────────────────────────────────────
+
+  /// The heading of «البيع الفوري» on the home screen.
+  static IconData get instantSale => _pick(Icons.bolt_rounded, CupertinoIcons.bolt);
+
+  /// A product card in «البيع الفوري».
+  static IconData get instantProduct =>
+      _pick(Icons.shopping_bag_outlined, CupertinoIcons.bag);
+
+  /// «تم تحديث السعر» — a price changed since the employee last looked.
+  static IconData get priceChanged =>
+      _pick(Icons.notifications_active_outlined, CupertinoIcons.bell);
+
+  /// «تغيّر السعر أثناء إنشاء الطلب» — a warning, not an error: nothing failed, a price moved.
+  static IconData get priceMoved =>
+      _pick(Icons.warning_amber_rounded, CupertinoIcons.exclamationmark_triangle);
+
+  /// «تم الاطلاع على السعر الجديد».
+  static IconData get priceSeen => _pick(Icons.check_rounded, CupertinoIcons.checkmark_alt);
+
+  /// The «جديدة» counter.
+  static IconData get freshOrders => _pick(Icons.auto_awesome_outlined, CupertinoIcons.sparkles);
+
+  /// The «تم الاستلام» counter.
+  static IconData get handedOver =>
+      _pick(Icons.check_circle_outline_rounded, CupertinoIcons.checkmark_circle);
 }

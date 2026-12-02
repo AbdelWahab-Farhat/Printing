@@ -9,6 +9,7 @@ use App\Domain\Audit\Enums\AuditSubject;
 use App\Domain\Carrier\Actions\BuildNawrisPayload;
 use App\Domain\Carrier\Actions\ResolveNawrisDestination;
 use App\Domain\Carrier\Support\NawrisClient;
+use App\Domain\Catalog\Events\CatalogueChanged;
 use App\Domain\Customer\Queries\CustomerOrderActivity;
 use App\Domain\Delivery\DeliveryService;
 use App\Domain\DesignTicket\Events\DesignConversationChanged;
@@ -44,6 +45,7 @@ use App\Domain\Notification\Listeners\NotifyWhenDesignFeeIsFilled;
 use App\Domain\Notification\Listeners\NotifyWhenDesignTicketIsAssigned;
 use App\Domain\Notification\Listeners\NotifyWhenDesignTicketMessageIsPosted;
 use App\Domain\Notification\Listeners\NotifyWhenDesignTicketProgresses;
+use App\Domain\Notification\Listeners\NotifyWhenInstantPricesChange;
 use App\Domain\Notification\Listeners\NotifyWhenInternalTicketClosesForSilence;
 use App\Domain\Notification\Listeners\NotifyWhenInternalTicketReplyIsOverdue;
 use App\Domain\Notification\Listeners\NotifyWhenOrderDepositIsChosen;
@@ -60,6 +62,7 @@ use App\Domain\OnlinePayment\Gateway\EzonePay\EzonePayClient;
 use App\Domain\OnlinePayment\Gateway\EzonePay\EzonePayGateway;
 use App\Domain\OnlinePayment\Gateway\Fake\FakeEzonePayGateway;
 use App\Domain\OnlinePayment\Gateway\OnlinePaymentGateway;
+use App\Domain\Order\Events\InstantPricesChanged;
 use App\Domain\Order\Events\OrderDeliveryUndone;
 use App\Domain\Order\Events\OrderDepositChosen;
 use App\Domain\Order\Events\OrderDesignFeeFilled;
@@ -75,6 +78,7 @@ use App\Domain\Order\Events\OrderStatusChanged;
 use App\Domain\Order\Events\OrderStatusUndone;
 use App\Domain\Order\Events\OrderStockDrawn;
 use App\Domain\Order\Events\OrderStockRedrawn;
+use App\Domain\Order\Listeners\RecordInstantPricesWhenCatalogueChanges;
 use App\Domain\Order\Queries\OrderCustomerActivity;
 use App\Domain\Order\Support\CustomerMessageTexts;
 use App\Domain\Shortage\Events\ShortageAssigned;
@@ -265,6 +269,12 @@ class AppServiceProvider extends ServiceProvider
         // failed push must not roll back an order, and an announcement about a transaction that
         // then rolled back cannot be un-sent. See NotifyWhenOrderEntersShortage.
         Event::listen(OrderEnteredShortage::class, NotifyWhenOrderEntersShortage::class);
+
+        // **Catalog announces, Order listens** — the same one-way rule as above. A saved price
+        // reaches the instant sale's history at once, in its author's name; then the counter is
+        // told, queued after commit like every bell (INSTANT-PRICES-HANDOVER.md §4.3, §4.8).
+        Event::listen(CatalogueChanged::class, RecordInstantPricesWhenCatalogueChanges::class);
+        Event::listen(InstantPricesChanged::class, NotifyWhenInstantPricesChange::class);
 
         // Fired by every transition, not only the interesting ones — the listener holds the list
         // of what is worth a bell, so a second listener can want a different subset without

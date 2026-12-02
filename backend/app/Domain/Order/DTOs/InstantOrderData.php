@@ -26,6 +26,8 @@ final readonly class InstantOrderData
         public string $discount = '0.00',
         public ?string $notes = null,
         public ?string $clientToken = null,
+        /** @var array<int, ?string> the price each line was shown at, by line index */
+        public array $expectedPrices = [],
     ) {}
 
     /**
@@ -46,6 +48,25 @@ final readonly class InstantOrderData
             discount: number_format((float) ($validated['discount'] ?? 0), 2, '.', ''),
             notes: self::textOrNull($validated['notes'] ?? null),
             clientToken: self::textOrNull($validated['client_token'] ?? null),
+            expectedPrices: self::expectedPrices($validated['items'] ?? []),
+        );
+    }
+
+    /**
+     * The unit price the screen showed for each line, by line index — null for a line that
+     * sent none (INSTANT-PRICES-HANDOVER.md §4.7).
+     *
+     * @return array<int, ?string>
+     */
+    public static function expectedPrices(mixed $items): array
+    {
+        if (! is_array($items)) {
+            return [];
+        }
+
+        return array_map(
+            fn (array $item): ?string => isset($item['expected_unit_price']) ? (string) $item['expected_unit_price'] : null,
+            array_values($items),
         );
     }
 

@@ -19,6 +19,8 @@ import 'package:dayaa/features/home/presentation/widgets/payment_board.dart';
 import 'package:dayaa/features/home/presentation/widgets/quick_actions.dart';
 import 'package:dayaa/features/home/presentation/widgets/ready_message_box.dart';
 import 'package:dayaa/features/home/presentation/widgets/summary_tiles.dart';
+import 'package:dayaa/features/instant_prices/presentation/viewmodel/instant_prices_cubit.dart';
+import 'package:dayaa/features/instant_prices/presentation/widgets/instant_sale_section.dart';
 import 'package:dayaa/features/internal_tickets/presentation/viewmodel/internal_tickets_home_cubit.dart';
 import 'package:dayaa/features/internal_tickets/presentation/widgets/internal_tickets_card_section.dart';
 import 'package:dayaa/features/notifications/presentation/widgets/notification_bell.dart';
@@ -53,6 +55,10 @@ class HomePage extends StatelessWidget {
         // «متابعة العملاء» — only for those who get a daily list; nobody else sends the request.
         if (_HomeView.getsFollowupTasks)
           BlocProvider<FollowupTodayCubit>(create: (_) => sl<FollowupTodayCubit>()..load()),
+        // «البيع الفوري» — the prices, for everybody who sells instantly: counter staff and the
+        // managers above them (owner's call, 2026-12-02). Asked with the home, not after it.
+        if (_HomeView.seesInstantPrices)
+          BlocProvider<InstantPricesCubit>(create: (_) => sl<InstantPricesCubit>()..load()),
       ],
       child: const _HomeView(),
     );
@@ -77,6 +83,7 @@ class _HomeView extends StatelessWidget {
             context.read<InternalTicketsHomeCubit>().load(),
             context.read<MyWalletCubit>().load(),
             if (_showsFollowups) context.read<FollowupTodayCubit>().load(),
+            if (seesInstantPrices) context.read<InstantPricesCubit>().refresh(),
           ]),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -118,7 +125,28 @@ class _HomeView extends StatelessWidget {
               if (summary.instant case final board?) ...[
                 _OrderSearchBox(onTap: () => context.go(Routes.orders)),
                 SizedBox(height: 16.h),
-                if (_isCounterOnly(summary) || board.canCreate) ...[
+                if (_isCounterOnly(summary) && seesInstantPrices) ...[
+                  // «البيع الفوري»: the prices, one «إنشاء طلب فوري», and the «جديدة» and
+                  // «تم الاستلام» counters (owner's decision 1, 2026-12-02).
+                  InstantSaleSection(
+                    board: board,
+                    onNewOrder: () => context.push(Routes.newInstantOrder),
+                    onOpenStatus: (status) => _openInstantOrders(context, status),
+                  ),
+                  SizedBox(height: 24.h),
+                ] else if (_isCounterOnly(summary) || board.canCreate) ...[
+                  // Whoever also runs the workshop sees the prices too, above their own «طلب
+                  // فوري» — the counters stay in their «الطلبات الفورية» tab (owner's call,
+                  // 2026-12-02).
+                  if (seesInstantPrices) ...[
+                    InstantSaleSection(
+                      board: board,
+                      pricesOnly: true,
+                      onNewOrder: () => context.push(Routes.newInstantOrder),
+                      onOpenStatus: (status) => _openInstantOrders(context, status),
+                    ),
+                    SizedBox(height: 16.h),
+                  ],
                   InstantBoardSection(
                     board: board,
                     showCounters: _isCounterOnly(summary),
@@ -140,6 +168,11 @@ class _HomeView extends StatelessWidget {
       },
     );
   }
+
+  /// Whether this reader sells instantly, and so sees «البيع الفوري»'s prices: the whole section
+  /// for counter staff, the prices alone above their own board for whoever also runs the
+  /// workshop (owner's call, 2026-12-02).
+  static bool get seesInstantPrices => sl<Session>().can(AppPermission.createInstantOrders);
 
   /// Whether this reader gets a daily follow-up list — and so has the box and its Cubit.
   bool get _showsFollowups => getsFollowupTasks;
@@ -184,91 +217,87 @@ class _HomeView extends StatelessWidget {
 
   List<Widget> _shopBoards(BuildContext context, HomeSummary summary) {
     return [
-              SummaryTiles(
-                summary: summary,
-                // Two of these switch tabs and two open a screen, and the difference is what
-                // the number means: «الطلبات الكلية» *is* the orders tab, while «طلبات اليوم»
-                // is a question the tab has no way to ask.
-                onAllOrders: () => context.go(Routes.orders),
-                onCustomers: () => context.go(Routes.customers),
-                onDay: () => _openOrders(
-                  context,
-                  OrdersFilter(title: 'طلبات اليوم', from: _today, to: _today),
-                ),
-                onMonth: () => _openOrders(
-                  context,
-                  OrdersFilter(title: 'طلبات هذا الشهر', from: _firstOfMonth, to: _today),
-                ),
-              ),
-              SizedBox(height: 24.h),
-              // **أعلى من لوحتي الحالات والدفع، وهو الصندوق الوحيد الذي يخصّ شخصاً بعينه.**
-              // اللوحتان تحته تقسمان طلبيات الورشة كلّها على محاورها ويقرؤهما الجميع؛ هذا طابور
-              // عملٍ يُفتح ليُفرَغ، ومن يملك صلاحيته يفتح التطبيق لأجله. وغائبٌ تماماً لمن لا
-              // يملكها — الخادم لا يرسل المفتاح أصلاً، فلا يبقى مكانٌ فارغ يُسأل عنه.
-              if (summary.readyMessage case final queue?) ...[
-                ReadyMessageBox(
-                  queue: queue,
-                  onOpen: () => _openOrders(
-                    context,
-                    // نفس السؤال الذي عُدَّ به: الخادم يملك تعريف الطابور وحده — «بلغت الجاهزية،
-                    // ولم تُغلق، ولم يُعلّمها أحد» — وهذا الفلتر هو ذلك التعريف نفسه، فلا يمكن
-                    // للرقم على الصندوق أن يخالف ما تفتحه الضغطة.
-                    OrdersFilter(title: queue.label, readyMessageSent: false),
-                  ),
-                ),
-                SizedBox(height: 24.h),
-              ],
-              // The same person's second queue: returned orders whose customer nobody has asked
-              // what went wrong. Opened with the filter it was counted with.
-              if (summary.returnMessage case final queue?) ...[
-                ReadyMessageBox(
-                  queue: queue,
-                  icon: AppIcons.returnMessage,
-                  onOpen: () => _openOrders(
-                    context,
-                    OrdersFilter(title: queue.label, returnMessageSent: false),
-                  ),
-                ),
-                SizedBox(height: 24.h),
-              ],
-              // **The money first, above the statuses.** It sat under fourteen status cards to
-              // begin with, which meant the question the shop opens this screen to ask — «كم
-              // طلبية لم تُدفع» — was two screens of scrolling away. Three cards ahead of
-              // fourteen also reads better than the other way round.
-              //
-              // **Its own board, not three more status cards**, because the two axes cross: an
-              // order can be finished and unpaid, or paid before it is printed, so this is
-              // unanswerable from the statuses however they are arranged.
-              PaymentBoard(
-                payments: summary.payments,
-                onOpen: (payment) => _openOrders(
-                  context,
-                  // The *payment* axis, so a card reading «غير مدفوعة ١٢» opens every unpaid
-                  // order whatever stage each is at — which is what the number counted.
-                  OrdersFilter(title: payment.label, paymentStatuses: [payment.status]),
-                ),
-                // «مراجعة وتسوية الدفعات» بجانب حالات الدفع — قرار صاحب العمل ٢٠٢٦-١٠-٠٨، بدل
-                // القائمة الجانبية. لمن يراجع أو يسوّي، فالصفحة تُري كلَّ واحدٍ تبويباته.
-                onReviewAndSettle:
-                    sl<Session>().can(AppPermission.reviewOrderPayments) ||
-                        sl<Session>().can(AppPermission.settleOrderPayments)
-                    ? () => context.push(Routes.paymentSettlement)
-                    : null,
-              ),
-              SizedBox(height: 24.h),
-              OrderStatusTabs(
-                statuses: summary.statuses,
-                instant: summary.instant,
-                // The card's own word travels with it: this app holds no table of status names,
-                // so the title of the screen it opens can only come from the card that opened it.
-                // `normal`, because that is what the server counted the card from.
-                onOpenStatus: (status) => _openOrders(
-                  context,
-                  OrdersFilter(title: status.label, statuses: [status.status], orderType: 'normal'),
-                ),
-                onOpenInstantStatus: (status) => _openInstantOrders(context, status),
-                onOpenLate: () => _openLateOrders(context),
-              ),
+      SummaryTiles(
+        summary: summary,
+        // Two of these switch tabs and two open a screen, and the difference is what
+        // the number means: «الطلبات الكلية» *is* the orders tab, while «طلبات اليوم»
+        // is a question the tab has no way to ask.
+        onAllOrders: () => context.go(Routes.orders),
+        onCustomers: () => context.go(Routes.customers),
+        onDay: () =>
+            _openOrders(context, OrdersFilter(title: 'طلبات اليوم', from: _today, to: _today)),
+        onMonth: () => _openOrders(
+          context,
+          OrdersFilter(title: 'طلبات هذا الشهر', from: _firstOfMonth, to: _today),
+        ),
+      ),
+      SizedBox(height: 24.h),
+      // **أعلى من لوحتي الحالات والدفع، وهو الصندوق الوحيد الذي يخصّ شخصاً بعينه.**
+      // اللوحتان تحته تقسمان طلبيات الورشة كلّها على محاورها ويقرؤهما الجميع؛ هذا طابور
+      // عملٍ يُفتح ليُفرَغ، ومن يملك صلاحيته يفتح التطبيق لأجله. وغائبٌ تماماً لمن لا
+      // يملكها — الخادم لا يرسل المفتاح أصلاً، فلا يبقى مكانٌ فارغ يُسأل عنه.
+      if (summary.readyMessage case final queue?) ...[
+        ReadyMessageBox(
+          queue: queue,
+          onOpen: () => _openOrders(
+            context,
+            // نفس السؤال الذي عُدَّ به: الخادم يملك تعريف الطابور وحده — «بلغت الجاهزية،
+            // ولم تُغلق، ولم يُعلّمها أحد» — وهذا الفلتر هو ذلك التعريف نفسه، فلا يمكن
+            // للرقم على الصندوق أن يخالف ما تفتحه الضغطة.
+            OrdersFilter(title: queue.label, readyMessageSent: false),
+          ),
+        ),
+        SizedBox(height: 24.h),
+      ],
+      // The same person's second queue: returned orders whose customer nobody has asked
+      // what went wrong. Opened with the filter it was counted with.
+      if (summary.returnMessage case final queue?) ...[
+        ReadyMessageBox(
+          queue: queue,
+          icon: AppIcons.returnMessage,
+          onOpen: () =>
+              _openOrders(context, OrdersFilter(title: queue.label, returnMessageSent: false)),
+        ),
+        SizedBox(height: 24.h),
+      ],
+      // **The money first, above the statuses.** It sat under fourteen status cards to
+      // begin with, which meant the question the shop opens this screen to ask — «كم
+      // طلبية لم تُدفع» — was two screens of scrolling away. Three cards ahead of
+      // fourteen also reads better than the other way round.
+      //
+      // **Its own board, not three more status cards**, because the two axes cross: an
+      // order can be finished and unpaid, or paid before it is printed, so this is
+      // unanswerable from the statuses however they are arranged.
+      PaymentBoard(
+        payments: summary.payments,
+        onOpen: (payment) => _openOrders(
+          context,
+          // The *payment* axis, so a card reading «غير مدفوعة ١٢» opens every unpaid
+          // order whatever stage each is at — which is what the number counted.
+          OrdersFilter(title: payment.label, paymentStatuses: [payment.status]),
+        ),
+        // «مراجعة وتسوية الدفعات» بجانب حالات الدفع — قرار صاحب العمل ٢٠٢٦-١٠-٠٨، بدل
+        // القائمة الجانبية. لمن يراجع أو يسوّي، فالصفحة تُري كلَّ واحدٍ تبويباته.
+        onReviewAndSettle:
+            sl<Session>().can(AppPermission.reviewOrderPayments) ||
+                sl<Session>().can(AppPermission.settleOrderPayments)
+            ? () => context.push(Routes.paymentSettlement)
+            : null,
+      ),
+      SizedBox(height: 24.h),
+      OrderStatusTabs(
+        statuses: summary.statuses,
+        instant: summary.instant,
+        // The card's own word travels with it: this app holds no table of status names,
+        // so the title of the screen it opens can only come from the card that opened it.
+        // `normal`, because that is what the server counted the card from.
+        onOpenStatus: (status) => _openOrders(
+          context,
+          OrdersFilter(title: status.label, statuses: [status.status], orderType: 'normal'),
+        ),
+        onOpenInstantStatus: (status) => _openInstantOrders(context, status),
+        onOpenLate: () => _openLateOrders(context),
+      ),
     ];
   }
 
@@ -281,10 +310,8 @@ class _HomeView extends StatelessWidget {
     ),
   );
 
-  void _openLateOrders(BuildContext context) => _openOrders(
-    context,
-    const OrdersFilter(title: 'طلبات فورية متأخرة', isLate: true),
-  );
+  void _openLateOrders(BuildContext context) =>
+      _openOrders(context, const OrdersFilter(title: 'طلبات فورية متأخرة', isLate: true));
 
   void _openOrders(BuildContext context, OrdersFilter filter) {
     // Pushed over the shell rather than switching to the orders tab: this screen shows exactly

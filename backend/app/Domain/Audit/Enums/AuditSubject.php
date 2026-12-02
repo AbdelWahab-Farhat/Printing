@@ -62,6 +62,8 @@ use App\Domain\Notification\Models\Notification;
 use App\Domain\Notification\Models\NotificationPreference;
 use App\Domain\OnlinePayment\Models\OnlinePaymentMethod;
 use App\Domain\OnlinePayment\Models\PaymentIntent;
+use App\Domain\Order\Models\InstantPriceAcknowledgement;
+use App\Domain\Order\Models\InstantPriceRevision;
 use App\Domain\Order\Models\ManufacturingCostRate;
 use App\Domain\Order\Models\Order;
 use App\Domain\Order\Models\OrderDesign;
@@ -141,6 +143,8 @@ enum AuditSubject: string
     case OrderPayment = 'order_payment';
     case ManufacturingCostRate = 'manufacturing_cost_rate';
     case ProductionCostEntry = 'production_cost_entry';
+    case InstantPriceRevision = 'instant_price_revision';
+    case InstantPriceAcknowledgement = 'instant_price_acknowledgement';
 
     // Delivery map
     case City = 'city';
@@ -285,6 +289,8 @@ enum AuditSubject: string
             self::OrderPayment => OrderPayment::class,
             self::ManufacturingCostRate => ManufacturingCostRate::class,
             self::ProductionCostEntry => ProductionCostEntry::class,
+            self::InstantPriceRevision => InstantPriceRevision::class,
+            self::InstantPriceAcknowledgement => InstantPriceAcknowledgement::class,
             self::City => City::class,
             self::Region => Region::class,
             self::ShippingCompany => ShippingCompany::class,
@@ -379,6 +385,8 @@ enum AuditSubject: string
             self::OrderPayment => 'دفعة طلبية',
             self::ManufacturingCostRate => 'معدل تكلفة تصنيع',
             self::ProductionCostEntry => 'قيد تكلفة إنتاج',
+            self::InstantPriceRevision => 'تحديث سعر بيع فوري',
+            self::InstantPriceAcknowledgement => 'اطلاع على سعر بيع فوري',
             self::City => 'مدينة',
             self::Region => 'منطقة',
             self::ShippingCompany => 'شركة توصيل',

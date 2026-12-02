@@ -25,6 +25,7 @@ use App\Application\Api\V1\Controllers\FundBreakdownController;
 use App\Application\Api\V1\Controllers\HealthController;
 use App\Application\Api\V1\Controllers\HomeController;
 use App\Application\Api\V1\Controllers\InstantOrderController;
+use App\Application\Api\V1\Controllers\InstantPriceController;
 use App\Application\Api\V1\Controllers\InternalTicketController;
 use App\Application\Api\V1\Controllers\InvestmentFundController;
 use App\Application\Api\V1\Controllers\InvestorController;
@@ -501,6 +502,11 @@ Route::prefix('v1')->group(function (): void {
         Route::post('products/{product}/quote', [ProductController::class, 'quote'])
             ->middleware('can:products.view')->name('products.quote');
 
+        // «الاطلاع على الأسعار» — who has read the product's latest instant-sale price change
+        // (INSTANT-PRICES-HANDOVER.md §4.9).
+        Route::get('products/{product}/instant-price-acknowledgements', [InstantPriceController::class, 'acknowledgements'])
+            ->middleware('can:products.view')->name('products.instant-price-acknowledgements');
+
         // Same rule as customers: a product is deactivated, never deleted, so past orders keep
         // pointing at a row that still exists.
         Route::apiResource('products', ProductController::class)
@@ -552,6 +558,13 @@ Route::prefix('v1')->group(function (): void {
                 ->name('instant-orders.products');
             Route::post('instant-orders', [InstantOrderController::class, 'store'])
                 ->name('instant-orders.store');
+
+            // «البيع الفوري» on the home screen — the prices and «تم الاطلاع على السعر الجديد»
+            // (INSTANT-PRICES-HANDOVER.md). Whoever may sell instantly may read what to sell at.
+            Route::get('instant-sale/prices', [InstantPriceController::class, 'board'])
+                ->name('instant-sale.prices');
+            Route::post('instant-sale/prices/{product}/acknowledge', [InstantPriceController::class, 'acknowledge'])
+                ->name('instant-sale.prices.acknowledge');
         });
 
         Route::put('instant-orders/{order}', [InstantOrderController::class, 'update'])

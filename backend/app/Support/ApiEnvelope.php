@@ -44,13 +44,15 @@ final class ApiEnvelope
 
     /**
      * @param  array<string, array<int, string>>|null  $errors  Field-level validation errors, if any.
+     * @param  array<string, mixed>|null  $data  What the client needs to recover, for the few
+     *                                           failures that carry it (see ProvidesApiFailureData).
      */
-    public static function fail(string $message = self::DEFAULT_ERROR_MESSAGE, int $code = 500, ?array $errors = null): JsonResponse
+    public static function fail(string $message = self::DEFAULT_ERROR_MESSAGE, int $code = 500, ?array $errors = null, ?array $data = null): JsonResponse
     {
         $body = [
             'status' => false,
             'message' => $message,
-            'data' => null,
+            'data' => $data,
         ];
 
         if ($errors !== null) {

@@ -368,6 +368,18 @@ abstract final class InstantOrderEndpoints {
   static String update(int orderId) => '/instant-orders/$orderId';
 }
 
+/// «البيع الفوري» on the home screen — INSTANT-PRICES-HANDOVER.md.
+abstract final class InstantPriceEndpoints {
+  /// The prices now, compared with what this employee last saw.
+  static const String board = '/instant-sale/prices';
+
+  /// «تم الاطلاع على السعر الجديد» for one product.
+  static String acknowledge(int productId) => '/instant-sale/prices/$productId/acknowledge';
+
+  /// Who read a product's latest change — the product page.
+  static String readers(int productId) => '/products/$productId/instant-price-acknowledgements';
+}
+
 /// «إعدادات الفروع» — the office-pickup cities as branches.
 abstract final class BranchEndpoints {
   static const String index = '/branches';
