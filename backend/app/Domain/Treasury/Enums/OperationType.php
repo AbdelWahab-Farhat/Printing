@@ -33,6 +33,36 @@ enum OperationType: string
      */
     case Exchange = 'exchange';
 
+    /**
+     * The four receivable operations — TREASURY-DESIGN §٢٦. The balance's sign says whether a
+     * transfer lends or repays, so there is no separate button for either; the reason is kept.
+     *
+     * «استلام منهم»: money arrives from the party. Out of the receivable, into a money account.
+     */
+    case ReceivableReceipt = 'receivable_receipt';
+
+    /** «تحويل إليهم»: money goes to the party. Out of a money account, into the receivable. */
+    case ReceivablePayment = 'receivable_payment';
+
+    /**
+     * «تسجيل دين لنا»: the party owes us more, and no money moved. Into the receivable, against
+     * another receivable or an income category.
+     */
+    case ReceivableCharge = 'receivable_charge';
+
+    /**
+     * «تسجيل دين علينا»: we owe the party more, and no money moved. Out of the receivable, against
+     * another receivable or an expense category (an expense bought on credit).
+     */
+    case ReceivableCredit = 'receivable_credit';
+
+    /**
+     * «تصحيح حركة مالية»: money recorded in one of our accounts really reached a party — a
+     * deposit paid to a partner but entered in our bank. Out of the money account, into the
+     * party's receivable, pointing at the movement it corrects. Not a loan and not an expense.
+     */
+    case Reclassification = 'reclassification';
+
     public function label(): string
     {
         return match ($this) {
@@ -45,6 +75,11 @@ enum OperationType: string
             self::Settlement => 'تسوية طلبية',
             self::WalletExpense => 'مستحق موظف',
             self::Exchange => 'صرف عملة',
+            self::ReceivableReceipt => 'استلام منهم',
+            self::ReceivablePayment => 'تحويل إليهم',
+            self::ReceivableCharge => 'تسجيل دين لنا',
+            self::ReceivableCredit => 'تسجيل دين علينا',
+            self::Reclassification => 'تصحيح حركة مالية',
         };
     }
 
@@ -60,6 +95,11 @@ enum OperationType: string
             self::Settlement => MovementKind::Settlement,
             self::WalletExpense => MovementKind::Expense,
             self::Exchange => MovementKind::Exchange,
+            self::ReceivableReceipt => MovementKind::ReceivableReceipt,
+            self::ReceivablePayment => MovementKind::ReceivablePayment,
+            self::ReceivableCharge => MovementKind::ReceivableCharge,
+            self::ReceivableCredit => MovementKind::ReceivableCredit,
+            self::Reclassification => MovementKind::Reclassification,
         };
     }
 
@@ -70,13 +110,34 @@ enum OperationType: string
      */
     public static function recordable(): array
     {
-        return [self::Opening, self::Deposit, self::Withdrawal, self::Expense, self::Transfer, self::Exchange, self::Adjustment];
+        return [
+            self::Opening, self::Deposit, self::Withdrawal, self::Expense, self::Transfer, self::Exchange, self::Adjustment,
+            ...self::receivable(),
+        ];
     }
 
-    /** Whether the reason is mandatory — money leaving by hand, and a count that disagreed. */
+    /**
+     * The operations that only a receivable takes, behind `treasury.receivables`.
+     *
+     * @return list<self>
+     */
+    public static function receivable(): array
+    {
+        return [self::ReceivableReceipt, self::ReceivablePayment, self::ReceivableCharge, self::ReceivableCredit, self::Reclassification];
+    }
+
+    public function isReceivable(): bool
+    {
+        return in_array($this, self::receivable(), true);
+    }
+
+    /**
+     * Whether the reason is mandatory — money leaving by hand, a count that disagreed, and every
+     * receivable operation, whose reason is what the statement is read for.
+     */
     public function requiresNotes(): bool
     {
-        return $this === self::Withdrawal || $this === self::Adjustment;
+        return $this === self::Withdrawal || $this === self::Adjustment || $this->isReceivable();
     }
 
     /**

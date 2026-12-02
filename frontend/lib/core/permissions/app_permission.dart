@@ -371,6 +371,9 @@ enum AppPermission {
   adjustTreasuryBalances('treasury.adjust', 'جرد الحسابات'),
   reverseTreasuryOperations('treasury.reverse', 'عكس عملية على الحسابات'),
   manageTreasury('treasury.manage', 'إدارة الحسابات والتصنيفات'),
+  // Receivables («الذمم المالية») and correcting money entered in the wrong account —
+  // TREASURY-DESIGN §٢٦.
+  manageReceivables('treasury.receivables', 'إدارة الذمم المالية وتصحيح الحركات'),
 
   // «محفظة الزبون» — Docs/payments/CUSTOMER-WALLET.md. الرؤية والشحن والتعديل والعكس أربعُ ثقات؛
   // والدفعُ من المحفظة على طلبيةٍ تحت `orders.payments.record`.

@@ -137,6 +137,7 @@ import 'package:dayaa/features/tools/presentation/views/bag_preview_page.dart';
 import 'package:dayaa/features/tools/presentation/views/price_calculator_page.dart';
 import 'package:dayaa/features/tools/presentation/views/qr_tool_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/expense_categories_page.dart';
+import 'package:dayaa/features/treasury/presentation/views/treasury_account_order_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/treasury_account_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/treasury_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/treasury_settings_page.dart';
@@ -270,6 +271,9 @@ abstract final class Routes {
 
   /// «إعدادات المالية» — خلف `treasury.manage`.
   static const String treasurySettings = '/treasury/settings';
+
+  /// «ترتيب الحسابات» — behind `treasury.manage`. TREASURY-DESIGN §٢٦.
+  static const String treasuryAccountOrder = '/treasury/account-order';
 
   /// «تصنيفات المصروفات» — كانت قسماً في «إعدادات المالية».
   static const String expenseCategories = '/treasury/expense-categories';
@@ -1049,6 +1053,12 @@ abstract final class AppRouter {
         redirect: (context, state) =>
             sl<Session>().can(AppPermission.manageTreasury) ? null : Routes.treasury,
         builder: (context, state) => const TreasurySettingsPage(),
+      ),
+      GoRoute(
+        path: Routes.treasuryAccountOrder,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.manageTreasury) ? null : Routes.treasury,
+        builder: (context, state) => const TreasuryAccountOrderPage(),
       ),
       GoRoute(
         path: Routes.expenseCategories,

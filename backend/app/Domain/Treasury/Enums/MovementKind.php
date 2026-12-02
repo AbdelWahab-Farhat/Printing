@@ -70,6 +70,24 @@ enum MovementKind: string
      */
     case Exchange = 'exchange';
 
+    /** «استلام منهم» — money in from a party, out of their receivable. TREASURY-DESIGN §٢٦. */
+    case ReceivableReceipt = 'receivable_receipt';
+
+    /** «تحويل إليهم» — money out to a party, into their receivable. */
+    case ReceivablePayment = 'receivable_payment';
+
+    /** «تسجيل دين لنا» — the party owes us more. No money moved. */
+    case ReceivableCharge = 'receivable_charge';
+
+    /**
+     * «تسجيل دين علينا» against another receivable. No money moved. Against an expense category it
+     * is an expense bought on credit, and writes `expense` so «المصاريف» counts it.
+     */
+    case ReceivableCredit = 'receivable_credit';
+
+    /** «تصحيح حركة مالية» — money that reached a party, moved off the account it was entered in. */
+    case Reclassification = 'reclassification';
+
     public function label(): string
     {
         return match ($this) {
@@ -96,6 +114,11 @@ enum MovementKind: string
             self::EmployeeWalletWithdrawal => 'سحب محفظة موظف',
             self::EmployeeWalletAdjustment => 'تعديل محفظة موظف',
             self::Exchange => 'صرف عملة',
+            self::ReceivableReceipt => 'استلام منهم',
+            self::ReceivablePayment => 'تحويل إليهم',
+            self::ReceivableCharge => 'تسجيل دين لنا',
+            self::ReceivableCredit => 'تسجيل دين علينا',
+            self::Reclassification => 'تصحيح حركة مالية',
         };
     }
 }

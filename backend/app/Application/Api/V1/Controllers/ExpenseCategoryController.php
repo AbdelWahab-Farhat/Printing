@@ -31,12 +31,16 @@ class ExpenseCategoryController extends Controller
         // ومن يسجّل مستحقاً لموظف يختار تصنيفه، ولو لم يلمس شاشة الحسابات.
         if (! $user?->can(PermissionName::RecordTreasuryOperations->value)
             && ! $user?->can(PermissionName::ManageTreasury->value)
-            && ! $user?->can(PermissionName::CreditEmployeeWallets->value)) {
+            && ! $user?->can(PermissionName::CreditEmployeeWallets->value)
+            && ! $user?->can(PermissionName::ManageReceivables->value)) {
             throw new AuthorizationException('لا تملك صلاحية عرض تصنيفات المصروفات');
         }
 
         return $this->success(ExpenseCategoryResource::collection(
-            $this->treasury->categories($request->boolean('active_only')),
+            $this->treasury->categories(
+                $request->boolean('active_only'),
+                $request->query('kind') === ExpenseCategory::KIND_INCOME ? ExpenseCategory::KIND_INCOME : ExpenseCategory::KIND_EXPENSE,
+            ),
         ));
     }
 

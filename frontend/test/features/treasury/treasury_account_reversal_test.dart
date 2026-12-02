@@ -71,7 +71,8 @@ void main() {
       ..registerLazySingleton(() => RecordTreasuryOperation(repository))
       ..registerLazySingleton(() => SaveTreasuryAccount(repository))
       ..registerLazySingleton(() => GetAccountMovements(repository))
-      ..registerLazySingleton(() => ReverseTreasuryOperation(repository));
+      ..registerLazySingleton(() => ReverseTreasuryOperation(repository))
+      ..registerLazySingleton(() => GetExpenseCategories(repository));
   });
 
   tearDown(() => sl.reset());

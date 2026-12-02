@@ -10,6 +10,7 @@ import 'package:dayaa/core/widgets/app_dropdown.dart';
 import 'package:dayaa/core/widgets/app_text_field.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/treasury/models/treasury_models.dart';
+import 'package:dayaa/features/treasury/presentation/viewmodel/account_groups.dart';
 import 'package:dayaa/features/treasury/presentation/viewmodel/expense_categories_cubit.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/employee_picker_sheet.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/treasury_widgets.dart';
@@ -36,6 +37,8 @@ typedef RecordOperationCallback =
       String? occurredAt,
       // Sent again after the person confirmed the "before the latest count" warning.
       bool? confirmBeforeCount,
+      // A receivable's opening or count: owed to us («لنا») or by us («علينا») — §٢٦.
+      bool? owedToUs,
     });
 
 /// عمليةٌ يدوية — إيداع، سحب، مصروف، تحويل، جرد، رصيد افتتاحي. TREASURY-DESIGN §٤.
@@ -150,6 +153,7 @@ class _OperationFormState extends State<_OperationForm> {
     'employee_id',
     'notes',
     'occurred_at',
+    'balance_side',
     // Not an error: the question the confirm dialog asks.
     _beforeCountKey,
   };
@@ -180,6 +184,24 @@ class _OperationFormState extends State<_OperationForm> {
   /// The account the figure is about is a debt — its opening and its count are said as what is
   /// owed, and the server turns the sign (§٢٠).
   bool get _aboutDebt => (_to ?? _from)?.isPayable ?? false;
+
+  /// A party's receivable being opened or counted: the figure runs either way, so the form asks
+  /// which — «علينا» or «لنا» (§٢٦).
+  bool get _asksSide =>
+      (_kind == OperationKind.opening || _isCount) && ((_to ?? _from)?.isReceivable ?? false);
+
+  /// The side picked; null until the person touches it, and then it opens on the account's own
+  /// side for a count («لنا» when it stands above zero) and on «علينا» for an opening.
+  bool? _owedToUsPicked;
+
+  bool get _owedToUs {
+    if (_owedToUsPicked case final picked?) return picked;
+    if (!_isCount) return false;
+
+    final balance = (_to ?? _from)?.balance;
+
+    return balance != null && !balance.startsWith('-') && !isZeroAmount(balance);
+  }
 
   /// On a dollar account every figure is dollars, and the box says so.
   String get _inDollars => ((_from ?? _to)?.isDollar ?? false) ? ' بالدولار' : '';
@@ -372,6 +394,7 @@ class _OperationFormState extends State<_OperationForm> {
           : null,
       occurredAt: _occurredAtWire,
       confirmBeforeCount: confirmBeforeCount ? true : null,
+      owedToUs: _asksSide ? _owedToUs : null,
     );
   }
 
@@ -492,9 +515,26 @@ class _OperationFormState extends State<_OperationForm> {
                 ],
               ],
 
+              // Which way a party's figure runs — §٢٦.
+              if (_asksSide) ...[
+                SegmentedButton<bool>(
+                  key: const ValueKey('balance-side'),
+                  segments: const [
+                    ButtonSegment(value: false, label: Text('علينا (نحن مدينون)')),
+                    ButtonSegment(value: true, label: Text('لنا (هم مدينون)')),
+                  ],
+                  selected: {_owedToUs},
+                  onSelectionChanged: (picked) => setState(() => _owedToUsPicked = picked.single),
+                ),
+                if (_refusal?.fieldError('balance_side') case final error?) TreasuryFieldError(error),
+                SizedBox(height: 16.h),
+              ],
+
               AppTextField(
                 controller: _amount,
                 label: switch ((_isCount, _aboutDebt, _kind)) {
+                  (_, true, _) when _asksSide && _owedToUs =>
+                    _isCount ? 'المستحق لنا فعلاً' : 'المستحق لنا يوم الافتتاح',
                   (true, true, _) => 'المستحق عليه فعلاً',
                   (true, false, _) => 'الرصيد المعدود فعلاً$_inDollars',
                   (false, true, OperationKind.opening) => 'الدَّين يوم الافتتاح',

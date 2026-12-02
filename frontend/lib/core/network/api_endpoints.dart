@@ -123,6 +123,9 @@ abstract final class OnlinePaymentEndpoints {
 /// الحسابات والكاش — TREASURY-DESIGN §١٠.
 abstract final class TreasuryEndpoints {
   static const String accounts = '/treasury/accounts';
+
+  /// «ترتيب الحسابات» — TREASURY-DESIGN §٢٦.
+  static const String accountOrder = '/treasury/account-order';
   static String account(int id) => '/treasury/accounts/$id';
   static String movements(int id) => '/treasury/accounts/$id/movements';
 

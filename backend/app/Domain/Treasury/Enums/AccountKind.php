@@ -12,9 +12,10 @@ namespace App\Domain\Treasury\Enums;
  * transfer, or a driver between the delivery and the handover. It fills when a customer pays and
  * empties when the order is settled, and nothing else touches it — TREASURY-DESIGN §٦.
  *
- * **`payable` is not a place money is at all** — it is what the company owes: a vendor, the owner
- * who lent it cash, the landlord. Its balance runs below zero, −500 being 500 owed, so the same
- * transfers and expenses that move money also move debt — §٢٠.
+ * **`payable` is not a place money is at all** — it is a receivable («ذمة مالية»), what a party and
+ * the company owe each other: a vendor, the owner who lent it cash, a partner shop. Its balance
+ * runs both ways: above zero they owe us («لنا»), below zero we owe them («علينا»), −500 being 500
+ * owed — §٢٠ and §٢٦. The stored value stays `payable` so no row and no older app changes.
  */
 enum AccountKind: string
 {
@@ -29,9 +30,9 @@ enum AccountKind: string
         return match ($this) {
             self::Cash => 'كاش',
             self::Bank => 'مصرف',
-            self::Wallet => 'محفظة ليبيانا',
+            self::Wallet => 'محفظة إلكترونية',
             self::Custody => 'عهدة',
-            self::Payable => 'التزام',
+            self::Payable => 'ذمة مالية',
         };
     }
 

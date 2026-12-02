@@ -13,9 +13,11 @@ import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/core/widgets/app_tab_bar.dart';
 import 'package:dayaa/features/treasury/models/treasury_models.dart';
 import 'package:dayaa/features/treasury/presentation/viewmodel/account_change.dart';
+import 'package:dayaa/features/treasury/presentation/viewmodel/account_groups.dart';
 import 'package:dayaa/features/treasury/presentation/viewmodel/treasury_cubit.dart';
 import 'package:dayaa/features/treasury/presentation/viewmodel/treasury_expenses_cubit.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/currency_exchange_sheet.dart';
+import 'package:dayaa/features/treasury/presentation/widgets/treasury_account_groups.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/treasury_account_sheet.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/treasury_expenses_tab.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/treasury_operation_sheet.dart';
@@ -46,6 +48,9 @@ class TreasuryPage extends StatelessWidget {
             saveAccount: sl(),
           )..load(),
         ),
+        // Which groups are open, the search and the switches — kept while an account is opened
+        // and closed again, and gone when the section is left (§٢٦).
+        BlocProvider(create: (_) => AccountGroupsCubit()),
         // Lazy: created — and read — the first time its tab is opened, which only somebody
         // holding `treasury.view` ever sees.
         BlocProvider(
@@ -77,6 +82,18 @@ class _TreasuryView extends StatelessWidget {
           appBar: AppBar(
             title: const Text('الحسابات والكاش'),
             actions: [
+              if (sl<Session>().can(AppPermission.manageTreasury))
+                IconButton(
+                  key: const ValueKey('open-account-order'),
+                  tooltip: 'ترتيب الحسابات',
+                  icon: Icon(AppIcons.accountOrder),
+                  onPressed: () async {
+                    // The order is the server's, so the page is read again when it was saved.
+                    final changed = await context.pushForResult<bool>(Routes.treasuryAccountOrder);
+
+                    if ((changed ?? false) && context.mounted) unawaited(cubit.load());
+                  },
+                ),
               if (sl<Session>().can(AppPermission.manageTreasury))
                 IconButton(
                   tooltip: 'إعدادات المالية',
@@ -124,13 +141,12 @@ class _Loaded extends StatelessWidget {
       if (change != null) await cubit.applyAccountChange(change);
     }
 
-    final money = [for (final a in accounts.accounts) if (!a.isPayable) a];
-    final payables = [for (final a in accounts.accounts) if (a.isPayable) a];
-
     final tabs = <(String, Widget)>[
       (
         'الحسابات',
         _Tab(
+          // Keeps the scroll offset when an account is opened and closed again (§٢٦).
+          storageKey: const PageStorageKey('treasury-accounts'),
           onRefresh: cubit.load,
           children: [
             if (accounts.accounts.isEmpty)
@@ -141,20 +157,9 @@ class _Loaded extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: context.textTheme.bodyLarge,
                 ),
-              ),
-            for (final account in money)
-              TreasuryAccountTile(
-                key: ValueKey(account.id),
-                account: account,
-                onTap: () => open(account),
-              ),
-            if (payables.isNotEmpty)
-              _Payables(
-                payables: payables,
-                total: accounts.payablesTotal,
-                owedDollars: accounts.owedDollars,
-                onOpen: open,
-              ),
+              )
+            else
+              TreasuryAccountGroups(accounts: accounts.accounts, onOpen: open),
           ],
         ),
       ),
@@ -220,11 +225,7 @@ class _Loaded extends StatelessWidget {
             padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 8.h),
             child: Column(
               children: [
-                TreasuryTotalCard(
-                  label: accounts.canViewAll ? 'كل ما في الحسابات' : 'ما في حساباتك',
-                  amount: accounts.total,
-                  inline: true,
-                ),
+                TreasuryLiquidityCard(accounts: accounts),
                 if (!accounts.dollars.isEmpty) TreasuryDollarLine(dollars: accounts.dollars),
                 if (accounts.canViewAll)
                   _Actions(accounts: accounts.accounts, systemRate: accounts.dollars.rate),
@@ -240,133 +241,6 @@ class _Loaded extends StatelessWidget {
         ],
       ),
     );
-  }
-}
-
-/// «علينا» — ما على الشركة. TREASURY-DESIGN §٢٠.
-///
-/// ما فُتح باليد — قرضٌ أو إيجار — قليلٌ ومسمّى، فلكلٍّ صفّ. أما الموردون فلكلٍّ منهم حساب وقد
-/// يكونون عشرات، فيُطوَون في «ذمم الموردين» بمجموعهم وتُفتح على من له شيءٌ منهم؛ ومن سُدّد له
-/// كلُّه لا يُذكر.
-class _Payables extends StatelessWidget {
-  const _Payables({
-    required this.payables,
-    required this.total,
-    required this.onOpen,
-    required this.owedDollars,
-  });
-
-  final List<TreasuryAccount> payables;
-
-  /// In dinars — the dollar «علينا» counted in at «سعر النظام» when there is one.
-  final String total;
-
-  /// The vendors' dollar «علينا», said under [total] — USD-ACCOUNTS §٤.
-  final DollarHoldings owedDollars;
-  final void Function(TreasuryAccount account) onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final own = [for (final a in payables) if (!a.isVendorPayable) a];
-    final vendors = [
-      for (final a in payables)
-        if (a.isVendorPayable && a.owed != '0.00') a,
-    ];
-    // Added up per currency: a dollar «علينا» summed with the dinar ones would read $100 as
-    // 100 dinars.
-    final dinarVendors = [for (final a in vendors) if (!a.isDollar) a];
-    final dollarVendors = [for (final a in vendors) if (a.isDollar) a];
-    final vendorTotals = [
-      if (dinarVendors.isNotEmpty) owedLabel(_owedBy(dinarVendors)),
-      if (dollarVendors.isNotEmpty) owedLabel(_owedBy(dollarVendors), currency: Currency.usd),
-    ];
-
-    return Column(
-      key: const ValueKey('payables'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(height: 16.h),
-        Row(
-          children: [
-            Icon(AppIcons.payable, size: 20.sp, color: scheme.error),
-            SizedBox(width: 8.w),
-            Expanded(
-              child: Text(
-                'علينا',
-                style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-              ),
-            ),
-            Text(
-              owedLabel(total),
-              style: context.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: total.startsWith('-') ? null : scheme.error,
-              ),
-            ),
-          ],
-        ),
-        if (!owedDollars.isEmpty) TreasuryDollarLine(dollars: owedDollars, owed: true),
-        for (final account in own)
-          TreasuryAccountTile(
-            key: ValueKey(account.id),
-            account: account,
-            onTap: () => onOpen(account),
-          ),
-        if (vendors.isNotEmpty)
-          ExpansionTile(
-            key: const ValueKey('vendor-payables'),
-            tilePadding: EdgeInsets.symmetric(horizontal: 4.w),
-            childrenPadding: EdgeInsetsDirectional.only(start: 12.w),
-            leading: Icon(AppIcons.vendors),
-            title: Text(
-              'ذمم الموردين',
-              style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            subtitle: Text(
-              [
-                '${vendors.length} مورد',
-                // The dollar figure under the dinar one when the vendors owe both.
-                if (vendorTotals.length > 1) vendorTotals.last,
-              ].join(' · '),
-            ),
-            trailing: Text(
-              vendorTotals.first,
-              style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
-            ),
-            children: [
-              for (final account in vendors)
-                TreasuryAccountTile(
-                  key: ValueKey(account.id),
-                  account: account,
-                  onTap: () => onOpen(account),
-                ),
-            ],
-          ),
-      ],
-    );
-  }
-
-  /// ما للموردين المعروضين معاً — بأعدادٍ صحيحة، لا بكسورٍ عائمة.
-  static String _owedBy(List<TreasuryAccount> accounts) {
-    var total = 0;
-
-    for (final account in accounts) {
-      final owed = account.owed;
-      final negative = owed.startsWith('-');
-      final parts = (negative ? owed.substring(1) : owed).split('.');
-      final whole = int.tryParse(parts.first) ?? 0;
-      final fraction =
-          int.tryParse((parts.length > 1 ? parts[1] : '0').padRight(2, '0').substring(0, 2)) ?? 0;
-      final value = whole * 100 + fraction;
-
-      total += negative ? -value : value;
-    }
-
-    final sign = total < 0 ? '-' : '';
-    final absolute = total.abs();
-
-    return '$sign${absolute ~/ 100}.${(absolute % 100).toString().padLeft(2, '0')}';
   }
 }
 
@@ -432,6 +306,7 @@ class _Actions extends StatelessWidget {
                     rate,
                     occurredAt,
                     confirmBeforeCount,
+                    owedToUs,
                   }) async {
                     final failure = await cubit.record(
                       kind: kind,
@@ -446,6 +321,7 @@ class _Actions extends StatelessWidget {
                       rate: rate,
                       occurredAt: occurredAt,
                       confirmBeforeCount: confirmBeforeCount ?? false,
+                      owedToUs: owedToUs,
                     );
 
                     // The new expense belongs in «المصاريف», and changes its total.
@@ -523,16 +399,18 @@ class _Actions extends StatelessWidget {
 
 /// تبويب واحد: قائمة تُسحب للتحديث، حتى حين تكون أقصر من الشاشة.
 class _Tab extends StatelessWidget {
-  const _Tab({required this.onRefresh, required this.children});
+  const _Tab({required this.onRefresh, required this.children, this.storageKey});
 
   final Future<void> Function() onRefresh;
   final List<Widget> children;
+  final PageStorageKey<String>? storageKey;
 
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
       onRefresh: onRefresh,
       child: ListView(
+        key: storageKey,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
         children: children,

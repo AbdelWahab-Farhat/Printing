@@ -159,9 +159,43 @@ final class OperationRefused extends DomainException
         return new self("لا «{$type}» على «{$account}» — حساب التزام: يُسجَّل عليه مصروف بالآجل أو تحويل أو جرد", $field);
     }
 
-    public static function exceedsDebt(string $account, string $owed): self
+    /** «تسجيل دين لنا» names an income category, «تسجيل دين علينا» and an expense an expense one. */
+    public static function categoryWrongKind(string $category, bool $wantsIncome): self
     {
-        return new self("المستحق لـ«{$account}» {$owed} فقط — لا يُسدَّد أكثر منه", 'amount');
+        return new self(
+            $wantsIncome
+                ? "«{$category}» تصنيف مصروف — الدين لنا يُسجَّل مقابل تصنيف إيراد أو ذمة أخرى"
+                : "«{$category}» تصنيف إيراد — لا يُسجَّل مصروفاً",
+            'category_id',
+        );
+    }
+
+    /** A debt with no money moving needs its other side: another party, or a category. */
+    public static function counterRequired(): self
+    {
+        return new self('حدّد الطرف المقابل: ذمة أخرى أو تصنيف', 'category_id');
+    }
+
+    /** «تصحيح حركة مالية» moves money off the account the line it corrects is on. */
+    public static function correctionOffAnotherAccount(): self
+    {
+        return new self('الحركة المصحَّحة ليست على الحساب المحوَّل منه', 'corrects_movement_id');
+    }
+
+    /** Only money that came in, and that still stands, is corrected. */
+    public static function correctionNotAnIncomingLine(): self
+    {
+        return new self('لا يُصحَّح إلا مالٌ دخل الحساب ولم يُعكس', 'corrects_movement_id');
+    }
+
+    public static function correctionExceedsLine(string $amount): self
+    {
+        return new self("التصحيح لا يتجاوز مبلغ الحركة الأصلية ({$amount})", 'amount');
+    }
+
+    public static function alreadyCorrected(): self
+    {
+        return new self('هذه الحركة صُحِّحت من قبل — اعكس التصحيح أولاً إن كان خاطئاً', 'corrects_movement_id');
     }
 
     public static function reasonRequired(): self

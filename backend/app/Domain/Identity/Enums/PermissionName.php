@@ -401,6 +401,10 @@ enum PermissionName: string
     case AdjustTreasuryBalances = 'treasury.adjust';
     case ReverseTreasuryOperations = 'treasury.reverse';
     case ManageTreasury = 'treasury.manage';
+    // Receivables («الذمم المالية»): recording what a party owes us or what we owe them, and
+    // correcting money that landed in the wrong account. A trust apart from moving cash, so it is
+    // its own grant, and it also guards any older operation that touches a hand-kept receivable.
+    case ManageReceivables = 'treasury.receivables';
 
     // «محفظة الزبون» — Docs/payments/CUSTOMER-WALLET.md. Seeing a balance, putting money in at the
     // counter, correcting a balance by hand, and undoing a mistaken entry are four trusts. Paying
@@ -609,6 +613,7 @@ enum PermissionName: string
             self::AdjustTreasuryBalances => 'جرد الحسابات',
             self::ReverseTreasuryOperations => 'عكس عملية على الحسابات',
             self::ManageTreasury => 'إدارة الحسابات والتصنيفات',
+            self::ManageReceivables => 'إدارة الذمم المالية وتصحيح الحركات',
             self::ViewCustomerWallets => 'عرض محافظ العملاء ومعاملاتها',
             self::TopUpCustomerWallets => 'شحن محفظة عميل',
             self::AdjustCustomerWallets => 'تعديل رصيد محفظة عميل',
@@ -720,7 +725,8 @@ enum PermissionName: string
             self::RecordTreasuryOperations,
             self::AdjustTreasuryBalances,
             self::ReverseTreasuryOperations,
-            self::ManageTreasury => 'الحسابات والكاش',
+            self::ManageTreasury,
+            self::ManageReceivables => 'الحسابات والكاش',
             self::ViewCustomerWallets,
             self::TopUpCustomerWallets,
             self::AdjustCustomerWallets,

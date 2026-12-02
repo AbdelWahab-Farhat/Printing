@@ -117,7 +117,7 @@ void main() {
       ),
     );
     when(
-      () => repository.expenseCategories(activeOnly: any(named: 'activeOnly')),
+      () => repository.expenseCategories(activeOnly: any(named: 'activeOnly'), income: any(named: 'income')),
     ).thenAnswer((_) async => const Right([]));
     answerExpenses(
       pageOf([

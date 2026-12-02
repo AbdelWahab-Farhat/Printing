@@ -12,6 +12,7 @@ use App\Domain\Treasury\Actions\PostMovement;
 use App\Domain\Treasury\Actions\RecordGatewayFee;
 use App\Domain\Treasury\Actions\RecordOperation;
 use App\Domain\Treasury\Actions\RecordWalletExpense;
+use App\Domain\Treasury\Actions\ReorderAccounts;
 use App\Domain\Treasury\Actions\ReverseMovement;
 use App\Domain\Treasury\Actions\ReverseOperation;
 use App\Domain\Treasury\Actions\SaveExpenseCategory;
@@ -84,6 +85,7 @@ final class TreasuryService
         private readonly SyncDebt $syncDebt,
         private readonly SettlePayment $settlePayment,
         private readonly RecordWalletExpense $recordWalletExpense,
+        private readonly ReorderAccounts $reorderAccounts,
     ) {}
 
     // ── accounts ────────────────────────────────────────────────────────────────────────
@@ -102,11 +104,24 @@ final class TreasuryService
             ->when($activeOnly, fn ($q) => $q->active())
             ->with(['holder', 'settlesInto'])
             ->orderByRaw("CASE kind WHEN 'cash' THEN 1 WHEN 'bank' THEN 2 WHEN 'wallet' THEN 3 WHEN 'custody' THEN 4 ELSE 5 END")
+            // The default of each kind first, then the order set by hand (§٢٦).
             ->orderByDesc('is_default')
+            ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
 
         return $this->withBalances($accounts);
+    }
+
+    /**
+     * «ترتيب الحسابات»: the accounts in the order they were sent, each kind keeping its own run
+     * (§٢٦). Accounts left out keep their place.
+     *
+     * @param  list<int>  $accountIds
+     */
+    public function reorderAccounts(array $accountIds): void
+    {
+        ($this->reorderAccounts)($accountIds);
     }
 
     public function canViewAll(User $viewer): bool
@@ -1319,11 +1334,15 @@ final class TreasuryService
     // ── expense categories ──────────────────────────────────────────────────────────────
 
     /**
+     * Expense categories, or the income ones «تسجيل دين لنا» names (§٢٦). Expense is the default,
+     * so every older picker keeps listing what it always listed.
+     *
      * @return Collection<int, ExpenseCategory>
      */
-    public function categories(bool $activeOnly = false): Collection
+    public function categories(bool $activeOnly = false, string $kind = ExpenseCategory::KIND_EXPENSE): Collection
     {
         return ExpenseCategory::query()
+            ->where('kind', $kind)
             ->when($activeOnly, fn ($q) => $q->where('is_active', true))
             ->orderBy('sort_order')
             ->orderBy('name')

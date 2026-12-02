@@ -22,6 +22,8 @@ abstract interface class TreasuryRepository {
     int? perPage,
     MovementFilter filter = MovementFilter.all,
     String? search,
+    DateTime? from,
+    DateTime? to,
   });
 
   /// «المصاريف» — مصاريف كل الحسابات، الأحدث أولاً. مجموعُ الفترة المصفّاة كلِّها (لا الصفحة)
@@ -88,6 +90,10 @@ abstract interface class TreasuryRepository {
     String? rate,
     String? occurredAt,
     bool confirmBeforeCount = false,
+    int? correctsMovementId,
+    // A receivable's opening or count: true says the figure is owed to us («لنا»), false that
+    // we owe it («علينا»). Null sends nothing, and the server takes «علينا» (§٢٦).
+    bool? owedToUs,
   });
 
   Future<Either<Failure, TreasuryOperation>> reverseOperation(
@@ -96,7 +102,14 @@ abstract interface class TreasuryRepository {
   });
 
   /// التصنيفات المفعّلة لنموذج المصروف، أو كلها لصفحة الإعدادات.
-  Future<Either<Failure, List<ExpenseCategory>>> expenseCategories({bool activeOnly = true});
+  /// The expense categories — or, with [income], the income ones «تسجيل دين لنا» names.
+  Future<Either<Failure, List<ExpenseCategory>>> expenseCategories({
+    bool activeOnly = true,
+    bool income = false,
+  });
+
+  /// «ترتيب الحسابات» — every account id in the order the page lists them (§٢٦).
+  Future<Either<Failure, Unit>> reorderAccounts(List<int> accountIds);
 
   Future<Either<Failure, ExpenseCategory>> saveExpenseCategory({
     int? id,

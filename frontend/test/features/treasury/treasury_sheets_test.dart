@@ -93,6 +93,7 @@ void main() {
                   rate,
                   occurredAt,
                   confirmBeforeCount,
+                  owedToUs,
                 }) async => null,
           ),
         ),
@@ -132,6 +133,7 @@ void main() {
                   rate,
                   occurredAt,
                   confirmBeforeCount,
+                  owedToUs,
                 }) async => null,
           ),
         ),
@@ -172,6 +174,7 @@ void main() {
                   rate,
                   occurredAt,
                   confirmBeforeCount,
+                  owedToUs,
                 }) async {
                   tokens.add(clientToken);
 
@@ -244,6 +247,7 @@ void main() {
                   rate,
                   occurredAt,
                   confirmBeforeCount,
+                  owedToUs,
                 }) async => null,
           ),
         ),
@@ -260,6 +264,92 @@ void main() {
       // Assert
       expect(failedOnScreen, 1);
       expect(find.text('إيجار'), findsWidgets);
+    });
+  });
+
+  group('a receivable\'s opening and count (§٢٦)', () {
+    const hope = TreasuryAccount(
+      id: 44,
+      name: 'محل الأمل',
+      kind: AccountKind.payable,
+      kindLabel: 'ذمة مالية',
+      isDefault: false,
+      isActive: true,
+      isSystem: false,
+      isSpendable: false,
+      isPayable: true,
+      isReceivable: true,
+      balance: '0.00',
+    );
+
+    Widget sheetFor(TreasuryAccount account, void Function(bool?) onSide) => host(
+      (context) => showTreasuryOperationSheet(
+        context: context,
+        kind: OperationKind.opening,
+        accounts: [account],
+        account: account,
+        onSubmit:
+            ({
+              required kind,
+              amount,
+              fromAccountId,
+              toAccountId,
+              categoryId,
+              employeeId,
+              countedBalance,
+              notes,
+              clientToken,
+              rate,
+              occurredAt,
+              confirmBeforeCount,
+              owedToUs,
+            }) async {
+              onSide(owedToUs);
+
+              return null;
+            },
+      ),
+    );
+
+    testWidgets('a party opening owed to us says so, and the server is told', (tester) async {
+      // Arrange
+      bool? sent;
+      await tester.pumpWidget(sheetFor(hope, (side) => sent = side));
+      await tester.tap(find.text('افتح'));
+      await tester.pumpAndSettle();
+
+      // Act
+      final askedWeOweFirst = find.text('الدَّين يوم الافتتاح').evaluate().length;
+      await tapInSheet(tester, find.text('لنا (هم مدينون)'));
+      final relabelled = find.text('المستحق لنا يوم الافتتاح').evaluate().length;
+      await tester.enterText(find.byType(AppTextField).first, '1500');
+      await tapInSheet(tester, find.text('تسجيل ${OperationKind.opening.label}'));
+      await tester.pump(const Duration(seconds: 4)); // the success toast's timer
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(askedWeOweFirst, 1);
+      expect(relabelled, 1);
+      expect(sent, isTrue);
+    });
+
+    testWidgets('a cash box\'s opening asks no side and sends none', (tester) async {
+      // Arrange
+      bool? sent = false;
+      await tester.pumpWidget(sheetFor(cashBox, (side) => sent = side));
+      await tester.tap(find.text('افتح'));
+      await tester.pumpAndSettle();
+
+      // Act
+      final asked = find.byKey(const ValueKey('balance-side')).evaluate().length;
+      await tester.enterText(find.byType(AppTextField).first, '100');
+      await tapInSheet(tester, find.text('تسجيل ${OperationKind.opening.label}'));
+      await tester.pump(const Duration(seconds: 4)); // the success toast's timer
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(asked, 0);
+      expect(sent, isNull);
     });
   });
 

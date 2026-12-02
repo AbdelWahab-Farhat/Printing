@@ -1589,6 +1589,9 @@ Route::prefix('v1')->group(function (): void {
                 ->name('treasury.accounts.store');
             Route::put('treasury/accounts/{account}', [TreasuryAccountController::class, 'update'])
                 ->name('treasury.accounts.update');
+            // «ترتيب الحسابات» — TREASURY-DESIGN §٢٦.
+            Route::put('treasury/account-order', [TreasuryAccountController::class, 'reorder'])
+                ->name('treasury.accounts.reorder');
 
             Route::put('treasury/settings', [TreasurySettingsController::class, 'update'])
                 ->name('treasury.settings.update');

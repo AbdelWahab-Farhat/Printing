@@ -19,6 +19,8 @@ class ExpenseCategoryResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'code' => $this->code,
+            // `expense`, or `income` for the categories «تسجيل دين لنا» names — TREASURY-DESIGN §٢٦.
+            'kind' => $this->kind ?? ExpenseCategory::KIND_EXPENSE,
             'is_system' => $this->isSystem(),
             'requires_employee' => (bool) $this->requires_employee,
             'is_active' => (bool) $this->is_active,

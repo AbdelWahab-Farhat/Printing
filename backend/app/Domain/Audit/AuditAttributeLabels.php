@@ -1040,6 +1040,8 @@ final class AuditAttributeLabels
             'client_token' => 'رمز الإرسال',
             // «تسوية دفعة» — TREASURY-DESIGN §٢٣.
             'order_payment_id' => 'الدفعة',
+            // «تصحيح حركة مالية» — TREASURY-DESIGN §٢٦.
+            'corrects_movement_id' => 'تصحّح حركة',
         ],
         'treasury_movement' => [
             'account_id' => 'الحساب',
@@ -1074,6 +1076,8 @@ final class AuditAttributeLabels
         'treasury_expense_category' => [
             'name' => 'اسم التصنيف',
             'requires_employee' => 'يتطلب موظفاً',
+            // Expense or income — TREASURY-DESIGN §٢٦.
+            'kind' => 'نوع التصنيف',
         ],
 
         // The home screen's banners. `sort_order` and `is_active` are absent because SHARED

@@ -40,6 +40,9 @@ final class ExpenseLedger
                 'operation.employee',
                 // لـ`is_reversible` و`is_reversed` — دفعةً واحدة للصفحة، كما في سجلّ الحساب.
                 'operation.reversedBy',
+                // And whether undoing it needs `treasury.receivables` — §٢٦.
+                'operation.fromAccount',
+                'operation.toAccount',
                 'reversedBy',
             ])
             ->orderByDesc('occurred_at')

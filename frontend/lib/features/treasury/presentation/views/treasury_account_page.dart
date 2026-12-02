@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/core/files/share_files.dart';
 import 'package:dayaa/core/pagination/paged_state.dart';
 import 'package:dayaa/core/permissions/app_permission.dart';
 import 'package:dayaa/core/router/app_router.dart';
@@ -18,15 +19,19 @@ import 'package:dayaa/core/widgets/search_field.dart';
 import 'package:dayaa/features/treasury/models/treasury_models.dart';
 import 'package:dayaa/features/treasury/presentation/viewmodel/treasury_account_cubit.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/currency_exchange_sheet.dart';
+import 'package:dayaa/features/treasury/presentation/widgets/receivable_account_header.dart';
+import 'package:dayaa/features/treasury/presentation/widgets/receivable_operation_sheet.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/treasury_account_sheet.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/treasury_dialogs.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/treasury_operation_sheet.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/treasury_widgets.dart';
+import 'package:dayaa/features/treasury/usecases/save_account_statement_pdf.dart';
 import 'package:dayaa/features/warehouses/presentation/widgets/day_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// حسابٌ واحد: رصيده، وكل حركة — التاريخ، والمبلغ، والنوع، ومن فعلها، والطلبية التي تخصّها،
 /// والملاحظة. يُقصر على مال الطلبيات أو المصاريف، ويُبحث فيه برقم الطلبية. TREASURY-DESIGN §٩.
@@ -49,6 +54,7 @@ class TreasuryAccountPage extends StatelessWidget {
             getAccounts: sl(),
             recordOperation: sl(),
             saveAccount: sl(),
+            getCategories: sl(),
           )..load(),
         ),
         BlocProvider(
@@ -87,6 +93,16 @@ class _AccountView extends StatelessWidget {
           appBar: AppBar(
             title: Text(detail?.account.name ?? 'الحساب'),
             actions: [
+              // Every account prints its statement, for the period chosen on screen.
+              if (detail != null)
+                Builder(
+                  builder: (context) => IconButton(
+                    key: const ValueKey('print-statement'),
+                    tooltip: 'طباعة كشف الحساب',
+                    icon: Icon(AppIcons.print),
+                    onPressed: () => unawaited(_printStatement(context, detail.account)),
+                  ),
+                ),
               if (detail != null && sl<Session>().can(AppPermission.manageTreasury))
                 IconButton(
                   tooltip: 'تعديل الحساب',
@@ -106,6 +122,18 @@ class _AccountView extends StatelessWidget {
             TreasuryAccountFailed(:final failure) => _Failed(
               failure: failure,
               onRetry: context.read<TreasuryAccountCubit>().load,
+            ),
+            // A party's receivable: its balance as «لنا / علينا», the four operations, and its
+            // statement by period (§٢٦).
+            TreasuryAccountLoaded(:final detail) when detail.account.isReceivable => Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 4.h),
+                  child: ReceivableHeader(account: detail.account),
+                ),
+                const _StatementTitle(),
+                Expanded(child: _History(account: detail.account)),
+              ],
             ),
             TreasuryAccountLoaded(:final detail) => Column(
               children: [
@@ -133,12 +161,44 @@ class _AccountView extends StatelessWidget {
                   ),
                 ),
                 const _Filters(),
-                Expanded(child: _History(currency: detail.account.currency)),
+                Expanded(child: _History(account: detail.account)),
               ],
             ),
           },
         );
       },
+    );
+  }
+
+  /// Draws the statement for the period on screen and hands the PDF to the share sheet, where
+  /// it is printed, saved or sent. Every line of the period is read, not just the loaded ones.
+  Future<void> _printStatement(BuildContext context, TreasuryAccount account) async {
+    final movements = context.read<AccountMovementsCubit>();
+
+    // An iPad's share sheet is a popover anchored to the button; measured before the await.
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+
+    context.showInfo('جارٍ تجهيز كشف الحساب…');
+
+    final result = await sl<SaveAccountStatementPdf>()(
+      account,
+      from: movements.from,
+      to: movements.to,
+    );
+
+    if (!context.mounted) return;
+
+    await result.fold(
+      (failure) async => context.showFailure(failure),
+      (file) async => shareFiles(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'application/pdf')],
+          fileNameOverrides: [file.fileName],
+          subject: 'كشف حساب ${account.name}',
+          sharePositionOrigin: origin,
+        ),
+      ),
     );
   }
 
@@ -173,33 +233,68 @@ class _Filters extends StatelessWidget {
     return BlocBuilder<AccountMovementsCubit, AccountMovementsState>(
       builder: (context, _) => Padding(
         padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
-        child: Row(
-          children: [
-            for (final filter in MovementFilter.values) ...[
-              if (filter != MovementFilter.values.first) SizedBox(width: 8.w),
-              FilterOptionChip(
-                label: filter.label,
-                isSelected: cubit.filter == filter,
-                onTap: () => unawaited(cubit.narrowTo(filter)),
-              ),
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final filter in MovementFilter.values) ...[
+                if (filter != MovementFilter.values.first) SizedBox(width: 8.w),
+                FilterOptionChip(
+                  label: filter.label,
+                  isSelected: cubit.filter == filter,
+                  onTap: () => unawaited(cubit.narrowTo(filter)),
+                ),
+              ],
+              SizedBox(width: 8.w),
+              const PeriodChip(),
             ],
-          ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _History extends StatelessWidget {
-  const _History({required this.currency});
+/// «سجل الحركات المالية» over a receivable's statement, with its period.
+class _StatementTitle extends StatelessWidget {
+  const _StatementTitle();
 
-  /// The account's currency — every line of its ledger is in it.
-  final Currency currency;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 4.h),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'سجل الحركات المالية',
+              style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+            ),
+          ),
+          const PeriodChip(),
+        ],
+      ),
+    );
+  }
+}
+
+class _History extends StatelessWidget {
+  const _History({required this.account});
+
+  /// The ledger's account — every line is in its currency, and a receivable's balances are
+  /// said as «لنا / علينا».
+  final TreasuryAccount account;
+
+  Currency get currency => account.currency;
 
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<AccountMovementsCubit>();
-    final canReverse = sl<Session>().can(AppPermission.reverseTreasuryOperations);
+    final session = sl<Session>();
+    final canReverse = session.can(AppPermission.reverseTreasuryOperations);
+    // «تصحيح حركة مالية» — money that came into a cash box, a bank or a wallet but reached a
+    // party (§٢٦).
+    final canCorrect = session.can(AppPermission.manageReceivables) && account.isSpendable;
 
     return BlocBuilder<AccountMovementsCubit, AccountMovementsState>(
       builder: (context, state) {
@@ -224,14 +319,23 @@ class _History extends StatelessWidget {
               key: ValueKey(movement.id),
               movement: movement,
               currency: currency,
+              asReceivable: account.isReceivable,
               // اللمسة تفتح مصدر المال حين يكون له باب — الطلبية — ولا شيء غير ذلك.
               onTap: switch (movement.orderId) {
                 final orderId? => () => context.push(Routes.order(orderId)),
                 null => null,
               },
-              // العكس في «...» وحده، وحين يقول الخادم إن السطر يُعكس.
-              onOptions: canReverse && movement.isReversible && movement.operationId != null
-                  ? () => _options(context, movement)
+              // العكس والتصحيح في «...» وحده، وحين يقول الخادم إن السطر يُعكس أو يُصحَّح.
+              onOptions:
+                  (canReverse && movement.isReversible && movement.operationId != null) ||
+                      (canCorrect && movement.isCorrectable)
+                  ? () => _options(
+                      context,
+                      movement,
+                      reversible:
+                          canReverse && movement.isReversible && movement.operationId != null,
+                      correctable: canCorrect && movement.isCorrectable,
+                    )
                   : null,
             );
 
@@ -252,7 +356,12 @@ class _History extends StatelessWidget {
     );
   }
 
-  Future<void> _options(BuildContext context, TreasuryMovement movement) {
+  Future<void> _options(
+    BuildContext context,
+    TreasuryMovement movement, {
+    required bool reversible,
+    required bool correctable,
+  }) {
     return showTreasuryOptions(
       context,
       title: movement.kindLabel,
@@ -261,13 +370,87 @@ class _History extends StatelessWidget {
         if (movement.occurredAt case final at?) at.timeLabel,
       ].join(' · '),
       options: [
-        TreasuryOption(
-          icon: AppIcons.undo,
-          label: 'عكس العملية',
-          isDestructive: true,
-          onSelected: () => unawaited(_reverse(context, movement)),
-        ),
+        if (correctable)
+          TreasuryOption(
+            icon: AppIcons.correctMovement,
+            label: 'تصحيح: المال وصل إلى ذمة طرف',
+            onSelected: () => unawaited(_correct(context, movement)),
+          ),
+        if (reversible)
+          TreasuryOption(
+            icon: AppIcons.undo,
+            label: 'عكس العملية',
+            isDestructive: true,
+            onSelected: () => unawaited(_reverse(context, movement)),
+          ),
       ],
+    );
+  }
+
+  /// «تصحيح حركة مالية»: the money on [movement] reached a party, not this account. The party is
+  /// chosen, the amount opens on the whole line, and the reason is required. The line is marked
+  /// corrected in place, and the account's new line read (§٢٦).
+  Future<void> _correct(BuildContext context, TreasuryMovement movement) async {
+    final header = context.read<TreasuryAccountCubit>();
+    final movements = context.read<AccountMovementsCubit>();
+    final choices = await header.receivableChoices(OperationKind.reclassification, account);
+
+    if (!context.mounted) return;
+
+    final parties = choices.fold<List<TreasuryAccount>?>((failure) {
+      context.showFailure(failure);
+
+      return null;
+    }, (found) => found.accounts);
+
+    if (parties == null) return;
+
+    if (parties.isEmpty) {
+      context.showError('لا توجد ذمة مالية لطرف — أنشئ حساب «ذمة مالية» أولاً');
+
+      return;
+    }
+
+    await showReceivableOperationSheet(
+      context: context,
+      kind: OperationKind.reclassification,
+      fixed: account,
+      choices: parties,
+      initialAmount: movement.signedAmount.replaceFirst('+', ''),
+      correctsMovementId: movement.id,
+      onSubmit:
+          ({
+            required kind,
+            required amount,
+            required notes,
+            required clientToken,
+            fromAccountId,
+            toAccountId,
+            categoryId,
+            correctsMovementId,
+          }) async {
+            final result = await header.record(
+              kind: kind,
+              amount: amount,
+              fromAccountId: fromAccountId,
+              toAccountId: toAccountId,
+              notes: notes,
+              clientToken: clientToken,
+              correctsMovementId: correctsMovementId,
+            );
+
+            return result.fold((failure) => failure, (operation) {
+              unawaited(
+                movements.markCorrected(
+                  movement,
+                  operation,
+                  partyName: parties.where((p) => p.id == toAccountId).firstOrNull?.name,
+                ),
+              );
+
+              return null;
+            });
+          },
     );
   }
 
@@ -357,6 +540,7 @@ class _Actions extends StatelessWidget {
               rate,
               occurredAt,
               confirmBeforeCount,
+              owedToUs,
             }) async {
               final result = await header.record(
                 kind: kind,
@@ -371,6 +555,7 @@ class _Actions extends StatelessWidget {
                 rate: rate,
                 occurredAt: occurredAt,
                 confirmBeforeCount: confirmBeforeCount ?? false,
+                owedToUs: owedToUs,
               );
 
               return result.fold((failure) => failure, (operation) {
@@ -441,9 +626,10 @@ class _Actions extends StatelessWidget {
 
     return AppSpeedDial(
       actions: [
-        // A payable takes an expense bought on credit and a transfer — borrowing from it,
-        // repaying into it — but no deposit or withdrawal: no money arrives or leaves (§٢٠).
-        if (account.isPayable) ...[
+        // A receivable's four operations are the tiles under its balance (§٢٦); here it keeps
+        // its count and its opening alone. A payable kept by hand before §٢٦ took an expense on
+        // credit and the two transfers — every such account is a receivable now.
+        if (account.isPayable && !account.isReceivable) ...[
           operation(
             OperationKind.expense,
             AppIcons.expense,

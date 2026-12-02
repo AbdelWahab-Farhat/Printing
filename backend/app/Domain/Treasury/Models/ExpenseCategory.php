@@ -42,6 +42,18 @@ class ExpenseCategory extends Model implements HasAuditTrail
     /** «أجرة المصمم» — ما يدخل محفظة المصمم عند اعتماد تذكرته. SERVICE-PAY-DESIGN §٤. */
     public const DESIGN_PAY = 'design_pay';
 
+    /**
+     * «إيرادات وتعويضات أخرى» — the income category «تسجيل دين لنا» names when no other party takes
+     * the other side. TREASURY-DESIGN §٢٦.
+     */
+    public const OTHER_INCOME = 'other_income';
+
+    /** What every category was until §٢٦, and what an expense must name. */
+    public const KIND_EXPENSE = 'expense';
+
+    /** What «تسجيل دين لنا» names: the party owes us, and the shop earned it. */
+    public const KIND_INCOME = 'income';
+
     /** التصنيفان النظاميان اللذان يُكتب بهما مستحقٌّ في محفظة موظف. */
     public const FOR_EMPLOYEE_WALLETS = [self::SALARY, self::DESIGN_PAY];
 
@@ -57,6 +69,11 @@ class ExpenseCategory extends Model implements HasAuditTrail
             'is_active' => 'boolean',
             'sort_order' => 'integer',
         ];
+    }
+
+    public function isIncome(): bool
+    {
+        return $this->kind === self::KIND_INCOME;
     }
 
     public function isSystem(): bool

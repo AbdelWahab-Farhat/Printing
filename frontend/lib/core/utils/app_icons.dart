@@ -273,6 +273,42 @@ abstract final class AppIcons {
   static IconData get payable =>
       _pick(Icons.request_quote_outlined, CupertinoIcons.doc_plaintext);
 
+  /// A receivable («ذمة مالية») — what a party and the shop owe each other, both ways.
+  /// TREASURY-DESIGN §٢٦.
+  static IconData get receivable =>
+      _pick(Icons.compare_arrows_rounded, CupertinoIcons.arrow_right_arrow_left_circle);
+
+  /// «استلام منهم» — money arriving from a party.
+  static IconData get receiveFrom =>
+      _pick(Icons.south_west_rounded, CupertinoIcons.arrow_down_left);
+
+  /// «تحويل إليهم» — money going to a party.
+  static IconData get sendTo => _pick(Icons.north_east_rounded, CupertinoIcons.arrow_up_right);
+
+  /// «تسجيل دين لنا» — a party owes us more, no money moving.
+  static IconData get debtToUs =>
+      _pick(Icons.note_add_outlined, CupertinoIcons.doc_append);
+
+  /// «تسجيل دين علينا» — we owe a party more, no money moving.
+  static IconData get debtOnUs =>
+      _pick(Icons.remove_circle_outline_rounded, CupertinoIcons.minus_circle);
+
+  /// «تصحيح حركة مالية» — money entered in the wrong account, moved to the party it reached.
+  static IconData get correctMovement =>
+      _pick(Icons.published_with_changes_rounded, CupertinoIcons.arrow_2_squarepath);
+
+  /// «ترتيب الحسابات».
+  static IconData get accountOrder =>
+      _pick(Icons.format_list_numbered_rtl_rounded, CupertinoIcons.list_number_rtl);
+
+  /// A statement to print or share.
+  static IconData get print => _pick(Icons.print_outlined, CupertinoIcons.printer);
+
+  /// Showing what is hidden, and hiding it — «إخفاء الصفرية».
+  static IconData get show => _pick(Icons.visibility_outlined, CupertinoIcons.eye);
+
+  static IconData get hide => _pick(Icons.visibility_off_outlined, CupertinoIcons.eye_slash);
+
   /// مالٌ انتقل بين حسابين.
   static IconData get transfer => _pick(Icons.swap_horiz_rounded, CupertinoIcons.arrow_right_arrow_left);
 

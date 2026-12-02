@@ -338,6 +338,7 @@ import 'package:dayaa/features/tools/usecases/save_bag_preview_image.dart';
 import 'package:dayaa/features/tools/usecases/save_qr_code_image.dart';
 import 'package:dayaa/features/treasury/repositories/treasury_repository.dart';
 import 'package:dayaa/features/treasury/repositories/treasury_repository_impl.dart';
+import 'package:dayaa/features/treasury/usecases/save_account_statement_pdf.dart';
 import 'package:dayaa/features/treasury/usecases/treasury_usecases.dart';
 import 'package:dayaa/features/vendors/models/vendor.dart';
 import 'package:dayaa/features/vendors/presentation/viewmodel/save_vendor_cubit.dart';
@@ -953,6 +954,10 @@ abstract final class Injector {
       ..registerLazySingleton<GetTreasuryAccounts>(() => GetTreasuryAccounts(sl<TreasuryRepository>()))
       ..registerLazySingleton<GetTreasuryAccount>(() => GetTreasuryAccount(sl<TreasuryRepository>()))
       ..registerLazySingleton<GetAccountMovements>(() => GetAccountMovements(sl<TreasuryRepository>()))
+      // One object per app: it caches the parsed PDF fonts, like the order invoice.
+      ..registerLazySingleton<SaveAccountStatementPdf>(
+        () => SaveAccountStatementPdf(sl<GetAccountMovements>()),
+      )
       ..registerLazySingleton<GetTreasuryExpenses>(() => GetTreasuryExpenses(sl<TreasuryRepository>()))
       ..registerLazySingleton<SaveTreasuryAccount>(() => SaveTreasuryAccount(sl<TreasuryRepository>()))
       ..registerLazySingleton<GetAccountOptions>(() => GetAccountOptions(sl<TreasuryRepository>()))
@@ -976,7 +981,10 @@ abstract final class Injector {
       ..registerLazySingleton<ReverseVendorPayment>(() => ReverseVendorPayment(sl<TreasuryRepository>()))
       ..registerLazySingleton<GetVendorAccount>(() => GetVendorAccount(sl<TreasuryRepository>()))
       ..registerLazySingleton<CreditVendor>(() => CreditVendor(sl<TreasuryRepository>()))
-      ..registerLazySingleton<CountOldOrderAsDebt>(() => CountOldOrderAsDebt(sl<TreasuryRepository>()));
+      ..registerLazySingleton<CountOldOrderAsDebt>(() => CountOldOrderAsDebt(sl<TreasuryRepository>()))
+      ..registerLazySingleton<ReorderTreasuryAccounts>(
+        () => ReorderTreasuryAccounts(sl<TreasuryRepository>()),
+      );
   }
 
   /// The staff side: the people whose money finances stock, and the deals it finances.
