@@ -294,3 +294,39 @@ assumes the operations page around it.
   government is asking them to re-answer a question the order already answered.
 - **Anything that writes an order status from a carrier screen.** The webhook owns that path, and a
   second writer is how the two get out of step.
+
+---
+
+## 10. The geography screen — «مناطق نورس»
+
+Route `/nawris-geography`, linked from the drawer under «مدن التوصيل» in «المشتريات والتوصيل». It shows what the
+nightly sync found about Nawris's governments and areas against our cities and regions. The design
+is in [NAWRIS-GEOGRAPHY-SYNC-PLAN.md](NAWRIS-GEOGRAPHY-SYNC-PLAN.md).
+
+| Verb | Path | Permission | Use |
+|---|---|---|---|
+| `GET` | `carrier/geography/runs` | `carrier.view` | recent runs |
+| `GET` | `carrier/geography/runs/{run}` | `carrier.view` | one run, to poll while it is running |
+| `POST` | `carrier/geography/sync` | `cities.manage` | «مزامنة الآن»; `dry_run=1` is «معاينة». Answers `202`; `422` while another run is going |
+| `GET` | `carrier/geography/changes` | `carrier.view` | `?status=pending` (default) / `applied` / `decided`; paginated |
+| `GET` | `carrier/geography/changes/{change}/orders` | `carrier.view` | for a missing city or region: the orders not sent yet that use it |
+| `POST` | `carrier/geography/changes/{change}/approve` | `cities.manage` | optional `name` for a suggested region |
+| `POST` | `carrier/geography/changes/{change}/reject` | `cities.manage` | the same difference is not raised again |
+| `POST` | `carrier/geography/cities/{city}/reject-new-areas` | `cities.manage` | ignore every new area of that city in one go |
+
+- Two tabs: «بانتظار المراجعة» (`pending`) and «ما طُبّق» (`applied`).
+- A sync runs in the background. Poll the run until it finishes; "running" for good means the queue
+  worker is down (see NAWRIS-CHANGES.md §10). A run still "running" after 15 minutes is marked
+  failed when the next sync starts.
+- The pending list puts new areas after every other kind, newest first within each; the app asks
+  for `per_page=100` and shows the count from `meta.total`.
+- Approving a missing city or region **removes the link**, so the app asks first, in a dialog that
+  states the consequence. Dispatch itself is unchanged — an unlinked region still sends with the
+  city only.
+- Approving a new area under a name the city already uses answers `422` with
+  «توجد منطقة بهذا الاسم في المدينة — اكتب اسماً آخر»; the change stays pending.
+- **The notification goes to `cities.manage`, the screen needs `carrier.view`.** Roles that manage
+  locations should also have `carrier.view`, or the notification opens nothing (deploy checklist,
+  NAWRIS-CHANGES.md §10).
+- Approximate matches («مطابقات تقريبية») are guesses. Show both names side by side.
+- Gate the buttons on `cities.manage`; no new permission exists.

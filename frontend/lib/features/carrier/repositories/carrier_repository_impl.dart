@@ -1,15 +1,17 @@
 import 'dart:typed_data';
 
-import 'package:dartz/dartz.dart';
+import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/files/local_files.dart';
 import 'package:dayaa/core/network/api_endpoints.dart';
 import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/core/network/safe_request.dart';
 import 'package:dayaa/features/carrier/models/carrier_money_sync.dart';
+import 'package:dayaa/features/carrier/models/nawris_geography.dart';
 import 'package:dayaa/features/carrier/models/nawris_parcel.dart';
 import 'package:dayaa/features/carrier/models/nawris_settlement.dart';
 import 'package:dayaa/features/carrier/repositories/carrier_repository.dart';
+import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dio/dio.dart';
 
 /// Fulfils [CarrierRepository] over HTTP.
@@ -90,6 +92,80 @@ class CarrierRepositoryImpl implements CarrierRepository {
         CarrierEndpoints.settlementImportTemplate,
         options: Options(responseType: ResponseType.bytes),
       ),
+    );
+  }
+
+  @override
+  Future<Either<Failure, Paginated<NawrisGeographyRun>>> geographyRuns({required int page}) {
+    return safePaginatedRequest<NawrisGeographyRun>(
+      () => _dio.get(CarrierEndpoints.geographyRuns, queryParameters: {'page': page}),
+      parseItem: NawrisGeographyRun.fromJson,
+    );
+  }
+
+  @override
+  Future<Either<Failure, NawrisGeographyRun>> geographyRun(int id) {
+    return safeRequest<NawrisGeographyRun>(
+      () => _dio.get(CarrierEndpoints.geographyRun(id)),
+      parse: (data) => NawrisGeographyRun.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, NawrisGeographyRun>> syncGeography({required bool dryRun}) {
+    return safeRequest<NawrisGeographyRun>(
+      () => _dio.post(CarrierEndpoints.geographySync, data: {'dry_run': dryRun ? 1 : 0}),
+      parse: (data) => NawrisGeographyRun.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, Paginated<NawrisGeographyChange>>> geographyChanges({
+    required String status,
+    required int page,
+    int? perPage,
+  }) {
+    return safePaginatedRequest<NawrisGeographyChange>(
+      () => _dio.get(
+        CarrierEndpoints.geographyChanges,
+        queryParameters: {'status': status, 'page': page, 'per_page': ?perPage},
+      ),
+      parseItem: NawrisGeographyChange.fromJson,
+    );
+  }
+
+  @override
+  Future<Either<Failure, NawrisGeographyChange>> approveGeographyChange(int id, {String? name}) {
+    return safeRequest<NawrisGeographyChange>(
+      () => _dio.post(
+        CarrierEndpoints.approveGeographyChange(id),
+        data: <String, dynamic>{'name': ?name},
+      ),
+      parse: (data) => NawrisGeographyChange.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, NawrisGeographyChange>> rejectGeographyChange(int id) {
+    return safeRequest<NawrisGeographyChange>(
+      () => _dio.post(CarrierEndpoints.rejectGeographyChange(id)),
+      parse: (data) => NawrisGeographyChange.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, int>> rejectNewAreas(int cityId) {
+    return safeRequest<int>(
+      () => _dio.post(CarrierEndpoints.rejectNewAreas(cityId)),
+      parse: (data) => (data as Map<String, dynamic>)['rejected'] as int,
+    );
+  }
+
+  @override
+  Future<Either<Failure, Paginated<Order>>> geographyChangeOrders(int id, {required int page}) {
+    return safePaginatedRequest<Order>(
+      () => _dio.get(CarrierEndpoints.geographyChangeOrders(id), queryParameters: {'page': page}),
+      parseItem: Order.fromJson,
     );
   }
 

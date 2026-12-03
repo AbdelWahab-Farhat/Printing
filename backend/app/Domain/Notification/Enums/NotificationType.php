@@ -13,6 +13,7 @@ use App\Domain\Notification\Definitions\DesignTicketCommentPosted;
 use App\Domain\Notification\Definitions\DesignTicketReachedStatus;
 use App\Domain\Notification\Definitions\EmployeeWalletMovedForYou;
 use App\Domain\Notification\Definitions\InstantPriceWasUpdated;
+use App\Domain\Notification\Definitions\NawrisGeographyNeedsReview;
 use App\Domain\Notification\Definitions\InternalTicketAwaitsYourReply;
 use App\Domain\Notification\Definitions\InternalTicketClosedAfterSilence;
 use App\Domain\Notification\Definitions\InternalTicketMessagePosted;
@@ -151,6 +152,12 @@ enum NotificationType: string
      */
     case InstantPriceChanged = 'instant_sale.price_changed';
 
+    /**
+     * The Nawris sync applied changes or raised some for review — to whoever manages delivery
+     * locations. See {@see NawrisGeographyNeedsReview}.
+     */
+    case NawrisGeographyChanged = 'carrier.geography_changed';
+
     /** Somebody wrote a message and sent it to staff. The only one a human composes. */
     case Announcement = 'announcement.manual';
 
@@ -184,6 +191,7 @@ enum NotificationType: string
             self::EmployeeWalletMoved => EmployeeWalletMovedForYou::class,
             self::SalariesPosted => SalariesPostedSummary::class,
             self::InstantPriceChanged => InstantPriceWasUpdated::class,
+            self::NawrisGeographyChanged => NawrisGeographyNeedsReview::class,
             self::Announcement => ManualAnnouncement::class,
         };
     }
@@ -229,6 +237,7 @@ enum NotificationType: string
             self::EmployeeWalletMoved => 'wallet',
             self::SalariesPosted => 'wallet',
             self::InstantPriceChanged => 'announcement',
+            self::NawrisGeographyChanged => 'warning',
             self::Announcement => 'announcement',
         };
     }
@@ -257,6 +266,7 @@ enum NotificationType: string
             self::EmployeeWalletMoved => 'حركة على محفظتك',
             self::SalariesPosted => 'رواتب الشهر',
             self::InstantPriceChanged => 'تحديث سعر البيع الفوري',
+            self::NawrisGeographyChanged => 'تحديث مناطق نورس',
             self::Announcement => 'إشعار عام',
         };
     }

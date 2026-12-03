@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Audit\Enums;
 
+use App\Domain\Carrier\Models\NawrisGeographyChange;
 use App\Domain\Carrier\Models\NawrisParcel;
 use App\Domain\Carrier\Models\NawrisParcelOrder;
 use App\Domain\Carrier\Models\NawrisSettlementImport;
@@ -157,6 +158,7 @@ enum AuditSubject: string
     case NawrisParcelOrder = 'nawris_parcel_order';
     case NawrisSettlementImport = 'nawris_settlement_import';
     case NawrisSettlementImportItem = 'nawris_settlement_import_item';
+    case NawrisGeographyChange = 'nawris_geography_change';
 
     // Inventory
     case StockItemGroup = 'stock_item_group';
@@ -298,6 +300,7 @@ enum AuditSubject: string
             self::NawrisParcelOrder => NawrisParcelOrder::class,
             self::NawrisSettlementImport => NawrisSettlementImport::class,
             self::NawrisSettlementImportItem => NawrisSettlementImportItem::class,
+            self::NawrisGeographyChange => NawrisGeographyChange::class,
             self::StockItemGroup => StockItemGroup::class,
             self::StockItem => StockItem::class,
             self::Warehouse => Warehouse::class,
@@ -394,6 +397,7 @@ enum AuditSubject: string
             self::NawrisParcelOrder => 'طلبية في طرد نورس',
             self::NawrisSettlementImport => 'دفعة تسوية نورس',
             self::NawrisSettlementImportItem => 'سطر في دفعة تسوية نورس',
+            self::NawrisGeographyChange => 'تغيير في جغرافيا نورس',
             self::StockItemGroup => 'تصنيف',
             self::StockItem => 'مادة',
             self::Warehouse => 'مخزن',

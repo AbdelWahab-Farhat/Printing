@@ -22,6 +22,7 @@ import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/auth/presentation/views/login_page.dart';
 import 'package:dayaa/features/branches/branches_page.dart';
 import 'package:dayaa/features/business_fields/presentation/views/business_fields_page.dart';
+import 'package:dayaa/features/carrier/presentation/views/nawris_geography_page.dart';
 import 'package:dayaa/features/carrier/presentation/views/nawris_settlement_imports_page.dart';
 import 'package:dayaa/features/carrier/presentation/views/nawris_settlement_page.dart';
 import 'package:dayaa/features/cities/models/city.dart';
@@ -294,6 +295,9 @@ abstract final class Routes {
 
   /// «تسوية ملف النورس» — خلف `orders.status.settled`. NAWRIS-SETTLEMENT-IMPORT.md.
   static const String nawrisSettlement = '/nawris-settlement';
+
+  /// The Nawris geography screen, behind `carrier.view`. The notification deep-links here.
+  static const String nawrisGeography = '/nawris-geography';
 
   static const String nawrisSettlementImports = '/nawris-settlement/imports';
 
@@ -1033,6 +1037,12 @@ abstract final class AppRouter {
         redirect: (context, state) =>
             sl<Session>().can(AppPermission.settleOrders) ? null : Routes.home,
         builder: (context, state) => const NawrisSettlementPage(),
+      ),
+      GoRoute(
+        path: Routes.nawrisGeography,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.viewCarrierParcels) ? null : Routes.home,
+        builder: (context, state) => const NawrisGeographyPage(),
       ),
       GoRoute(
         path: Routes.nawrisSettlementImports,

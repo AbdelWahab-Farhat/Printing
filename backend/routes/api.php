@@ -33,6 +33,7 @@ use App\Application\Api\V1\Controllers\InvestorDealController;
 use App\Application\Api\V1\Controllers\InvestorPortalController;
 use App\Application\Api\V1\Controllers\ManufacturingCostRateController;
 use App\Application\Api\V1\Controllers\MyWalletController;
+use App\Application\Api\V1\Controllers\NawrisGeographyController;
 use App\Application\Api\V1\Controllers\NawrisSettlementImportController;
 use App\Application\Api\V1\Controllers\NawrisWebhookController;
 use App\Application\Api\V1\Controllers\NotificationController;
@@ -828,6 +829,33 @@ Route::prefix('v1')->group(function (): void {
         // Sends the order's money to Nawris again, for a parcel whose last edit they refused.
         Route::post('carrier/orders/{order}/sync-money', [CarrierController::class, 'syncMoney'])
             ->middleware('can:carrier.manage')->name('carrier.sync-money');
+
+        // Keeping our cities and regions in step with Nawris's governments and areas. Reading is
+        // `carrier.view`; starting a run and deciding what it raised change which Nawris area one
+        // of ours points at, so they are `cities.manage`.
+        Route::get('carrier/geography/runs', [NawrisGeographyController::class, 'runs'])
+            ->middleware('can:carrier.view')->name('carrier.geography.runs');
+
+        Route::get('carrier/geography/runs/{run}', [NawrisGeographyController::class, 'showRun'])
+            ->middleware('can:carrier.view')->name('carrier.geography.runs.show');
+
+        Route::post('carrier/geography/sync', [NawrisGeographyController::class, 'sync'])
+            ->middleware('can:cities.manage')->name('carrier.geography.sync');
+
+        Route::get('carrier/geography/changes', [NawrisGeographyController::class, 'changes'])
+            ->middleware('can:carrier.view')->name('carrier.geography.changes');
+
+        Route::get('carrier/geography/changes/{change}/orders', [NawrisGeographyController::class, 'changeOrders'])
+            ->middleware('can:carrier.view')->name('carrier.geography.changes.orders');
+
+        Route::post('carrier/geography/changes/{change}/approve', [NawrisGeographyController::class, 'approve'])
+            ->middleware('can:cities.manage')->name('carrier.geography.changes.approve');
+
+        Route::post('carrier/geography/changes/{change}/reject', [NawrisGeographyController::class, 'reject'])
+            ->middleware('can:cities.manage')->name('carrier.geography.changes.reject');
+
+        Route::post('carrier/geography/cities/{city}/reject-new-areas', [NawrisGeographyController::class, 'rejectNewAreas'])
+            ->middleware('can:cities.manage')->name('carrier.geography.cities.reject-new-areas');
 
         // ── an order's money ────────────────────────────────────────────────────────────
         // A ledger, not a balance. There is deliberately no PUT and no DELETE: an entry is

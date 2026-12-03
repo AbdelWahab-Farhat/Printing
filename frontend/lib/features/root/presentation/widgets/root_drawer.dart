@@ -169,6 +169,14 @@ class _RootDrawerState extends State<RootDrawer> {
           permission: AppPermission.viewShippingCompanies,
         ),
         _Link(icon: _LinkIcon.city, label: 'مدن التوصيل', route: Routes.cities),
+        // How Nawris's governments and areas map onto the cities above: delivery setup, not
+        // finance, so it sits here rather than beside the Nawris settlement link.
+        _Link(
+          icon: _LinkIcon.city,
+          label: 'مناطق نورس',
+          route: Routes.nawrisGeography,
+          permission: AppPermission.viewCarrierParcels,
+        ),
         // The office-pickup cities as branches: warehouse, accounts, employees, active switch.
         // INSTANT-ORDERS-PLAN.md §8.
         _Link(

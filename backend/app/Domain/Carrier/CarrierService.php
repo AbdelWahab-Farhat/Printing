@@ -7,6 +7,7 @@ namespace App\Domain\Carrier;
 use App\Domain\Carrier\Actions\BuildNawrisPayload;
 use App\Domain\Carrier\Actions\BuildNawrisSettlementTemplate;
 use App\Domain\Carrier\Actions\CancelNawrisParcel;
+use App\Domain\Carrier\Actions\DecideNawrisGeographyChange;
 use App\Domain\Carrier\Actions\DeleteNawrisParcel;
 use App\Domain\Carrier\Actions\DetachNawrisParcel;
 use App\Domain\Carrier\Actions\DispatchToNawris;
@@ -15,14 +16,24 @@ use App\Domain\Carrier\Actions\EvaluateNawrisSettlement;
 use App\Domain\Carrier\Actions\ImportNawrisSettlement;
 use App\Domain\Carrier\Actions\ReadNawrisSettlementFile;
 use App\Domain\Carrier\Actions\ResendNawrisParcel;
+use App\Domain\Carrier\Actions\SyncNawrisGeography;
 use App\Domain\Carrier\DTOs\NawrisMoneySync;
 use App\Domain\Carrier\DTOs\NawrisParcelTerms;
 use App\Domain\Carrier\DTOs\NawrisSettlementPreview;
 use App\Domain\Carrier\DTOs\NawrisSettlementSubmission;
+use App\Domain\Carrier\Enums\NawrisGeographyChangeKind;
+use App\Domain\Carrier\Enums\NawrisGeographyChangeStatus;
+use App\Domain\Carrier\Enums\NawrisGeographyTrigger;
 use App\Domain\Carrier\Enums\NawrisStatusCode;
 use App\Domain\Carrier\Exceptions\DeliveryWasReportedByTheCarrier;
+use App\Domain\Carrier\Exceptions\NawrisGeographyChangeAlreadyDecided;
+use App\Domain\Carrier\Exceptions\NawrisGeographySyncAlreadyRunning;
+use App\Domain\Carrier\Jobs\SyncNawrisGeographyJob;
+use App\Domain\Carrier\Models\NawrisGeographyChange;
+use App\Domain\Carrier\Models\NawrisGeographyRun;
 use App\Domain\Carrier\Models\NawrisParcel;
 use App\Domain\Carrier\Models\NawrisSettlementImport;
+use App\Domain\Carrier\Queries\OrdersAwaitingNawrisDestination;
 use App\Domain\Delivery\Enums\FulfilmentType;
 use App\Domain\Identity\Models\User;
 use App\Domain\Order\Enums\DeliveryPayer;
@@ -31,6 +42,7 @@ use App\Domain\Order\Models\Order;
 use App\Domain\Order\Support\Money;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -61,6 +73,8 @@ final class CarrierService
         private readonly EvaluateNawrisSettlement $evaluateSettlement,
         private readonly ImportNawrisSettlement $importSettlement,
         private readonly BuildNawrisSettlementTemplate $settlementTemplate,
+        private readonly SyncNawrisGeography $syncGeography,
+        private readonly DecideNawrisGeographyChange $decideGeography,
     ) {}
 
     /**
@@ -518,5 +532,178 @@ final class CarrierService
                     ->whereColumn('nawris_parcel_orders.order_id', 'orders.id')
                     ->whereNull('nawris_parcel_orders.deleted_at'),
             );
+    }
+
+    /**
+     * Queue a geography sync, unless one is already running.
+     *
+     * A `running` row older than 15 minutes is a run that died without marking itself. It is
+     * marked failed first, so it does not block and the screen stops calling it "running": the
+     * lock's own 15-minute lifetime expires with it.
+     *
+     * @throws NawrisGeographySyncAlreadyRunning
+     */
+    public function startGeographySync(NawrisGeographyTrigger $trigger, bool $dryRun, ?int $userId): NawrisGeographyRun
+    {
+        NawrisGeographyRun::query()
+            ->where('status', 'running')
+            ->where('started_at', '<=', now()->subMinutes(15))
+            ->update([
+                'status' => 'failed',
+                'error' => NawrisGeographyRun::STOPPED_UNFINISHED,
+                'finished_at' => now(),
+            ]);
+
+        $running = NawrisGeographyRun::query()
+            ->where('status', 'running')
+            ->exists();
+
+        if ($running) {
+            throw NawrisGeographySyncAlreadyRunning::make();
+        }
+
+        $run = $this->startGeographyRun($trigger, $dryRun, $userId);
+
+        SyncNawrisGeographyJob::dispatch($run->id);
+
+        return $run;
+    }
+
+    /**
+     * The log row of one sync, in `running`, without queueing anything: the console runs it inline.
+     */
+    public function startGeographyRun(NawrisGeographyTrigger $trigger, bool $dryRun, ?int $userId): NawrisGeographyRun
+    {
+        return NawrisGeographyRun::query()->forceCreate([
+            'trigger' => $trigger,
+            'dry_run' => $dryRun,
+            'user_id' => $userId,
+            'status' => 'running',
+            'started_at' => now(),
+        ]);
+    }
+
+    /**
+     * Run the sync now, under a lock, and mark the run failed if anything stops it.
+     *
+     * The job and the command both come through here, so both leave the same trail. A failure is
+     * recorded and then rethrown for the caller to report; a run that could not take the lock is
+     * recorded and returned.
+     */
+    public function runGeographySync(NawrisGeographyRun $run): NawrisGeographyRun
+    {
+        $result = Cache::lock('nawris:geography-sync', 900)->get(
+            fn (): NawrisGeographyRun => rescue(
+                fn (): NawrisGeographyRun => ($this->syncGeography)($run),
+                function (Throwable $e) use ($run): void {
+                    $run->markFailed($e->getMessage());
+
+                    throw $e;
+                },
+                report: true,
+            ),
+        );
+
+        if ($result === false) {
+            $run->markFailed(NawrisGeographySyncAlreadyRunning::make()->getMessage());
+
+            return $run;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Carry out a pending geography change an admin agreed with.
+     *
+     * @param  string|null  $regionName  the name for a new region, when the admin typed one
+     *
+     * @throws NawrisGeographyChangeAlreadyDecided
+     */
+    public function approveGeographyChange(NawrisGeographyChange $change, int $userId, ?string $regionName = null): NawrisGeographyChange
+    {
+        return $this->decideGeography->approve($change, $userId, $regionName);
+    }
+
+    /**
+     * Turn a pending geography change down; the same difference is never raised again.
+     *
+     * @throws NawrisGeographyChangeAlreadyDecided
+     */
+    public function rejectGeographyChange(NawrisGeographyChange $change, int $userId): NawrisGeographyChange
+    {
+        return $this->decideGeography->reject($change, $userId);
+    }
+
+    /**
+     * Turn down every pending new area of one city at once, and say how many that was.
+     */
+    public function rejectNewAreasFor(int $cityId, int $userId): int
+    {
+        return $this->decideGeography->rejectNewAreas($cityId, $userId);
+    }
+
+    /**
+     * Sync runs, newest first.
+     *
+     * @return Builder<NawrisGeographyRun>
+     */
+    public function geographyRuns(): Builder
+    {
+        return NawrisGeographyRun::query()->latest('id');
+    }
+
+    /**
+     * Geography changes by where they stand, newest first.
+     *
+     * `decided` is every way a change ends without being applied by the sync itself: approved,
+     * rejected, or superseded by a newer finding.
+     *
+     * **Pending new areas come last.** A first run raises one per Nawris area we lack, hundreds
+     * of them, after the few city-level rows; newest first alone would push a missing city
+     * past the pages anybody reads.
+     *
+     * @param  'pending'|'applied'|'decided'  $filter
+     * @return Builder<NawrisGeographyChange>
+     */
+    public function geographyChanges(string $filter): Builder
+    {
+        $statuses = match ($filter) {
+            'applied' => [NawrisGeographyChangeStatus::Applied],
+            'decided' => [
+                NawrisGeographyChangeStatus::Approved,
+                NawrisGeographyChangeStatus::Rejected,
+                NawrisGeographyChangeStatus::Superseded,
+            ],
+            default => [NawrisGeographyChangeStatus::Pending],
+        };
+
+        return NawrisGeographyChange::query()
+            ->with(['city', 'region', 'decidedBy'])
+            ->whereIn('status', array_map(fn (NawrisGeographyChangeStatus $s): string => $s->value, $statuses))
+            // A plain CASE, which every database we run reads the same way.
+            ->when($filter === 'pending', fn (Builder $query) => $query->orderByRaw(
+                'CASE WHEN kind = ? THEN 1 ELSE 0 END',
+                [NawrisGeographyChangeKind::AreaNew->value],
+            ))
+            ->latest('id');
+    }
+
+    /**
+     * The orders a lost city or region link hurts: not sent yet, using that city or region.
+     *
+     * Any other kind of change names no such orders, so the answer is an empty query.
+     *
+     * @return Builder<Order>
+     */
+    public function ordersAwaitingGeographyChange(NawrisGeographyChange $change): Builder
+    {
+        $awaiting = new OrdersAwaitingNawrisDestination;
+
+        return match ($change->kind) {
+            NawrisGeographyChangeKind::CityMissing => $awaiting->forCity((int) $change->city_id),
+            NawrisGeographyChangeKind::RegionMissing => $awaiting->forRegion((int) $change->region_id),
+            default => Order::query()->whereRaw('1 = 0'),
+        };
     }
 }

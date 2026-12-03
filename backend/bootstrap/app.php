@@ -1,6 +1,8 @@
 <?php
 
 use App\Application\Api\V1\Middleware\DeshapeArabicInput;
+use App\Domain\Carrier\CarrierService;
+use App\Domain\Carrier\Enums\NawrisGeographyTrigger;
 use App\Support\ApiEnvelope;
 use App\Support\Exceptions\ProvidesApiFailure;
 use App\Support\Exceptions\ProvidesApiFailureData;
@@ -91,6 +93,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('followups:generate')
             ->dailyAt('07:00')
             ->timezone((string) config('app.business_timezone', 'Africa/Tripoli'))
+            ->withoutOverlapping();
+
+        // Nawris geography: their governments and areas against our cities and regions, at 03:00
+        // Tripoli. A closure rather than a command because the job needs a run row first. With no
+        // courier key there is nothing to compare, so it stays quiet.
+        $schedule->call(fn () => app(CarrierService::class)->startGeographySync(NawrisGeographyTrigger::Schedule, false, null))
+            ->name('nawris:geography-sync')
+            ->dailyAt('03:00')
+            ->timezone((string) config('app.business_timezone', 'Africa/Tripoli'))
+            ->when(fn () => filled(config('services.nawris.authentication_key')))
             ->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {

@@ -30,6 +30,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * A city *is* deletable, which makes it the model soft deletes matter most to: it is the one
  * place a real destroy route exists, and deleting one used to take its regions with it for good.
  * Now both are recoverable, and the trail records who did it.
+ *
+ * `nawris_government_remote_id` is Nawris's own number for the government. Like the branch
+ * settings it is not fillable: only the geography sync writes it.
  */
 #[UseFactory(CityFactory::class)]
 #[Fillable(['name', 'fulfilment_type', 'is_region_required', 'delivery_price', 'darb_branch', 'nawris_government_id', 'latitude', 'longitude'])]

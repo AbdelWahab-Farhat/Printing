@@ -283,8 +283,9 @@ class PushPreferenceTest extends TestCase
 
         // Assert — «أجرة تصميم تلقائية» made it eight (ORDER-DESIGN-FEE.md), «تراجع عن
         // حالة طلبية» nine (ORDER-STATUS-UNDO.md), and «تحديث سعر البيع الفوري» ten
-        // (INSTANT-PRICES-PLAN.md).
-        $this->assertCount(10, $types);
+        // (INSTANT-PRICES-PLAN.md), and «تحديث مناطق نورس» eleven (NAWRIS-GEOGRAPHY-SYNC-PLAN.md).
+        $this->assertCount(11, $types);
+        $this->assertContains(NotificationType::NawrisGeographyChanged->value, $types);
         $this->assertContains(NotificationType::InstantPriceChanged->value, $types);
         $this->assertContains(NotificationType::OrderStatusUndone->value, $types);
         $this->assertContains(NotificationType::OrderDesignFeeFilled->value, $types);

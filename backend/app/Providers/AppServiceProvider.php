@@ -8,6 +8,7 @@ use App\Application\Realtime\Listeners\BroadcastTicketChange;
 use App\Domain\Audit\Enums\AuditSubject;
 use App\Domain\Carrier\Actions\BuildNawrisPayload;
 use App\Domain\Carrier\Actions\ResolveNawrisDestination;
+use App\Domain\Carrier\Events\NawrisGeographyChanged;
 use App\Domain\Carrier\Support\NawrisClient;
 use App\Domain\Catalog\Events\CatalogueChanged;
 use App\Domain\Customer\Queries\CustomerOrderActivity;
@@ -48,6 +49,7 @@ use App\Domain\Notification\Listeners\NotifyWhenDesignTicketProgresses;
 use App\Domain\Notification\Listeners\NotifyWhenInstantPricesChange;
 use App\Domain\Notification\Listeners\NotifyWhenInternalTicketClosesForSilence;
 use App\Domain\Notification\Listeners\NotifyWhenInternalTicketReplyIsOverdue;
+use App\Domain\Notification\Listeners\NotifyWhenNawrisGeographyChanges;
 use App\Domain\Notification\Listeners\NotifyWhenOrderDepositIsChosen;
 use App\Domain\Notification\Listeners\NotifyWhenOrderEntersShortage;
 use App\Domain\Notification\Listeners\NotifyWhenOrderIsRequested;
@@ -275,6 +277,7 @@ class AppServiceProvider extends ServiceProvider
         // told, queued after commit like every bell (INSTANT-PRICES-HANDOVER.md §4.3, §4.8).
         Event::listen(CatalogueChanged::class, RecordInstantPricesWhenCatalogueChanges::class);
         Event::listen(InstantPricesChanged::class, NotifyWhenInstantPricesChange::class);
+        Event::listen(NawrisGeographyChanged::class, NotifyWhenNawrisGeographyChanges::class);
 
         // Fired by every transition, not only the interesting ones — the listener holds the list
         // of what is worth a bell, so a second listener can want a different subset without

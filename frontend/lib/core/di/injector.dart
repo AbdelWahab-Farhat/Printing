@@ -68,11 +68,13 @@ import 'package:dayaa/features/business_fields/usecases/delete_business_field.da
 import 'package:dayaa/features/business_fields/usecases/get_business_fields.dart';
 import 'package:dayaa/features/business_fields/usecases/save_business_field.dart';
 import 'package:dayaa/features/business_fields/usecases/set_business_field_activation.dart';
+import 'package:dayaa/features/carrier/presentation/viewmodel/nawris_geography_cubit.dart';
 import 'package:dayaa/features/carrier/presentation/viewmodel/nawris_settlement_cubit.dart';
 import 'package:dayaa/features/carrier/presentation/viewmodel/nawris_settlement_imports_cubit.dart';
 import 'package:dayaa/features/carrier/repositories/carrier_repository.dart';
 import 'package:dayaa/features/carrier/repositories/carrier_repository_impl.dart';
 import 'package:dayaa/features/carrier/usecases/lodge_order.dart';
+import 'package:dayaa/features/carrier/usecases/nawris_geography.dart';
 import 'package:dayaa/features/carrier/usecases/nawris_settlement.dart';
 import 'package:dayaa/features/carrier/usecases/release_shipment.dart';
 import 'package:dayaa/features/carrier/usecases/sync_carrier_money.dart';
@@ -1361,6 +1363,25 @@ abstract final class Injector {
       )
       ..registerLazySingleton<DownloadNawrisSettlementTemplate>(
         () => DownloadNawrisSettlementTemplate(sl<CarrierRepository>()),
+      )
+      ..registerLazySingleton<GetNawrisGeographyRuns>(() => GetNawrisGeographyRuns(sl<CarrierRepository>()))
+      ..registerLazySingleton<GetNawrisGeographyRun>(() => GetNawrisGeographyRun(sl<CarrierRepository>()))
+      ..registerLazySingleton<SyncNawrisGeography>(() => SyncNawrisGeography(sl<CarrierRepository>()))
+      ..registerLazySingleton<GetNawrisGeographyChanges>(() => GetNawrisGeographyChanges(sl<CarrierRepository>()))
+      ..registerLazySingleton<ApproveNawrisGeographyChange>(() => ApproveNawrisGeographyChange(sl<CarrierRepository>()))
+      ..registerLazySingleton<RejectNawrisGeographyChange>(() => RejectNawrisGeographyChange(sl<CarrierRepository>()))
+      ..registerLazySingleton<RejectNawrisNewAreas>(() => RejectNawrisNewAreas(sl<CarrierRepository>()))
+      ..registerLazySingleton<GetNawrisGeographyChangeOrders>(() => GetNawrisGeographyChangeOrders(sl<CarrierRepository>()))
+      ..registerFactory<NawrisGeographyCubit>(
+        () => NawrisGeographyCubit(
+          getRuns: sl<GetNawrisGeographyRuns>(),
+          getRun: sl<GetNawrisGeographyRun>(),
+          sync: sl<SyncNawrisGeography>(),
+          getChanges: sl<GetNawrisGeographyChanges>(),
+          approve: sl<ApproveNawrisGeographyChange>(),
+          reject: sl<RejectNawrisGeographyChange>(),
+          rejectNewAreas: sl<RejectNawrisNewAreas>(),
+        ),
       )
       ..registerFactory<NawrisSettlementCubit>(
         () => NawrisSettlementCubit(

@@ -954,6 +954,31 @@ abstract final class CarrierEndpoints {
 
   /// دفعة نُفّذت بأسطرها.
   static String settlementImport(int id) => '/carrier/settlement-imports/$id';
+
+  /// Past runs of the geography sync, newest first.
+  static const String geographyRuns = '/carrier/geography/runs';
+
+  /// One run with its report.
+  static String geographyRun(int id) => '/carrier/geography/runs/$id';
+
+  /// `POST` starts a sync (answers 202 with the run). Needs `cities.manage`.
+  static const String geographySync = '/carrier/geography/sync';
+
+  /// Differences between Nawris's lists and ours: `status=pending|applied|decided`.
+  static const String geographyChanges = '/carrier/geography/changes';
+
+  /// The unsent orders a change affects.
+  static String geographyChangeOrders(int id) => '/carrier/geography/changes/$id/orders';
+
+  /// Accepts a pending change. Needs `cities.manage`.
+  static String approveGeographyChange(int id) => '/carrier/geography/changes/$id/approve';
+
+  /// Declines a pending change. Needs `cities.manage`.
+  static String rejectGeographyChange(int id) => '/carrier/geography/changes/$id/reject';
+
+  /// Declines every pending new-area suggestion of one city; answers `{rejected: n}`.
+  static String rejectNewAreas(int cityId) =>
+      '/carrier/geography/cities/$cityId/reject-new-areas';
 }
 
 /// الإشعارات — every account's own mailbox, plus the device registry push needs.

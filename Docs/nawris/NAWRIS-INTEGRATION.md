@@ -209,9 +209,20 @@ form in front of an operator — our order already knows where it is going.
 
 - Add `nawris_government_id` to `cities` and `nawris_area_id` to `regions`. There is precedent:
   `cities.darb_branch` is already a carrier's own vocabulary parked on our row.
-- `get-government` / `get-area` become **admin-only** endpoints, used once to populate that mapping.
+- `get-government` / `get-area` are **admin-only** and are read by a sync, never by a client of ours.
   The contract's advice to expose them unauthenticated as a front-end proxy does not apply to us —
-  no client of ours needs to pick a Nawris area.
+  no client of ours needs to pick a Nawris area. The mapping is kept current by a nightly sync
+  (03:00 business time) and a "Sync now" button; the design and the decision table are in
+  [NAWRIS-GEOGRAPHY-SYNC-PLAN.md](NAWRIS-GEOGRAPHY-SYNC-PLAN.md). In short:
+  - Exact matches (after `ArabicName` normalisation), renames and renumbers are applied by the sync
+    itself. **Approximate matches are proposals for review, never written.** Something we linked
+    that has left their list is flagged, not unlinked; a new area is only suggested.
+  - **Two guards** refuse the whole run rather than act on a bad answer: an empty government list,
+    and the loss of more than ⅓ of our linked cities.
+  - Our own names never change, parcels already sent keep their frozen destination, and dispatch is
+    unchanged: an unlinked region still sends with the city only.
+  - `nawris:map-geography` still works; it is an alias of `nawris:sync-geography` (`--dry-run`
+    previews).
 - **Freeze both onto the parcel row at creation** and replay those exact values on every edit.
   Re-deriving the destination at edit time drifts, and an edit carrying a different area *moves the
   parcel*.

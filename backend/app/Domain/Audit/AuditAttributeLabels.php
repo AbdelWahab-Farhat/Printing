@@ -227,6 +227,7 @@ final class AuditAttributeLabels
             'name' => 'اسم المدينة',
             'is_region_required' => 'المنطقة إلزامية',
             'nawris_government_id' => 'محافظة نورس',
+            'nawris_government_remote_id' => 'رقم محافظة نورس',
             // Branch settings — INSTANT-ORDERS-PLAN.md §8.
             'is_branch_active' => 'الفرع نشط',
             'default_warehouse_id' => 'المخزن الافتراضي للفرع',
@@ -237,6 +238,7 @@ final class AuditAttributeLabels
             'city_id' => 'المدينة',
             'name' => 'اسم المنطقة',
             'nawris_area_id' => 'منطقة نورس',
+            'nawris_area_remote_id' => 'رقم منطقة نورس',
         ],
         'shipping_company' => [
             'name' => 'اسم شركة التوصيل',
@@ -310,6 +312,21 @@ final class AuditAttributeLabels
             'conflict_resolved_at' => 'تاريخ إغلاق التعارض',
             'dispatched_at' => 'تاريخ التسليم للناقل',
             'closed_at' => 'تاريخ إغلاق الطرد',
+        ],
+        'nawris_geography_change' => [
+            'run_id' => 'جولة المزامنة',
+            'kind' => 'نوع التغيير',
+            'status' => 'الحالة',
+            'city_id' => 'المدينة',
+            'region_id' => 'المنطقة',
+            'old_name' => 'الاسم السابق',
+            'new_name' => 'الاسم الجديد',
+            'old_remote_id' => 'الرقم السابق',
+            'new_remote_id' => 'الرقم الجديد',
+            'affected_orders' => 'الطلبيات المتأثرة',
+            'fingerprint' => 'البصمة',
+            'decided_by' => 'من قرّر',
+            'decided_at' => 'تاريخ القرار',
         ],
         'nawris_parcel_order' => [
             'nawris_parcel_id' => 'الطرد',
