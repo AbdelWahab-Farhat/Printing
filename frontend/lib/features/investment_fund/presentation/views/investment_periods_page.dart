@@ -7,6 +7,7 @@ import 'package:dayaa/features/investment_fund/models/fund_standing.dart';
 import 'package:dayaa/features/investment_fund/presentation/viewmodel/investment_periods_cubit.dart';
 import 'package:dayaa/features/investment_fund/presentation/widgets/period_figures.dart';
 import 'package:dayaa/features/investment_fund/presentation/widgets/period_status_chip.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -25,7 +26,10 @@ class InvestmentPeriodsPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => InvestmentPeriodsCubit(getPeriods: sl())..load(),
       child: Scaffold(
-        appBar: AppBar(title: const Text('سجل الفترات')),
+        appBar: AppBar(
+          leading: AppFrame.menuButtonFor(context),
+          title: const Text('سجل الفترات'),
+        ),
         body: BlocBuilder<InvestmentPeriodsCubit, InvestmentPeriodsState>(
           builder: (context, state) => switch (state) {
             InvestmentPeriodsLoading() => const Center(child: CircularProgressIndicator()),

@@ -5,6 +5,7 @@ import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/core/utils/text_direction.dart';
 import 'package:dayaa/features/reports/models/sales_statistics.dart';
 import 'package:dayaa/features/reports/presentation/viewmodel/sales_statistics_cubit.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -52,7 +53,10 @@ class _SalesStatisticsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('إحصائيات المبيعات')),
+      appBar: AppBar(
+        leading: AppFrame.menuButtonFor(context),
+        title: const Text('إحصائيات المبيعات'),
+      ),
       body: SafeArea(
         child: BlocBuilder<SalesStatisticsCubit, SalesStatisticsState>(
           builder: (context, state) {

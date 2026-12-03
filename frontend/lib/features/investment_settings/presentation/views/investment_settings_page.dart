@@ -7,6 +7,7 @@ import 'package:dayaa/core/widgets/app_text_field.dart';
 import 'package:dayaa/core/widgets/dismiss_keyboard.dart';
 import 'package:dayaa/features/investment_settings/models/investment_settings.dart';
 import 'package:dayaa/features/investment_settings/presentation/viewmodel/investment_settings_cubit.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -38,7 +39,10 @@ class _InvestmentSettingsView extends StatelessWidget {
   Widget build(BuildContext context) {
     return DismissKeyboard(
       child: Scaffold(
-        appBar: AppBar(title: const Text('إعدادات الاستثمار')),
+        appBar: AppBar(
+          leading: AppFrame.menuButtonFor(context),
+          title: const Text('إعدادات الاستثمار'),
+        ),
         body: BlocBuilder<InvestmentSettingsCubit, InvestmentSettingsState>(
           builder: (context, state) => switch (state) {
             InvestmentSettingsLoading() => const Center(child: CircularProgressIndicator()),

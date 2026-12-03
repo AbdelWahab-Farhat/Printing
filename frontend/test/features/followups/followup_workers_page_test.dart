@@ -13,7 +13,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-/// «موظفو المتابعة» — who gets a daily list, with today's load, and how to add somebody.
+/// «موظفو المتابعة» — who gets a daily list, with today's load, how to add somebody, and the
+/// way into «نقل المهام».
 ///
 /// Arrange - Act - Assert throughout.
 class _MockRepository extends Mock implements FollowupRepository {}
@@ -82,15 +83,34 @@ void main() {
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    // Assert
+    // Assert — the team's totals, then each card with its three counts
+    expect(find.text('11 متبقية · 3 منجزة · 2 متأخرة'), findsOneWidget);
     expect(find.text('هدى'), findsOneWidget);
-    expect(find.text('المتبقي اليوم: 6 · المنجز اليوم: 3'), findsOneWidget);
-    expect(find.text('متأخرة 2'), findsOneWidget);
     expect(find.text('ريم'), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+  });
+
+  testWidgets('«نقل مهام بين الموظفين» shows with two employees to move between', (
+    tester,
+  ) async {
+    // Arrange
+    await register(const [
+      FollowupWorker(id: 4, name: 'هدى', openFollowups: 6),
+      FollowupWorker(id: 5, name: 'ريم', openFollowups: 5),
+    ]);
+
+    // Act
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(find.text('نقل مهام بين الموظفين'), findsOneWidget);
   });
 
   testWidgets(
-    'with nobody yet it says so, and «إضافة موظف» explains the role',
+    'with nobody yet it says so, and «كيف أضيف موظفاً؟» explains the role',
     (tester) async {
       // Arrange
       await register(const []);
@@ -98,11 +118,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Act
-      await tester.tap(find.text('إضافة موظف'));
+      await tester.tap(find.text('كيف أضيف موظفاً؟'));
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.textContaining('لا يوجد موظفو متابعة بعد'), findsOneWidget);
+      expect(find.text('لا يوجد موظفو متابعة بعد.'), findsOneWidget);
+      expect(find.text('نقل مهام بين الموظفين'), findsNothing);
       expect(find.text('إضافة موظف للمتابعة'), findsOneWidget);
       expect(find.text('الأدوار'), findsOneWidget);
       expect(find.text('الموظفون'), findsOneWidget);

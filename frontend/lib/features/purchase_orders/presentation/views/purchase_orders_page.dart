@@ -10,6 +10,7 @@ import 'package:dayaa/features/purchase_orders/models/purchase_order.dart';
 import 'package:dayaa/features/purchase_orders/presentation/viewmodel/purchase_orders_cubit.dart';
 import 'package:dayaa/features/purchase_orders/presentation/widgets/purchase_order_card.dart';
 import 'package:dayaa/features/purchase_orders/presentation/widgets/purchase_order_filter_button.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -59,7 +60,10 @@ class _PurchaseOrdersView extends StatelessWidget {
     final mayManage = sl<Session>().can(AppPermission.managePurchaseOrders);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('أوامر الشراء')),
+      appBar: AppBar(
+        leading: AppFrame.menuButtonFor(context),
+        title: const Text('أوامر الشراء'),
+      ),
       floatingActionButton: mayManage
           ? FloatingActionButton.extended(
               heroTag: 'fab-purchase-orders',

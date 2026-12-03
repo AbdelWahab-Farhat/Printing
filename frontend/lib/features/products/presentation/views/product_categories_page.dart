@@ -12,6 +12,7 @@ import 'package:dayaa/features/products/models/product_category.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/product_categories_cubit.dart';
 import 'package:dayaa/features/products/presentation/widgets/product_category_card.dart';
 import 'package:dayaa/features/products/presentation/widgets/product_category_sheet.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -96,7 +97,10 @@ class _ProductCategoriesViewState extends State<_ProductCategoriesView> {
     final canManage = sl<Session>().can(AppPermission.manageProducts);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('تصنيفات المنتجات')),
+      appBar: AppBar(
+        leading: AppFrame.menuButtonFor(context),
+        title: const Text('تصنيفات المنتجات'),
+      ),
       floatingActionButton: canManage
           // A ternary rather than a gate widget: a `SizedBox.shrink()` in the FAB slot still
           // occupies it and shifts the Scaffold's bottom inset.

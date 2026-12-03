@@ -16,6 +16,7 @@ import 'package:dayaa/features/carrier/presentation/viewmodel/nawris_settlement_
 import 'package:dayaa/features/carrier/presentation/widgets/nawris_settlement_line_tile.dart';
 import 'package:dayaa/features/carrier/usecases/nawris_settlement.dart';
 import 'package:dayaa/features/orders/presentation/widgets/transition_field_input.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -36,6 +37,7 @@ class NawrisSettlementPage extends StatelessWidget {
       create: (_) => sl<NawrisSettlementCubit>(),
       child: Scaffold(
         appBar: AppBar(
+          leading: AppFrame.menuButtonFor(context),
           title: const Text('تسوية ملف النورس'),
           actions: [
             IconButton(

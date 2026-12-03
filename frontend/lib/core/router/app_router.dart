@@ -46,6 +46,7 @@ import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/presentation/views/customer_followup_log_page.dart';
 import 'package:dayaa/features/followups/presentation/views/followup_attempts_page.dart';
 import 'package:dayaa/features/followups/presentation/views/followup_board_page.dart';
+import 'package:dayaa/features/followups/presentation/views/followup_reassign_page.dart';
 import 'package:dayaa/features/followups/presentation/views/followup_settings_page.dart';
 import 'package:dayaa/features/followups/presentation/views/followup_workers_page.dart';
 import 'package:dayaa/features/followups/presentation/views/followups_page.dart';
@@ -116,6 +117,7 @@ import 'package:dayaa/features/reports/presentation/views/sales_statistics_page.
 import 'package:dayaa/features/root/presentation/views/inventory_tab_page.dart';
 import 'package:dayaa/features/root/presentation/views/parties_page.dart';
 import 'package:dayaa/features/root/presentation/views/root_page.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:dayaa/features/settings/presentation/views/settings_page.dart';
 import 'package:dayaa/features/shipping_companies/models/shipping_company.dart';
 import 'package:dayaa/features/shipping_companies/presentation/views/shipping_companies_page.dart';
@@ -257,6 +259,9 @@ abstract final class Routes {
 
   /// «موظفو المتابعة». Same grants as the board.
   static const String followupWorkers = '/followup-workers';
+
+  /// «نقل مهام بين الموظفين», opened from «موظفو المتابعة». Behind `customer_followups.manage`.
+  static const String followupReassign = '/followup-workers/reassign';
 
   /// A colleague's list, from the board. Same grants as the board.
   static const String followupsOfPath = '/followups/team/:id';
@@ -788,13 +793,37 @@ abstract final class AppRouter {
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(instance.push<void>(target)));
   }
 
+  /// The routes that stand outside [AppFrame]: no bottom bar and no side menu, because no
+  /// signed-in staff member is on them.
+  static const Set<String> _unframed = {Routes.splash, Routes.login, Routes.investorPortal};
+
+  /// Puts every staff route inside [AppFrame], so the bottom bar and the side menu stay on
+  /// screen above the tabs too. The routes keep their order; only the three in [_unframed]
+  /// stay at the top level.
+  ///
+  /// A helper rather than a nested list, so the routes above keep their place in this file.
+  static List<RouteBase> _framed(List<RouteBase> routes) {
+    bool outside(RouteBase route) => route is GoRoute && _unframed.contains(route.path);
+
+    return [
+      ...routes.where(outside),
+      ShellRoute(
+        navigatorKey: AppFrame.navigatorKey,
+        // Around the frame rather than one tab: built once and kept, so the App Store is asked
+        // on entering the app and not on every switch.
+        builder: (context, state, child) => StoreUpdatePrompt(child: AppFrame(child: child)),
+        routes: [...routes.where((route) => !outside(route))],
+      ),
+    ];
+  }
+
   static final GoRouter instance = GoRouter(
     // Always the splash: it is the one place that decides whether there is a usable session,
     // so no other screen has to guess.
     initialLocation: Routes.splash,
     // على الويب وحده: `extra` يبقى عبر زرَّي المتصفّح — انظر [SessionExtraCodec].
     extraCodec: kIsWeb ? SessionExtraCodec() : null,
-    routes: [
+    routes: _framed([
       GoRoute(
         path: Routes.splash,
         builder: (context, state) => const SplashPage(),
@@ -956,6 +985,12 @@ abstract final class AppRouter {
         builder: (context, state) => const FollowupWorkersPage(),
       ),
       GoRoute(
+        path: Routes.followupReassign,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.manageCustomerFollowups) ? null : Routes.home,
+        builder: (context, state) => const FollowupReassignPage(),
+      ),
+      GoRoute(
         path: Routes.followupsOfPath,
         redirect: (context, state) => sl<Session>().canAny(const [
           AppPermission.viewAllCustomerFollowups,
@@ -1101,13 +1136,11 @@ abstract final class AppRouter {
         path: Routes.login,
         builder: (context, state) => const LoginPage(),
       ),
-      // The signed-in app lives inside one shell: a single app bar, a single bottom bar, and a
-      // branch per tab. Each branch keeps its own stack, so switching tabs and coming back
-      // lands where the user left off instead of rebuilding from the top.
+      // The tabs live inside one shell: a single app bar and a branch per tab (the bottom bar
+      // belongs to [AppFrame] around it). Each branch keeps its own stack, so switching tabs and
+      // coming back lands where the user left off instead of rebuilding from the top.
       StatefulShellRoute.indexedStack(
-        // حول الإطار لا حول تبويب: يُبنى مرّةً ويبقى، فيُسأل App Store عند الدخول لا عند كل تبويب.
-        builder: (context, state, navigationShell) =>
-            StoreUpdatePrompt(child: RootPage(navigationShell: navigationShell)),
+        builder: (context, state, navigationShell) => RootPage(navigationShell: navigationShell),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -2050,7 +2083,7 @@ abstract final class AppRouter {
           ),
         ],
       ),
-    ],
+    ]),
     // A cold deep link bypasses `initialLocation`, so it can reach a gated route before the
     // splash has filled the session — and an empty session refuses everything, which would
     // bounce the user to a shell with no name on it. Send them through the splash instead,

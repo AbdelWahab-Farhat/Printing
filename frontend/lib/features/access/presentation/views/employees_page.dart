@@ -9,6 +9,7 @@ import 'package:dayaa/core/widgets/search_field.dart';
 import 'package:dayaa/features/access/presentation/viewmodel/users_cubit.dart';
 import 'package:dayaa/features/access/presentation/widgets/employee_row_card.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -71,6 +72,7 @@ class _EmployeesView extends StatelessWidget {
             )
           : null,
       appBar: AppBar(
+        leading: AppFrame.menuButtonFor(context),
         title: const Text('الموظفون'),
         actions: [
           // The roles screen is the other half of this one, and the person who assigns a role is

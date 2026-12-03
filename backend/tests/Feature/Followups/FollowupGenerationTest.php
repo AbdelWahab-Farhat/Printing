@@ -11,6 +11,8 @@ use App\Domain\Followup\Enums\FollowupStatus;
 use App\Domain\Followup\Models\CustomerFollowup;
 use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Settings\Models\CompanySetting;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -113,6 +115,54 @@ class FollowupGenerationTest extends FollowupTestCase
         $this->assertSame(FollowupCancelReason::DeliveryUndone, $task->cancel_reason);
     }
 
+    public function test_d2_a_delivery_after_an_earlier_call_gets_its_own_task_on_time(): void
+    {
+        // Arrange — delivered Thu 11-19, called Sat 11-21; delivered again Tue 11-24
+        $huda = $this->worker('هدى');
+        $sara = $this->customer('سارة');
+        $this->order($sara, '2026-11-15', OrderStatus::Delivered, '2026-11-19');
+        $this->onDay('2026-11-21');
+        $this->generate();
+        $first = $this->openTaskOf($sara);
+        $this->postJson("/api/v1/followups/{$first->id}/attempts", ['outcome' => 'interested'], $this->headersOf($huda))
+            ->assertCreated();
+        $second = $this->order($sara, '2026-11-22', OrderStatus::Delivered, '2026-11-24');
+
+        // Act — two days after the second delivery, five after the first call
+        $this->onDay('2026-11-26');
+        $this->generate();
+
+        // Assert
+        $task = $this->openTaskOf($sara);
+        $this->assertNotNull($task);
+        $this->assertSame($second->id, $task->order_id);
+        $this->assertSame('2026-11-26', $task->due_on->toDateString());
+    }
+
+    public function test_d2_two_close_deliveries_make_one_task_across_two_mornings(): void
+    {
+        // Arrange — delivered 11-23 and 11-24; the first one's task is made and closed on 11-25.
+        // The 3-day cool-down is off, so only D2 can hold the second delivery back.
+        $huda = $this->worker('هدى');
+        DB::table('company_settings')->update(['followup_delivered_cooldown_days' => 0]);
+        $sara = $this->customer('سارة');
+        $this->order($sara, '2026-11-20', OrderStatus::Delivered, '2026-11-23');
+        $this->order($sara, '2026-11-21', OrderStatus::Delivered, '2026-11-24');
+        $this->onDay('2026-11-25');
+        $this->generate();
+        $task = $this->openTaskOf($sara);
+        $this->postJson("/api/v1/followups/{$task->id}/attempts", ['outcome' => 'interested'], $this->headersOf($huda))
+            ->assertCreated();
+
+        // Act
+        $this->onDay('2026-11-26');
+        $this->generate();
+
+        // Assert
+        $this->assertNull($this->openTaskOf($sara));
+        $this->assertSame(1, CustomerFollowup::query()->where('customer_id', $sara->id)->count());
+    }
+
     // ── D3 — cool-down ────────────────────────────────────────────────────────────────────────
 
     public function test_d3_a_lapsed_customer_rests_thirty_days_after_any_attempt(): void
@@ -210,6 +260,53 @@ class FollowupGenerationTest extends FollowupTestCase
         $this->assertSame(FollowupCancelReason::OrderedOnTheirOwn, $task->cancel_reason);
     }
 
+    public function test_d4_only_a_confirmed_order_closes_the_lapsed_task(): void
+    {
+        // Arrange — Ahmed is on Huda's list; at 11:00 he asks from the customer app
+        $this->worker('هدى');
+        $ahmed = $this->customer('أحمد', '2026-08-01');
+        $this->generate();
+        $task = $this->openTaskOf($ahmed);
+        $this->onDay('2026-11-28', '11:00');
+        $order = $this->order($ahmed, '2026-11-28', OrderStatus::Requested);
+        $sweep = app(GenerateFollowups::class);
+
+        // Act — still «Requested», then accepted as «جديدة», then confirmed «بدون عربون»
+        $this->onDay('2026-11-28', '11:30');
+        $sweep->sweep();
+        $whileRequested = $task->refresh()->status;
+        $order->forceFill(['status' => OrderStatus::New])->save();
+        $sweep->sweep();
+        $whileNew = $task->refresh()->status;
+        $order->forceFill(['status' => OrderStatus::NoDeposit])->save();
+        $sweep->sweep();
+
+        // Assert
+        $this->assertSame(FollowupStatus::Open, $whileRequested);
+        $this->assertSame(FollowupStatus::Open, $whileNew);
+        $task->refresh();
+        $this->assertSame(FollowupStatus::Cancelled, $task->status);
+        $this->assertSame(FollowupCancelReason::OrderedOnTheirOwn, $task->cancel_reason);
+    }
+
+    public function test_d4_a_refused_app_request_leaves_the_lapsed_task_open(): void
+    {
+        // Arrange
+        $this->worker('هدى');
+        $ahmed = $this->customer('أحمد', '2026-08-01');
+        $this->generate();
+        $task = $this->openTaskOf($ahmed);
+        $this->onDay('2026-11-28', '11:00');
+        $this->order($ahmed, '2026-11-28', OrderStatus::RequestRejected);
+
+        // Act
+        $this->onDay('2026-11-28', '12:00');
+        app(GenerateFollowups::class)->sweep();
+
+        // Assert
+        $this->assertSame(FollowupStatus::Open, $task->refresh()->status);
+    }
+
     // ── D6 / D7 — sharing and the quota ───────────────────────────────────────────────────────
 
     public function test_d6_lapsed_customers_are_shared_by_quota_and_go_back_to_their_employee(): void
@@ -298,6 +395,81 @@ class FollowupGenerationTest extends FollowupTestCase
         // Assert — still the same 5, now two days late; nothing piled on top
         $this->assertCount(5, $this->namesOn($huda));
         $this->assertSame(5, CustomerFollowup::query()->open()->whereDate('due_on', '2026-11-28')->count());
+    }
+
+    public function test_d6_the_plans_split_owned_deliveries_first_then_by_balance(): void
+    {
+        // Arrange — the plan's pool: 3 callbacks (2 set by Huda, 1 by Reem), 4 deliveries (one
+        // customer Reem followed lately, 3 new), 10 lapsed. Reem's customer was delivered first,
+        // so a split in delivery order would reach him last.
+        $huda = $this->worker('هدى');
+        $reem = $this->worker('ريم');
+        foreach ([[$huda, 'معاودة 1'], [$huda, 'معاودة 2'], [$reem, 'معاودة 3']] as [$worker, $name]) {
+            CustomerFollowup::query()->forceCreate([
+                'customer_id' => $this->customer($name, '2026-11-01')->id,
+                'reason' => FollowupReason::Callback,
+                'assignee_id' => $worker->id,
+                'due_on' => '2026-11-28',
+            ]);
+        }
+        $hers = $this->customer('عميل ريم');
+        $this->attemptOn($hers, $reem, '2026-11-10');
+        $this->order($hers, '2026-11-20', OrderStatus::Delivered, '2026-11-26', [
+            'delivered_at' => CarbonImmutable::parse('2026-11-26 09:00', self::ZONE)->utc(),
+        ]);
+        foreach (['تسليم 1', 'تسليم 2', 'تسليم 3'] as $name) {
+            $this->order($this->customer($name), '2026-11-20', OrderStatus::Delivered, '2026-11-26');
+        }
+        foreach (range(1, 10) as $i) {
+            $this->customer("منقطع {$i}", '2026-06-01');
+        }
+
+        // Act
+        $this->generate();
+
+        // Assert
+        $count = fn ($worker, FollowupReason $reason) => CustomerFollowup::query()->open()
+            ->where('assignee_id', $worker->id)->where('reason', $reason->value)->count();
+        $this->assertSame([2, 2, 5], [
+            $count($huda, FollowupReason::Callback),
+            $count($huda, FollowupReason::Delivered),
+            $count($huda, FollowupReason::Lapsed),
+        ]);
+        $this->assertSame([1, 2, 5], [
+            $count($reem, FollowupReason::Callback),
+            $count($reem, FollowupReason::Delivered),
+            $count($reem, FollowupReason::Lapsed),
+        ]);
+        $this->assertSame($reem->id, $this->openTaskOf($hers)->assignee_id);
+    }
+
+    public function test_d7_a_quota_raised_at_noon_waits_for_tomorrow_though_a_worker_joins(): void
+    {
+        // Arrange — the morning run hands Huda her 5
+        $huda = $this->worker('هدى');
+        $manager = $this->manager();
+        foreach (range(1, 30) as $i) {
+            $this->customer("منقطع {$i}", '2026-06-01');
+        }
+        $this->generate();
+
+        // Act — at noon the quota goes to 8 and Reem is given the work; she opens her list. The
+        // cache is cleared too: the day's settings live in the database, not there.
+        $this->onDay('2026-11-28', '12:00');
+        $this->putJson('/api/v1/settings/followups', ['daily_quota' => 8], $this->headersOf($manager))->assertOk();
+        $reem = $this->worker('ريم');
+        Cache::flush();
+        $reemsList = $this->getJson('/api/v1/followups/today', $this->headersOf($reem));
+        $this->getJson('/api/v1/followups/today', $this->headersOf($huda))->assertOk();
+        $noon = [count($this->namesOn($huda)), count($this->namesOn($reem))];
+        $this->onDay('2026-11-29');
+        $this->generate();
+
+        // Assert — today's 5 for both; tomorrow 8 each (Huda's 5 carried + 3)
+        $reemsList->assertOk()->assertJsonCount(5, 'data.tasks');
+        $this->assertSame([5, 5], $noon);
+        $this->assertSame(8, count($this->namesOn($huda)));
+        $this->assertSame(8, count($this->namesOn($reem)));
     }
 
     public function test_d6_admins_never_get_tasks_and_a_former_workers_tasks_move(): void

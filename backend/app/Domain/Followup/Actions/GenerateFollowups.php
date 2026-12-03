@@ -10,9 +10,11 @@ use App\Domain\Followup\Enums\FollowupReason;
 use App\Domain\Followup\Enums\FollowupStatus;
 use App\Domain\Followup\Models\CustomerFollowup;
 use App\Domain\Followup\Models\CustomerFollowupAttempt;
+use App\Domain\Followup\Queries\FollowupOrders;
 use App\Domain\Followup\Queries\FollowupWorkers;
 use App\Domain\Followup\Support\FollowupAssigner;
 use App\Domain\Followup\Support\FollowupCalendar;
+use App\Domain\Followup\Support\FollowupMoves;
 use App\Domain\Followup\Support\FollowupPolicy;
 use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Models\Order;
@@ -31,6 +33,11 @@ use Illuminate\Support\Facades\DB;
  * Order of work: sweep (D2, D4, D5) → move tasks off people who stopped being workers → on a
  * working day only, post-delivery (D2, D3) then lapsed (D1, D3, D7). Callbacks need no step:
  * they were made, with their day, when the contact was recorded.
+ *
+ * **One set of settings a day** (D7). The day's first run writes the settings it read to
+ * `customer_followup_days`; any later run that day — a worker granted at noon, a missed morning —
+ * makes its tasks with those, so a quota raised at noon reaches everybody tomorrow, as the
+ * settings screen says. The same row remembers which workers a run of the day covered.
  */
 final class GenerateFollowups
 {
@@ -44,6 +51,59 @@ final class GenerateFollowups
     public static function lock(): void
     {
         DB::select('select pg_advisory_xact_lock(?)', [self::LOCK_KEY]);
+    }
+
+    /**
+     * The workers a run of `$day` has handed tasks to, or null when no run has happened that day.
+     *
+     * @return list<int>|null
+     */
+    public function coveredOn(string $day): ?array
+    {
+        $workerIds = DB::table('customer_followup_days')->where('day', $day)->value('worker_ids');
+
+        return $workerIds === null ? null : array_values(array_map('intval', json_decode((string) $workerIds, true) ?: []));
+    }
+
+    /**
+     * The settings `$today`'s tasks are made with: those its first run read, written down then
+     * (D7). Called under the lock, so two first runs cannot both write the day.
+     */
+    private function dayPolicy(string $today): FollowupPolicy
+    {
+        $saved = DB::table('customer_followup_days')->where('day', $today)->value('policy');
+
+        if ($saved !== null) {
+            return FollowupPolicy::fromArray(json_decode((string) $saved, true) ?: []);
+        }
+
+        $policy = FollowupPolicy::fromSettings($this->settings->current());
+
+        DB::table('customer_followup_days')->insert([
+            'day' => $today,
+            'policy' => json_encode($policy->toArray()),
+            'worker_ids' => json_encode([]),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $policy;
+    }
+
+    /**
+     * Adds `$workerIds` to the workers `$today`'s runs have covered.
+     *
+     * @param  list<int>  $workerIds
+     */
+    private function cover(string $today, array $workerIds): void
+    {
+        $covered = array_values(array_unique([...($this->coveredOn($today) ?? []), ...$workerIds]));
+        sort($covered);
+
+        DB::table('customer_followup_days')->where('day', $today)->update([
+            'worker_ids' => json_encode($covered),
+            'updated_at' => now(),
+        ]);
     }
 
     /** How far back a delivery is still picked up — covers off days and a missed run. */
@@ -72,14 +132,15 @@ final class GenerateFollowups
     public function __invoke(?string $today = null): array
     {
         $today ??= FollowupCalendar::today();
-        $policy = FollowupPolicy::fromSettings($this->settings->current());
 
-        return DB::transaction(function () use ($today, $policy): array {
+        return DB::transaction(function () use ($today): array {
             self::lock();
 
+            $policy = $this->dayPolicy($today);
             $result = ['cancelled' => $this->sweep(), 'reassigned' => 0, 'delivered' => 0, 'lapsed' => 0];
 
             $workerIds = $this->workers->ids();
+            $this->cover($today, $workerIds);
 
             if ($workerIds === []) {
                 return $result;
@@ -122,11 +183,15 @@ final class GenerateFollowups
             FollowupCancelReason::CustomerDeactivated,
         );
 
+        // A confirmed order only (D4, D10): a request still waiting on review, or a «جديدة» order
+        // still waiting on the deposit answer, leaves the task open — it may yet be refused.
         $cancelled += $this->cancel(
             $open()->where('reason', FollowupReason::Lapsed->value)
-                ->whereExists(fn (Builder $query) => $this->liveOrders($query)
+                ->whereExists(fn (Builder $query) => FollowupOrders::confirmed($query->from('orders')
+                    ->select(DB::raw('1'))
+                    ->whereNull('orders.deleted_at')
                     ->whereColumn('orders.customer_id', 'customer_followups.customer_id')
-                    ->whereRaw('coalesce(orders.placed_at, orders.created_at) > customer_followups.created_at')),
+                    ->whereRaw('coalesce(orders.placed_at, orders.created_at) > customer_followups.created_at'))),
             FollowupCancelReason::OrderedOnTheirOwn,
         );
 
@@ -167,10 +232,11 @@ final class GenerateFollowups
         $orphans = CustomerFollowup::query()->open()
             ->whereNotIn('assignee_id', $workerIds)
             ->orderBy('id')
-            ->get(['id', 'assignee_id']);
+            ->get(['id', 'assignee_id', 'due_on']);
 
         foreach ($orphans as $task) {
             $to = (int) $this->assigner->leastLoaded($loads);
+            FollowupMoves::record([$task], $to, null);
             $task->forceFill(['assignee_id' => $to])->save();
             $loads[$to]++;
         }
@@ -198,11 +264,15 @@ final class GenerateFollowups
             ->where(fn ($query) => $query->where('is_compensation', false)->orWhereNull('is_compensation'))
             ->whereIn('customer_id', $this->reachableCustomers())
             ->whereNotIn('customer_id', CustomerFollowup::query()->open()->select('customer_id'))
-            // This customer already had a post-delivery task inside the window — one is enough.
-            ->whereNotIn('customer_id', CustomerFollowup::query()
-                ->where('reason', FollowupReason::Delivered->value)
-                ->where('created_at', '>=', $windowStart)
-                ->select('customer_id'))
+            // This delivery already has its call: a post-delivery task made after it. Two
+            // deliveries close together share one task; a delivery after an earlier call gets
+            // its own, on time (D2).
+            ->whereNotExists(fn (Builder $query) => $query->from('customer_followups')
+                ->select(DB::raw('1'))
+                ->whereColumn('customer_followups.customer_id', 'orders.customer_id')
+                ->where('customer_followups.reason', FollowupReason::Delivered->value)
+                ->whereColumn('customer_followups.created_at', '>=', 'orders.delivered_at')
+                ->whereNull('customer_followups.deleted_at'))
             ->whereNotIn('customer_id', $this->contactedSince(FollowupCalendar::addDays($today, -$policy->deliveredCooldownDays + 1)))
             ->orderByDesc('delivered_at')
             ->orderByDesc('id')
@@ -216,9 +286,13 @@ final class GenerateFollowups
         }
 
         $owners = $this->assigner->owners(array_keys($latest), $workerIds, $today, $policy->ownerDays);
+
+        // The customers someone followed lately go back to her first; only then is the rest
+        // shared out by load, so the balance counts every task the day already holds (D6).
+        $owned = array_intersect_key($latest, $owners);
         $made = 0;
 
-        foreach ($latest as $customerId => $orderId) {
+        foreach ($owned + array_diff_key($latest, $owners) as $customerId => $orderId) {
             $to = $owners[$customerId] ?? (int) $this->assigner->leastLoaded($loads);
 
             if ($this->make($customerId, FollowupReason::Delivered, $to, $today, $orderId)) {

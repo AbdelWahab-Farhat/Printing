@@ -224,6 +224,54 @@ class FollowupOrdersTest extends FollowupTestCase
         $onlyHuda->assertOk()->assertJsonCount(1, 'data.employees')->assertJsonPath('data.totals.due', 2);
     }
 
+    public function test_d9_a_task_moved_while_late_stays_late_for_the_one_it_sat_with(): void
+    {
+        // Arrange — two lapsed tasks each on Saturday 11-28. That day, on its due day (not late),
+        // one of Reem's goes to Huda. Monday 11-30 Huda is on leave: her three, now late, go to
+        // Reem, who closes one of them.
+        $huda = $this->worker('هدى');
+        $reem = $this->worker('ريم');
+        $manager = $this->manager();
+        foreach (range(1, 4) as $i) {
+            $this->customer("عميل {$i}", '2026-08-01');
+        }
+        DB::table('company_settings')->update(['followup_daily_quota' => 2]);
+        $this->generate();
+        $reemsFirst = CustomerFollowup::query()->where('assignee_id', $reem->id)->orderBy('id')->first();
+        $this->patchJson("/api/v1/followups/{$reemsFirst->id}/assignee", ['assignee_id' => $huda->id], $this->headersOf($manager))
+            ->assertOk();
+        $this->onDay('2026-11-30');
+        $this->postJson('/api/v1/followups/reassign', ['from_user_id' => $huda->id, 'to_user_id' => $reem->id], $this->headersOf($manager))
+            ->assertOk()->assertJsonPath('data.moved', 3);
+        $closed = CustomerFollowup::query()->where('assignee_id', $reem->id)->where('id', '!=', $reemsFirst->id)->orderBy('id')->first();
+        $this->postJson("/api/v1/followups/{$closed->id}/attempts", ['outcome' => 'interested'], $this->headersOf($reem))
+            ->assertCreated();
+
+        // Act
+        $response = $this->board('2026-11-28', '2026-11-30');
+        $beforeTheMove = $this->board('2026-11-28', '2026-11-29');
+        $afterTheMove = $this->board('2026-12-01', '2026-12-01');
+        $onlyHuda = $this->board('2026-11-28', '2026-11-30', null, ['user_id' => $huda->id]);
+
+        // Assert — the three count as Huda's late; the one moved on its due day does not count
+        // twice for Reem; totals count each task once.
+        $figures = fn (TestResponse $board, string $name) => array_intersect_key(
+            collect($board->json('data.employees'))->keyBy('user.name')[$name],
+            array_flip(['due', 'done', 'open', 'late']),
+        );
+        $this->assertSame(['due' => 3, 'done' => 0, 'open' => 0, 'late' => 3], $figures($response, 'هدى'));
+        $this->assertSame(['due' => 4, 'done' => 1, 'open' => 3, 'late' => 3], $figures($response, 'ريم'));
+        $response->assertJsonPath('data.totals.due', 4)
+            ->assertJsonPath('data.totals.done', 1)
+            ->assertJsonPath('data.totals.open', 3)
+            ->assertJsonPath('data.totals.late', 4);
+        $this->assertSame(3, $figures($beforeTheMove, 'هدى')['late']);
+        $this->assertSame(0, $figures($afterTheMove, 'هدى')['late']);
+        $onlyHuda->assertJsonPath('data.totals.due', 3)->assertJsonPath('data.totals.late', 3);
+        $this->assertSame(4, DB::table('customer_followup_moves')->where('moved_by', $manager->id)->count());
+        $this->assertSame(3, DB::table('customer_followup_moves')->whereColumn('due_on', '<', 'moved_on')->count());
+    }
+
     public function test_the_board_is_for_view_all_or_manage_and_a_year_at_most(): void
     {
         // Arrange

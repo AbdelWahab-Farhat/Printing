@@ -9,6 +9,7 @@ import 'package:dayaa/core/widgets/search_field.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/employee_wallet_movements.dart';
 import 'package:dayaa/features/investment_fund/presentation/widgets/fund_detail_body.dart';
 import 'package:dayaa/features/online_payments/presentation/widgets/online_payments_list.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:dayaa/features/wallet/models/wallet_models.dart';
 import 'package:dayaa/features/wallet/presentation/viewmodel/wallet_entries_cubit.dart';
 import 'package:dayaa/features/wallet/presentation/widgets/wallet_entry_filters.dart';
@@ -101,7 +102,11 @@ class _Frame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('المعاملات المالية'), actions: actions),
+      appBar: AppBar(
+        leading: AppFrame.menuButtonFor(context),
+        title: const Text('المعاملات المالية'),
+        actions: actions,
+      ),
       body: body,
     );
   }

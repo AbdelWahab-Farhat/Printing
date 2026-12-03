@@ -7,12 +7,19 @@ import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/features/customers/models/social_platform.dart';
 import 'package:dayaa/features/customers/presentation/widgets/social_platform_icon.dart';
 import 'package:dayaa/features/followups/models/followup_models.dart';
+import 'package:dayaa/features/followups/presentation/widgets/followup_order_link.dart';
+import 'package:dayaa/features/followups/presentation/widgets/followup_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// One task: who, why, how late, what happened last time — and the ways to reach them.
+///
+/// Read top to bottom in the order a worker decides: the customer and the reason (its colour is
+/// the reason's), then what was said last time, then the row of ways to reach them ending in
+/// the one action the card is for. The rarer actions — a new order, the log, the customer's
+/// page — wait behind «المزيد».
 ///
 /// **Reaching the customer records nothing.** Calling, opening WhatsApp and copying the message
 /// are conveniences; only «تسجيل النتيجة» writes to the log (R5).
@@ -23,6 +30,7 @@ class FollowupTaskCard extends StatelessWidget {
     this.onNewOrder,
     this.onMove,
     this.onOpenCustomer,
+    this.onOpenLog,
     super.key,
   });
 
@@ -34,119 +42,244 @@ class FollowupTaskCard extends StatelessWidget {
   /// «طلبية جديدة» — the order form on this customer; null without `orders.manage`.
   final VoidCallback? onNewOrder;
 
-  /// «نقل» — for a manager reading a colleague's list.
+  /// «نقل» — for a manager reading a colleague's list. Takes the action slot when there is
+  /// nothing to record.
   final VoidCallback? onMove;
   final VoidCallback? onOpenCustomer;
+
+  /// The customer's «سجل المتابعة».
+  final VoidCallback? onOpenLog;
 
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
+    final reason = scheme.reasonTone(task.reason.key);
     final lastAttempt = task.lastAttempt;
+    final note = lastAttempt?.note?.trim() ?? '';
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: EdgeInsets.all(14.w),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: InkWell(
-                    onTap: onOpenCustomer,
-                    child: Text(
-                      task.customerName,
-                      style: context.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
+    final action = onRecord != null
+        ? AppButton(label: 'تسجيل النتيجة', height: 44.h, onPressed: onRecord)
+        : onMove != null
+        ? AppButton.tonal(
+            label: 'نقل',
+            icon: AppIcons.transfer,
+            height: 44.h,
+            onPressed: onMove,
+          )
+        : null;
+
+    return FollowupPanel(
+      edge: task.isLate ? scheme.error.withValues(alpha: 0.35) : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              FollowupAvatar(name: task.customerName, tone: reason),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: InkWell(
+                  onTap: onOpenCustomer,
+                  borderRadius: BorderRadius.circular(8.r),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        task.customerName,
+                        style: context.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
-                    ),
+                      if (_meta.isNotEmpty)
+                        Text(
+                          _meta.metaLine,
+                          style: context.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-                _Chip(label: task.reason.label, color: scheme.primaryContainer),
-                if (task.isLate) ...[
-                  SizedBox(width: 6.w),
-                  _Chip(
-                    label: task.daysLate == 1
-                        ? 'متأخرة يوم'
-                        : 'متأخرة ${task.daysLate} أيام',
-                    color: scheme.errorContainer,
-                  ),
-                ],
-              ],
-            ),
-            SizedBox(height: 6.h),
-            ..._facts(context),
-            if (lastAttempt != null)
-              _Fact(
-                icon: AppIcons.history,
-                text:
-                    'آخر تواصل: ${lastAttempt.outcome.label} — '
-                    '${AppDates.day(lastAttempt.contactedAt)}'
-                    '${lastAttempt.userName == null ? '' : ' (${lastAttempt.userName})'}',
               ),
-            if (lastAttempt?.note != null &&
-                lastAttempt!.note!.trim().isNotEmpty)
-              _Fact(icon: AppIcons.comments, text: lastAttempt.note!),
-            SizedBox(height: 10.h),
-            FollowupContactBar(task: task),
-            if (onRecord != null || onNewOrder != null || onMove != null)
-              SizedBox(height: 10.h),
-            Row(
-              children: [
-                if (onRecord != null)
-                  Expanded(
-                    child: AppButton(
-                      label: 'تسجيل النتيجة',
-                      onPressed: onRecord,
-                    ),
-                  ),
-                if (onRecord != null && onNewOrder != null)
-                  SizedBox(width: 8.w),
-                if (onNewOrder != null)
-                  Expanded(
-                    child: AppButton.tonal(
-                      label: 'طلبية جديدة',
-                      onPressed: onNewOrder,
-                    ),
-                  ),
-                if (onMove != null)
-                  Expanded(
-                    child: AppButton.tonal(label: 'نقل', onPressed: onMove),
-                  ),
-              ],
+              _MoreMenu(
+                onNewOrder: onNewOrder,
+                onOpenLog: onOpenLog,
+                onOpenCustomer: onOpenCustomer,
+                // On a colleague's list the action slot already holds «نقل».
+                onMove: onRecord != null ? onMove : null,
+              ),
+            ],
+          ),
+          SizedBox(height: 10.h),
+          Wrap(
+            spacing: 6.w,
+            runSpacing: 6.h,
+            children: [
+              FollowupChip(label: _reasonLabel, tone: reason),
+              if (task.isLate)
+                FollowupChip(
+                  label: followupLateLabel(task.daysLate),
+                  tone: scheme.lateTone,
+                ),
+              if (task.noAnswerCount > 0)
+                FollowupChip(
+                  label: followupNoAnswerLabel(task.noAnswerCount),
+                  icon: followupOutcomeIcon('no_answer'),
+                  tone: scheme.outcomeTone('no_answer'),
+                ),
+            ],
+          ),
+          if (task.orderCode != null)
+            FollowupOrderLink(
+              orderId: task.orderId,
+              orderCode: task.orderCode!,
             ),
+          if (lastAttempt != null) ...[
+            SizedBox(height: 10.h),
+            _LastContact(attempt: lastAttempt, note: note),
           ],
-        ),
+          SizedBox(height: 12.h),
+          FollowupContactBar(task: task, trailing: action),
+        ],
       ),
     );
   }
 
-  List<Widget> _facts(BuildContext context) => [
-    if (task.phone != null && task.phone!.isNotEmpty)
-      _Fact(icon: AppIcons.phone, text: task.phone!),
-    if (task.orderCode != null)
-      _Fact(icon: AppIcons.orders, text: 'الطلبية ${task.orderCode}'),
-    if (task.agreedOn != null)
-      _Fact(
-        icon: AppIcons.today,
-        text: 'الموعد المتفق عليه ${AppDates.day(task.agreedOn!)}',
-      ),
+  /// The customer's code and how long since their last order.
+  List<String> get _meta => [
+    if (task.customerCode != null && task.customerCode!.isNotEmpty)
+      task.customerCode!,
     if (task.lastOrderAt != null)
-      _Fact(
-        icon: AppIcons.elapsed,
-        text: 'آخر طلبية ${AppDates.ago(task.lastOrderAt!)}',
-      ),
-    if (task.noAnswerCount > 0)
-      _Fact(icon: AppIcons.phone, text: 'لم يرد ${task.noAnswerCount} مرة'),
+      'آخر طلبية ${AppDates.ago(task.lastOrderAt!)}',
   ];
+
+  /// An agreed callback carries its day; an off day may have moved it, so the agreed one wins.
+  String get _reasonLabel => task.reason.key == 'callback'
+      ? '${task.reason.label} · ${followupDay(task.agreedOn ?? task.dueOn)}'
+      : task.reason.label;
 }
 
-/// Call, WhatsApp, Facebook, and «نسخ الرسالة». Each shows only when there is something to open.
+/// What happened the last time, on a tinted strip: the answer, who, when, and the note.
+class _LastContact extends StatelessWidget {
+  const _LastContact({required this.attempt, required this.note});
+
+  final FollowupAttempt attempt;
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final muted = context.textTheme.bodySmall?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12.r),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                AppIcons.history,
+                size: 16.sp,
+                color: scheme.onSurfaceVariant,
+              ),
+              SizedBox(width: 6.w),
+              Expanded(
+                child: Text(
+                  [
+                    'آخر تواصل',
+                    if (attempt.userName != null) attempt.userName!,
+                    AppDates.shortDay(attempt.contactedAt),
+                  ].metaLine,
+                  style: muted,
+                ),
+              ),
+              SizedBox(width: 6.w),
+              FollowupChip(
+                label: attempt.outcome.label,
+                tone: scheme.outcomeTone(attempt.outcome.key),
+                dense: true,
+              ),
+            ],
+          ),
+          if (note.isNotEmpty) ...[
+            SizedBox(height: 4.h),
+            Text(
+              note,
+              style: context.textTheme.bodyMedium?.copyWith(height: 1.6),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// «المزيد»: the actions a worker reaches for less often than the call.
+class _MoreMenu extends StatelessWidget {
+  const _MoreMenu({
+    this.onNewOrder,
+    this.onMove,
+    this.onOpenLog,
+    this.onOpenCustomer,
+  });
+
+  final VoidCallback? onNewOrder;
+  final VoidCallback? onMove;
+  final VoidCallback? onOpenLog;
+  final VoidCallback? onOpenCustomer;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [
+      if (onNewOrder != null) ('طلبية جديدة', AppIcons.addOrder, onNewOrder!),
+      if (onMove != null) ('نقل إلى موظف آخر', AppIcons.transfer, onMove!),
+      if (onOpenLog != null) ('سجل المتابعة', AppIcons.history, onOpenLog!),
+      if (onOpenCustomer != null)
+        ('ملف العميل', AppIcons.person, onOpenCustomer!),
+    ];
+
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    return PopupMenuButton<VoidCallback>(
+      tooltip: 'المزيد',
+      icon: Icon(
+        Icons.more_vert_rounded,
+        color: context.colorScheme.onSurfaceVariant,
+      ),
+      onSelected: (run) => run(),
+      itemBuilder: (_) => [
+        for (final (label, icon, run) in items)
+          PopupMenuItem<VoidCallback>(
+            value: run,
+            child: Row(
+              children: [
+                Icon(icon, size: 20.sp),
+                SizedBox(width: 12.w),
+                Text(label),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Call, WhatsApp, Facebook, and «نسخ الرسالة» as round icon buttons, each with its name as the
+/// tooltip, and each shown only when there is something to open. [trailing] fills the rest of
+/// the row — the card's one action.
 class FollowupContactBar extends StatelessWidget {
-  const FollowupContactBar({required this.task, super.key});
+  const FollowupContactBar({required this.task, this.trailing, super.key});
 
   final FollowupTask task;
+  final Widget? trailing;
 
   /// A WhatsApp chat on the customer's number: their WhatsApp link if they gave one, else
   /// `wa.me` on the phone written internationally (0912345678 → 218912345678).
@@ -188,91 +321,80 @@ class FollowupContactBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
     final phone = task.phone;
     final whatsapp = _whatsapp();
     final facebook = _facebook();
 
-    return Wrap(
-      spacing: 8.w,
-      runSpacing: 8.h,
+    final buttons = [
+      if (phone != null && phone.isNotEmpty)
+        _RoundButton(
+          tooltip: 'اتصال',
+          onPressed: () =>
+              unawaited(_open(context, Uri(scheme: 'tel', path: phone))),
+          child: Icon(AppIcons.phone, size: 20.sp, color: scheme.primary),
+        ),
+      if (whatsapp != null)
+        _RoundButton(
+          tooltip: 'واتساب',
+          onPressed: () => unawaited(_open(context, whatsapp)),
+          child: SocialPlatformIcon(SocialPlatform.whatsapp, size: 20.sp),
+        ),
+      if (facebook != null)
+        _RoundButton(
+          tooltip: 'فيسبوك',
+          onPressed: () => unawaited(_open(context, facebook)),
+          child: SocialPlatformIcon(SocialPlatform.facebook, size: 20.sp),
+        ),
+      if (task.message.isNotEmpty)
+        _RoundButton(
+          tooltip: 'نسخ الرسالة',
+          onPressed: () => _copy(context),
+          child: Icon(
+            AppIcons.copy,
+            size: 20.sp,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+    ];
+
+    return Row(
       children: [
-        if (phone != null && phone.isNotEmpty)
-          OutlinedButton.icon(
-            onPressed: () =>
-                unawaited(_open(context, Uri(scheme: 'tel', path: phone))),
-            icon: Icon(AppIcons.phone, size: 18.sp),
-            label: const Text('اتصال'),
-          ),
-        if (whatsapp != null)
-          OutlinedButton.icon(
-            onPressed: () => unawaited(_open(context, whatsapp)),
-            icon: SocialPlatformIcon(SocialPlatform.whatsapp, size: 18.sp),
-            label: const Text('واتساب'),
-          ),
-        if (facebook != null)
-          OutlinedButton.icon(
-            onPressed: () => unawaited(_open(context, facebook)),
-            icon: SocialPlatformIcon(SocialPlatform.facebook, size: 18.sp),
-            label: const Text('فيسبوك'),
-          ),
-        if (task.message.isNotEmpty)
-          OutlinedButton.icon(
-            onPressed: () => _copy(context),
-            icon: Icon(AppIcons.copy, size: 18.sp),
-            label: const Text('نسخ الرسالة'),
-          ),
+        for (final button in buttons) ...[button, SizedBox(width: 8.w)],
+        if (trailing != null) Expanded(child: trailing!) else const Spacer(),
       ],
     );
   }
 }
 
-class _Fact extends StatelessWidget {
-  const _Fact({required this.icon, required this.text});
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({
+    required this.tooltip,
+    required this.onPressed,
+    required this.child,
+  });
 
-  final IconData icon;
-  final String text;
+  final String tooltip;
+  final VoidCallback onPressed;
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    final muted = context.colorScheme.onSurfaceVariant;
+    final scheme = context.colorScheme;
 
-    return Padding(
-      padding: EdgeInsets.only(top: 4.h),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 16.sp, color: muted),
-          SizedBox(width: 6.w),
-          Expanded(
-            child: Text(
-              text,
-              style: context.textTheme.bodySmall?.copyWith(color: muted),
-            ),
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: scheme.surfaceContainerLowest,
+        shape: CircleBorder(side: BorderSide(color: scheme.outlineVariant)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: SizedBox(
+            width: 42.r,
+            height: 42.r,
+            child: Center(child: child),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.color});
-
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(20.r),
-      ),
-      child: Text(
-        label,
-        style: context.textTheme.labelSmall?.copyWith(
-          fontWeight: FontWeight.w700,
         ),
       ),
     );

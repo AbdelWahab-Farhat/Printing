@@ -120,7 +120,9 @@ class _EditSheetState extends State<_EditSheet> {
 
   /// Opens the description on a page of its own, editing the same controller, so what is
   /// typed there is already in the sheet when it comes back.
-  Future<void> _openFullScreen() => Navigator.of(context).push<void>(
+  ///
+  /// On the root navigator, so the editor covers the frame's bottom bar too.
+  Future<void> _openFullScreen() => Navigator.of(context, rootNavigator: true).push<void>(
     MaterialPageRoute(
       fullscreenDialog: true,
       builder: (_) => _DescriptionEditorPage(
