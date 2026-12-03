@@ -1684,6 +1684,8 @@ Route::prefix('v1')->group(function (): void {
         // order's cost side by side, which is a different sensitivity from either alone.
         Route::get('reports/profit-loss', [ProfitAndLossController::class, 'summary'])
             ->middleware('can:reports.pnl.view')->name('reports.profit-loss');
+        Route::get('reports/profit-loss/discounts', [ProfitAndLossController::class, 'discounts'])
+            ->middleware('can:reports.pnl.view')->name('reports.profit-loss.discounts');
 
         // حجم المبيعات وحركة الأكياس over a period. Its own permission rather than a ride on the
         // one above: this board puts no cost or margin on the screen, so the press and the

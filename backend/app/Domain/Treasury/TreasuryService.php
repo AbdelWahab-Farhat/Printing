@@ -190,6 +190,17 @@ final class TreasuryService
         ];
     }
 
+    /**
+     * The running costs spent between two days, by category, largest first — for the profit
+     * report's net profit. See {@see ExpenseLedger::runningCostsByCategory()}.
+     *
+     * @return list<array{category_id: int, name: string, amount: string}>
+     */
+    public function runningCostsByCategory(Carbon $from, Carbon $to): array
+    {
+        return $this->expenses->runningCostsByCategory($from, $to);
+    }
+
     public function createAccount(AccountData $data, ?User $actor): TreasuryAccount
     {
         return ($this->createAccount)($data, $actor?->getKey() === null ? null : (int) $actor->getKey());
@@ -1350,7 +1361,7 @@ final class TreasuryService
     }
 
     /**
-     * @param  array{name?: string, requires_employee?: bool, is_active?: bool, sort_order?: int}  $values
+     * @param  array{name?: string, requires_employee?: bool, is_active?: bool, sort_order?: int, counts_in_profit?: bool}  $values
      */
     public function saveCategory(?ExpenseCategory $category, array $values): ExpenseCategory
     {

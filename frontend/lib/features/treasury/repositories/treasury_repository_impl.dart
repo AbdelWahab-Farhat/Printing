@@ -208,11 +208,13 @@ class TreasuryRepositoryImpl implements TreasuryRepository {
     required String name,
     bool? requiresEmployee,
     bool? isActive,
+    bool? countsInProfit,
   }) {
     final body = <String, dynamic>{
       'name': name,
       'requires_employee': ?requiresEmployee,
       'is_active': ?isActive,
+      'counts_in_profit': ?countsInProfit,
     };
 
     return safeRequest<ExpenseCategory>(

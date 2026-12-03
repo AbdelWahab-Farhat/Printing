@@ -895,13 +895,17 @@ abstract final class CustomerEndpoints {
 
 /// What the business is read by, rather than what it is made of.
 ///
-/// **Read-only, and never paginated.** Each of these answers one object about a whole period, so
-/// there is no page to ask for and no `meta` beside the data.
+/// **Read-only.** Each report answers one object about a whole period, so there is no page to ask
+/// for and no `meta` beside the data. The one list, [discountedOrders], is paged.
 abstract final class ReportEndpoints {
   /// الأرباح والخسائر. `from` and `to` are both **required** — unlike every list in this app,
   /// this call has no unfiltered form: a report without a period is not a smaller report, it is
   /// a question nobody asked.
   static const String profitAndLoss = '/reports/profit-loss';
+
+  /// The orders behind the profit report's «الخصومات» line, largest discount first. The same
+  /// required days and the same grant as [profitAndLoss]; paged.
+  static const String discountedOrders = '/reports/profit-loss/discounts';
 
   /// إحصائيات المبيعات وحركة الأكياس. The same two required days, behind a different grant:
   /// this board carries no cost and no margin, so the press and the warehouse can be shown

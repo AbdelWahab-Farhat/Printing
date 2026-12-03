@@ -113,6 +113,7 @@ import 'package:dayaa/features/purchase_orders/presentation/views/filtered_purch
 import 'package:dayaa/features/purchase_orders/presentation/views/purchase_order_detail_page.dart';
 import 'package:dayaa/features/purchase_orders/presentation/views/purchase_order_form_page.dart';
 import 'package:dayaa/features/purchase_orders/presentation/views/purchase_orders_page.dart';
+import 'package:dayaa/features/reports/presentation/views/discounted_orders_page.dart';
 import 'package:dayaa/features/reports/presentation/views/profit_and_loss_page.dart';
 import 'package:dayaa/features/reports/presentation/views/sales_statistics_page.dart';
 import 'package:dayaa/features/root/presentation/views/inventory_tab_page.dart';
@@ -392,6 +393,13 @@ abstract final class Routes {
   /// الأرباح والخسائر. A flat route with no id: the report is about a period the screen itself
   /// chooses, so there is nothing to put in the path.
   static const String profitAndLoss = '/reports/profit-loss';
+
+  /// «الطلبيات المخصومة» — the orders behind the report's discount line. The period rides in
+  /// the query, `?from=…&to=…`, because it is the report's and not this screen's to choose.
+  static const String profitAndLossDiscounts = '/reports/profit-loss/discounts';
+
+  static String profitAndLossDiscountsFor({required String from, required String to}) =>
+      Uri(path: profitAndLossDiscounts, queryParameters: {'from': from, 'to': to}).toString();
 
   /// إحصائيات المبيعات. A flat route with no id, for the same reason as the one above — and a
   /// sibling of it rather than a tab inside it, because the two answer to different permissions.
@@ -1301,6 +1309,17 @@ abstract final class AppRouter {
             ? null
             : Routes.home,
         builder: (context, state) => const ProfitAndLossPage(),
+      ),
+      GoRoute(
+        path: Routes.profitAndLossDiscounts,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.viewProfitAndLossReport)
+            ? null
+            : Routes.home,
+        builder: (context, state) => DiscountedOrdersPage(
+          from: state.uri.queryParameters['from'] ?? '',
+          to: state.uri.queryParameters['to'] ?? '',
+        ),
       ),
       // **Guarded by its own grant, never by the one above.** The whole point of a separate
       // permission is that the press and the warehouse can be shown their own output without

@@ -198,11 +198,13 @@ class SaveExpenseCategory {
     required String name,
     bool? requiresEmployee,
     bool? isActive,
+    bool? countsInProfit,
   }) => _repository.saveExpenseCategory(
     id: id,
     name: name,
     requiresEmployee: requiresEmployee,
     isActive: isActive,
+    countsInProfit: countsInProfit,
   );
 }
 

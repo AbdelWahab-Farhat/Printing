@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:dayaa/core/di/injector.dart';
+import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/digits.dart';
@@ -8,6 +11,7 @@ import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 
 /// الأرباح والخسائر — the shop's period read in one screen.
 ///
@@ -176,6 +180,38 @@ class _Report extends StatelessWidget {
               _MoneyRow(label: 'المنتجات', value: revenue.product),
               SizedBox(height: 10.h),
               _MoneyRow(label: 'التصميم', value: revenue.service),
+              if (revenue.additional case final additional?) ...[
+                SizedBox(height: 10.h),
+                _MoneyRow(label: 'التكلفة الإضافية', value: additional),
+              ],
+              // Gross sales, less what was given away, is the «الإيراد» tile above. Only from a
+              // server that sends the breakdown; an older one's total leaves the discount in.
+              if (revenue.hasNetBreakdown) ...[
+                SizedBox(height: 12.h),
+                const Divider(height: 1),
+                SizedBox(height: 12.h),
+                _MoneyRow(label: 'إجمالي المبيعات', value: revenue.gross!),
+                SizedBox(height: 10.h),
+                // Opens the orders the discounts went to — the period the report is showing.
+                _MoneyRow(
+                  label: 'الخصومات',
+                  value: _negated(revenue.discount!),
+                  note: switch (summary.ratios?.discountShare) {
+                    final share? => '$share٪ من المبيعات',
+                    null => null,
+                  },
+                  onTap: () => unawaited(
+                    context.push(
+                      Routes.profitAndLossDiscountsFor(
+                        from: summary.period.from,
+                        to: summary.period.to,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(height: 10.h),
+                _MoneyRow(label: 'صافي الإيراد', value: revenue.total),
+              ],
             ],
           ),
         ),
@@ -191,6 +227,12 @@ class _Report extends StatelessWidget {
             title: 'التوصيل علينا',
             child: _MoneyRow(label: 'أجرة التوصيل على الطلبيات المجانية', value: summary.deliveryCosts!),
           ),
+        ],
+
+        // Gross profit less the running costs — absent against a server from before net profit.
+        if (summary.operatingExpenses case final expenses?) ...[
+          SizedBox(height: 20.h),
+          _NetProfit(summary: summary, expenses: expenses),
         ],
 
         // Above the break, because it belongs to the arithmetic above it — it is a part of the
@@ -211,6 +253,9 @@ class _Report extends StatelessWidget {
     );
   }
 }
+
+/// [amount] with a leading `-`, so a deduction reads as one, but a zero stays `0.00`, never `-0`.
+String _negated(String amount) => (num.tryParse(amount) ?? 0) == 0 ? amount : '-$amount';
 
 /// The period in one row: الإيراد، التكلفة، الربح.
 ///
@@ -245,11 +290,19 @@ class _Totals extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: _TotalTile(label: 'الإيراد', value: summary.revenue.total),
+                child: _TotalTile(
+                  label: 'الإيراد',
+                  value: summary.revenue.total,
+                  change: summary.changes?.revenue,
+                ),
               ),
               SizedBox(width: 8.w),
               Expanded(
-                child: _TotalTile(label: 'التكلفة', value: summary.costOfGoodsSold.total),
+                child: _TotalTile(
+                  label: 'التكلفة',
+                  value: summary.costOfGoodsSold.total,
+                  change: summary.changes?.cost,
+                ),
               ),
               SizedBox(width: 8.w),
               Expanded(
@@ -258,11 +311,31 @@ class _Totals extends StatelessWidget {
                   // Already carries its own `-`; the tile prints the server's string as it came.
                   value: summary.grossProfit,
                   tone: summary.isLoss ? scheme.error : null,
+                  change: summary.changes?.grossProfit,
                 ),
               ),
             ],
           ),
         ),
+        SizedBox(height: 8.h),
+        // How many orders the three are about, and the one ratio that says whether they were
+        // healthy. The count is the honest denominator: a small profit on two orders is not a
+        // small profit on two hundred.
+        Text(
+          [
+            '${summary.ordersRecognized} طلبية',
+            if (summary.ratios?.grossMargin case final margin?) 'هامش الربح $margin٪',
+          ].join(' · '),
+          style: context.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+        ),
+        // Which period the arrows under the tiles are measured against.
+        if (summary.previous case final previous?) ...[
+          SizedBox(height: 4.h),
+          Text(
+            'التغيّر مقارنةً بـ ${previous.period.label}',
+            style: context.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ],
         // The three tiles stop adding up once delivery on us is in the profit, so say why.
         if (summary.hasDeliveryCosts) ...[
           SizedBox(height: 8.h),
@@ -289,13 +362,17 @@ class _Totals extends StatelessWidget {
 /// have no heading between them to hang a single «د.ل» off, and a bare `1,615` at the top of a
 /// money screen is the one number a reader should never have to assume the unit of.
 class _TotalTile extends StatelessWidget {
-  const _TotalTile({required this.label, required this.value, this.tone});
+  const _TotalTile({required this.label, required this.value, this.tone, this.change});
 
   final String label;
   final String value;
 
   /// Overrides the ink of the amount — the loss tone, and nothing else.
   final Color? tone;
+
+  /// How far this figure moved since the previous period, as the server sent it («12.5»,
+  /// «-3.0»). Null when there is nothing to compare with.
+  final String? change;
 
   @override
   Widget build(BuildContext context) {
@@ -340,6 +417,108 @@ class _TotalTile extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+          if (change case final moved?) ...[
+            SizedBox(height: 4.h),
+            Text(
+              _changeLabel(moved),
+              textDirection: TextDirection.ltr,
+              style: context.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// «12.5» → «▲ 12.5٪», «-3.0» → «▼ 3.0٪», «0.0» → «0٪».
+///
+/// **Arrows, not colours.** Whether a rise is good depends on the tile — more revenue is, more
+/// cost is not — and the page keeps colour for a loss alone, so the direction is drawn and the
+/// judgement left to the reader.
+String _changeLabel(String change) {
+  final value = num.tryParse(change) ?? 0;
+
+  if (value == 0) return '0٪';
+
+  return value > 0 ? '▲ $change٪' : '▼ ${change.substring(1)}٪';
+}
+
+/// «صافي الربح» — the profit above, less the running costs spent in the same days.
+///
+/// **Its own block, after everything that is part of gross profit.** Rent and salaries are not a
+/// cost of any one order; they are what it cost to keep the shop open while the orders were
+/// made. So they come off the period's profit as a whole, by category, largest first.
+///
+/// The one line of small print says where the figures come from and where to change which
+/// categories count, because a number nobody can trace back is a number nobody trusts.
+class _NetProfit extends StatelessWidget {
+  const _NetProfit({required this.summary, required this.expenses});
+
+  final ProfitAndLossSummary summary;
+  final PnlOperatingExpenses expenses;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final netProfit = summary.netProfit ?? summary.grossProfit;
+    final margin = summary.ratios?.netMargin;
+    final change = summary.changes?.netProfit;
+
+    return _Section(
+      title: 'صافي الربح',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _MoneyRow(label: 'الربح الإجمالي', value: summary.grossProfit),
+          SizedBox(height: 12.h),
+          if (expenses.lines.isEmpty)
+            Text(
+              'لا مصاريف تشغيلية مسجّلة في هذه الفترة',
+              style: context.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            )
+          else
+            for (final (index, line) in expenses.lines.indexed) ...[
+              if (index > 0) SizedBox(height: 10.h),
+              _MoneyRow(label: line.name, value: _negated(line.amount)),
+            ],
+          SizedBox(height: 10.h),
+          _MoneyRow(label: 'إجمالي المصاريف', value: _negated(expenses.total)),
+          SizedBox(height: 12.h),
+          const Divider(height: 1),
+          SizedBox(height: 12.h),
+          Row(
+            children: [
+              Text(
+                'صافي الربح',
+                style: context.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const Spacer(),
+              Text(
+                groupedDecimal(netProfit),
+                textDirection: TextDirection.ltr,
+                style: context.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: summary.isNetLoss ? scheme.error : scheme.onSurface,
+                ),
+              ),
+            ],
+          ),
+          if (margin != null || change != null) ...[
+            SizedBox(height: 4.h),
+            Text(
+              [
+                if (margin != null) 'هامش صافي الربح $margin٪',
+                if (change != null) '${_changeLabel(change)} عن الفترة السابقة',
+              ].join(' · '),
+              style: context.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
+          SizedBox(height: 10.h),
+          Text(
+            'من مصاريف الخزينة في هذه الأيام. التصنيفات المحسوبة تُضبط من «تصنيفات المصروفات».',
+            style: context.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -687,7 +866,7 @@ class _Section extends StatelessWidget {
 /// parsed. `'0.00'` is a real answer here, so a zero row is drawn like any other rather than
 /// hidden: a cost of nothing is a fact about the period.
 class _MoneyRow extends StatelessWidget {
-  const _MoneyRow({required this.label, required this.value, this.dot});
+  const _MoneyRow({required this.label, required this.value, this.dot, this.note, this.onTap});
 
   final String label;
   final String value;
@@ -698,15 +877,47 @@ class _MoneyRow extends StatelessWidget {
   /// itself carries no labels of its own.
   final Color? dot;
 
+  /// A short qualifier beside the label — the discount's share of sales.
+  final String? note;
+
+  /// Opens what the figure is made of. A tappable row carries a chevron, so it says so.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
 
-    return Row(
+    final row = Row(
       children: [
         if (dot case final tone?) ...[_Dot(tone: tone), SizedBox(width: 8.w)],
-        Text(label, style: context.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
-        const Spacer(),
+        // The words give way, never the figure: a long category name or the note beside it is
+        // cut short before the amount is pushed off the edge.
+        Expanded(
+          child: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ),
+              if (note case final text?) ...[
+                SizedBox(width: 6.w),
+                Flexible(
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.bodySmall?.copyWith(color: scheme.outline),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        SizedBox(width: 8.w),
         Text(
           groupedDecimal(value),
           textDirection: TextDirection.ltr,
@@ -715,8 +926,16 @@ class _MoneyRow extends StatelessWidget {
             color: scheme.onSurface,
           ),
         ),
+        if (onTap != null) ...[
+          SizedBox(width: 4.w),
+          Icon(AppIcons.forward, size: 18.sp, color: scheme.onSurfaceVariant),
+        ],
       ],
     );
+
+    if (onTap == null) return row;
+
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(8.r), child: row);
   }
 }
 

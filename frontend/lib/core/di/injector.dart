@@ -295,6 +295,7 @@ import 'package:dayaa/features/reports/presentation/viewmodel/profit_and_loss_cu
 import 'package:dayaa/features/reports/presentation/viewmodel/sales_statistics_cubit.dart';
 import 'package:dayaa/features/reports/repositories/report_repository.dart';
 import 'package:dayaa/features/reports/repositories/report_repository_impl.dart';
+import 'package:dayaa/features/reports/usecases/get_discounted_orders.dart';
 import 'package:dayaa/features/reports/usecases/get_profit_and_loss.dart';
 import 'package:dayaa/features/reports/usecases/get_sales_statistics.dart';
 import 'package:dayaa/features/settings/presentation/viewmodel/settings_cubit.dart';
@@ -1692,6 +1693,10 @@ abstract final class Injector {
       // dispose.
       ..registerFactory<ProfitAndLossCubit>(
         () => ProfitAndLossCubit(getSummary: sl<GetProfitAndLoss>()),
+      )
+      // Its Cubit takes the report's period, so the screen builds it with this use case.
+      ..registerLazySingleton<GetDiscountedOrders>(
+        () => GetDiscountedOrders(sl<ReportRepository>()),
       )
       ..registerLazySingleton<GetSalesStatistics>(
         () => GetSalesStatistics(sl<ReportRepository>()),

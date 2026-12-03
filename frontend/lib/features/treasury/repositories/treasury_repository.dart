@@ -116,6 +116,7 @@ abstract interface class TreasuryRepository {
     required String name,
     bool? requiresEmployee,
     bool? isActive,
+    bool? countsInProfit,
   });
 
   Future<Either<Failure, TreasurySettings>> settings();

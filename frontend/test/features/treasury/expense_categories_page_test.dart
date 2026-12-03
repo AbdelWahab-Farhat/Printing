@@ -114,6 +114,70 @@ void main() {
     verify(() => repository.expenseCategories(activeOnly: false)).called(1);
   });
 
+  testWidgets('taking a category out of net profit saves only that switch', (tester) async {
+    // Arrange
+    when(
+      () => repository.saveExpenseCategory(id: 3, name: 'إيجار', countsInProfit: false),
+    ).thenAnswer(
+      (_) async => const Right(
+        ExpenseCategory(
+          id: 3,
+          name: 'إيجار',
+          requiresEmployee: false,
+          isActive: true,
+          isSystem: false,
+          countsInProfit: false,
+        ),
+      ),
+    );
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    // Act
+    await tester.tap(find.byKey(const ValueKey('counts-in-profit-3')));
+    await tester.pumpAndSettle();
+
+    // Assert
+    verify(
+      () => repository.saveExpenseCategory(id: 3, name: 'إيجار', countsInProfit: false),
+    ).called(1);
+    expect(
+      tester.widget<FilterChip>(find.byKey(const ValueKey('counts-in-profit-3'))).selected,
+      isFalse,
+    );
+    // The row stays switched on: the two switches are separate.
+    expect(tileOf(tester, 'إيجار').value, isTrue);
+  });
+
+  testWidgets('the net-profit switch is locked on a category that can never count', (
+    tester,
+  ) async {
+    // Arrange — courier fees are already in gross profit
+    when(() => repository.expenseCategories(activeOnly: false)).thenAnswer(
+      (_) async => const Right([
+        ExpenseCategory(
+          id: 1,
+          name: 'رسوم شركة التوصيل',
+          requiresEmployee: false,
+          isActive: true,
+          isSystem: true,
+          countsInProfit: false,
+          canCountInProfit: false,
+        ),
+        rent,
+      ]),
+    );
+
+    // Act
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    // Assert
+    final locked = tester.widget<FilterChip>(find.byKey(const ValueKey('counts-in-profit-1')));
+    expect(locked.selected, isFalse);
+    expect(locked.onSelected, isNull);
+  });
+
   testWidgets('a new category lands at the foot of the list', (tester) async {
     // Arrange
     when(() => repository.saveExpenseCategory(name: 'صيانة')).thenAnswer(

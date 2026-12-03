@@ -849,6 +849,8 @@ class ExpenseCategory {
     required this.isSystem,
     this.code,
     this.isIncome = false,
+    this.countsInProfit = true,
+    this.canCountInProfit = true,
   });
 
   final int id;
@@ -865,6 +867,13 @@ class ExpenseCategory {
   final bool isActive;
   final bool isSystem;
 
+  /// A running cost that comes off net profit on the profit report.
+  final bool countsInProfit;
+
+  /// False on courier fees and employee advances, where the switch above must stay off: the
+  /// first is already in gross profit, the second is a loan.
+  final bool canCountInProfit;
+
   /// «رواتب» — اختيارُها على «مستحق» يقترح راتب الموظف. EMPLOYEE-WALLET-DESIGN §٩ س٣.
   bool get isSalary => code == 'salary';
 
@@ -879,6 +888,9 @@ class ExpenseCategory {
     isActive: json['is_active'] != false,
     isSystem: json['is_system'] == true,
     isIncome: json['kind'] == 'income',
+    // Absent from a server that predates net profit, which counted every category alike.
+    countsInProfit: json['counts_in_profit'] != false,
+    canCountInProfit: json['can_count_in_profit'] != false,
   );
 }
 

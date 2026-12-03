@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * أطفأه.
  */
 #[UseFactory(ExpenseCategoryFactory::class)]
-#[Fillable(['name', 'requires_employee', 'is_active', 'sort_order'])]
+#[Fillable(['name', 'requires_employee', 'is_active', 'sort_order', 'counts_in_profit'])]
 class ExpenseCategory extends Model implements HasAuditTrail
 {
     /** @use HasFactory<ExpenseCategoryFactory> */
@@ -54,6 +54,12 @@ class ExpenseCategory extends Model implements HasAuditTrail
     /** What «تسجيل دين لنا» names: the party owes us, and the shop earned it. */
     public const KIND_INCOME = 'income';
 
+    /**
+     * The categories that never come off net profit: courier fees are already in gross profit as
+     * the delivery cost, and an advance is a loan. The switch stays off on them.
+     */
+    public const NEVER_IN_PROFIT = [self::CARRIER_FEE, self::ADVANCE];
+
     /** التصنيفان النظاميان اللذان يُكتب بهما مستحقٌّ في محفظة موظف. */
     public const FOR_EMPLOYEE_WALLETS = [self::SALARY, self::DESIGN_PAY];
 
@@ -68,12 +74,20 @@ class ExpenseCategory extends Model implements HasAuditTrail
             'requires_employee' => 'boolean',
             'is_active' => 'boolean',
             'sort_order' => 'integer',
+            // A running cost that comes off net profit on the profit report.
+            'counts_in_profit' => 'boolean',
         ];
     }
 
     public function isIncome(): bool
     {
         return $this->kind === self::KIND_INCOME;
+    }
+
+    /** Whether the profit-report switch must stay off on this category. */
+    public function isNeverInProfit(): bool
+    {
+        return in_array($this->code, self::NEVER_IN_PROFIT, true);
     }
 
     public function isSystem(): bool
