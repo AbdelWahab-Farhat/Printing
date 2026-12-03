@@ -4,11 +4,14 @@ import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/permissions/app_permission.dart';
 import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/session/session.dart';
+import 'package:dayaa/core/theme/app_tones.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_workers_cubit.dart';
+import 'package:dayaa/features/followups/presentation/widgets/followup_ui.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -18,8 +21,11 @@ import 'package:go_router/go_router.dart';
 ///
 /// **Not a list anybody edits.** It is everyone holding «تنفيذ مهام متابعة العملاء», through any
 /// role: give the role and they are here from their next list, take it away and their open tasks
-/// move to the others the next morning. «إضافة موظف» says so and opens the screen that does it.
-/// Tapping a row opens that employee's list for today, where a manager may move a task.
+/// move to the others the next morning. The banner on top says so, and «كيف أضيف موظفاً؟» opens
+/// the screens that do it. Tapping a card opens that employee's list for today.
+///
+/// «نقل مهام بين الموظفين» — for `customer_followups.manage` — sits in the bar at the bottom,
+/// next to the people the tasks move between.
 class FollowupWorkersPage extends StatelessWidget {
   const FollowupWorkersPage({super.key});
 
@@ -77,76 +83,101 @@ class _WorkersView extends StatelessWidget {
     if (context.mounted) await context.read<FollowupWorkersCubit>().load();
   }
 
+  /// Opens [route] and reads the counts again on the way back.
+  Future<void> _openThenReload(
+    BuildContext context,
+    String route, {
+    Object? extra,
+  }) async {
+    final cubit = context.read<FollowupWorkersCubit>();
+
+    await context.push<Object?>(route, extra: extra);
+
+    if (!cubit.isClosed) await cubit.load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<FollowupWorkersCubit>();
+    final scheme = context.colorScheme;
+    final canMove = sl<Session>().can(AppPermission.manageCustomerFollowups);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('موظفو المتابعة')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => unawaited(_explainAdding(context)),
-        icon: Icon(AppIcons.unassigned),
-        label: const Text('إضافة موظف'),
+      appBar: AppBar(
+        leading: AppFrame.menuButtonFor(context),
+        title: const Text('موظفو المتابعة'),
       ),
       body: BlocBuilder<FollowupWorkersCubit, FollowupWorkersState>(
         builder: (context, state) => switch (state) {
           FollowupWorkersLoading() => const Center(
             child: CircularProgressIndicator(),
           ),
-          FollowupWorkersFailure(:final failure) => Center(
-            child: Padding(
-              padding: EdgeInsets.all(24.w),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(failure.message, textAlign: TextAlign.center),
-                  SizedBox(height: 12.h),
-                  AppButton(
-                    label: 'إعادة المحاولة',
-                    onPressed: () => unawaited(cubit.load()),
-                    expands: false,
-                  ),
-                ],
-              ),
-            ),
+          FollowupWorkersFailure(:final failure) => FollowupRetry(
+            message: failure.message,
+            onRetry: () => unawaited(cubit.load()),
           ),
-          FollowupWorkersLoaded(:final workers) => RefreshIndicator(
-            onRefresh: cubit.load,
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 96.h),
-              children: [
-                Text(
-                  'كل من يحمل صلاحية «تنفيذ مهام متابعة العملاء» — '
-                  'تُوزَّع عليهم المهام تلقائياً كل صباح.',
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
+          FollowupWorkersLoaded(:final workers) => Column(
+            children: [
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: cubit.load,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 24.h),
+                    children: [
+                      FollowupBanner(
+                        text:
+                            'يظهر هنا كل موظف لديه صلاحية «تنفيذ مهام متابعة العملاء»، '
+                            'وتُوزَّع عليهم المهام تلقائياً كل صباح.',
+                        icon: Icons.info_outline_rounded,
+                        tone: (
+                          fill: scheme.tertiaryContainer,
+                          ink: scheme.onTertiaryContainer,
+                          solid: scheme.tertiary,
+                        ),
+                        action: 'كيف أضيف موظفاً؟',
+                        onAction: () => unawaited(_explainAdding(context)),
+                      ),
+                      SizedBox(height: 16.h),
+                      if (workers.isEmpty)
+                        const FollowupEmpty(
+                          title: 'لا يوجد موظفو متابعة بعد.',
+                          subtitle: 'اضغط «كيف أضيف موظفاً؟» لترى كيف.',
+                          icon: Icons.group_add_outlined,
+                        )
+                      else ...[
+                        _TodayHeader(workers: workers),
+                        SizedBox(height: 8.h),
+                        for (final worker in workers) ...[
+                          _WorkerCard(
+                            worker: worker,
+                            onTap: () => unawaited(
+                              _openThenReload(
+                                context,
+                                Routes.followupsOf(worker.id),
+                                extra: worker.name,
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 10.h),
+                        ],
+                        const _Legend(),
+                      ],
+                    ],
                   ),
                 ),
-                SizedBox(height: 12.h),
-                if (workers.isEmpty)
-                  Padding(
-                    padding: EdgeInsets.only(top: 48.h),
-                    child: Text(
-                      'لا يوجد موظفو متابعة بعد.\nاضغط «إضافة موظف» لترى كيف.',
-                      textAlign: TextAlign.center,
-                      style: context.textTheme.titleMedium,
+              ),
+              if (canMove && workers.length > 1)
+                FollowupBottomBar(
+                  child: AppButton.outlined(
+                    label: 'نقل مهام بين الموظفين',
+                    icon: AppIcons.transfer,
+                    onPressed: () => unawaited(
+                      _openThenReload(context, Routes.followupReassign),
                     ),
                   ),
-                for (final worker in workers) ...[
-                  _WorkerTile(
-                    worker: worker,
-                    onTap: () async {
-                      await context.push<Object?>(
-                        Routes.followupsOf(worker.id),
-                        extra: worker.name,
-                      );
-                      await cubit.load();
-                    },
-                  ),
-                  SizedBox(height: 8.h),
-                ],
-              ],
-            ),
+                ),
+            ],
           ),
         },
       ),
@@ -154,8 +185,43 @@ class _WorkersView extends StatelessWidget {
   }
 }
 
-class _WorkerTile extends StatelessWidget {
-  const _WorkerTile({required this.worker, required this.onTap});
+/// «اليوم» and the team's totals beside it.
+class _TodayHeader extends StatelessWidget {
+  const _TodayHeader({required this.workers});
+
+  final List<FollowupWorker> workers;
+
+  @override
+  Widget build(BuildContext context) {
+    var open = 0;
+    var done = 0;
+    var late = 0;
+
+    for (final worker in workers) {
+      open += worker.openFollowups;
+      done += worker.doneToday;
+      late += worker.lateFollowups;
+    }
+
+    return FollowupSectionHeader(
+      title: 'اليوم',
+      trailing: Text(
+        [
+          '$open متبقية',
+          '$done منجزة',
+          if (late > 0) '$late متأخرة',
+        ].join(' · '),
+        style: context.textTheme.bodySmall?.copyWith(
+          color: context.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+}
+
+/// One employee: name, today's split as one bar — done, late, the rest — and the three counts.
+class _WorkerCard extends StatelessWidget {
+  const _WorkerCard({required this.worker, required this.onTap});
 
   final FollowupWorker worker;
   final VoidCallback onTap;
@@ -163,42 +229,186 @@ class _WorkerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final muted = context.textTheme.bodySmall?.copyWith(
+    final late = worker.lateFollowups.clamp(0, worker.openFollowups);
+    final onTime = worker.openFollowups - late;
+    final total = worker.doneToday + worker.openFollowups;
+
+    return FollowupPanel(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              FollowupAvatar(
+                name: worker.name,
+                size: 44,
+                tone: (
+                  fill: scheme.secondaryContainer,
+                  ink: scheme.onSecondaryContainer,
+                  solid: scheme.secondary,
+                ),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      worker.name,
+                      style: context.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (worker.employeeCode != null &&
+                        worker.employeeCode!.isNotEmpty)
+                      Text(
+                        worker.employeeCode!,
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              Icon(
+                AppIcons.forward,
+                size: 20.sp,
+                color: scheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+          SizedBox(height: 12.h),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(999),
+            child: SizedBox(
+              height: 8.h,
+              width: double.infinity,
+              child: total == 0
+                  ? ColoredBox(color: scheme.surfaceContainerHigh)
+                  : Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (worker.doneToday > 0)
+                          Expanded(
+                            flex: worker.doneToday,
+                            child: ColoredBox(color: scheme.paid),
+                          ),
+                        if (late > 0)
+                          Expanded(
+                            flex: late,
+                            child: ColoredBox(color: scheme.error),
+                          ),
+                        if (onTime > 0)
+                          Expanded(
+                            flex: onTime,
+                            child: ColoredBox(color: scheme.secondaryContainer),
+                          ),
+                      ],
+                    ),
+            ),
+          ),
+          SizedBox(height: 12.h),
+          Row(
+            children: [
+              _Stat(label: 'متبقية', value: worker.openFollowups),
+              SizedBox(width: 8.w),
+              _Stat(
+                label: 'متأخرة',
+                value: worker.lateFollowups,
+                color: worker.lateFollowups > 0 ? scheme.error : null,
+              ),
+              SizedBox(width: 8.w),
+              _Stat(
+                label: 'منجزة',
+                value: worker.doneToday,
+                color: worker.doneToday > 0 ? scheme.paid : null,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value, this.color});
+
+  final String label;
+  final int value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+
+    return Expanded(
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(12.r),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$value',
+              style: context.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+            Text(
+              label,
+              style: context.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// What the bar's three colours stand for.
+class _Legend extends StatelessWidget {
+  const _Legend();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final style = context.textTheme.bodySmall?.copyWith(
       color: scheme.onSurfaceVariant,
     );
 
-    return Card(
-      margin: EdgeInsets.zero,
-      child: ListTile(
-        onTap: onTap,
-        title: Text(
-          worker.name,
-          style: context.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+    Widget key(Color color, String label) => Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 10.r,
+          height: 10.r,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(3.r),
           ),
         ),
-        subtitle: Text(
-          [
-            'المتبقي اليوم: ${worker.openFollowups}',
-            'المنجز اليوم: ${worker.doneToday}',
-          ].join(' · '),
-          style: muted,
-        ),
-        trailing: worker.lateFollowups > 0
-            ? Container(
-                padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                decoration: BoxDecoration(
-                  color: scheme.errorContainer,
-                  borderRadius: BorderRadius.circular(20.r),
-                ),
-                child: Text(
-                  'متأخرة ${worker.lateFollowups}',
-                  style: context.textTheme.labelSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              )
-            : Icon(AppIcons.forward, size: 18.sp),
+        SizedBox(width: 4.w),
+        Text(label, style: style),
+      ],
+    );
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 4.w),
+      child: Wrap(
+        spacing: 14.w,
+        children: [
+          key(scheme.paid, 'منجزة'),
+          key(scheme.error, 'متأخرة'),
+          key(scheme.secondaryContainer, 'متبقية'),
+        ],
       ),
     );
   }

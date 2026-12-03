@@ -26,8 +26,10 @@ class FollowupBoardCubit extends Cubit<FollowupBoardState> {
     );
   }
 
+  /// Moves to another period. The old figures go at once: they belong to the old period, and
+  /// left on screen under the new one they would pass for its numbers if the load fails.
   Future<void> setPeriod(DateTime from, DateTime to) async {
-    emit(state.copyWith(from: from, to: to));
+    emit(FollowupBoardState(from: from, to: to));
     await load();
   }
 }

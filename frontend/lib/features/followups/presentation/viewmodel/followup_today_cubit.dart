@@ -28,6 +28,21 @@ class FollowupTodayCubit extends Cubit<FollowupTodayState> {
     emit(result.fold(FollowupTodayFailure.new, FollowupTodayLoaded.new));
   }
 
+  /// Reads the list again when the one held is for a day before [now]'s: a list is today's
+  /// only, and the server makes a day's tasks on its first read (see FollowupDayWatch).
+  Future<void> reloadIfStale(DateTime now) async {
+    final state = this.state;
+    if (state is! FollowupTodayLoaded) return;
+
+    final today =
+        '${now.year.toString().padLeft(4, '0')}-'
+        '${now.month.toString().padLeft(2, '0')}-'
+        '${now.day.toString().padLeft(2, '0')}';
+    if (state.today.date == today) return;
+
+    await load();
+  }
+
   /// Returns the failure to show, or null once the list has been read again.
   Future<Failure?> record(
     FollowupTask task,

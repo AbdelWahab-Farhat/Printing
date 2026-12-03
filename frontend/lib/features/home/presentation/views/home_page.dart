@@ -9,6 +9,7 @@ import 'package:dayaa/features/customers/presentation/widgets/customer_picker_sh
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/my_wallet_row.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_today_cubit.dart';
+import 'package:dayaa/features/followups/presentation/widgets/followup_day_watch.dart';
 import 'package:dayaa/features/followups/presentation/widgets/followup_home_box.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
@@ -60,7 +61,10 @@ class HomePage extends StatelessWidget {
         if (_HomeView.seesInstantPrices)
           BlocProvider<InstantPricesCubit>(create: (_) => sl<InstantPricesCubit>()..load()),
       ],
-      child: const _HomeView(),
+      // The follow-up box is today's only: read again when the app comes back on a later day.
+      child: _HomeView.getsFollowupTasks
+          ? const FollowupDayWatch(child: _HomeView())
+          : const _HomeView(),
     );
   }
 }

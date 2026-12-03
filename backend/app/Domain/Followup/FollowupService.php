@@ -26,7 +26,6 @@ use App\Domain\Order\Models\Order;
 use App\Domain\Settings\SettingsService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Cache;
 
 /**
  * The door to «متابعة العملاء» — Docs/customers/CUSTOMER-FOLLOWUP-PLAN.md.
@@ -47,20 +46,15 @@ class FollowupService
     ) {}
 
     /**
-     * The morning run (D14). Marks the day as done, so opening the screen later does not run it
-     * again — and so a quota raised at noon waits for tomorrow, as the settings screen says.
+     * The morning run (D14). Writes the day down (`customer_followup_days`) with the settings it
+     * used and the workers it covered, so opening the screen later does not run it again, and a
+     * later run the same day keeps those settings — a quota raised at noon waits for tomorrow (D7).
      *
      * @return array{cancelled: int, reassigned: int, delivered: int, lapsed: int}
      */
     public function generate(?string $today = null): array
     {
-        $today ??= FollowupCalendar::today();
-        // Read before the run: these are the employees the run hands work to.
-        $covered = $this->workers->ids();
-        $result = ($this->generate)($today);
-        Cache::put(self::generatedKey($today), $covered, now()->addDays(2));
-
-        return $result;
+        return ($this->generate)($today ?? FollowupCalendar::today());
     }
 
     /**
@@ -78,7 +72,7 @@ class FollowupService
     public function today(User $assignee): array
     {
         $today = FollowupCalendar::today();
-        $covered = Cache::get(self::generatedKey($today));
+        $covered = $this->generate->coveredOn($today);
 
         if (! is_array($covered)
             || (! in_array((int) $assignee->id, $covered, true) && $this->workers->isWorker($assignee))) {
@@ -123,17 +117,17 @@ class FollowupService
         return ($this->optOut)($customer, $optOut, $actor);
     }
 
-    public function reassignOne(CustomerFollowup $task, User $to): CustomerFollowup
+    public function reassignOne(CustomerFollowup $task, User $to, User $actor): CustomerFollowup
     {
-        return $this->reassign->one($task, $to);
+        return $this->reassign->one($task, $to, $actor);
     }
 
     /**
      * @param  list<int>|null  $taskIds  Only these of `$from`'s open tasks; null = all of them.
      */
-    public function reassignAll(User $from, User $to, ?array $taskIds = null): int
+    public function reassignAll(User $from, User $to, ?array $taskIds, User $actor): int
     {
-        return $this->reassign->all($from, $to, $taskIds);
+        return $this->reassign->all($from, $to, $taskIds, $actor);
     }
 
     /**
@@ -215,10 +209,5 @@ class FollowupService
         $this->settings->updateFollowupSettings($columns, (int) $actor->id);
 
         return $this->policy();
-    }
-
-    private static function generatedKey(string $today): string
-    {
-        return 'followups:generated:'.$today;
     }
 }

@@ -312,7 +312,9 @@ void main() {
 
       final location = Uri.parse(Routes.paymentSettlement);
       final configuration = AppRouter.instance.configuration;
-      final route = configuration.findMatch(location).matches.last.route as GoRoute;
+      // `last` rather than `matches.last`: the page sits inside the frame's shell route, and
+      // `last` walks down to the page itself.
+      final route = configuration.findMatch(location).last.route;
 
       return route.redirect!(
         tester.element(find.byType(SizedBox)),

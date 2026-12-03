@@ -10,6 +10,7 @@ import 'package:dayaa/features/investors/models/investor.dart';
 import 'package:dayaa/features/investors/presentation/viewmodel/investors_cubit.dart';
 import 'package:dayaa/features/investors/presentation/widgets/investor_card.dart';
 import 'package:dayaa/features/investors/presentation/widgets/investor_form_sheet.dart';
+import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -38,7 +39,10 @@ class _InvestorsView extends StatelessWidget {
     final canManage = sl<Session>().can(AppPermission.manageInvestors);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('المستثمرون')),
+      appBar: AppBar(
+        leading: AppFrame.menuButtonFor(context),
+        title: const Text('المستثمرون'),
+      ),
       // A ternary yielding null rather than a gate widget: a `PermissionGate` here would still
       // occupy the slot and shift the bottom inset for everybody who cannot see the button.
       floatingActionButton: canManage

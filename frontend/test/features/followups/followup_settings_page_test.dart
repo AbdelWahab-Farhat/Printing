@@ -2,7 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/session/session.dart';
-import 'package:dayaa/core/widgets/app_dropdown.dart';
+import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_settings_cubit.dart';
@@ -14,8 +14,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-/// «إعدادات المتابعة» — the shortcut to the message texts, and «نقل المهام», where the employee the
-/// tasks leave is never offered as the one they go to.
+/// «إعدادات المتابعة» — the steppers and the save bar, the one-work-day rule, and the shortcut to
+/// the message texts.
 ///
 /// Arrange - Act - Assert throughout.
 class _MockRepository extends Mock implements FollowupRepository {}
@@ -32,41 +32,19 @@ const _settings = FollowupSettings(
   offDays: [5],
 );
 
-FollowupTask _task(int id, String name) => FollowupTask.fromJson({
-  'id': id,
-  'reason': {'key': 'lapsed', 'label': 'عميل منقطع'},
-  'due_on': '2026-11-28',
-  'customer': {'id': id * 10, 'name': name, 'social_links': <Object>[]},
-  'message': '',
-});
-
 void main() {
   late _MockRepository repository;
+
+  setUpAll(() => registerFallbackValue(<String, Object>{}));
 
   Future<void> register(List<String> permissions) async {
     await sl.reset();
     repository = _MockRepository();
-    when(() => repository.openTasksOf(any())).thenAnswer(
-      (_) async => Right<Failure, List<FollowupTask>>([
-        _task(71, 'أحمد'),
-        _task(72, 'سارة'),
-      ]),
-    );
-    when(
-      () => repository.reassignAll(
-        fromUserId: any(named: 'fromUserId'),
-        toUserId: any(named: 'toUserId'),
-        taskIds: any(named: 'taskIds'),
-      ),
-    ).thenAnswer((_) async => const Right<Failure, int>(1));
     when(repository.settings).thenAnswer(
       (_) async => const Right<Failure, FollowupSettings>(_settings),
     );
-    when(repository.workers).thenAnswer(
-      (_) async => const Right<Failure, List<FollowupWorker>>([
-        FollowupWorker(id: 4, name: 'أشرف', openFollowups: 5),
-        FollowupWorker(id: 5, name: 'هدى', openFollowups: 3),
-      ]),
+    when(() => repository.updateSettings(any())).thenAnswer(
+      (_) async => const Right<Failure, FollowupSettings>(_settings),
     );
     sl
       ..registerSingleton<Session>(
@@ -98,73 +76,119 @@ void main() {
     ),
   );
 
+  /// A screen tall enough to hold every group without scrolling.
+  void tall(WidgetTester tester) {
+    tester.view.physicalSize = const Size(1080, 6000);
+    addTearDown(tester.view.reset);
+  }
+
+  /// Scrolls the settings to their last row — the list is built lazily.
+  Future<void> toTheEnd(WidgetTester tester) async {
+    await tester.drag(find.byType(ListView), const Offset(0, -20000));
+    await tester.pumpAndSettle();
+  }
+
+  AppButton saveButton(WidgetTester tester) => tester.widget<AppButton>(
+    find.widgetWithText(AppButton, 'حفظ'),
+  );
+
   tearDown(sl.reset);
 
-  testWidgets('«إلى» never offers the employee chosen in «من»', (tester) async {
+  testWidgets('nothing to save until a number changes', (tester) async {
     // Arrange
+    tall(tester);
     await register(['customer_followups.manage']);
+
+    // Act
     await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-
-    await tester.dragUntilVisible(
-      find.textContaining('ثم حدّد المهام'),
-      find.byType(ListView),
-      const Offset(0, -300),
-    );
-    await tester.pumpAndSettle();
-    final dropdowns = find.byType(AppDropdown<FollowupWorker>);
-    final before = tester.widget<AppDropdown<FollowupWorker>>(dropdowns.last);
-
-    // Act — «أشرف» chosen as «من»
-    tester
-        .widget<AppDropdown<FollowupWorker>>(dropdowns.first)
-        .onChanged(before.items.firstWhere((w) => w.name == 'أشرف'));
-    await tester.pumpAndSettle();
-
-    // Assert — «إلى» offered both before, and only «هدى» after
-    final after = tester.widget<AppDropdown<FollowupWorker>>(dropdowns.last);
-    expect(before.items.map((w) => w.name), ['أشرف', 'هدى']);
-    expect(after.items.map((w) => w.name), ['هدى']);
-  });
-
-  testWidgets('only the ticked tasks are moved', (tester) async {
-    // Arrange — «من» أشرف, whose two open tasks are listed unticked; «إلى» هدى
-    await register(['customer_followups.manage']);
-    await tester.pumpWidget(host());
-    await tester.pumpAndSettle();
-    await tester.dragUntilVisible(
-      find.textContaining('ثم حدّد المهام'),
-      find.byType(ListView),
-      const Offset(0, -300),
-    );
-    final dropdowns = find.byType(AppDropdown<FollowupWorker>);
-    final from = tester.widget<AppDropdown<FollowupWorker>>(dropdowns.first);
-    from.onChanged(from.items.firstWhere((w) => w.name == 'أشرف'));
-    await tester.pumpAndSettle();
-    final to = tester.widget<AppDropdown<FollowupWorker>>(dropdowns.last);
-    to.onChanged(to.items.single);
-    await tester.pumpAndSettle();
-
-    // Act — tick «سارة» only, then move
-    await tester.dragUntilVisible(
-      find.text('سارة'),
-      find.byType(ListView),
-      const Offset(0, -200),
-    );
-    await tester.ensureVisible(find.text('سارة'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('سارة'));
-    await tester.pumpAndSettle();
-    expect(find.text('المهام المفتوحة (2) — المحدد 1'), findsOneWidget);
-    await tester.ensureVisible(find.text('نقل المحدد (1)'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('نقل المحدد (1)'));
     await tester.pumpAndSettle();
 
     // Assert
-    verify(
-      () => repository.reassignAll(fromUserId: 4, toUserId: 5, taskIds: [72]),
-    ).called(1);
+    expect(find.text('كل الإعدادات محفوظة'), findsOneWidget);
+    expect(saveButton(tester).onPressed, isNull);
+  });
+
+  testWidgets('a stepper changes one number, and «حفظ» sends only that number', (
+    tester,
+  ) async {
+    // Arrange
+    tall(tester);
+    await register(['customer_followups.manage']);
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    // Act — one more lapsed customer a day
+    await tester.tap(find.byTooltip('زيادة').first);
+    await tester.pumpAndSettle();
+
+    // Assert — the bar says what changed
+    expect(find.text('تغيير واحد لم يُحفظ'), findsOneWidget);
+    expect(find.text('العملاء المنقطعون يومياً: 5 ← 6'), findsOneWidget);
+
+    // Act — save
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+
+    // Assert — the rest stays out, so it cannot undo another manager's change
+    final sent =
+        verify(() => repository.updateSettings(captureAny())).captured.single
+            as Map<String, Object>;
+    expect(sent, {'daily_quota': 6});
+
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a new day off is sent alone, in ISO weekdays', (tester) async {
+    // Arrange — Friday (5) is already off
+    tall(tester);
+    await register(['customer_followups.manage']);
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    // Act — Saturday off as well
+    await toTheEnd(tester);
+    await tester.tap(find.text('السبت'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+
+    // Assert
+    final sent =
+        verify(() => repository.updateSettings(captureAny())).captured.single
+            as Map<String, Object>;
+    expect(sent, {
+      'off_days': [5, 6],
+    });
+
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a week with no work day is refused before anything is sent', (
+    tester,
+  ) async {
+    // Arrange — Friday is already off
+    tall(tester);
+    await register(['customer_followups.manage']);
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+
+    // Act — every other day off too
+    await toTheEnd(tester);
+    for (final day in ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس']) {
+      await tester.tap(find.text(day));
+    }
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حفظ'));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(
+      find.text('لا بدّ من يوم عمل واحد على الأقل في الأسبوع'),
+      findsOneWidget,
+    );
+    verifyNever(() => repository.updateSettings(any()));
 
     await tester.pump(const Duration(seconds: 4));
     await tester.pumpAndSettle();
@@ -174,16 +198,13 @@ void main() {
     'the message shortcut shows only with the company settings grant',
     (tester) async {
       // Arrange
+      tall(tester);
       await register(['customer_followups.manage', 'settings.view']);
 
       // Act
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
-      await tester.dragUntilVisible(
-        find.textContaining('ثم حدّد المهام'),
-        find.byType(ListView),
-        const Offset(0, -300),
-      );
+      await toTheEnd(tester);
 
       // Assert
       expect(find.text('تعديل رسائل المتابعة'), findsOneWidget);
@@ -193,11 +214,8 @@ void main() {
       await tester.pumpWidget(Container());
       await tester.pumpWidget(host());
       await tester.pumpAndSettle();
-      await tester.dragUntilVisible(
-        find.textContaining('ثم حدّد المهام'),
-        find.byType(ListView),
-        const Offset(0, -300),
-      );
+      await toTheEnd(tester);
+      expect(find.text('أيام العطلة'), findsOneWidget);
       expect(find.text('تعديل رسائل المتابعة'), findsNothing);
     },
   );

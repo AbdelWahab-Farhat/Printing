@@ -146,7 +146,11 @@ class FollowupController extends Controller
             'assignee_id.required' => 'اختر الموظف',
         ]);
 
-        $task = $this->followups->reassignOne($followup, User::query()->findOrFail((int) $validated['assignee_id']));
+        $task = $this->followups->reassignOne(
+            $followup,
+            User::query()->findOrFail((int) $validated['assignee_id']),
+            $this->reader($request),
+        );
 
         return $this->success(new FollowupResource($task->load(FollowupListQuery::TASK_RELATIONS)), 'تم نقل المهمة');
     }
@@ -175,6 +179,7 @@ class FollowupController extends Controller
             isset($validated['followup_ids'])
                 ? array_values(array_map('intval', $validated['followup_ids']))
                 : null,
+            $this->reader($request),
         );
 
         return $this->success(['moved' => $moved], "تم نقل {$moved} مهمة");

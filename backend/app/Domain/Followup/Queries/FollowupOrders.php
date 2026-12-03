@@ -9,6 +9,7 @@ use App\Domain\Followup\Support\FollowupCalendar;
 use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Enums\OrderType;
 use App\Domain\Order\Models\Order;
+use Illuminate\Contracts\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -33,18 +34,21 @@ final class FollowupOrders
     private const DEAD = [OrderStatus::Cancelled, OrderStatus::RequestRejected];
 
     /**
-     * Narrows an order query to confirmed orders.
+     * Narrows an order query to confirmed orders — an Eloquent query, or a plain one on `orders`
+     * (the sweep's `whereExists`).
      *
-     * @param  Builder<Order>  $query
-     * @return Builder<Order>
+     * @template TQuery of QueryBuilder
+     *
+     * @param  TQuery  $query
+     * @return TQuery
      */
-    public static function confirmed(Builder $query): Builder
+    public static function confirmed(QueryBuilder $query): QueryBuilder
     {
         $unconfirmed = array_map(fn (OrderStatus $s) => $s->value, self::UNCONFIRMED);
 
-        return $query->where(fn (Builder $query) => $query
+        return $query->where(fn (QueryBuilder $query) => $query
             ->whereNotIn('orders.status', $unconfirmed)
-            ->orWhere(fn (Builder $query) => $query
+            ->orWhere(fn (QueryBuilder $query) => $query
                 ->where('orders.order_type', OrderType::Instant->value)
                 ->where('orders.status', OrderStatus::New->value)));
     }

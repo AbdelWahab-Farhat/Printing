@@ -3,7 +3,10 @@
 **Project:** Daya — staff app
 **Source:** «طلب تطوير: نظام متابعة العملاء» from Marketing & Sales, plus the owner's answers of
 2026-11-28.
-**Status:** decided, not built. Every number below is an admin setting, not a constant.
+**Status:** built and committed (Part A and B in 8c944e09, the board's attempt lists in dc263831,
+the redesigned screens in 2bb760a8). Rechecked end to end on 2026-12-01, and the server brought
+in line with D2, D4, D6, D7 and D9 the same day — see the last entry of §5.
+Every number below is an admin setting, not a constant.
 
 Worked examples use today = **Saturday 2026-11-28**, and two follow-up employees, **Huda** and
 **Reem**.
@@ -140,8 +143,9 @@ so a list cannot snowball.
 
 ### D8 — «لم يرد»
 
-The attempt is saved, the task stays open and moves to **tomorrow**. After **3** «لم يرد» attempts
-the task closes as «لم يرد».
+The attempt is saved, the task stays open and moves to **tomorrow** (the next working day — a
+Thursday «لم يرد» comes back on Saturday, D15). After **3** «لم يرد» attempts the task closes as
+«لم يرد».
 
 - Mon «لم يرد» → back Tue → «لم يرد» → back Wed → «لم يرد» → **closed**. Cool-down (D3) counts from
   Wednesday.
@@ -255,8 +259,8 @@ Phase 1 and the messages ship together — the messages are small.
 ## 5. Where the work stands
 
 - 2026-11-28 — plan written; decisions D1–D15 proposed with examples, waiting for the owner.
-- 2026-11-28 — owner accepted D1–D15 as written; any number of workers, not two. **Part A built,
-  uncommitted, on `main`.**
+- 2026-11-28 — owner accepted D1–D15 as written; any number of workers, not two. **Part A built**
+  (committed later in 8c944e09).
 
 ### Part A — what exists
 
@@ -264,7 +268,9 @@ Phase 1 and the messages ship together — the messages are small.
 
 - Tables: `customer_followups` (partial unique index `customer_followups_one_open_per_customer`),
   `customer_followup_attempts`; `customers.marketing_opt_out_at/_by`; nine `followup_*` numbers
-  and three `followup_*_message` texts on `company_settings`.
+  and three `followup_*_message` texts on `company_settings`. Added on 2026-12-01:
+  `customer_followup_days` (each run day's settings and the workers it covered, D7) and
+  `customer_followup_moves` (every task that changed hands, D9).
 - `followups:generate` at 07:00 Tripoli (`bootstrap/app.php`). Idempotent under an advisory
   lock; the first `GET followups/today` of a day runs it if the scheduler missed it, and every
   read sweeps the reader's stale tasks.
@@ -281,11 +287,16 @@ Phase 1 and the messages ship together — the messages are small.
   | PATCH | `customers/{id}/marketing-opt-out` | manage |
   | PATCH | `followups/{id}/assignee` | manage |
   | POST | `followups/reassign` | manage |
-  | GET | `followups/workers` | manage |
+  | GET | `followups/workers` | view_all / manage (widened on 11-28, below) |
   | GET/PUT | `settings/followups` | manage |
 
+  Added with Part B and after: `customers/{id}/followup-orders` (work), `followups/board` and
+  `followups/board/attempts` (view_all / manage), `followups/open/{user}` (manage). The full list
+  is in `CUSTOMER-FOLLOWUP-API.md`.
+
 - The three message texts sit on «نصوص الرسائل» with `{اسم_العميل}`.
-- Tests: `tests/Feature/Followups` — 35 tests, one per decision, on the examples above.
+- Tests: `tests/Feature/Followups` — one or more per decision, on the examples above (60 tests on
+  2026-12-01).
 
 **Staff app** (`lib/features/followups`)
 
@@ -300,7 +311,7 @@ Phase 1 and the messages ship together — the messages are small.
 **Not done in Part A:** Part B (order link, board). No home-screen card. Not tried on a phone.
 `Docs/openapi.json` not regenerated.
 
-- 2026-11-28 — **Part B built, uncommitted, on `main`.**
+- 2026-11-28 — **Part B built** (committed in 8c944e09).
 
 ### Part B — what exists
 
@@ -386,4 +397,48 @@ back the app records «تم إنشاء طلب» on the task with that order.
      the employee's own list.
    - Tests: `FollowupOrdersTest` (each list's total equals the board number; «done» lists only
      the closing attempt; grants and bad filters); `test/features/followups/followup_attempts_page_test.dart`.
-   - Not done: `Docs/openapi.json` not regenerated. Uncommitted.
+   - Not done: `Docs/openapi.json` not regenerated. Committed in dc263831.
+ - 2026-12-01 — **recheck of the whole feature, server, app and screens.**
+   - Server: the 52 feature tests pass. A rolled-back run on the reference data, through the real
+     HTTP stack, checked about two hundred things: every grant, every refusal, the «لم يرد» chain over a Friday,
+     a Friday callback shown on Saturday, opt-out on and off, moving tasks, the settings ranges,
+     the sweep (own order, deactivated customer, undone delivery), four simulated mornings
+     (idempotent, Friday empty, quota with carried tasks), and every board number against the
+     list of attempts behind it. No server bug found by the run.
+   - App (all tests pass, 3990): fixed seven faults found by reading the screens against the API —
+     - the home box stayed stale after «مهام اليوم» was left by a tab or the menu (the new frame
+       makes those exits possible and go_router completes a push only on a pop; the frame now
+       completes the push of every page it drops);
+     - «مهام اليوم» and the home box now read the list again when the app comes back on a later
+       day (§7 rule 4);
+     - the board dropped the old figures when the period changes, says so when a refresh fails,
+       refuses a period over a year before asking, and opens an order only for `orders.view`;
+     - «إعدادات المتابعة» sends only what changed (PUT), so it cannot undo another manager;
+     - the order picker under «تم إنشاء طلب» shows a failed read with a retry instead of «no
+       orders»;
+     - «نقل» on one task says when the workers could not be read and no longer offers the task's
+       own holder;
+     - the date picker ends 365 days ahead, as the server does.
+   - Server brought in line with this plan where the code had drifted from it (the owner chose
+     the plan's rule each time):
+     - D2 — a delivery gets its own post-delivery task on time unless a post-delivery task was
+       made after it; a second delivery a few days after an earlier call is no longer held back
+       by a 7-day window. Two deliveries close together still share one task.
+     - D4 — the lapsed task closes as «طلب من نفسه» only on a **confirmed** order; a «Requested»
+       or «جديدة» order, or a refused app request, leaves it open.
+     - D6 — post-delivery customers someone followed lately go to her first, then the rest by
+       balance (the worked split comes out 9/8).
+     - D7 — the day's first run writes its settings to `customer_followup_days`; a later run the
+       same day (a worker granted at noon) uses them, so a quota raised at noon waits for the next
+       morning. The same row replaces the cache entry that remembered which workers were covered,
+       so a cache clear no longer makes the screen run the day again.
+     - API §Task — a done card's `last_attempt` is the attempt that closed that task, not a later
+       one to the same customer.
+     - D9 — every move is logged in `customer_followup_moves` (manager's «نقل», one or all, and
+       the run's moves off former workers). The board counts a task that left an employee already
+       late as her late (and due) work; totals count each task once.
+     - Tests: 8 new (60 in all), each on the plan's example; 6 of them fail on the code before
+       the change. Migration `2026_12_01_100000` adds the two tables (nothing else changes).
+   - Still open: «المدير» holds `customer_followups.work` through the demo role, so the run gives
+     him tasks while the app hides «مهام اليوم» from administrators (local data, not code).
+

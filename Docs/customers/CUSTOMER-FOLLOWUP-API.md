@@ -76,7 +76,7 @@ the customer ordered by themselves, the delivery was undone, opted out, or deact
 | «مهام اليوم» (two tabs: «المتبقية», «المنجزة اليوم») | work | `GET followups/today` |
 | Home box «متابعة العملاء اليوم» | work | `GET followups/today` (same call) |
 | Outcome sheet on a task | work | `POST followups/{id}/attempts`; for «تم إنشاء طلب»: `GET customers/{id}/followup-orders` |
-| Customer page → «سجل المتابعة» | any of the three | `GET customers/{id}/followups`; `POST customers/{id}/followup-attempts`; manage: `PATCH customers/{id}/marketing-opt-out` |
+| Customer page → «سجل المتابعة» | any of the three | `GET customers/{id}/followups`; work: `POST customers/{id}/followup-attempts`; manage: `PATCH customers/{id}/marketing-opt-out` |
 | «لوحة المتابعة» | view_all / manage | `GET followups/board` |
 | Board → the attempts behind a number | view_all / manage | `GET followups/board/attempts` |
 | «موظفو المتابعة» | view_all / manage | `GET followups/workers`; a row opens `GET followups/today?assignee_id=` |
@@ -118,6 +118,7 @@ the customer ordered by themselves, the delivery was undone, opted out, or deact
 - `message` is the suggested text with the customer's name already in. **Copying it or
   opening WhatsApp records nothing** — only the outcome sheet does.
 - `social_links` — the app detects the platform from the URL (WhatsApp / Facebook / …).
+- `order` — the order a post-delivery task is about (`{ id, code }`); null on the other reasons.
 - `last_order_at` and `last_attempt` are present on «مهام اليوم», «المنجزة اليوم» and the log's
   open task; not on `followups/open/{user}`.
 - On a **closed** task (`done` tab) `outcome`, `closed_at` and `last_attempt` (the closing
@@ -197,7 +198,8 @@ Response 201:
 moved to tomorrow after «لم يرد»). Redraw from it; do not guess.
 
 Refusals (422, Arabic `message`): task already closed; callback missing / not allowed / not
-ahead; customer opted out; order not linkable.
+ahead; a callback for a customer who opted out (a contact without a date is still logged — the
+customer may be the one who called); order not linkable.
 
 **«طلبية جديدة» on a task:** open the normal order form for that customer; when it returns the
 new order, post `order_created` with that `order_id` on the task, then open the order.
@@ -237,7 +239,7 @@ of the customer.
 
 | Query | |
 |---|---|
-| `from`, `to` | required days; at most a year apart |
+| `from`, `to` | required days; at most a year apart (366 days) |
 | `user_id` | optional — one employee |
 
 ```json
@@ -270,10 +272,19 @@ of the customer.
 ```
 
 - `totals` has no `user`.
+- `done` — tasks she closed with an outcome inside the period.
+- `open` — tasks on her list now, due by `to`.
+- `late` — her open ones due before today, **and** tasks that left her already late: moved
+  (by a manager, or by the run when she lost `work`) on or after `from`, past their due day,
+  due by `to` (D9). Huda on leave, her late tasks go to Reem: they stay Huda's late, and are
+  Reem's too while she holds them late.
+- `due` — done, open and those moved-away late tasks, each task once. It can be more than
+  `done + open`.
 - `outcomes` always lists all seven, zeros included.
 - `kind`: `direct` = linked by «تم إنشاء طلب»; `after_contact` = first confirmed order within
   `order_window_days` after a real contact. Each order counted once.
-- Totals count each customer and order once, so they are not always the sum of the rows.
+- Totals count each task, customer and order once, so they are not always the sum of the rows
+  (a moved late task is in two rows, once in the totals).
 
 ### `GET followups/board/attempts` (view_all / manage) — the list behind a number
 
@@ -323,6 +334,8 @@ There is no endpoint that adds one here.
   hers or no longer open are skipped, so `moved` can be smaller than what was sent.
 - `PATCH followups/{id}/assignee` — `{ "assignee_id": 4 }` — one task. Returns the Task.
   Refused if the target does not hold `work`.
+- Every move is logged (`customer_followup_moves`). The due day does not change, so a late task
+  is late with its new holder too; the board keeps it as late work of the one it left (D9).
 
 ### `GET / PUT settings/followups` (manage)
 
@@ -357,7 +370,9 @@ PUT sends only what changed; returns the full set.
 | `order_window_days` | Days after a contact an order counts for the employee; also the order picker's window | 1–60 |
 
 Changes apply from the next morning's run; tasks already made are not recalculated. Say so on
-the screen.
+the screen. A later run the same day — somebody granted `work` at noon, a missed morning — keeps
+the settings the day's first run used (`customer_followup_days`), so a quota raised at noon
+reaches everybody, the new worker too, the next morning (D7).
 
 ## 7. Rules the screens must respect
 
@@ -366,6 +381,7 @@ the screen.
    `follow_up_later`. The server refuses otherwise.
 3. After any write, redraw from the response (`open_task`), not from local guesses.
 4. Do not hold «مهام اليوم» across days in memory — the first call of the day generates tasks.
+   The app reads the list again when it comes back on a later day (`FollowupDayWatch`).
 5. Show the server's Arabic error message as is.
 
 ## 8. Current app code (reference)
