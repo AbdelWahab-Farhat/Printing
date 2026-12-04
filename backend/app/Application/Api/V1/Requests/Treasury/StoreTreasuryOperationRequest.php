@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Application\Api\V1\Requests\Treasury;
 
 use App\Domain\Identity\Enums\PermissionName;
+use App\Domain\Treasury\DTOs\OperationData;
 use App\Domain\Treasury\Enums\OperationType;
+use App\Domain\Treasury\Models\TreasuryAccount;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -14,13 +16,22 @@ use Illuminate\Validation\Rule;
  *
  * | type | needs | grant |
  * | --- | --- | --- |
- * | opening | to_account_id, amount | treasury.manage |
+ * | opening | to_account_id, amount, balance_side? (a receivable) | treasury.manage |
  * | deposit | to_account_id, amount | treasury.record |
  * | withdrawal | from_account_id, amount, notes | treasury.record |
  * | expense | from_account_id, amount, category_id (employee_id for «سلفة») | treasury.record |
  * | transfer | from_account_id, to_account_id, amount | treasury.record |
  * | exchange | from_account_id, to_account_id, two of amount · counter_amount · rate | treasury.record |
- * | adjustment | to_account_id (the account counted), counted_balance, notes | treasury.adjust |
+ * | adjustment | to_account_id (the account counted), counted_balance, notes, balance_side? (a receivable) | treasury.adjust |
+ * | receivable_receipt | from_account_id (the party), to_account_id (money), amount, notes | treasury.receivables |
+ * | receivable_payment | from_account_id (money), to_account_id (the party), amount, notes | treasury.receivables |
+ * | receivable_charge | to_account_id (the party), from_account_id (another party) or category_id (income), amount, notes | treasury.receivables |
+ * | receivable_credit | from_account_id (the party), to_account_id (another party) or category_id (expense), amount, notes | treasury.receivables |
+ * | reclassification | from_account_id (money), to_account_id (the party), amount, notes, corrects_movement_id? | treasury.receivables |
+ *
+ * **And any older type that touches a hand-kept receivable** needs `treasury.receivables` on top
+ * of its own grant: the receivable is the party's statement, and the grant is what guards it
+ * (TREASURY-DESIGN §٢٦).
  */
 class StoreTreasuryOperationRequest extends FormRequest
 {
@@ -32,14 +43,33 @@ class StoreTreasuryOperationRequest extends FormRequest
     {
         $type = OperationType::tryFrom((string) $this->input('type'));
 
-        $permission = match ($type) {
-            OperationType::Opening => PermissionName::ManageTreasury,
-            OperationType::Adjustment => PermissionName::AdjustTreasuryBalances,
-            null => null,
+        $permission = match (true) {
+            $type === null => null,
+            $type->isReceivable() => PermissionName::ManageReceivables,
+            $type === OperationType::Opening => PermissionName::ManageTreasury,
+            $type === OperationType::Adjustment => PermissionName::AdjustTreasuryBalances,
             default => PermissionName::RecordTreasuryOperations,
         };
 
-        return $permission === null || (bool) $this->user()?->can($permission->value);
+        if ($permission !== null && ! $this->user()?->can($permission->value)) {
+            return false;
+        }
+
+        return ! $this->touchesReceivable() || (bool) $this->user()?->can(PermissionName::ManageReceivables->value);
+    }
+
+    /** Whether either account sent is a hand-kept receivable. Unknown ids are `rules()`'s to refuse. */
+    private function touchesReceivable(): bool
+    {
+        $ids = array_values(array_filter(
+            [$this->input('from_account_id'), $this->input('to_account_id')],
+            fn (mixed $id) => is_numeric($id),
+        ));
+
+        return $ids !== [] && TreasuryAccount::query()
+            ->whereKey(array_map('intval', $ids))
+            ->get()
+            ->contains(fn (TreasuryAccount $account) => $account->isReceivable());
     }
 
     public function rules(): array
@@ -81,23 +111,30 @@ class StoreTreasuryOperationRequest extends FormRequest
                 'max:99999999',
             ],
 
+            // «تسجيل دين لنا» names another party here, or an income category instead.
             'from_account_id' => [
-                'exclude_unless:type,withdrawal,expense,transfer,exchange',
-                'required',
+                'exclude_unless:type,withdrawal,expense,transfer,exchange,receivable_receipt,receivable_payment,receivable_charge,receivable_credit,reclassification',
+                'required_unless:type,receivable_charge',
+                'nullable',
                 'integer',
                 $account,
             ],
+            // And «تسجيل دين علينا» another party here, or an expense category instead.
             'to_account_id' => [
-                'exclude_unless:type,opening,deposit,transfer,exchange,adjustment',
-                'required',
+                'exclude_unless:type,opening,deposit,transfer,exchange,adjustment,receivable_receipt,receivable_payment,receivable_charge,receivable_credit,reclassification',
+                'required_unless:type,receivable_credit',
+                'nullable',
                 'integer',
                 'different:from_account_id',
                 $account,
             ],
 
+            // Optional on the two receivable debts, where another party may take the other side;
+            // that one of the two arrived is the Action's to check.
             'category_id' => [
-                'exclude_unless:type,expense',
-                'required',
+                'exclude_unless:type,expense,receivable_charge,receivable_credit',
+                'required_if:type,expense',
+                'nullable',
                 'integer',
                 Rule::exists('treasury_expense_categories', 'id')->whereNull('deleted_at'),
             ],
@@ -126,7 +163,29 @@ class StoreTreasuryOperationRequest extends FormRequest
 
             // A count always says why. A withdrawal does too unless the owner switched that off in
             // «إعدادات المالية» — so that half is the Action's, which reads the setting.
-            'notes' => ['required_if:type,adjustment', 'nullable', 'string', 'max:1000'],
+            // Every receivable operation says why, too: the reason is what its statement is read for.
+            'notes' => [
+                'required_if:type,adjustment,receivable_receipt,receivable_payment,receivable_charge,receivable_credit,reclassification',
+                'nullable',
+                'string',
+                'max:1000',
+            ],
+
+            // «تصحيح حركة مالية»: the line whose money really reached the party, when known.
+            'corrects_movement_id' => [
+                'exclude_unless:type,reclassification',
+                'nullable',
+                'integer',
+                Rule::exists('treasury_movements', 'id')->whereNull('deleted_at'),
+            ],
+
+            // A receivable's opening or count: which way the figure runs — owed to us or by us.
+            // Absent means we owe, as every payable's opening meant before §٢٦.
+            'balance_side' => [
+                'exclude_unless:type,opening,adjustment',
+                'nullable',
+                Rule::in([OperationData::OWED_TO_US, OperationData::WE_OWE]),
+            ],
 
             // يولّده التطبيق قبل الإرسال: الضغطةُ الثانية بالرمز نفسه تُرجع العمليةَ الأولى.
             'client_token' => ['nullable', 'uuid'],
@@ -164,6 +223,11 @@ class StoreTreasuryOperationRequest extends FormRequest
             'confirm_before_count.boolean' => 'قيمة التأكيد غير صحيحة',
             'notes.required_if' => 'السبب مطلوب لهذه العملية',
             'client_token.uuid' => 'رمز الإرسال غير صالح',
+            'from_account_id.required_unless' => 'الحساب المسحوب منه مطلوب',
+            'to_account_id.required_unless' => 'الحساب مطلوب',
+            'category_id.required_if' => 'تصنيف المصروف مطلوب',
+            'corrects_movement_id.exists' => 'الحركة المصحَّحة غير موجودة',
+            'balance_side.in' => 'اتجاه الرصيد غير معروف',
         ];
     }
 
@@ -182,6 +246,8 @@ class StoreTreasuryOperationRequest extends FormRequest
             'occurred_at' => 'التاريخ',
             'notes' => 'الملاحظات',
             'client_token' => 'رمز الإرسال',
+            'corrects_movement_id' => 'الحركة المصحَّحة',
+            'balance_side' => 'اتجاه الرصيد',
         ];
     }
 }

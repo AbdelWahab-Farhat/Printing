@@ -43,8 +43,11 @@ use App\Domain\Order\Exceptions\ShortageNeedsAQuantity;
 use App\Domain\Order\Exceptions\TransitionNotAllowed;
 use App\Domain\Order\Exceptions\TransitionRequiresReason;
 use App\Domain\Order\Models\Order;
+use App\Domain\Order\Models\OrderItem;
 use App\Domain\Order\Models\OrderPayment;
+use App\Domain\Order\Models\ProductionCostEntry;
 use App\Domain\Order\Support\Money;
+use App\Domain\Order\Support\TransitionEffects;
 use App\Domain\Order\Support\TransitionFields;
 use App\Domain\Treasury\TreasuryService;
 use App\Domain\Vendor\VendorService;
@@ -301,6 +304,11 @@ final class ChangeOrderStatus
             // Docs/orders/ORDER-DELETE-AND-ARCHIVE.md and {@see OrderIsDeletedForStatusChange}.
             $this->guardTheOrderIsNotDeleted($order, $from, $target);
 
+            // **What this move does, written with its timeline row** so «تراجع عن الحالة» can
+            // reverse exactly that — ORDER-STATUS-UNDO.md §٧٫١. Recording only: nothing below
+            // reads it.
+            $effects = new TransitionEffects;
+
             // The automatic tickets the guard above let past, closed with the move that made
             // them unnecessary; and on a cancellation, every automatic ticket still open.
             if ($headsForThePress) {
@@ -358,19 +366,25 @@ final class ChangeOrderStatus
             // ledger entry between this line and that one.
             $restockedOnDelivery = $this->recordPartialDeliveryForOrder($order, $target, $fields, $actor);
 
+            if ($target === OrderStatus::Delivered
+                && $order->items()->where('undelivered_quantity', '>', 0)->exists()) {
+                $effects->deliveredPartly();
+            }
+
             // **Money next, because the guard below reads what this writes.** «تم الاستلام» and
             // «تم التسوية» each carry a box for what was just handed over, and an accountant who
             // types the remainder into it is settling the order *with* that payment — so it has
             // to land before the settlement rule looks at the balance. Everything is one
             // transaction, so a move that is then refused takes its entry back with it.
             $recorded = $this->recordPaymentForOrder($order, $target, $fields, $actor);
+            $effects->recordedPayment($recorded?->getKey() === null ? null : (int) $recorded->getKey());
 
             // **Walking back out of «عربون مدفوع» takes back what the move itself wrote.** The
             // claim is being withdrawn — the money did not arrive after all — so the entry that
             // move created is reversed, in this same transaction. Deliberately only that entry:
             // a deposit somebody recorded on the payments screen is not this move's to undo, and
             // whoever decides it was never received reverses it where it was made.
-            $this->reverseDepositClaim($order, $from, $target, $reason, $actor);
+            $effects->reversedPayment($this->reverseDepositClaim($order, $from, $target, $reason, $actor));
 
             // **The last step on the line is the money, and it may not be skipped.** «تم التسوية»
             // is the statement that what the order was sent out to collect came back; an order
@@ -619,11 +633,34 @@ final class ChangeOrderStatus
             // **Before the status moves, for the same reason the artwork sometimes is.** What
             // arrived of a shortage is a fact about the order as it still stands where its
             // shortages are open. See the method's own docblock.
+            // What was missing before this move says what arrived — or what it declared missing.
+            if ($target === OrderStatus::Preparing || $target === OrderStatus::Shortage) {
+                $effects->rememberShortages(
+                    $order->items()->get(['id', 'shortage_quantity'])
+                        ->mapWithKeys(fn (OrderItem $item): array => [
+                            (int) $item->getKey() => (string) ($item->shortage_quantity ?? '0'),
+                        ])
+                        ->all(),
+                );
+            }
+
             $this->recordArrivedShortages($order, $target, $fields, $actor);
 
             // And judged immediately after, so the order is refused on what it actually still
             // owes rather than on what it owed before the delivery was counted in.
             $this->guardShortageIsResolved($order, $target);
+
+            // Every order column this save overwrites, as it stood — the status is the row's own
+            // `from_status`.
+            $before = [];
+
+            foreach (array_keys($attributes) as $column) {
+                if ($column !== 'status') {
+                    $before[$column] = $order->getAttribute($column);
+                }
+            }
+
+            $effects->rememberColumns($before);
 
             $order->forceFill($attributes)->save();
 
@@ -639,7 +676,7 @@ final class ChangeOrderStatus
             // takes the status and the artwork back with it.
             // A plain order has no artwork, so its warehouse asks for none.
             if ($target === OrderStatus::Preparing && $order->production_flow !== OrderFlow::NoProduction) {
-                $this->approveDesignForPreparing($order, $fields, $actor);
+                $effects->approvedDesign($this->approveDesignForPreparing($order, $fields, $actor));
             }
 
             // **The colours, judged once the artwork the move carried is on** (PRINT-COLORS.md
@@ -663,13 +700,25 @@ final class ChangeOrderStatus
                 // **Before the deduction, never after.** What leaves the shelf is
                 // `warehouse_quantity ?? quantity`, so a figure written afterwards would be a
                 // note about a movement that had already taken the wrong number.
+                $effects->rememberWarehouseQuantities(
+                    $order->loadMissing('items')->items
+                        ->mapWithKeys(fn (OrderItem $item): array => [
+                            (int) $item->getKey() => $item->warehouse_quantity === null ? null : (string) $item->warehouse_quantity,
+                        ])
+                        ->all(),
+                );
+
                 ($this->setStockQuantities)($order->loadMissing('items'), $fields);
 
                 $this->deductStockForOrder($order, (int) $fields['warehouse_id'], $actor);
+
+                $effects->drewStock();
             }
 
             if ($restateStock) {
                 $this->restateStockForOrder($order, $fields, $actor);
+
+                $effects->restatedStock();
             }
 
             // **The press has its material, and whoever it bought it from is owed for it now.**
@@ -690,14 +739,25 @@ final class ChangeOrderStatus
                 // multiplies them out — `ApplyOutsourcingCosts` reads `unit_cost` off the line.
                 $this->applyVendorCosts($order, $fields);
 
+                $lastEntryBefore = (int) (ProductionCostEntry::query()->where('order_id', $order->getKey())->max('id') ?? 0);
+
                 $this->costProductionForOrder($order, $actor);
+
+                $effects->bookedProductionCosts(
+                    ProductionCostEntry::query()
+                        ->where('order_id', $order->getKey())
+                        ->where('id', '>', $lastEntryBefore)
+                        ->pluck('id')
+                        ->map(fn ($id): int => (int) $id)
+                        ->all(),
+                );
             }
 
             if ($reverseStock) {
                 $this->reverseStockForOrder($order, $actor);
             }
 
-            ($this->record)($order, $from, $target, $reason, $actor);
+            ($this->record)($order, $from, $target, $reason, $actor, $effects);
 
             // **The designer's queue gets a ticket** when the order has no open one — after the
             // status is written, because a ticket is only opened on an order that takes artwork.
@@ -825,6 +885,8 @@ final class ChangeOrderStatus
      * for it would leave the order stranded in a status everyone agrees is wrong.
      *
      * `is_deposit_received` is not touched — see the walk-back block in the transaction.
+     *
+     * Returns the id of the entry it reversed, or null when it reversed nothing.
      */
     private function reverseDepositClaim(
         Order $order,
@@ -832,15 +894,15 @@ final class ChangeOrderStatus
         OrderStatus $target,
         ?string $reason,
         ?User $actor,
-    ): void {
+    ): ?int {
         if ($from !== OrderStatus::DepositPaid || $target !== OrderStatus::AwaitingDeposit) {
-            return;
+            return null;
         }
 
         $payment = $order->depositPayment()->first();
 
         if ($payment === null || $payment->isReversed()) {
-            return;
+            return null;
         }
 
         ($this->reversePayment)(
@@ -853,6 +915,8 @@ final class ChangeOrderStatus
         // Same reason as the refresh after recording one: the reversal recalculated against its
         // own locked copy, and everything below reads this instance's totals.
         $order->refresh();
+
+        return (int) $payment->getKey();
     }
 
     /**
@@ -1021,15 +1085,18 @@ final class ChangeOrderStatus
      * marked «تصميم من عندنا» with nothing drawn yet has to go through «قيد التصميم» first, which
      * is what the refusal tells it.
      *
+     * Returns the id of the version this move approved, or null when it approved none.
+     *
      * @param  array<string, mixed>  $fields
      *
      * @throws PreparingNeedsAnApprovedDesign
      */
-    private function approveDesignForPreparing(Order $order, array $fields, ?User $actor): void
+    private function approveDesignForPreparing(Order $order, array $fields, ?User $actor): ?int
     {
         $order->unsetRelation('designs');
 
         $candidate = $order->designForPress();
+        $approvedHere = null;
 
         if ($candidate !== null
             && $candidate->status === OrderDesignStatus::Proposed
@@ -1037,13 +1104,14 @@ final class ChangeOrderStatus
             ($this->reviewDesign)($order, $candidate, OrderDesignStatus::Approved, null, $actor);
 
             $order->unsetRelation('designs');
+            $approvedHere = (int) $candidate->getKey();
         }
 
         $hasAVersion = $order->designs()->exists();
         $needsOne = $hasAVersion || ($order->design_source ?? DesignSource::None) !== DesignSource::None;
 
         if (! $needsOne) {
-            return;
+            return $approvedHere;
         }
 
         $approved = $order->designs()->where('status', OrderDesignStatus::Approved)->exists();
@@ -1051,6 +1119,8 @@ final class ChangeOrderStatus
         if (! $approved) {
             throw PreparingNeedsAnApprovedDesign::make($hasAVersion);
         }
+
+        return $approvedHere;
     }
 
     /**

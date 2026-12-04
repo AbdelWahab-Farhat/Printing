@@ -15,6 +15,7 @@ import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/orders/models/order_ticket.dart';
 import 'package:dayaa/features/orders/models/orders_sort.dart';
 import 'package:dayaa/features/orders/models/production_cost_entry.dart';
+import 'package:dayaa/features/orders/models/status_undo_plan.dart';
 import 'package:dayaa/features/orders/usecases/update_order_invoice.dart';
 
 /// What the app can ask about orders, stated without saying how.
@@ -117,7 +118,7 @@ abstract interface class OrderRepository {
   /// Puts an archived order back in the shop, and answers with it live again.
   ///
   /// **The stock is deducted a second time**, which is exactly what «تراجع عن الإلغاء» refuses
-  /// to do — see [reinstate]. The two are undoing different things: a cancellation is a real
+  /// to do — see [undoStatus]. The two are undoing different things: a cancellation is a real
   /// event that credited the goods back, while an archive is the claim that the order was never
   /// real, so it has to come back the way it left, with its stock drawn. The price is that the
   /// new deduction eats today's cost layers and the order returns costing something else; the
@@ -177,23 +178,22 @@ abstract interface class OrderRepository {
     ({int? id})? vendor,
   });
 
-  /// Undoes a cancellation made by mistake, and answers with the order as the server left it.
-  ///
-  /// **There is no destination to pass, and that is the rule rather than an omission.** The
-  /// server puts the order back in the status its own timeline says it was cancelled from; an
-  /// undo that let the caller name one would be a second way into statuses the state machine
-  /// makes unreachable from «إلغاء تام». [reason] is an optional note on the row.
-  ///
-  /// No stock moves either way: the cancellation already credited the goods back to the shelf,
-  /// and putting the warehouse right afterwards is done by hand.
-  Future<Either<Failure, Order>> reinstate(int orderId, {String? reason});
+  /// What «تراجع عن الحالة» would do: where the order goes, what is reversed, what must be
+  /// answered, or why it is refused. Writes nothing.
+  Future<Either<Failure, StatusUndoPlan>> previewStatusUndo(int orderId);
 
-  /// Takes a settled order back to «تم الاستلام». [reason] is required by the server.
-  Future<Either<Failure, Order>> unsettle(int orderId, {required String reason});
-
-  /// Takes back a delivery recorded by mistake — the order goes back where it was delivered
-  /// from, and the investors' profit comes off with it. [reason] is required by the server.
-  Future<Either<Failure, Order>> undoDelivery(int orderId, {required String reason});
+  /// Takes the order one step back and reverses what that step did.
+  ///
+  /// **There is no destination to pass.** The server reads it off the order's timeline.
+  /// [fromStatus] is the status the screen showed, so an order that moved meanwhile is refused.
+  /// [answers] is keyed as [StatusUndoPlan.questions] are; an unanswered one comes back as a 422
+  /// under `answers.{key}`.
+  Future<Either<Failure, Order>> undoStatus(
+    int orderId, {
+    required String fromStatus,
+    required String reason,
+    required Map<String, Object> answers,
+  });
 
   /// [fields] is whatever the chosen transition asked for, keyed as the server described it —
   /// see `TransitionField`. Nothing here knows what those keys mean.

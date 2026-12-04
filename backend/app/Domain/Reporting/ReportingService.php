@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Domain\Reporting;
 
+use App\Domain\Order\Models\Order;
+use App\Domain\Reporting\Queries\DiscountedOrdersQuery;
 use App\Domain\Reporting\Queries\ProfitAndLossFilters;
 use App\Domain\Reporting\Queries\ProfitAndLossSummaryQuery;
 use App\Domain\Reporting\Queries\SalesStatisticsFilters;
 use App\Domain\Reporting\Queries\SalesStatisticsQuery;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
  * The Reporting module's public front door.
@@ -21,6 +24,7 @@ class ReportingService
 {
     public function __construct(
         private readonly ProfitAndLossSummaryQuery $profitAndLossSummary,
+        private readonly DiscountedOrdersQuery $discountedOrders,
         private readonly SalesStatisticsQuery $salesStatistics,
     ) {}
 
@@ -30,6 +34,16 @@ class ReportingService
     public function profitAndLossSummary(ProfitAndLossFilters $filters): array
     {
         return ($this->profitAndLossSummary)($filters);
+    }
+
+    /**
+     * The orders behind the profit report's discount line, largest discount first.
+     *
+     * @return LengthAwarePaginator<int, Order>
+     */
+    public function discountedOrders(ProfitAndLossFilters $filters, int $perPage): LengthAwarePaginator
+    {
+        return ($this->discountedOrders)($filters, $perPage);
     }
 
     /**

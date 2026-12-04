@@ -222,6 +222,10 @@ enum AppPermission {
   /// العقد مع الخادم حالةً بحالة — `permission_contract_test`.
   unsettleOrders('orders.status.unsettle', 'التراجع عن تسوية الطلبية'),
   undoOrderDelivery('orders.status.undo_delivery', 'التراجع عن تسليم الطلبية'),
+
+  /// «تراجع إلى «X»» on any status (ORDER-STATUS-UNDO.md). Granted to nobody; the owner hands it
+  /// out. The app does not ask it either: the server sends `undo_status_to` only to its holders.
+  undoOrderStatus('orders.status.undo', 'التراجع عن حالة الطلبية خطوةً إلى الوراء'),
   recordCourierReturn(
     'orders.status.returned_courier',
     'تسجيل راجع لدى المندوب',
@@ -370,6 +374,9 @@ enum AppPermission {
   adjustTreasuryBalances('treasury.adjust', 'جرد الحسابات'),
   reverseTreasuryOperations('treasury.reverse', 'عكس عملية على الحسابات'),
   manageTreasury('treasury.manage', 'إدارة الحسابات والتصنيفات'),
+  // Receivables («الذمم المالية») and correcting money entered in the wrong account —
+  // TREASURY-DESIGN §٢٦.
+  manageReceivables('treasury.receivables', 'إدارة الذمم المالية وتصحيح الحركات'),
 
   // «محفظة الزبون» — Docs/payments/CUSTOMER-WALLET.md. الرؤية والشحن والتعديل والعكس أربعُ ثقات؛
   // والدفعُ من المحفظة على طلبيةٍ تحت `orders.payments.record`.
@@ -377,6 +384,8 @@ enum AppPermission {
   topUpCustomerWallets('customers.wallet.topup', 'شحن محفظة عميل'),
   adjustCustomerWallets('customers.wallet.adjust', 'تعديل رصيد محفظة عميل'),
   reverseCustomerWalletEntries('customers.wallet.reverse', 'عكس حركة على محفظة عميل'),
+  // On top of the adjust grant: a debit may leave the wallet negative — CUSTOMER-WALLET §٩.
+  takeCustomerWalletsBelowZero('customers.wallet.below_zero', 'خصم من محفظة عميل تحت الصفر'),
 
   // «محفظة الموظف» — Docs/employees/EMPLOYEE-WALLET-DESIGN.md §٦. ستُّ ثقات: استلامُ مالٍ من موظف،
   // ووعدُه بمال، وصرفُه له ثلاثُ درجاتٍ مختلفة. وقراءةُ الموظف محفظتَه هو بلا صلاحية.
@@ -389,6 +398,9 @@ enum AppPermission {
   withdrawFromEmployeeWallets('users.wallet.withdraw', 'سحب من محفظة موظف'),
   adjustEmployeeWallets('users.wallet.adjust', 'تعديل رصيد محفظة موظف'),
   reverseEmployeeWalletEntries('users.wallet.reverse', 'عكس حركة على محفظة موظف'),
+  // On top of the adjust or withdraw grant: a debit or an advance may leave the wallet negative —
+  // EMPLOYEE-WALLET-DESIGN §١٥.
+  takeEmployeeWalletsBelowZero('users.wallet.below_zero', 'خصم وسحب من محفظة موظف تحت الصفر'),
 
   // الدفع الإلكتروني عبر EzonePay — CUSTOMER-WALLET §٥. تحويلُ Ezone إلى المصرف تحت
   // `treasury.record` كأيّ تحويل.
@@ -445,7 +457,13 @@ enum AppPermission {
     'اختيار حساب غير حساب الفرع عند تسليم طلب فوري',
   ),
   deliverBranchPickupOrders('pickup_orders.deliver', 'تسليم طلبات «استلام مكتب» في فروعه فقط'),
-  manageBranches('branches.manage', 'إدارة إعدادات الفروع');
+  manageBranches('branches.manage', 'إدارة إعدادات الفروع'),
+
+  // «متابعة العملاء» — CUSTOMER-FOLLOWUP-PLAN.md. Holding `work` is what puts an employee on the
+  // morning run's lists; reading everyone's work and shaping the numbers are separate trusts.
+  workCustomerFollowups('customer_followups.work', 'تنفيذ مهام متابعة العملاء (تظهر له قائمة يومية)'),
+  viewAllCustomerFollowups('customer_followups.view_all', 'عرض مهام وسجل متابعة كل الموظفين'),
+  manageCustomerFollowups('customer_followups.manage', 'إدارة إعدادات المتابعة وتوزيع المهام');
 
   const AppPermission(this.wire, this.label);
 

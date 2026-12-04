@@ -17,6 +17,7 @@ use App\Domain\Order\Actions\MarkReadyMessageSent;
 use App\Domain\Order\Actions\MarkReturnMessageSent;
 use App\Domain\Order\Actions\MarkVendorMessageSent;
 use App\Domain\Order\Actions\PayOrderFromWallet;
+use App\Domain\Order\Actions\PlanStatusUndo;
 use App\Domain\Order\Actions\RecordLateVendorCost;
 use App\Domain\Order\Actions\RecordOrderPayment;
 use App\Domain\Order\Actions\RecordScrapLoss;
@@ -29,6 +30,7 @@ use App\Domain\Order\Actions\SetOrderDesignFee;
 use App\Domain\Order\Actions\SetOrderShortages;
 use App\Domain\Order\Actions\SettleOrderPayments;
 use App\Domain\Order\Actions\UndoOrderDelivery;
+use App\Domain\Order\Actions\UndoOrderStatus;
 use App\Domain\Order\Actions\UnsettleOrder;
 use App\Domain\Order\Actions\UnsettleOrderPayment;
 use App\Domain\Order\Actions\UpdateManufacturingCostRate;
@@ -40,6 +42,8 @@ use App\Domain\Order\DTOs\ManufacturingCostRateData;
 use App\Domain\Order\DTOs\OrderData;
 use App\Domain\Order\DTOs\OrderLineShortage;
 use App\Domain\Order\DTOs\OrderPaymentData;
+use App\Domain\Order\DTOs\UndoAnswers;
+use App\Domain\Order\DTOs\UndoContext;
 use App\Domain\Order\Enums\CompensationReason;
 use App\Domain\Order\Enums\DeliveryPayer;
 use App\Domain\Order\Enums\OrderDesignStatus;
@@ -81,6 +85,7 @@ use App\Domain\Order\Queries\PaymentSettlementQueue;
 use App\Domain\Order\Queries\ProfitAttributionQuery;
 use App\Domain\Order\Queries\StockPurchaseAttributionQuery;
 use App\Domain\Order\Support\CheckoutDeposit;
+use App\Domain\Order\Support\StatusUndoPlan;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -105,6 +110,9 @@ class OrderService
         // The same kind of undo, out of «تم التسوية» — see its docblock.
         private readonly UnsettleOrder $unsettleOrder,
         private readonly UndoOrderDelivery $undoDelivery,
+        // «تراجع عن الحالة» — one step back from any status; see ORDER-STATUS-UNDO.md.
+        private readonly PlanStatusUndo $planStatusUndo,
+        private readonly UndoOrderStatus $undoStatus,
         private readonly SetOrderShortages $setShortages,
         private readonly MarkReadyMessageSent $markReadyMessageSent,
         private readonly MarkReturnMessageSent $markReturnMessageSent,
@@ -371,6 +379,28 @@ class OrderService
     public function undoDelivery(Order $order, string $reason, ?User $actor = null): Order
     {
         return ($this->undoDelivery)($order, $reason, $actor);
+    }
+
+    /**
+     * What «تراجع عن الحالة» would do to this order — see {@see PlanStatusUndo}. Writes nothing.
+     */
+    public function planStatusUndo(Order $order, UndoContext $context = new UndoContext): StatusUndoPlan
+    {
+        return ($this->planStatusUndo)($order, $context);
+    }
+
+    /**
+     * Take the order one step back — see {@see UndoOrderStatus}.
+     */
+    public function undoStatus(
+        Order $order,
+        OrderStatus $expected,
+        string $reason,
+        User $actor,
+        UndoAnswers $answers,
+        UndoContext $context,
+    ): Order {
+        return ($this->undoStatus)($order, $expected, $reason, $actor, $answers, $context);
     }
 
     /**

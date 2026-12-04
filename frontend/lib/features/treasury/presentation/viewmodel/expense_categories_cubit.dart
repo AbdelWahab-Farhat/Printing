@@ -49,6 +49,7 @@ class ExpenseCategoriesCubit extends Cubit<ExpenseCategoriesState> {
     required String name,
     bool? requiresEmployee,
     bool? isActive,
+    bool? countsInProfit,
   }) async {
     final saveCategory = _saveCategory;
 
@@ -61,6 +62,7 @@ class ExpenseCategoriesCubit extends Cubit<ExpenseCategoriesState> {
       name: name,
       requiresEmployee: requiresEmployee,
       isActive: isActive,
+      countsInProfit: countsInProfit,
     );
 
     return result.fold((failure) => failure, (saved) {

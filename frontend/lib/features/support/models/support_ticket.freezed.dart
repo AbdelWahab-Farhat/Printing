@@ -1137,7 +1137,8 @@ mixin _$TicketMessage {
 /// is entitled to ask of itself; the customer app is sent `me` or `support` and no name,
 /// because a name there makes one person the target of a complaint about a decision the
 /// business made.
-@JsonKey(name: 'author_name') String? get authorName;/// **فارغٌ حين تكون الرسالةُ ملفاً بلا تعليق** — والخادم يضمن ألّا يجتمع الفراغان.
+@JsonKey(name: 'author_name') String? get authorName;/// The replying colleague's photo — staff side only, null on the customer's messages.
+@JsonKey(name: 'author_photo_url') String? get authorPhotoUrl;/// **فارغٌ حين تكون الرسالةُ ملفاً بلا تعليق** — والخادم يضمن ألّا يجتمع الفراغان.
  String? get body; TicketAttachment? get attachment;/// ما ولّده التطبيقُ المرسِل قبل الإرسال؛ الرمزُ نفسه مرتين في التذكرة نفسها رسالةٌ واحدة.
 @JsonKey(name: 'client_token') String? get clientToken;@JsonKey(name: 'sent_at') DateTime? get sentAt;
 /// Create a copy of TicketMessage
@@ -1153,20 +1154,20 @@ $TicketMessageCopyWith<TicketMessage> get copyWith => _$TicketMessageCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as TicketMessage;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TicketMessage&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.from, _this.from) || other.from == _this.from)&&(identical(other.authorName, _this.authorName) || other.authorName == _this.authorName)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.attachment, _this.attachment) || other.attachment == _this.attachment)&&(identical(other.clientToken, _this.clientToken) || other.clientToken == _this.clientToken)&&(identical(other.sentAt, _this.sentAt) || other.sentAt == _this.sentAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TicketMessage&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.from, _this.from) || other.from == _this.from)&&(identical(other.authorName, _this.authorName) || other.authorName == _this.authorName)&&(identical(other.authorPhotoUrl, _this.authorPhotoUrl) || other.authorPhotoUrl == _this.authorPhotoUrl)&&(identical(other.body, _this.body) || other.body == _this.body)&&(identical(other.attachment, _this.attachment) || other.attachment == _this.attachment)&&(identical(other.clientToken, _this.clientToken) || other.clientToken == _this.clientToken)&&(identical(other.sentAt, _this.sentAt) || other.sentAt == _this.sentAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as TicketMessage;
-  return Object.hash(runtimeType,_this.id,_this.from,_this.authorName,_this.body,_this.attachment,_this.clientToken,_this.sentAt);
+  return Object.hash(runtimeType,_this.id,_this.from,_this.authorName,_this.authorPhotoUrl,_this.body,_this.attachment,_this.clientToken,_this.sentAt);
 }
 
 @override
 String toString() {
   final _this = this as TicketMessage;
-  return 'TicketMessage(id: ${_this.id}, from: ${_this.from}, authorName: ${_this.authorName}, body: ${_this.body}, attachment: ${_this.attachment}, clientToken: ${_this.clientToken}, sentAt: ${_this.sentAt})';
+  return 'TicketMessage(id: ${_this.id}, from: ${_this.from}, authorName: ${_this.authorName}, authorPhotoUrl: ${_this.authorPhotoUrl}, body: ${_this.body}, attachment: ${_this.attachment}, clientToken: ${_this.clientToken}, sentAt: ${_this.sentAt})';
 }
 
 
@@ -1177,7 +1178,7 @@ abstract mixin class $TicketMessageCopyWith<$Res>  {
   factory $TicketMessageCopyWith(TicketMessage value, $Res Function(TicketMessage) _then) = _$TicketMessageCopyWithImpl;
 @useResult
 $Res call({
- int id,@JsonKey(unknownEnumValue: MessageAuthor.unknown) MessageAuthor from,@JsonKey(name: 'author_name') String? authorName, String? body, TicketAttachment? attachment,@JsonKey(name: 'client_token') String? clientToken,@JsonKey(name: 'sent_at') DateTime? sentAt
+ int id,@JsonKey(unknownEnumValue: MessageAuthor.unknown) MessageAuthor from,@JsonKey(name: 'author_name') String? authorName,@JsonKey(name: 'author_photo_url') String? authorPhotoUrl, String? body, TicketAttachment? attachment,@JsonKey(name: 'client_token') String? clientToken,@JsonKey(name: 'sent_at') DateTime? sentAt
 });
 
 
@@ -1194,11 +1195,12 @@ class _$TicketMessageCopyWithImpl<$Res>
 
 /// Create a copy of TicketMessage
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? from = null,Object? authorName = freezed,Object? body = freezed,Object? attachment = freezed,Object? clientToken = freezed,Object? sentAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? from = null,Object? authorName = freezed,Object? authorPhotoUrl = freezed,Object? body = freezed,Object? attachment = freezed,Object? clientToken = freezed,Object? sentAt = freezed,}) {
   return _then(TicketMessage(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,from: null == from ? _self.from : from // ignore: cast_nullable_to_non_nullable
 as MessageAuthor,authorName: freezed == authorName ? _self.authorName : authorName // ignore: cast_nullable_to_non_nullable
+as String?,authorPhotoUrl: freezed == authorPhotoUrl ? _self.authorPhotoUrl : authorPhotoUrl // ignore: cast_nullable_to_non_nullable
 as String?,body: freezed == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
 as String?,attachment: freezed == attachment ? _self.attachment : attachment // ignore: cast_nullable_to_non_nullable
 as TicketAttachment?,clientToken: freezed == clientToken ? _self.clientToken : clientToken // ignore: cast_nullable_to_non_nullable
@@ -1300,10 +1302,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: MessageAuthor.unknown)  MessageAuthor from, @JsonKey(name: 'author_name')  String? authorName,  String? body,  TicketAttachment? attachment, @JsonKey(name: 'client_token')  String? clientToken, @JsonKey(name: 'sent_at')  DateTime? sentAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: MessageAuthor.unknown)  MessageAuthor from, @JsonKey(name: 'author_name')  String? authorName, @JsonKey(name: 'author_photo_url')  String? authorPhotoUrl,  String? body,  TicketAttachment? attachment, @JsonKey(name: 'client_token')  String? clientToken, @JsonKey(name: 'sent_at')  DateTime? sentAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TicketMessage() when $default != null:
-return $default(_that.id,_that.from,_that.authorName,_that.body,_that.attachment,_that.clientToken,_that.sentAt);case _:
+return $default(_that.id,_that.from,_that.authorName,_that.authorPhotoUrl,_that.body,_that.attachment,_that.clientToken,_that.sentAt);case _:
   return orElse();
 
 }
@@ -1321,10 +1323,10 @@ return $default(_that.id,_that.from,_that.authorName,_that.body,_that.attachment
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: MessageAuthor.unknown)  MessageAuthor from, @JsonKey(name: 'author_name')  String? authorName,  String? body,  TicketAttachment? attachment, @JsonKey(name: 'client_token')  String? clientToken, @JsonKey(name: 'sent_at')  DateTime? sentAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id, @JsonKey(unknownEnumValue: MessageAuthor.unknown)  MessageAuthor from, @JsonKey(name: 'author_name')  String? authorName, @JsonKey(name: 'author_photo_url')  String? authorPhotoUrl,  String? body,  TicketAttachment? attachment, @JsonKey(name: 'client_token')  String? clientToken, @JsonKey(name: 'sent_at')  DateTime? sentAt)  $default,) {final _that = this;
 switch (_that) {
 case _TicketMessage():
-return $default(_that.id,_that.from,_that.authorName,_that.body,_that.attachment,_that.clientToken,_that.sentAt);case _:
+return $default(_that.id,_that.from,_that.authorName,_that.authorPhotoUrl,_that.body,_that.attachment,_that.clientToken,_that.sentAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1341,10 +1343,10 @@ return $default(_that.id,_that.from,_that.authorName,_that.body,_that.attachment
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id, @JsonKey(unknownEnumValue: MessageAuthor.unknown)  MessageAuthor from, @JsonKey(name: 'author_name')  String? authorName,  String? body,  TicketAttachment? attachment, @JsonKey(name: 'client_token')  String? clientToken, @JsonKey(name: 'sent_at')  DateTime? sentAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id, @JsonKey(unknownEnumValue: MessageAuthor.unknown)  MessageAuthor from, @JsonKey(name: 'author_name')  String? authorName, @JsonKey(name: 'author_photo_url')  String? authorPhotoUrl,  String? body,  TicketAttachment? attachment, @JsonKey(name: 'client_token')  String? clientToken, @JsonKey(name: 'sent_at')  DateTime? sentAt)?  $default,) {final _that = this;
 switch (_that) {
 case _TicketMessage() when $default != null:
-return $default(_that.id,_that.from,_that.authorName,_that.body,_that.attachment,_that.clientToken,_that.sentAt);case _:
+return $default(_that.id,_that.from,_that.authorName,_that.authorPhotoUrl,_that.body,_that.attachment,_that.clientToken,_that.sentAt);case _:
   return null;
 
 }
@@ -1356,7 +1358,7 @@ return $default(_that.id,_that.from,_that.authorName,_that.body,_that.attachment
 @JsonSerializable()
 
 class _TicketMessage implements TicketMessage {
-  const _TicketMessage({required this.id, @JsonKey(unknownEnumValue: MessageAuthor.unknown) this.from = MessageAuthor.unknown, @JsonKey(name: 'author_name') this.authorName, this.body, this.attachment, @JsonKey(name: 'client_token') this.clientToken, @JsonKey(name: 'sent_at') this.sentAt});
+  const _TicketMessage({required this.id, @JsonKey(unknownEnumValue: MessageAuthor.unknown) this.from = MessageAuthor.unknown, @JsonKey(name: 'author_name') this.authorName, @JsonKey(name: 'author_photo_url') this.authorPhotoUrl, this.body, this.attachment, @JsonKey(name: 'client_token') this.clientToken, @JsonKey(name: 'sent_at') this.sentAt});
   factory _TicketMessage.fromJson(Map<String, dynamic> json) => _$TicketMessageFromJson(json);
 
 @override final  int id;
@@ -1366,6 +1368,8 @@ class _TicketMessage implements TicketMessage {
 /// because a name there makes one person the target of a complaint about a decision the
 /// business made.
 @override@JsonKey(name: 'author_name') final  String? authorName;
+/// The replying colleague's photo — staff side only, null on the customer's messages.
+@override@JsonKey(name: 'author_photo_url') final  String? authorPhotoUrl;
 /// **فارغٌ حين تكون الرسالةُ ملفاً بلا تعليق** — والخادم يضمن ألّا يجتمع الفراغان.
 @override final  String? body;
 @override final  TicketAttachment? attachment;
@@ -1386,18 +1390,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TicketMessage&&(identical(other.id, id) || other.id == id)&&(identical(other.from, from) || other.from == from)&&(identical(other.authorName, authorName) || other.authorName == authorName)&&(identical(other.body, body) || other.body == body)&&(identical(other.attachment, attachment) || other.attachment == attachment)&&(identical(other.clientToken, clientToken) || other.clientToken == clientToken)&&(identical(other.sentAt, sentAt) || other.sentAt == sentAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TicketMessage&&(identical(other.id, id) || other.id == id)&&(identical(other.from, from) || other.from == from)&&(identical(other.authorName, authorName) || other.authorName == authorName)&&(identical(other.authorPhotoUrl, authorPhotoUrl) || other.authorPhotoUrl == authorPhotoUrl)&&(identical(other.body, body) || other.body == body)&&(identical(other.attachment, attachment) || other.attachment == attachment)&&(identical(other.clientToken, clientToken) || other.clientToken == clientToken)&&(identical(other.sentAt, sentAt) || other.sentAt == sentAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,from,authorName,body,attachment,clientToken,sentAt);
+    return Object.hash(runtimeType,id,from,authorName,authorPhotoUrl,body,attachment,clientToken,sentAt);
 }
 
 @override
 String toString() {
-    return 'TicketMessage(id: $id, from: $from, authorName: $authorName, body: $body, attachment: $attachment, clientToken: $clientToken, sentAt: $sentAt)';
+    return 'TicketMessage(id: $id, from: $from, authorName: $authorName, authorPhotoUrl: $authorPhotoUrl, body: $body, attachment: $attachment, clientToken: $clientToken, sentAt: $sentAt)';
 }
 
 
@@ -1408,7 +1412,7 @@ abstract mixin class _$TicketMessageCopyWith<$Res> implements $TicketMessageCopy
   factory _$TicketMessageCopyWith(_TicketMessage value, $Res Function(_TicketMessage) _then) = __$TicketMessageCopyWithImpl;
 @override @useResult
 $Res call({
- int id,@JsonKey(unknownEnumValue: MessageAuthor.unknown) MessageAuthor from,@JsonKey(name: 'author_name') String? authorName, String? body, TicketAttachment? attachment,@JsonKey(name: 'client_token') String? clientToken,@JsonKey(name: 'sent_at') DateTime? sentAt
+ int id,@JsonKey(unknownEnumValue: MessageAuthor.unknown) MessageAuthor from,@JsonKey(name: 'author_name') String? authorName,@JsonKey(name: 'author_photo_url') String? authorPhotoUrl, String? body, TicketAttachment? attachment,@JsonKey(name: 'client_token') String? clientToken,@JsonKey(name: 'sent_at') DateTime? sentAt
 });
 
 
@@ -1425,11 +1429,12 @@ class __$TicketMessageCopyWithImpl<$Res>
 
 /// Create a copy of TicketMessage
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? from = null,Object? authorName = freezed,Object? body = freezed,Object? attachment = freezed,Object? clientToken = freezed,Object? sentAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? from = null,Object? authorName = freezed,Object? authorPhotoUrl = freezed,Object? body = freezed,Object? attachment = freezed,Object? clientToken = freezed,Object? sentAt = freezed,}) {
   return _then(_TicketMessage(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,from: null == from ? _self.from : from // ignore: cast_nullable_to_non_nullable
 as MessageAuthor,authorName: freezed == authorName ? _self.authorName : authorName // ignore: cast_nullable_to_non_nullable
+as String?,authorPhotoUrl: freezed == authorPhotoUrl ? _self.authorPhotoUrl : authorPhotoUrl // ignore: cast_nullable_to_non_nullable
 as String?,body: freezed == body ? _self.body : body // ignore: cast_nullable_to_non_nullable
 as String?,attachment: freezed == attachment ? _self.attachment : attachment // ignore: cast_nullable_to_non_nullable
 as TicketAttachment?,clientToken: freezed == clientToken ? _self.clientToken : clientToken // ignore: cast_nullable_to_non_nullable

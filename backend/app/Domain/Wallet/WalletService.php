@@ -67,9 +67,19 @@ final class WalletService
         return ($this->topUp)($customerId, $data, $actorId);
     }
 
-    public function adjust(int $customerId, string $amount, bool $credit, string $reason, ?int $actorId): CustomerWalletEntry
-    {
-        return ($this->adjust)($customerId, $amount, $credit, $reason, $actorId);
+    /**
+     * @param  bool  $mayGoBelowZero  the caller holds `customers.wallet.below_zero` — a debit may
+     *                                then leave the wallet negative ({@see AdjustWallet})
+     */
+    public function adjust(
+        int $customerId,
+        string $amount,
+        bool $credit,
+        string $reason,
+        ?int $actorId,
+        bool $mayGoBelowZero = false,
+    ): CustomerWalletEntry {
+        return ($this->adjust)($customerId, $amount, $credit, $reason, $actorId, $mayGoBelowZero);
     }
 
     public function reverse(CustomerWalletEntry $entry, string $reason, ?int $actorId): CustomerWalletEntry

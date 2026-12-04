@@ -8,7 +8,9 @@ use App\Application\Realtime\Listeners\BroadcastTicketChange;
 use App\Domain\Audit\Enums\AuditSubject;
 use App\Domain\Carrier\Actions\BuildNawrisPayload;
 use App\Domain\Carrier\Actions\ResolveNawrisDestination;
+use App\Domain\Carrier\Events\NawrisGeographyChanged;
 use App\Domain\Carrier\Support\NawrisClient;
+use App\Domain\Catalog\Events\CatalogueChanged;
 use App\Domain\Customer\Queries\CustomerOrderActivity;
 use App\Domain\Delivery\DeliveryService;
 use App\Domain\DesignTicket\Events\DesignConversationChanged;
@@ -29,6 +31,7 @@ use App\Domain\Investor\Listeners\PostPurchaseWhenScrapIsDrawn;
 use App\Domain\Investor\Listeners\PostPurchaseWhenStockIsRedrawn;
 use App\Domain\Investor\Listeners\ReleaseProfitWhenBothGatesOpen;
 use App\Domain\Investor\Listeners\ReturnExpenseChargesWhenStockComesBack;
+use App\Domain\Investor\Listeners\ReversePurchaseWhenScrapIsReversed;
 use App\Domain\Investor\Listeners\UnwindEarningsWhenDeliveryIsUndone;
 use App\Domain\Investor\Listeners\UnwindEarningsWhenOrderIsDeleted;
 use App\Domain\Notification\Channels\CustomerPushChannel;
@@ -39,16 +42,19 @@ use App\Domain\Notification\Listeners\NotifyCustomerWhenWalletToppedUp;
 use App\Domain\Notification\Listeners\NotifyEmployeeWhenWalletMoves;
 use App\Domain\Notification\Listeners\NotifyOnInternalTicketActivity;
 use App\Domain\Notification\Listeners\NotifyWhenCustomerWritesToSupport;
+use App\Domain\Notification\Listeners\NotifyWhenDesignFeeIsFilled;
 use App\Domain\Notification\Listeners\NotifyWhenDesignTicketIsAssigned;
 use App\Domain\Notification\Listeners\NotifyWhenDesignTicketMessageIsPosted;
-use App\Domain\Notification\Listeners\NotifyWhenDesignFeeIsFilled;
 use App\Domain\Notification\Listeners\NotifyWhenDesignTicketProgresses;
+use App\Domain\Notification\Listeners\NotifyWhenInstantPricesChange;
 use App\Domain\Notification\Listeners\NotifyWhenInternalTicketClosesForSilence;
 use App\Domain\Notification\Listeners\NotifyWhenInternalTicketReplyIsOverdue;
+use App\Domain\Notification\Listeners\NotifyWhenNawrisGeographyChanges;
 use App\Domain\Notification\Listeners\NotifyWhenOrderDepositIsChosen;
 use App\Domain\Notification\Listeners\NotifyWhenOrderEntersShortage;
 use App\Domain\Notification\Listeners\NotifyWhenOrderIsRequested;
 use App\Domain\Notification\Listeners\NotifyWhenOrderStatusChanges;
+use App\Domain\Notification\Listeners\NotifyWhenOrderStatusIsUndone;
 use App\Domain\Notification\Listeners\NotifyWhenSalariesPosted;
 use App\Domain\Notification\Listeners\NotifyWhenShortageIsAssigned;
 use App\Domain\Notification\Support\FcmClient;
@@ -58,6 +64,7 @@ use App\Domain\OnlinePayment\Gateway\EzonePay\EzonePayClient;
 use App\Domain\OnlinePayment\Gateway\EzonePay\EzonePayGateway;
 use App\Domain\OnlinePayment\Gateway\Fake\FakeEzonePayGateway;
 use App\Domain\OnlinePayment\Gateway\OnlinePaymentGateway;
+use App\Domain\Order\Events\InstantPricesChanged;
 use App\Domain\Order\Events\OrderDeliveryUndone;
 use App\Domain\Order\Events\OrderDepositChosen;
 use App\Domain\Order\Events\OrderDesignFeeFilled;
@@ -67,10 +74,13 @@ use App\Domain\Order\Events\OrderProfitFinalised;
 use App\Domain\Order\Events\OrderProfitUnwound;
 use App\Domain\Order\Events\OrderRequested;
 use App\Domain\Order\Events\OrderScrapDrawn;
+use App\Domain\Order\Events\OrderScrapReversed;
 use App\Domain\Order\Events\OrderShortagesRecorded;
 use App\Domain\Order\Events\OrderStatusChanged;
+use App\Domain\Order\Events\OrderStatusUndone;
 use App\Domain\Order\Events\OrderStockDrawn;
 use App\Domain\Order\Events\OrderStockRedrawn;
+use App\Domain\Order\Listeners\RecordInstantPricesWhenCatalogueChanges;
 use App\Domain\Order\Queries\OrderCustomerActivity;
 use App\Domain\Order\Support\CustomerMessageTexts;
 use App\Domain\Shortage\Events\ShortageAssigned;
@@ -237,6 +247,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(OrderDeliveryUndone::class, UnwindEarningsWhenDeliveryIsUndone::class);
         Event::listen(OrderStockDrawn::class, PostPurchasesWhenStockLeaves::class);
         Event::listen(OrderScrapDrawn::class, PostPurchaseWhenScrapIsDrawn::class);
+        // And its mirror: a scrap entered by mistake and taken back (ORDER-STATUS-UNDO.md ١٤).
+        Event::listen(OrderScrapReversed::class, ReversePurchaseWhenScrapIsReversed::class);
 
         // **A draw beside a settled one, not a correction of it** — which is why a restore has
         // an event of its own rather than a second dispatch of `OrderStockDrawn`: its fresh draw
@@ -260,10 +272,19 @@ class AppServiceProvider extends ServiceProvider
         // then rolled back cannot be un-sent. See NotifyWhenOrderEntersShortage.
         Event::listen(OrderEnteredShortage::class, NotifyWhenOrderEntersShortage::class);
 
+        // **Catalog announces, Order listens** — the same one-way rule as above. A saved price
+        // reaches the instant sale's history at once, in its author's name; then the counter is
+        // told, queued after commit like every bell (INSTANT-PRICES-HANDOVER.md §4.3, §4.8).
+        Event::listen(CatalogueChanged::class, RecordInstantPricesWhenCatalogueChanges::class);
+        Event::listen(InstantPricesChanged::class, NotifyWhenInstantPricesChange::class);
+        Event::listen(NawrisGeographyChanged::class, NotifyWhenNawrisGeographyChanges::class);
+
         // Fired by every transition, not only the interesting ones — the listener holds the list
         // of what is worth a bell, so a second listener can want a different subset without
         // touching Orders. Same queued, after-commit bargain as the line above.
         Event::listen(OrderStatusChanged::class, NotifyWhenOrderStatusChanges::class);
+        // «تراجع عن الحالة» — staff only, the same queued, after-commit bargain.
+        Event::listen(OrderStatusUndone::class, NotifyWhenOrderStatusIsUndone::class);
 
         // وولادةُ الطلبية من التطبيق ليست انتقالاً يسمعه السطرُ أعلاه — تولد «بانتظار المراجعة»
         // ولا تنتقل إليها — فلها حدثُها. البرنامجُ نفسه: مُدرَجٌ وبعد الإيداع.

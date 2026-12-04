@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Order\DTOs;
+
+/**
+ * Facts about an order that «تراجع عن الحالة» needs and `Order` may not look up itself.
+ *
+ * Carriers and shortages both depend on Orders (RULES §3), so the controller asks them and passes
+ * the answers in — the same seam `refuseIfCarrierReportedDelivery()` already uses.
+ */
+final readonly class UndoContext
+{
+    public function __construct(
+        /** Nawris's last word on the order is «تم التسليم» — decision ١٨: allowed, with a warning. */
+        public bool $carrierReportedDelivery = false,
+        /** A Nawris parcel for the order is still open — decision ٩: «جاري التوصيل» is refused. */
+        public bool $parcelOnTheRoad = false,
+        /** Money was spent on the order's shortages — undoing the move into «نواقص» is refused. */
+        public bool $shortagePurchasesRecorded = false,
+    ) {}
+}

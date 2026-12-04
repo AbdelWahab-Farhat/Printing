@@ -224,7 +224,11 @@ class DesignVersionFace {
 /// would be five places to change the day it grows a third.
 @freezed
 abstract class DesignTicketActor with _$DesignTicketActor {
-  const factory DesignTicketActor({required int id, required String name}) = _DesignTicketActor;
+  const factory DesignTicketActor({
+    required int id,
+    required String name,
+    @JsonKey(name: 'photo_url') String? photoUrl,
+  }) = _DesignTicketActor;
 
   factory DesignTicketActor.fromJson(Map<String, dynamic> json) =>
       _$DesignTicketActorFromJson(json);

@@ -57,12 +57,20 @@ extension HandBack on BuildContext {
   /// Nor when there is no router overhead at all — a screen pumped on its own in a widget test.
   /// `GoRouterState.of` throws there, and a screen saying something nobody asked to hear is not
   /// an error worth failing a test over.
-  void handBack(Object? value) {
-    if (GoRouter.maybeOf(this) == null) return;
+  ///
+  /// Returns whether an opener is waiting on the answer. A screen that would leave by
+  /// `pushReplacement` must `pop` instead when it is: go_router never completes the future of a
+  /// route it replaces, so the opener would wait forever and never read the slot.
+  bool handBack(Object? value) {
+    if (GoRouter.maybeOf(this) == null) return false;
 
     final slot = GoRouterState.of(this).extra;
 
-    if (slot is PopResult) slot.value = value;
+    if (slot is! PopResult) return false;
+
+    slot.value = value;
+
+    return true;
   }
 }
 

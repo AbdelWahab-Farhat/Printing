@@ -36,6 +36,22 @@ abstract class ProfitAndLossSummary with _$ProfitAndLossSummary {
     /// not part of [costOfGoodsSold]. Null from a server that predates «التوصيل علينا».
     @JsonKey(name: 'delivery_costs') String? deliveryCosts,
 
+    /// «المصاريف التشغيلية» — the running costs spent in the period, by category. Null from a
+    /// server that predates net profit.
+    @JsonKey(name: 'operating_expenses') PnlOperatingExpenses? operatingExpenses,
+
+    /// «صافي الربح» — [grossProfit] less [operatingExpenses]. Null with it.
+    @JsonKey(name: 'net_profit') String? netProfit,
+
+    /// Margins and the discount share, as the server rounded them. Null from an older server.
+    PnlRatios? ratios,
+
+    /// The headline figures of the period before, for comparison. Null from an older server.
+    PnlPreviousPeriod? previous,
+
+    /// How far each headline figure moved since [previous]. Null from an older server.
+    PnlChanges? changes,
+
     /// Money that came in over these same days — and nothing more than that. See [PnlPeriod]
     /// for what the days mean and the class note on the screen for why it is never netted.
     @JsonKey(name: 'cash_collected') required String cashCollected,
@@ -94,6 +110,9 @@ abstract class ProfitAndLossSummary with _$ProfitAndLossSummary {
   /// Whether any order in the period had delivery on us — the line is drawn only then.
   bool get hasDeliveryCosts => (num.tryParse(deliveryCosts ?? '') ?? 0) > 0;
 
+  /// Whether the period lost money after its running costs.
+  bool get isNetLoss => (num.tryParse(netProfit ?? '') ?? 0) < 0;
+
   /// Whether the block of figures is about anything at all.
   ///
   /// Zero is not a failure and not an empty screen — it is a period in which nothing was
@@ -127,10 +146,12 @@ abstract class PnlPeriod with _$PnlPeriod {
 
 /// What was recognised as earned over the period.
 ///
-/// **[total] is not what the customers were billed.** It is [product] plus a chargeable
-/// [service] fee and nothing else: delivery price is left out and the discount is not taken off,
-/// so this will not agree with the sum of the orders' «الإجمالي». Calling it «إجمالي المبيعات»
-/// on a screen would be a claim the number cannot support.
+/// **[total] is net revenue: what the customers owe for these orders**, the sum of their
+/// «الإجمالي». [gross] is [product] + [service] + [additional]; [total] is [gross] less
+/// [discount]. The delivery price is in neither, because the courier collects it for himself.
+///
+/// [additional], [gross] and [discount] are null from a server that predates them. Its [total]
+/// is [product] + [service] and leaves the discount in.
 @freezed
 abstract class PnlRevenue with _$PnlRevenue {
   const factory PnlRevenue({
@@ -145,10 +166,104 @@ abstract class PnlRevenue with _$PnlRevenue {
     /// service-cost row to go looking for.
     required String service,
 
+    /// «التكلفة الإضافية» — packaging and similar charges the customer pays on top.
+    String? additional,
+
+    /// «إجمالي المبيعات» — [product] + [service] + [additional], before the discount.
+    String? gross,
+
+    /// «الخصومات» — taken off [gross]: money that was never going to come in.
+    String? discount,
+
     required String total,
   }) = _PnlRevenue;
 
+  const PnlRevenue._();
+
   factory PnlRevenue.fromJson(Map<String, dynamic> json) => _$PnlRevenueFromJson(json);
+
+  /// Whether the server sent the gross-to-net breakdown, so the screen can draw it.
+  bool get hasNetBreakdown => gross != null && discount != null;
+}
+
+/// «المصاريف التشغيلية»: the running costs spent in the period, by category, largest first.
+///
+/// Only the categories marked to count in net profit. Courier fees, employee advances, owner
+/// drawings and shipping & customs are left out by default: the first is already in gross
+/// profit, the second is a loan, the third takes profit out, the fourth is part of the goods.
+@freezed
+abstract class PnlOperatingExpenses with _$PnlOperatingExpenses {
+  const factory PnlOperatingExpenses({
+    required List<PnlExpenseLine> lines,
+    required String total,
+  }) = _PnlOperatingExpenses;
+
+  factory PnlOperatingExpenses.fromJson(Map<String, dynamic> json) =>
+      _$PnlOperatingExpensesFromJson(json);
+}
+
+/// One expense category's spending over the period.
+@freezed
+abstract class PnlExpenseLine with _$PnlExpenseLine {
+  const factory PnlExpenseLine({
+    @JsonKey(name: 'category_id') required int categoryId,
+    required String name,
+    required String amount,
+  }) = _PnlExpenseLine;
+
+  factory PnlExpenseLine.fromJson(Map<String, dynamic> json) => _$PnlExpenseLineFromJson(json);
+}
+
+/// Percentages to one decimal, as strings («65.7»). Each is null when what it divides by is
+/// zero — a period with no revenue has no margin, not a margin of 0.
+@freezed
+abstract class PnlRatios with _$PnlRatios {
+  const factory PnlRatios({
+    /// «هامش الربح» — gross profit over net revenue.
+    @JsonKey(name: 'gross_margin') String? grossMargin,
+
+    /// «هامش صافي الربح» — net profit over net revenue.
+    @JsonKey(name: 'net_margin') String? netMargin,
+
+    /// The discounts over gross sales.
+    @JsonKey(name: 'discount_share') String? discountShare,
+  }) = _PnlRatios;
+
+  factory PnlRatios.fromJson(Map<String, dynamic> json) => _$PnlRatiosFromJson(json);
+}
+
+/// The period this one is compared with, and its headline figures.
+///
+/// A whole calendar month is compared with the month before; any other range with the same
+/// number of days just before it. [period] says which, so the screen can name it.
+@freezed
+abstract class PnlPreviousPeriod with _$PnlPreviousPeriod {
+  const factory PnlPreviousPeriod({
+    required PnlPeriod period,
+    @JsonKey(name: 'revenue_total') required String revenueTotal,
+    @JsonKey(name: 'cost_total') required String costTotal,
+    @JsonKey(name: 'gross_profit') required String grossProfit,
+    @JsonKey(name: 'operating_expenses_total') required String operatingExpensesTotal,
+    @JsonKey(name: 'net_profit') required String netProfit,
+    @JsonKey(name: 'orders_recognized') required int ordersRecognized,
+  }) = _PnlPreviousPeriod;
+
+  factory PnlPreviousPeriod.fromJson(Map<String, dynamic> json) =>
+      _$PnlPreviousPeriodFromJson(json);
+}
+
+/// How far each headline figure moved since the previous period, as a signed percentage of the
+/// old figure's size («+12.5», «-3.0»). Null when the old figure was zero.
+@freezed
+abstract class PnlChanges with _$PnlChanges {
+  const factory PnlChanges({
+    String? revenue,
+    String? cost,
+    @JsonKey(name: 'gross_profit') String? grossProfit,
+    @JsonKey(name: 'net_profit') String? netProfit,
+  }) = _PnlChanges;
+
+  factory PnlChanges.fromJson(Map<String, dynamic> json) => _$PnlChangesFromJson(json);
 }
 
 /// What was made and never sold, over the same period.

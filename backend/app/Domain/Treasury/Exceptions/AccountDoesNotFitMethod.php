@@ -46,7 +46,19 @@ final class AccountDoesNotFitMethod extends DomainException
 
     public static function payable(string $account, string $field = 'treasury_account_id'): self
     {
-        return new self("«{$account}» حساب التزام — ليس فيه مال يُدفع منه", $field);
+        return new self("«{$account}» ذمة مالية — ليس فيها مال يُدفع منه", $field);
+    }
+
+    /** A receivable operation names a party's receivable on one side — TREASURY-DESIGN §٢٦. */
+    public static function notReceivable(string $account, string $field): self
+    {
+        return new self("«{$account}» ليس ذمة مالية لطرف", $field);
+    }
+
+    /** And a money account — cash, bank or wallet — on the other, when money moves. */
+    public static function notSpendable(string $account, string $field): self
+    {
+        return new self("«{$account}» ليس حساباً نقدياً يُستلم فيه المال أو يُدفع منه", $field);
     }
 
     public static function vendorPayable(string $account, string $field): self

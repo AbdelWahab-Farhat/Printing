@@ -6,8 +6,11 @@ namespace App\Application\Api\V1\Controllers;
 
 use App\Application\Api\V1\Requests\Auth\LoginRequest;
 use App\Application\Api\V1\Requests\Auth\RegisterRequest;
+use App\Application\Api\V1\Requests\User\SetUserPhotoRequest;
 use App\Application\Api\V1\Resources\UserResource;
 use App\Application\Controller;
+use App\Domain\Identity\Actions\RemoveUserPhoto;
+use App\Domain\Identity\Actions\SetUserPhoto;
 use App\Domain\Identity\AuthService;
 use App\Support\ResponseTrait;
 use Illuminate\Http\JsonResponse;
@@ -83,6 +86,31 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return $this->success(new UserResource($request->user()->load(self::IDENTITY_RELATIONS)));
+    }
+
+    /**
+     * Set my profile photo
+     *
+     * Multipart, field `photo`. Replaces the one already there and deletes its file. Answers with
+     * the same body as `me`, so the app can swap its signed-in user in one step.
+     */
+    public function setPhoto(SetUserPhotoRequest $request, SetUserPhoto $setPhoto): JsonResponse
+    {
+        $user = $setPhoto($request->user(), $request->file('photo'));
+
+        return $this->success(new UserResource($user->load(self::IDENTITY_RELATIONS)), 'تم حفظ الصورة الشخصية');
+    }
+
+    /**
+     * Remove my profile photo
+     *
+     * Idempotent: an account with no photo is already in the state this asks for.
+     */
+    public function removePhoto(Request $request, RemoveUserPhoto $removePhoto): JsonResponse
+    {
+        $user = $removePhoto($request->user());
+
+        return $this->success(new UserResource($user->load(self::IDENTITY_RELATIONS)), 'تم حذف الصورة الشخصية');
     }
 
     /**

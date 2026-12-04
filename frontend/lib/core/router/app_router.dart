@@ -22,6 +22,7 @@ import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/auth/presentation/views/login_page.dart';
 import 'package:dayaa/features/branches/branches_page.dart';
 import 'package:dayaa/features/business_fields/presentation/views/business_fields_page.dart';
+import 'package:dayaa/features/carrier/presentation/views/nawris_geography_page.dart';
 import 'package:dayaa/features/carrier/presentation/views/nawris_settlement_imports_page.dart';
 import 'package:dayaa/features/carrier/presentation/views/nawris_settlement_page.dart';
 import 'package:dayaa/features/cities/models/city.dart';
@@ -42,6 +43,14 @@ import 'package:dayaa/features/design_tickets/presentation/views/design_ticket_t
 import 'package:dayaa/features/design_tickets/presentation/views/design_tickets_page.dart';
 import 'package:dayaa/features/employee_wallet/presentation/views/employee_wallet_page.dart';
 import 'package:dayaa/features/employee_wallet/presentation/views/my_wallet_page.dart';
+import 'package:dayaa/features/followups/models/followup_models.dart';
+import 'package:dayaa/features/followups/presentation/views/customer_followup_log_page.dart';
+import 'package:dayaa/features/followups/presentation/views/followup_attempts_page.dart';
+import 'package:dayaa/features/followups/presentation/views/followup_board_page.dart';
+import 'package:dayaa/features/followups/presentation/views/followup_reassign_page.dart';
+import 'package:dayaa/features/followups/presentation/views/followup_settings_page.dart';
+import 'package:dayaa/features/followups/presentation/views/followup_workers_page.dart';
+import 'package:dayaa/features/followups/presentation/views/followups_page.dart';
 import 'package:dayaa/features/home/presentation/views/home_page.dart';
 import 'package:dayaa/features/instant_orders/presentation/views/instant_order_page.dart';
 import 'package:dayaa/features/internal_tickets/models/internal_ticket_query.dart';
@@ -105,6 +114,7 @@ import 'package:dayaa/features/purchase_orders/presentation/views/filtered_purch
 import 'package:dayaa/features/purchase_orders/presentation/views/purchase_order_detail_page.dart';
 import 'package:dayaa/features/purchase_orders/presentation/views/purchase_order_form_page.dart';
 import 'package:dayaa/features/purchase_orders/presentation/views/purchase_orders_page.dart';
+import 'package:dayaa/features/reports/presentation/views/discounted_orders_page.dart';
 import 'package:dayaa/features/reports/presentation/views/profit_and_loss_page.dart';
 import 'package:dayaa/features/reports/presentation/views/sales_statistics_page.dart';
 import 'package:dayaa/features/root/presentation/views/inventory_tab_page.dart';
@@ -131,6 +141,7 @@ import 'package:dayaa/features/tools/presentation/views/bag_preview_page.dart';
 import 'package:dayaa/features/tools/presentation/views/price_calculator_page.dart';
 import 'package:dayaa/features/tools/presentation/views/qr_tool_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/expense_categories_page.dart';
+import 'package:dayaa/features/treasury/presentation/views/treasury_account_order_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/treasury_account_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/treasury_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/treasury_settings_page.dart';
@@ -236,6 +247,30 @@ abstract final class Routes {
   /// «رسائل الزبائن» — the wording of the ready and return messages. Behind `settings.view`.
   static const String customerMessages = '/customer-messages';
 
+  /// «متابعة العملاء» — today's list. Behind `customer_followups.work`.
+  static const String followups = '/followups';
+
+  /// «إعدادات المتابعة». Behind `customer_followups.manage`.
+  static const String followupSettings = '/followup-settings';
+
+  /// «لوحة المتابعة». Behind `customer_followups.view_all` or `.manage`.
+  static const String followupBoard = '/followup-board';
+
+  /// The attempts behind a board number. Same grants as the board; opened only from it, with a
+  /// `FollowupAttemptsFilter` as the payload.
+  static const String followupBoardAttempts = '/followup-board/attempts';
+
+  /// «موظفو المتابعة». Same grants as the board.
+  static const String followupWorkers = '/followup-workers';
+
+  /// «نقل مهام بين الموظفين», opened from «موظفو المتابعة». Behind `customer_followups.manage`.
+  static const String followupReassign = '/followup-workers/reassign';
+
+  /// A colleague's list, from the board. Same grants as the board.
+  static const String followupsOfPath = '/followups/team/:id';
+
+  static String followupsOf(int userId) => '/followups/team/$userId';
+
   /// الحسابات والكاش — اللوحة، وصفحة الحساب الواحد.
   static const String treasury = '/treasury';
 
@@ -243,6 +278,9 @@ abstract final class Routes {
 
   /// «إعدادات المالية» — خلف `treasury.manage`.
   static const String treasurySettings = '/treasury/settings';
+
+  /// «ترتيب الحسابات» — behind `treasury.manage`. TREASURY-DESIGN §٢٦.
+  static const String treasuryAccountOrder = '/treasury/account-order';
 
   /// «تصنيفات المصروفات» — كانت قسماً في «إعدادات المالية».
   static const String expenseCategories = '/treasury/expense-categories';
@@ -263,6 +301,9 @@ abstract final class Routes {
 
   /// «تسوية ملف النورس» — خلف `orders.status.settled`. NAWRIS-SETTLEMENT-IMPORT.md.
   static const String nawrisSettlement = '/nawris-settlement';
+
+  /// The Nawris geography screen, behind `carrier.view`. The notification deep-links here.
+  static const String nawrisGeography = '/nawris-geography';
 
   static const String nawrisSettlementImports = '/nawris-settlement/imports';
 
@@ -352,6 +393,13 @@ abstract final class Routes {
   /// الأرباح والخسائر. A flat route with no id: the report is about a period the screen itself
   /// chooses, so there is nothing to put in the path.
   static const String profitAndLoss = '/reports/profit-loss';
+
+  /// «الطلبيات المخصومة» — the orders behind the report's discount line. The period rides in
+  /// the query, `?from=…&to=…`, because it is the report's and not this screen's to choose.
+  static const String profitAndLossDiscounts = '/reports/profit-loss/discounts';
+
+  static String profitAndLossDiscountsFor({required String from, required String to}) =>
+      Uri(path: profitAndLossDiscounts, queryParameters: {'from': from, 'to': to}).toString();
 
   /// إحصائيات المبيعات. A flat route with no id, for the same reason as the one above — and a
   /// sibling of it rather than a tab inside it, because the two answer to different permissions.
@@ -594,6 +642,9 @@ abstract final class Routes {
   static const String customerCommentsPath = '/customers/:id/comments';
 
   static String customerComments(int id) => '/customers/$id/comments';
+
+  /// «سجل المتابعة» of one customer.
+  static String customerFollowups(int id) => '/customers/$id/followups';
 
   /// «محفظة العميل» — خلف `customers.wallet.view`. Docs/payments/CUSTOMER-WALLET.md.
   static const String customerWalletPath = '/customers/:id/wallet';
@@ -887,6 +938,74 @@ abstract final class AppRouter {
         builder: (context, state) => const CustomerMessagesPage(),
       ),
       GoRoute(
+        path: Routes.followups,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.workCustomerFollowups) ? null : Routes.home,
+        builder: (context, state) => const FollowupsPage(),
+      ),
+      GoRoute(
+        path: Routes.followupBoard,
+        redirect: (context, state) => sl<Session>().canAny(const [
+          AppPermission.viewAllCustomerFollowups,
+          AppPermission.manageCustomerFollowups,
+        ])
+            ? null
+            : Routes.home,
+        builder: (context, state) => const FollowupBoardPage(),
+      ),
+      GoRoute(
+        path: Routes.followupBoardAttempts,
+        // No filter means the list was not opened from the board (a reload, a stray link):
+        // the board is where the question is asked.
+        redirect: (context, state) {
+          final allowed = sl<Session>().canAny(const [
+            AppPermission.viewAllCustomerFollowups,
+            AppPermission.manageCustomerFollowups,
+          ]);
+
+          if (!allowed) return Routes.home;
+
+          return state.payload is FollowupAttemptsFilter ? null : Routes.followupBoard;
+        },
+        builder: (context, state) =>
+            FollowupAttemptsPage(filter: state.payload! as FollowupAttemptsFilter),
+      ),
+      GoRoute(
+        path: Routes.followupWorkers,
+        redirect: (context, state) => sl<Session>().canAny(const [
+          AppPermission.viewAllCustomerFollowups,
+          AppPermission.manageCustomerFollowups,
+        ])
+            ? null
+            : Routes.home,
+        builder: (context, state) => const FollowupWorkersPage(),
+      ),
+      GoRoute(
+        path: Routes.followupReassign,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.manageCustomerFollowups) ? null : Routes.home,
+        builder: (context, state) => const FollowupReassignPage(),
+      ),
+      GoRoute(
+        path: Routes.followupsOfPath,
+        redirect: (context, state) => sl<Session>().canAny(const [
+          AppPermission.viewAllCustomerFollowups,
+          AppPermission.manageCustomerFollowups,
+        ])
+            ? null
+            : Routes.home,
+        builder: (context, state) => FollowupsPage(
+          assigneeId: int.parse(state.pathParameters['id']!),
+          assigneeName: state.payload as String?,
+        ),
+      ),
+      GoRoute(
+        path: Routes.followupSettings,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.manageCustomerFollowups) ? null : Routes.home,
+        builder: (context, state) => const FollowupSettingsPage(),
+      ),
+      GoRoute(
         path: Routes.treasury,
         builder: (context, state) => const TreasuryPage(),
       ),
@@ -943,6 +1062,12 @@ abstract final class AppRouter {
         builder: (context, state) => const NawrisSettlementPage(),
       ),
       GoRoute(
+        path: Routes.nawrisGeography,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.viewCarrierParcels) ? null : Routes.home,
+        builder: (context, state) => const NawrisGeographyPage(),
+      ),
+      GoRoute(
         path: Routes.nawrisSettlementImports,
         redirect: (context, state) =>
             sl<Session>().can(AppPermission.settleOrders) ? null : Routes.home,
@@ -961,6 +1086,12 @@ abstract final class AppRouter {
         redirect: (context, state) =>
             sl<Session>().can(AppPermission.manageTreasury) ? null : Routes.treasury,
         builder: (context, state) => const TreasurySettingsPage(),
+      ),
+      GoRoute(
+        path: Routes.treasuryAccountOrder,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.manageTreasury) ? null : Routes.treasury,
+        builder: (context, state) => const TreasuryAccountOrderPage(),
       ),
       GoRoute(
         path: Routes.expenseCategories,
@@ -1160,6 +1291,17 @@ abstract final class AppRouter {
             ? null
             : Routes.home,
         builder: (context, state) => const ProfitAndLossPage(),
+      ),
+      GoRoute(
+        path: Routes.profitAndLossDiscounts,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.viewProfitAndLossReport)
+            ? null
+            : Routes.home,
+        builder: (context, state) => DiscountedOrdersPage(
+          from: state.uri.queryParameters['from'] ?? '',
+          to: state.uri.queryParameters['to'] ?? '',
+        ),
       ),
       // **Guarded by its own grant, never by the one above.** The whole point of a separate
       // permission is that the press and the warehouse can be shown their own output without
@@ -1831,6 +1973,21 @@ abstract final class AppRouter {
               subject: CommentSubject.customer(int.parse(state.pathParameters['id']!)),
               // As above: whose notes these are, without a second request.
               ownerName: state.payload as String?,
+            ),
+          ),
+          // «سجل المتابعة» — behind any of the three follow-up grants, as on the server.
+          GoRoute(
+            path: 'followups',
+            redirect: (context, state) => sl<Session>().canAny(const [
+              AppPermission.workCustomerFollowups,
+              AppPermission.viewAllCustomerFollowups,
+              AppPermission.manageCustomerFollowups,
+            ])
+                ? null
+                : Routes.customer(int.parse(state.pathParameters['id']!)),
+            builder: (context, state) => CustomerFollowupLogPage(
+              customerId: int.parse(state.pathParameters['id']!),
+              customerName: state.payload as String?,
             ),
           ),
           // Guarded here rather than only on the arm that opens it, so a deep link cannot walk

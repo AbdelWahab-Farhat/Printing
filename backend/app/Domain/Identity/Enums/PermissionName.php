@@ -218,6 +218,12 @@ enum PermissionName: string
     // credited with. Granted on day one to the roles that can mark an order delivered. See
     // `UndoOrderDelivery`.
     case UndoOrderDelivery = 'orders.status.undo_delivery';
+
+    // **«تراجع عن الحالة» — one step back from wherever the order stands**, reversing what that
+    // move did: stock back to its batches, a deposit back out of the ledger, production costs
+    // taken off. Wider than every grant above it, so nobody holds it until the owner hands it out
+    // (owner's decision, 2026-11-30). See Docs/orders/ORDER-STATUS-UNDO.md.
+    case UndoOrderStatus = 'orders.status.undo';
     case RecordCourierReturn = 'orders.status.returned_courier';
     case RecordCarrierReturn = 'orders.status.returned_carrier';
     case RecordOfficeReturn = 'orders.status.returned_office';
@@ -403,6 +409,10 @@ enum PermissionName: string
     case AdjustTreasuryBalances = 'treasury.adjust';
     case ReverseTreasuryOperations = 'treasury.reverse';
     case ManageTreasury = 'treasury.manage';
+    // Receivables («الذمم المالية»): recording what a party owes us or what we owe them, and
+    // correcting money that landed in the wrong account. A trust apart from moving cash, so it is
+    // its own grant, and it also guards any older operation that touches a hand-kept receivable.
+    case ManageReceivables = 'treasury.receivables';
 
     // «محفظة الزبون» — Docs/payments/CUSTOMER-WALLET.md. Seeing a balance, putting money in at the
     // counter, correcting a balance by hand, and undoing a mistaken entry are four trusts. Paying
@@ -411,6 +421,9 @@ enum PermissionName: string
     case TopUpCustomerWallets = 'customers.wallet.topup';
     case AdjustCustomerWallets = 'customers.wallet.adjust';
     case ReverseCustomerWalletEntries = 'customers.wallet.reverse';
+    // On top of `customers.wallet.adjust`: a debit adjustment may take the wallet below zero, so
+    // the customer owes the shop. Granted to nobody by default — CUSTOMER-WALLET §٩.
+    case TakeCustomerWalletsBelowZero = 'customers.wallet.below_zero';
 
     // «محفظة الموظف» — Docs/employees/EMPLOYEE-WALLET-DESIGN.md §٦. ستُّ ثقاتٍ لا واحدة: استلامُ
     // مالٍ من موظف، ووعدُه بمالٍ (مصروفٌ على الشركة)، وصرفُ مالٍ له — ثلاثُ درجات، ومَن يعدّ الكاش
@@ -421,6 +434,10 @@ enum PermissionName: string
     case WithdrawFromEmployeeWallets = 'users.wallet.withdraw';
     case AdjustEmployeeWallets = 'users.wallet.adjust';
     case ReverseEmployeeWalletEntries = 'users.wallet.reverse';
+    // On top of `users.wallet.adjust` or `users.wallet.withdraw`: a debit adjustment or a
+    // withdrawal (an advance) may take the wallet below zero, so the employee owes the company.
+    // Granted to nobody by default — EMPLOYEE-WALLET-DESIGN §١٥.
+    case TakeEmployeeWalletsBelowZero = 'users.wallet.below_zero';
 
     // الشحن الإلكتروني عبر EzonePay — CUSTOMER-WALLET §٥. Seeing the attempts, asking EzonePay
     // about one again, and switching the methods and their limits. Recording EzonePay's payout to
@@ -493,6 +510,14 @@ enum PermissionName: string
     // The branch settings: active switch, default warehouse, accounts, employees, late hours.
     case ManageBranches = 'branches.manage';
 
+    // «متابعة العملاء» — Docs/customers/CUSTOMER-FOLLOWUP-PLAN.md. **Holding `work` is what puts
+    // an employee on the daily list**: the morning run hands tasks to its holders and nobody
+    // else, so administrators (who pass every check through `Gate::before`) never get tasks.
+    // Reading everyone's work and shaping the numbers are separate trusts.
+    case WorkCustomerFollowups = 'customer_followups.work';
+    case ViewAllCustomerFollowups = 'customer_followups.view_all';
+    case ManageCustomerFollowups = 'customer_followups.manage';
+
     public function label(): string
     {
         return match ($this) {
@@ -545,6 +570,7 @@ enum PermissionName: string
             self::SettleOrders => 'تسوية مبلغ الطلبية',
             self::UnsettleOrders => 'التراجع عن تسوية الطلبية',
             self::UndoOrderDelivery => 'التراجع عن تسليم الطلبية',
+            self::UndoOrderStatus => 'التراجع عن حالة الطلبية خطوةً إلى الوراء',
             self::RecordCourierReturn => 'تسجيل راجع لدى المندوب',
             self::RecordCarrierReturn => 'تسجيل راجع لدى شركة التوصيل',
             self::RecordOfficeReturn => 'تسجيل راجع مكتب',
@@ -596,16 +622,19 @@ enum PermissionName: string
             self::AdjustTreasuryBalances => 'جرد الحسابات',
             self::ReverseTreasuryOperations => 'عكس عملية على الحسابات',
             self::ManageTreasury => 'إدارة الحسابات والتصنيفات',
+            self::ManageReceivables => 'إدارة الذمم المالية وتصحيح الحركات',
             self::ViewCustomerWallets => 'عرض محافظ العملاء ومعاملاتها',
             self::TopUpCustomerWallets => 'شحن محفظة عميل',
             self::AdjustCustomerWallets => 'تعديل رصيد محفظة عميل',
             self::ReverseCustomerWalletEntries => 'عكس حركة على محفظة عميل',
+            self::TakeCustomerWalletsBelowZero => 'خصم من محفظة عميل تحت الصفر',
             self::ViewEmployeeWallets => 'عرض محافظ الموظفين ومعاملاتها',
             self::DepositToEmployeeWallets => 'إيداع مال استُلم من موظف',
             self::CreditEmployeeWallets => 'تسجيل مستحق لموظف',
             self::WithdrawFromEmployeeWallets => 'سحب من محفظة موظف',
             self::AdjustEmployeeWallets => 'تعديل رصيد محفظة موظف',
             self::ReverseEmployeeWalletEntries => 'عكس حركة على محفظة موظف',
+            self::TakeEmployeeWalletsBelowZero => 'خصم وسحب من محفظة موظف تحت الصفر',
             self::ViewOnlinePayments => 'عرض المدفوعات الإلكترونية',
             self::ReconcileOnlinePayments => 'إعادة التحقق من دفعة إلكترونية',
             self::ManageOnlinePaymentMethods => 'إدارة طرق الدفع الإلكتروني وحدودها',
@@ -625,6 +654,9 @@ enum PermissionName: string
             self::ChooseInstantOrderAccount => 'اختيار حساب غير حساب الفرع عند تسليم طلب فوري',
             self::DeliverBranchPickupOrders => 'تسليم طلبات «استلام مكتب» في فروعه فقط',
             self::ManageBranches => 'إدارة إعدادات الفروع',
+            self::WorkCustomerFollowups => 'تنفيذ مهام متابعة العملاء (تظهر له قائمة يومية)',
+            self::ViewAllCustomerFollowups => 'عرض مهام وسجل متابعة كل الموظفين',
+            self::ManageCustomerFollowups => 'إدارة إعدادات المتابعة وتوزيع المهام',
             self::ViewProfitAndLossReport => 'عرض تقرير الأرباح والخسائر',
             self::ViewSalesStatisticsReport => 'عرض إحصائيات المبيعات',
         };
@@ -670,6 +702,7 @@ enum PermissionName: string
             // roles screen is read by somebody deciding what a job involves.
             self::RecordPartialDelivery,
             self::UndoOrderDelivery, self::SettleOrders, self::UnsettleOrders,
+            self::UndoOrderStatus,
             self::RecordCourierReturn, self::RecordCarrierReturn,
             self::RecordOfficeReturn, self::ResendOrders,
             self::CancelOrders => 'حالات الطلبيات',
@@ -702,17 +735,20 @@ enum PermissionName: string
             self::RecordTreasuryOperations,
             self::AdjustTreasuryBalances,
             self::ReverseTreasuryOperations,
-            self::ManageTreasury => 'الحسابات والكاش',
+            self::ManageTreasury,
+            self::ManageReceivables => 'الحسابات والكاش',
             self::ViewCustomerWallets,
             self::TopUpCustomerWallets,
             self::AdjustCustomerWallets,
-            self::ReverseCustomerWalletEntries => 'محافظ العملاء',
+            self::ReverseCustomerWalletEntries,
+            self::TakeCustomerWalletsBelowZero => 'محافظ العملاء',
             self::ViewEmployeeWallets,
             self::DepositToEmployeeWallets,
             self::CreditEmployeeWallets,
             self::WithdrawFromEmployeeWallets,
             self::AdjustEmployeeWallets,
-            self::ReverseEmployeeWalletEntries => 'محافظ الموظفين',
+            self::ReverseEmployeeWalletEntries,
+            self::TakeEmployeeWalletsBelowZero => 'محافظ الموظفين',
             self::ViewOnlinePayments,
             self::ReconcileOnlinePayments,
             self::ManageOnlinePaymentMethods => 'الدفع الإلكتروني',
@@ -729,6 +765,9 @@ enum PermissionName: string
             self::ChooseInstantOrderAccount,
             self::DeliverBranchPickupOrders,
             self::ManageBranches => 'الطلبات الفورية والفروع',
+            self::WorkCustomerFollowups,
+            self::ViewAllCustomerFollowups,
+            self::ManageCustomerFollowups => 'متابعة العملاء',
         };
     }
 

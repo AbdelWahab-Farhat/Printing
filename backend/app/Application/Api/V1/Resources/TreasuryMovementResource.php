@@ -8,6 +8,7 @@ use App\Domain\Audit\Enums\AuditSubject;
 use App\Domain\Identity\Enums\PermissionName;
 use App\Domain\Treasury\Models\TreasuryMovement;
 use App\Domain\Treasury\Models\TreasuryOperation;
+use App\Domain\Treasury\Support\Money;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,7 +22,9 @@ class TreasuryMovementResource extends JsonResource
     public function toArray(Request $request): array
     {
         // Only an account's own ledger selects it; «المصاريف» spans accounts and has no balance.
+        // Read as the exact decimal the database summed, never through a float (§٢٦).
         $balanceAfter = $this->resource->getAttributes()['balance_after'] ?? null;
+        $balanceAfter = $balanceAfter === null ? null : Money::round((string) $balanceAfter);
         $operation = $this->relationLoaded('operation') ? $this->operation : null;
 
         return [
@@ -44,7 +47,9 @@ class TreasuryMovementResource extends JsonResource
             'dinar_amount' => $this->dinar_amount === null ? null : (string) $this->dinar_amount,
             // Signed, so a list can print «+50» and «−300» without knowing the rule.
             'signed_amount' => $this->signedAmount(),
-            'balance_after' => $balanceAfter === null ? null : number_format((float) $balanceAfter, 2, '.', ''),
+            'balance_after' => $balanceAfter,
+            // What the account stood at before this line — the statement prints both (§٢٦).
+            'balance_before' => $balanceAfter === null ? null : bcsub($balanceAfter, $this->signedAmount(), 2),
 
             'occurred_at' => $this->occurred_at?->toIso8601String(),
 
@@ -67,6 +72,33 @@ class TreasuryMovementResource extends JsonResource
                 'id' => $operation->employee->id,
                 'name' => $operation->employee->name,
             ],
+
+            // «تصحيح حركة مالية»: the line it corrects, and on that line, whether a standing
+            // correction has already moved its money to a party — §٢٦.
+            'corrects_movement_id' => $operation?->corrects_movement_id,
+            // The line it corrects, so the statement can name it.
+            'corrects_movement' => $this->when(
+                $operation !== null && $operation->relationLoaded('correctsMovement'),
+                fn (): ?array => ($line = $operation?->correctsMovement) === null ? null : [
+                    'id' => $line->id,
+                    'amount' => (string) $line->amount,
+                    'occurred_at' => $line->occurred_at?->toIso8601String(),
+                    'account_name' => $line->relationLoaded('account') ? $line->account?->name : null,
+                ],
+            ),
+            'is_corrected' => $this->when(
+                $this->relationLoaded('correctedBy'),
+                fn (): bool => $this->correctedBy !== null,
+            ),
+            // On the corrected line: the standing correction and the party its money went to.
+            'corrected_by' => $this->when(
+                $this->relationLoaded('correctedBy'),
+                fn (): ?array => ($correction = $this->correctedBy) === null ? null : [
+                    'operation_id' => $correction->id,
+                    'occurred_at' => $correction->occurred_at?->toIso8601String(),
+                    'party_name' => $correction->relationLoaded('toAccount') ? $correction->toAccount?->name : null,
+                ],
+            ),
 
             'is_reversal' => $this->isReversal(),
             'reverses_movement_id' => $this->reverses_movement_id,
@@ -116,6 +148,13 @@ class TreasuryMovementResource extends JsonResource
             return false;
         }
 
-        return (bool) $request->user()?->can(PermissionName::ReverseTreasuryOperations->value);
+        $user = $request->user();
+
+        if (! $user?->can(PermissionName::ReverseTreasuryOperations->value)) {
+            return false;
+        }
+
+        // A receivable's line is undone by whoever may record one — §٢٦.
+        return ! $operation->touchesReceivable() || $user->can(PermissionName::ManageReceivables->value);
     }
 }

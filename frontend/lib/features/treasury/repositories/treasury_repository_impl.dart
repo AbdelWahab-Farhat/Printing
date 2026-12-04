@@ -37,12 +37,21 @@ class TreasuryRepositoryImpl implements TreasuryRepository {
     int? perPage,
     MovementFilter filter = MovementFilter.all,
     String? search,
+    DateTime? from,
+    DateTime? to,
   }) {
     return safePaginatedRequest<TreasuryMovement>(
       () => _dio.get(
         TreasuryEndpoints.movements(accountId),
         // المفاتيح الفارغة تُحذف ولا تُرسل — RULES §٦.
-        queryParameters: {'page': page, 'per_page': ?perPage, ...filter.query, 'search': ?search},
+        queryParameters: {
+          'page': page,
+          'per_page': ?perPage,
+          ...filter.query,
+          'search': ?search,
+          if (from != null) 'from': _day(from),
+          if (to != null) 'to': _day(to),
+        },
       ),
       parseItem: (json) => TreasuryMovement.fromJson(json),
     );
@@ -151,6 +160,10 @@ class TreasuryRepositoryImpl implements TreasuryRepository {
     String? rate,
     String? occurredAt,
     bool confirmBeforeCount = false,
+    int? correctsMovementId,
+    // A receivable's opening or count: true says the figure is owed to us («لنا»), false that
+    // we owe it («علينا»). Null sends nothing, and the server takes «علينا» (§٢٦).
+    bool? owedToUs,
   }) {
     return safeRequest<TreasuryOperation>(
       () => _dio.post(
@@ -170,6 +183,8 @@ class TreasuryRepositoryImpl implements TreasuryRepository {
           'client_token': ?clientToken,
           'occurred_at': ?occurredAt,
           if (confirmBeforeCount) 'confirm_before_count': true,
+          'corrects_movement_id': ?correctsMovementId,
+          if (owedToUs != null) 'balance_side': owedToUs ? 'owed_to_us' : 'we_owe',
         },
       ),
       parse: (data) => TreasuryOperation.fromJson(data as Map<String, dynamic>),
@@ -193,11 +208,13 @@ class TreasuryRepositoryImpl implements TreasuryRepository {
     required String name,
     bool? requiresEmployee,
     bool? isActive,
+    bool? countsInProfit,
   }) {
     final body = <String, dynamic>{
       'name': name,
       'requires_employee': ?requiresEmployee,
       'is_active': ?isActive,
+      'counts_in_profit': ?countsInProfit,
     };
 
     return safeRequest<ExpenseCategory>(
@@ -280,11 +297,14 @@ class TreasuryRepositoryImpl implements TreasuryRepository {
   }
 
   @override
-  Future<Either<Failure, List<ExpenseCategory>>> expenseCategories({bool activeOnly = true}) {
+  Future<Either<Failure, List<ExpenseCategory>>> expenseCategories({
+    bool activeOnly = true,
+    bool income = false,
+  }) {
     return safeRequest<List<ExpenseCategory>>(
       () => _dio.get(
         TreasuryEndpoints.expenseCategories,
-        queryParameters: {if (activeOnly) 'active_only': 1},
+        queryParameters: {if (activeOnly) 'active_only': 1, if (income) 'kind': 'income'},
       ),
       parse: (data) => [
         for (final row in (data as List<dynamic>).whereType<Map<String, dynamic>>())
@@ -365,6 +385,14 @@ class TreasuryRepositoryImpl implements TreasuryRepository {
     return safeRequest<VendorAccount>(
       () => _dio.get(TreasuryEndpoints.vendorPayments(vendorId)),
       parse: (data) => VendorAccount.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, Unit>> reorderAccounts(List<int> accountIds) {
+    return safeRequest<Unit>(
+      () => _dio.put(TreasuryEndpoints.accountOrder, data: {'account_ids': accountIds}),
+      parse: (_) => unit,
     );
   }
 

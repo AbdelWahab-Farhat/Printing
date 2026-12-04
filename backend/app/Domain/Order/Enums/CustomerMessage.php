@@ -8,7 +8,8 @@ use App\Domain\Delivery\Enums\FulfilmentType;
 
 /**
  * The texts staff copy and send on WhatsApp — five to the customer and one to the vendor of an
- * outsourced order — and which one an order gets is decided here.
+ * outsourced order, plus the three follow-up texts of «متابعة العملاء» — and which one an order
+ * gets is decided here.
  *
  * Each has a built-in wording ({@see defaultBody()}) and an optional override the admin types on
  * «نصوص الرسائل» in the settings, stored in {@see settingColumn()} on `company_settings`. Null
@@ -42,7 +43,20 @@ enum CustomerMessage: string
     /** The courier's number, so the customer can ring the man holding the parcel. */
     case CourierContact = 'courier_contact';
 
+    /**
+     * The three follow-up texts on «متابعة العملاء», one per task reason — CUSTOMER-FOLLOWUP-PLAN
+     * §4. They name the customer, not an order, so their one placeholder is
+     * {@see CUSTOMER_NAME_PLACEHOLDER}.
+     */
+    case FollowupLapsed = 'followup_lapsed';
+
+    case FollowupDelivered = 'followup_delivered';
+
+    case FollowupCallback = 'followup_callback';
+
     public const INVOICE_PLACEHOLDER = '{رقم_الفاتورة}';
+
+    public const CUSTOMER_NAME_PLACEHOLDER = '{اسم_العميل}';
 
     public const ITEMS_PLACEHOLDER = '{الأصناف}';
 
@@ -64,6 +78,9 @@ enum CustomerMessage: string
                 self::COURIER_PHONE_PLACEHOLDER,
                 self::SHIPMENT_CODE_PLACEHOLDER,
             ],
+            self::FollowupLapsed,
+            self::FollowupDelivered,
+            self::FollowupCallback => [self::CUSTOMER_NAME_PLACEHOLDER],
             default => [self::INVOICE_PLACEHOLDER],
         };
     }
@@ -121,6 +138,9 @@ enum CustomerMessage: string
             self::ReturnCarrier => 'رسالة الراجع — راجع لدى شركة التوصيل',
             self::VendorRequest => 'رسالة المورد — طلبيات التصنيع',
             self::CourierContact => 'رسالة المندوب — رقم المندوب للزبون',
+            self::FollowupLapsed => 'رسالة المتابعة — عميل منقطع',
+            self::FollowupDelivered => 'رسالة المتابعة — بعد الاستلام',
+            self::FollowupCallback => 'رسالة المتابعة — موعد متفق عليه',
         };
     }
 
@@ -137,6 +157,7 @@ enum CustomerMessage: string
         $items = self::ITEMS_PLACEHOLDER;
         $courierPhone = self::COURIER_PHONE_PLACEHOLDER;
         $shipmentCode = self::SHIPMENT_CODE_PLACEHOLDER;
+        $name = self::CUSTOMER_NAME_PLACEHOLDER;
 
         return implode("\n\n", match ($this) {
             self::ReadyPickup => [
@@ -167,6 +188,23 @@ enum CustomerMessage: string
                 'أهلا وسهلا بيك ، يومك طيب إن شاء الله',
                 "طلبيتك رقم الفاتورة : [ {$invoice} ] مع مندوب التوصيل الآن .\nرقم المندوب : {$courierPhone}\nكود الشحنة : {$shipmentCode}",
                 'تقدر تتواصل مع المندوب مباشرة لترتيب الاستلام .',
+            ],
+            // The follow-up texts are drafts for the owner to reword on «نصوص الرسائل»
+            // (2026-11-28): no company name, so they fit whichever brand the employee writes for.
+            self::FollowupLapsed => [
+                "أهلا وسهلا {$name} ، يومك طيب إن شاء الله",
+                'افتقدناك من فترة ، وحبينا نطمنوا عليك .',
+                'عندنا تصاميم وعروض جديدة على الأكياس المطبوعة ، تحب نرسلولك التفاصيل ؟',
+            ],
+            self::FollowupDelivered => [
+                "أهلا وسهلا {$name} ، يومك طيب إن شاء الله",
+                'إن شاء الله وصلتك طلبيتك وعجبتك .',
+                'طمنا على رأيك في الجودة والتوصيل ، يهمنا نسمعوا منك .',
+            ],
+            self::FollowupCallback => [
+                "أهلا وسهلا {$name} ، يومك طيب إن شاء الله",
+                'حسب ما اتفقنا ، نتواصلوا معاك اليوم .',
+                'شن رأيك نكملوا ؟',
             ],
         });
     }

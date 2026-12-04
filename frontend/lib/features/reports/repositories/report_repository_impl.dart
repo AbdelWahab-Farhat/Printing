@@ -1,7 +1,9 @@
 import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/network/api_endpoints.dart';
+import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/core/network/safe_request.dart';
+import 'package:dayaa/features/reports/models/discounted_order.dart';
 import 'package:dayaa/features/reports/models/profit_and_loss_summary.dart';
 import 'package:dayaa/features/reports/models/sales_statistics.dart';
 import 'package:dayaa/features/reports/repositories/report_repository.dart';
@@ -32,6 +34,22 @@ class ReportRepositoryImpl implements ReportRepository {
         queryParameters: <String, dynamic>{'from': from, 'to': to},
       ),
       parse: (data) => ProfitAndLossSummary.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  /// A list, so [safePaginatedRequest]: this endpoint does send `meta`.
+  @override
+  Future<Either<Failure, Paginated<DiscountedOrder>>> discountedOrders({
+    required String from,
+    required String to,
+    required int page,
+  }) {
+    return safePaginatedRequest<DiscountedOrder>(
+      () => _dio.get(
+        ReportEndpoints.discountedOrders,
+        queryParameters: <String, dynamic>{'from': from, 'to': to, 'page': page},
+      ),
+      parseItem: DiscountedOrder.fromJson,
     );
   }
 

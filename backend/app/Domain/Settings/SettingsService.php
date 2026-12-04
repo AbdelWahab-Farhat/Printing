@@ -122,6 +122,21 @@ final class SettingsService
     }
 
     /**
+     * Writes the follow-up numbers from «إعدادات المتابعة».
+     *
+     * @param  array<string, int|list<int>>  $columns  Column => value; only the columns named change.
+     */
+    public function updateFollowupSettings(array $columns, ?int $actorId): CompanySetting
+    {
+        $settings = $this->current();
+        $settings->fill($columns);
+        $settings->updated_by = $actorId;
+        $settings->save();
+
+        return $settings;
+    }
+
+    /**
      * Writes the admin's wording of the customer messages.
      *
      * @param  array<string, string|null>  $messages  Column => text. Only the columns named are

@@ -1,5 +1,6 @@
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
+import 'package:dayaa/core/widgets/employee_avatar.dart';
 import 'package:dayaa/core/widgets/search_field.dart';
 import 'package:dayaa/features/internal_tickets/models/internal_ticket.dart';
 import 'package:flutter/material.dart';
@@ -91,13 +92,18 @@ class _ColleagueSheetState extends State<_ColleagueSheet> {
                         final colleague = shown[index];
 
                         return ListTile(
-                          leading: CircleAvatar(
-                            backgroundColor: scheme.primaryContainer,
-                            child: Text(
-                              colleague.name.characters.firstOrNull ?? '؟',
-                              style: TextStyle(
-                                color: scheme.onPrimaryContainer,
-                                fontWeight: FontWeight.w800,
+                          leading: EmployeeAvatar(
+                            photoUrl: colleague.photoUrl,
+                            // CircleAvatar's own default diameter, so rows keep their height.
+                            size: 40,
+                            fallback: CircleAvatar(
+                              backgroundColor: scheme.primaryContainer,
+                              child: Text(
+                                colleague.name.characters.firstOrNull ?? '؟',
+                                style: TextStyle(
+                                  color: scheme.onPrimaryContainer,
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                           ),

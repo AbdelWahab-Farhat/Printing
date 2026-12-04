@@ -32,6 +32,13 @@ abstract interface class AuthRepository {
   /// see the implementation for why.
   Future<Either<Failure, Unit>> logout();
 
+  /// Sets my profile photo from a file on the phone, and takes the account the server answers
+  /// with as the signed-in one.
+  Future<Either<Failure, AuthUser>> setMyPhoto({required String path, required String filename});
+
+  /// Removes my profile photo. Removing one that is not there is not an error.
+  Future<Either<Failure, AuthUser>> removeMyPhoto();
+
   /// Whether a token was found on this device. Cheap and synchronous — used to decide where
   /// to send someone at start-up before any request is made.
   bool get hasStoredToken;

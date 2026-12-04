@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Activitylog\Models\Concerns\CausesActivity;
 use Spatie\Permission\Traits\HasRoles;
@@ -136,6 +137,33 @@ class User extends Authenticatable implements HasAuditTrail
     public function isAdmin(): bool
     {
         return $this->hasRole(RoleName::Admin->value);
+    }
+
+    /**
+     * Whether this employee has a profile photo. Written only by `SetUserPhoto` and
+     * `RemoveUserPhoto`; both columns are absent from {@see Fillable} on purpose.
+     */
+    public function hasPhoto(): bool
+    {
+        return $this->photo_disk !== null && $this->photo_path !== null;
+    }
+
+    /**
+     * The profile photo's URL, built on demand from the disk it lives on — never stored, for the
+     * reason `HasStoredFile` gives. Null when there is no photo; the app then draws the first
+     * letter of the name.
+     */
+    public function photoUrl(): ?string
+    {
+        if (! $this->hasPhoto()) {
+            return null;
+        }
+
+        $disk = Storage::disk((string) $this->photo_disk);
+
+        return $disk->providesTemporaryUrls()
+            ? $disk->temporaryUrl((string) $this->photo_path, now()->addMinutes(config('media.temporary_url_minutes')))
+            : $disk->url((string) $this->photo_path);
     }
 
     /**

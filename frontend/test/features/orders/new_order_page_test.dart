@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/print_colors/print_color.dart';
+import 'package:dayaa/core/router/pop_result.dart';
 import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/cities/models/city.dart';
@@ -18,6 +21,8 @@ import 'package:dayaa/features/customers/usecases/set_customer_activation.dart';
 import 'package:dayaa/features/customers/usecases/set_customer_design_colors.dart';
 import 'package:dayaa/features/customers/usecases/upload_customer_design.dart';
 import 'package:dayaa/features/orders/models/new_order.dart';
+import 'package:dayaa/features/orders/models/order.dart';
+import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/orders/presentation/viewmodel/line_quote_cubit.dart';
 import 'package:dayaa/features/orders/presentation/viewmodel/take_order_cubit.dart';
 import 'package:dayaa/features/orders/presentation/views/new_order_page.dart';
@@ -29,6 +34,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
 /// طلبية جديدة, as it is seen.
@@ -641,4 +647,121 @@ void main() {
       expect(find.text('تعديل الألوان'), findsOneWidget);
     });
   });
+
+  // Where the form goes once the order is saved. Inside a real router, because the bug this
+  // guards was the router's: a route left by `pushReplacement` never answers its opener, so
+  // «طلبية جديدة» on a follow-up task never heard back and the call was never recorded.
+  group('once the order is saved', () {
+    late _SavedOrderCubit cubit;
+
+    const saved = Order(
+      id: 41,
+      code: '1337',
+      status: OrderStatus.taken,
+      statusLabel: 'جديدة',
+      isFinal: false,
+      customerId: 7,
+      cityId: 1,
+      designSource: 'none',
+      cityName: 'طرابلس',
+      fulfilmentTypeLabel: 'استلام مكتب',
+      isOfficePickup: true,
+      designSourceLabel: 'بدون تصميم',
+      itemsTotal: '32.00',
+      designFee: '0.00',
+      deliveryPrice: '0.00',
+      discount: '0.00',
+      grandTotal: '32.00',
+      paidAmount: '0.00',
+      remainingAmount: '32.00',
+    );
+
+    setUp(() async {
+      cubit = _SavedOrderCubit(orders);
+      await sl.unregister<TakeOrderCubit>();
+      sl.registerFactoryParam<TakeOrderCubit, int, void>((_, _) => cubit);
+      session.adopt(userWith(['orders.manage']));
+    });
+
+    Widget routed(void Function(BuildContext context) open) => ScreenUtilInit(
+      designSize: const Size(430, 932),
+      builder: (context, _) => MaterialApp.router(
+        locale: const Locale('ar'),
+        supportedLocales: const [Locale('ar')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        routerConfig: GoRouter(
+          routes: [
+            GoRoute(
+              path: '/',
+              builder: (context, _) => Scaffold(
+                body: TextButton(onPressed: () => open(context), child: const Text('افتح')),
+              ),
+            ),
+            GoRoute(path: '/new', builder: (_, _) => const NewOrderPage(customerId: 7)),
+            GoRoute(
+              path: '/orders/:id',
+              builder: (_, state) => Scaffold(body: Text('الطلبية ${state.pathParameters['id']}')),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    testWidgets('an opener waiting on the order gets it, and the form closes', (tester) async {
+      // Arrange
+      Order? handed;
+      var answered = false;
+      await tester.pumpWidget(
+        routed((context) async {
+          handed = await context.pushForResult<Order>('/new');
+          answered = true;
+        }),
+      );
+      await tester.tap(find.text('افتح'));
+      await tester.pumpAndSettle();
+
+      // Act
+      cubit.saved(saved);
+      await tester.pumpAndSettle();
+
+      // Assert — back on the opener, which goes to the order itself.
+      expect(answered, isTrue);
+      expect(handed?.id, 41);
+      expect(find.text('افتح'), findsOneWidget);
+      expect(find.text('الطلبية 41'), findsNothing);
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('any other opener lands on the order, with the form gone', (tester) async {
+      // Arrange
+      await tester.pumpWidget(routed((context) => unawaited(context.push<void>('/new'))));
+      await tester.tap(find.text('افتح'));
+      await tester.pumpAndSettle();
+
+      // Act
+      cubit.saved(saved);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('الطلبية 41'), findsOneWidget);
+      expect(find.byType(NewOrderPage), findsNothing);
+
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    });
+  });
+}
+
+/// The real Cubit, with a way to say «the server stored it» without filling a form in — what
+/// the form does next is the thing under test, not how the lines are typed.
+class _SavedOrderCubit extends TakeOrderCubit {
+  _SavedOrderCubit(OrderRepository orders) : super(takeOrder: TakeOrder(orders), customerId: 7);
+
+  void saved(Order order) => emit(TakeOrderState.success(order));
 }

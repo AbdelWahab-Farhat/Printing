@@ -1,8 +1,11 @@
 <?php
 
 use App\Application\Api\V1\Middleware\DeshapeArabicInput;
+use App\Domain\Carrier\CarrierService;
+use App\Domain\Carrier\Enums\NawrisGeographyTrigger;
 use App\Support\ApiEnvelope;
 use App\Support\Exceptions\ProvidesApiFailure;
+use App\Support\Exceptions\ProvidesApiFailureData;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Console\Scheduling\Schedule;
@@ -83,6 +86,24 @@ return Application::configure(basePath: dirname(__DIR__))
             ->dailyAt('08:00')
             ->timezone((string) config('app.business_timezone', 'Africa/Tripoli'))
             ->withoutOverlapping();
+
+        // «متابعة العملاء»: today's follow-up tasks, at 07:00 Tripoli. Idempotent; on an off day it
+        // only closes stale tasks. A missed run is caught up when an employee opens the screen.
+        // CUSTOMER-FOLLOWUP-PLAN.md D14.
+        $schedule->command('followups:generate')
+            ->dailyAt('07:00')
+            ->timezone((string) config('app.business_timezone', 'Africa/Tripoli'))
+            ->withoutOverlapping();
+
+        // Nawris geography: their governments and areas against our cities and regions, at 03:00
+        // Tripoli. A closure rather than a command because the job needs a run row first. With no
+        // courier key there is nothing to compare, so it stays quiet.
+        $schedule->call(fn () => app(CarrierService::class)->startGeographySync(NawrisGeographyTrigger::Schedule, false, null))
+            ->name('nawris:geography-sync')
+            ->dailyAt('03:00')
+            ->timezone((string) config('app.business_timezone', 'Africa/Tripoli'))
+            ->when(fn () => filled(config('services.nawris.authentication_key')))
+            ->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         // An unauthenticated API request must never redirect to a web login page — there
@@ -112,7 +133,12 @@ return Application::configure(basePath: dirname(__DIR__))
         // rendered correctly the moment it is written, with no registration step to forget.
         $exceptions->render(function (ProvidesApiFailure $e, Request $request) {
             return $request->is('api/*')
-                ? ApiEnvelope::fail($e->userMessage(), $e->httpStatus(), $e->fieldErrors() ?: null)
+                ? ApiEnvelope::fail(
+                    $e->userMessage(),
+                    $e->httpStatus(),
+                    $e->fieldErrors() ?: null,
+                    $e instanceof ProvidesApiFailureData ? $e->failureData() : null,
+                )
                 : null;
         });
 

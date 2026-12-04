@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/core/files/local_files.dart';
 import 'package:dayaa/core/network/api_endpoints.dart';
 import 'package:dayaa/core/network/safe_request.dart';
 import 'package:dayaa/core/push/push_service.dart';
@@ -141,6 +142,42 @@ class AuthRepositoryImpl implements AuthRepository {
     _session.clear();
 
     return result.map((_) => unit);
+  }
+
+  @override
+  Future<Either<Failure, AuthUser>> setMyPhoto({required String path, required String filename}) {
+    return _adoptAnswer(
+      safeRequest<AuthUser>(
+        () async => _dio.post(
+          AuthEndpoints.mePhoto,
+          // Streamed from disk, as every upload in this app is.
+          data: FormData.fromMap(<String, dynamic>{
+            'photo': await LocalFiles.multipart(path, filename: filename),
+          }),
+        ),
+        parse: (data) => AuthUser.fromJson(data as Map<String, dynamic>),
+      ),
+    );
+  }
+
+  @override
+  Future<Either<Failure, AuthUser>> removeMyPhoto() {
+    return _adoptAnswer(
+      safeRequest<AuthUser>(
+        () => _dio.delete(AuthEndpoints.mePhoto),
+        parse: (data) => AuthUser.fromJson(data as Map<String, dynamic>),
+      ),
+    );
+  }
+
+  /// The server answers a photo change with the whole signed-in account, permissions included,
+  /// so it becomes the session's — here, beside the other adopts, for the reason [_session]
+  /// gives.
+  Future<Either<Failure, AuthUser>> _adoptAnswer(Future<Either<Failure, AuthUser>> request) async {
+    final result = await request;
+    result.fold((_) {}, _session.adopt);
+
+    return result;
   }
 
   @override

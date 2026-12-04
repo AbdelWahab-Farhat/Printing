@@ -77,9 +77,11 @@ class HomeController extends Controller
             'daily_orders' => $totals['daily'],
             'monthly_orders' => $totals['monthly'],
             'customers_count' => $this->customers->count(),
-            // Unfiltered: the board is about the whole shop, not about a list somebody is
-            // looking at. The same query the orders screen's own chips are counted from.
-            'status_counts' => $this->orders->statusCounts(new OrderFilters),
+            // The whole shop's **normal** orders, not a list somebody is looking at. Instant
+            // orders are counted on their own board below, in their own tab beside this one
+            // (owner's call, 2026-11-29), so counting them here too would count them twice.
+            // The app opens each card with the same `order_type=normal`.
+            'status_counts' => $this->orders->statusCounts(new OrderFilters(orderType: OrderType::Normal)),
             // The money axis, beside the workflow one. «كم طلبية لم تُدفع» is the question the
             // shop opens the app to ask, and it is not answerable from any of the four counts
             // above — being paid and being finished are different things.

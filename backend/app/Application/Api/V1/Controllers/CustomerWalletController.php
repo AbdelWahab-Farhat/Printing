@@ -10,6 +10,7 @@ use App\Application\Api\V1\Requests\Wallet\TopUpWalletRequest;
 use App\Application\Api\V1\Resources\CustomerWalletEntryResource;
 use App\Application\Controller;
 use App\Domain\Customer\Models\Customer;
+use App\Domain\Identity\Enums\PermissionName;
 use App\Domain\Identity\Models\User;
 use App\Domain\Wallet\DTOs\TopUpData;
 use App\Domain\Wallet\Enums\WalletEntryType;
@@ -108,7 +109,8 @@ class CustomerWalletController extends Controller
     /**
      * Adjust a balance
      *
-     * A correction by hand, with a reason. A debit may not take the wallet below zero.
+     * A correction by hand, with a reason. A debit may not take the wallet below zero unless the
+     * caller also holds `customers.wallet.below_zero`; then the customer owes the shop.
      */
     public function adjust(AdjustWalletRequest $request, Customer $customer): JsonResponse
     {
@@ -118,6 +120,7 @@ class CustomerWalletController extends Controller
             $request->validated('direction') === 'credit',
             (string) $request->validated('reason'),
             $this->actorId($request),
+            mayGoBelowZero: (bool) $request->user()?->can(PermissionName::TakeCustomerWalletsBelowZero->value),
         );
 
         return $this->created($this->written($entry), 'تم تعديل الرصيد');

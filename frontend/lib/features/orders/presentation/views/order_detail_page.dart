@@ -45,9 +45,8 @@ import 'package:dayaa/features/orders/presentation/widgets/order_timeline.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_totals.dart';
 import 'package:dayaa/features/orders/presentation/widgets/record_scrap_sheet.dart';
 import 'package:dayaa/features/orders/presentation/widgets/record_vendor_cost_sheet.dart';
-import 'package:dayaa/features/orders/presentation/widgets/reinstate_order_dialog.dart';
 import 'package:dayaa/features/orders/presentation/widgets/stock_effect_dialog.dart';
-import 'package:dayaa/features/orders/presentation/widgets/undo_order_step_dialog.dart';
+import 'package:dayaa/features/orders/presentation/widgets/undo_status_dialog.dart';
 import 'package:dayaa/features/orders/usecases/record_scrap_loss.dart';
 import 'package:dayaa/features/orders/usecases/record_vendor_cost.dart';
 import 'package:dayaa/features/orders/usecases/set_order_shortages.dart';
@@ -138,9 +137,9 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
             onOpenPayments: _openPayments,
             onArchive: _archive,
             onRestore: _restore,
-            // ما أجاب عنه الخادم، والأرشيف وحده شرطٌ يتركه للطلبية — كما في «تراجع عن الإلغاء».
-            onUnsettle: order.canUnsettle && !order.isArchived ? _unsettle : null,
-            onUndoDelivery: order.canUndoDelivery && !order.isArchived ? _undoDelivery : null,
+            // The server's answer (grant and timeline); الأرشيف is read off the order. See
+            // [Order.canUndoStatus].
+            onUndoStatus: order.canUndoStatus ? _undoStatus : null,
           );
         },
       ),
@@ -234,20 +233,6 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
               // «إعادة إبلاغ نورس» on the red line — the same grant as every other carrier act.
               onSyncCarrierMoney: sl<Session>().can(AppPermission.manageCarrierParcels)
                   ? _syncCarrierMoney
-                  : null,
-              // **Not gated here, and that is the point.** Whether the undo is on offer is
-              // three conditions the server already answered — cancelled, granted, and a
-              // timeline that records what it was cancelled from — and it sent the answer as
-              // `reinstateTo`. A permission check in Dart beside it would be a fourth opinion
-              // with nothing keeping it honest.
-              //
-              // **الأرشيف is the one condition the server does not fold into that answer**:
-              // `reinstate_to` is sent on a trashed order too, where every write route refuses
-              // it — so the button would sit under a note that has just said the order is in
-              // الأرشيف and earn a 404 for whoever believed it. Read off the order's own
-              // `deleted_at` rather than from a grant, so it stays one fact and not a rule.
-              onReinstate: state.order!.canReinstate && !state.order!.isArchived
-                  ? _reinstate
                   : null,
               // **مرسومٌ للجميع، ومقفلٌ لمن لا يملك المنح** — قاعدة «مستعجلة» نفسها: «أُرسلت
               // الرسالة أمس» واقعةٌ تُقرأ، ومن يقرأ الطلبية يقرؤها. والقفل ثلاثة أسباب في سطر:
@@ -777,87 +762,41 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
     if (updated != null) context.handBack(updated);
   }
 
-  Future<void> _reinstate(BuildContext context) async {
+  /// «تراجع إلى «X»» — asks the server what the undo would do, shows it, and runs it.
+  ///
+  /// The plan is read on every tap (see [OrderDetailCubit.previewUndo]); the dialog sends the
+  /// request itself so it can hang an unanswered question's error under that question. What it
+  /// hands back is a refusal with no box in the dialog — said here, in the server's own Arabic.
+  Future<void> _undoStatus(BuildContext context) async {
     final cubit = context.read<OrderDetailCubit>();
     final order = cubit.state.order;
     if (order == null) return;
 
-    final draft = await showReinstateOrderDialog(context: context, order: order);
-    if (draft == null || !context.mounted) return;
+    final preview = await cubit.previewUndo();
+    if (preview == null || !context.mounted) return;
 
-    final failure = await cubit.reinstate(reason: draft.reason);
-    if (!context.mounted) return;
+    final plan = preview.fold((failure) {
+      context.showFailure(failure);
 
-    if (failure != null) {
-      // The server's own Arabic. «لا يوجد في سجل الطلبية الحالة التي أُلغيت منها» names what is
-      // wrong and could not be written here without guessing at the timeline.
+      return null;
+    }, (plan) => plan);
+    if (plan == null) return;
+
+    final outcome = await showUndoStatusDialog(
+      context: context,
+      plan: plan,
+      send: ({required reason, required answers}) =>
+          cubit.undoStatus(fromStatus: plan.from, reason: reason, answers: answers),
+    );
+    if (outcome == null || !context.mounted) return;
+
+    if (outcome.failure case final failure?) {
       context.showFailure(failure);
 
       return;
     }
 
     final updated = cubit.state.order;
-    if (updated == null) return;
-
-    context.showSuccess('رجعت الطلبية إلى «${updated.statusLabel}»');
-    context.handBack(updated);
-  }
-
-  /// «تراجع عن التسوية» — asked with a required reason, answered with the order as it now is.
-  Future<void> _unsettle(BuildContext context) async {
-    final cubit = context.read<OrderDetailCubit>();
-
-    final reason = await showUndoOrderStepDialog(
-      context: context,
-      title: 'تراجع عن التسوية',
-      body: 'ترجع الطلبية إلى «تم الاستلام»، ويبقى التسوية وتاريخها في سجل الطلبية.',
-      warning:
-          'لا تتغيّر الدفعات بهذا وحده. هو ما يسمح بعدها بإلغاء دفعة أو ردّ مبلغ يجعل الطلبية مدينة.',
-    );
-    if (reason == null || !context.mounted) return;
-
-    final failure = await cubit.unsettle(reason: reason);
-    if (!context.mounted) return;
-
-    _afterUndo(context, failure);
-  }
-
-  /// «تراجع عن التسليم» — the destination is the server's, named on the button and here.
-  Future<void> _undoDelivery(BuildContext context) async {
-    final cubit = context.read<OrderDetailCubit>();
-    final order = cubit.state.order;
-    if (order == null) return;
-
-    final destination = order.undoDeliveryToLabel ?? order.undoDeliveryTo?.label ?? '';
-
-    final reason = await showUndoOrderStepDialog(
-      context: context,
-      title: 'تراجع عن التسليم',
-      body: 'ترجع الطلبية إلى «$destination» — الحالة التي سُلِّمت منها. ويبقى التسليم في سجل الطلبية.',
-      warning:
-          'يُعكس ربح المستثمرين من هذه الطلبية ويُقيَّد من جديد عند التسليم التالي. '
-          'المبلغ المقبوض عند الباب يبقى مسجّلاً، والمخزون لا يتحرّك.',
-    );
-    if (reason == null || !context.mounted) return;
-
-    final failure = await cubit.undoDelivery(reason: reason);
-    if (!context.mounted) return;
-
-    _afterUndo(context, failure);
-  }
-
-  /// What both undos do with the answer — the server's own Arabic on a refusal (a delivery Nawris
-  /// reported, a partial one), and the new status on success.
-  void _afterUndo(BuildContext context, Failure? failure) {
-    if (!context.mounted) return;
-
-    if (failure != null) {
-      context.showFailure(failure);
-
-      return;
-    }
-
-    final updated = context.read<OrderDetailCubit>().state.order;
     if (updated == null) return;
 
     context.showSuccess('رجعت الطلبية إلى «${updated.statusLabel}»');
@@ -1188,7 +1127,6 @@ class _Body extends StatelessWidget {
     required this.onDeleteShipment,
     required this.onUnlinkShipment,
     required this.onSyncCarrierMoney,
-    required this.onReinstate,
     required this.onConfirmReadyMessage,
     required this.onConfirmReturnMessage,
     required this.onConfirmVendorMessage,
@@ -1247,9 +1185,6 @@ class _Body extends StatelessWidget {
 
   /// Null without `inventory.view`. Offered only once the order has drawn — see [_hasDrawn].
   final VoidCallback? onOpenStock;
-
-  /// Null unless the server said this order's cancellation may be undone — see the call site.
-  final Future<void> Function(BuildContext context)? onReinstate;
 
   /// Null for a reader without `orders.ready_message`, for an archived order, and while a write
   /// is already in flight — see the call site for why those three are one line.
@@ -1496,22 +1431,8 @@ class _Body extends StatelessWidget {
               // وأزالها المستخدم: شارة الأرشيف في الرأس تقول الأولى، والباقي يقوله الزر العائم
               // بما عليه وبما ليس عليه.
               //
-              // «تراجع عن الإلغاء» وحده باقٍ هنا: طلبيةٌ ملغاة لا نقلة لها على الزر العائم.
-              if (onReinstate case final reinstate?) ...[
-                SizedBox(height: 16.h),
-                AppButton.tonal(
-                  // Named with its destination, because the undo offers no choice of one: the
-                  // server puts the order back where it was cancelled from, and saying so on
-                  // the button beats saying so only after the tap.
-                  label: switch (order.reinstateToLabel) {
-                    final to? when to.isNotEmpty => 'تراجع عن الإلغاء — ترجع إلى «$to»',
-                    _ => 'تراجع عن الإلغاء',
-                  },
-                  icon: AppIcons.undo,
-                  onPressed: () => reinstate(context),
-                ),
-              ],
-              // «تراجع عن التسليم» و«تراجع عن التسوية» على الزر العائم، لا هنا — انظر [_Actions].
+              // «تراجع إلى «X»» is on the floating dial for every status, «إلغاء تام» included
+              // — see [_Actions].
               if (_hasDestinationDetails) ...[
                 SizedBox(height: 16.h),
                 _Destination(order: order, onSyncCarrierMoney: onSyncCarrierMoney),
@@ -1809,8 +1730,7 @@ class _Actions extends StatelessWidget {
     required this.onOpenPayments,
     required this.onArchive,
     required this.onRestore,
-    required this.onUnsettle,
-    required this.onUndoDelivery,
+    required this.onUndoStatus,
   });
 
   final Order order;
@@ -1824,11 +1744,8 @@ class _Actions extends StatelessWidget {
   final Future<void> Function(BuildContext context) onArchive;
   final Future<void> Function(BuildContext context) onRestore;
 
-  /// Null unless the server said this settlement may be undone, or the order is archived.
-  final Future<void> Function(BuildContext context)? onUnsettle;
-
-  /// Null unless the server said this delivery may be undone, or the order is archived.
-  final Future<void> Function(BuildContext context)? onUndoDelivery;
+  /// «تراجع إلى «X»» — null unless the server offered it ([Order.canUndoStatus]).
+  final Future<void> Function(BuildContext context)? onUndoStatus;
 
   /// Whether «تعديل الطلبية» is offered to this person.
   ///
@@ -1938,13 +1855,19 @@ class _Actions extends StatelessWidget {
         // buttons in the header are for — see [OrderDetailHeader] — and an action on the dial
         // that only opens a page to look at was the odd one out among five that change things.
 
-        // **التراجع باسمه وحده.** إلى أين ترجع الطلبية وما الذي يُعكَس تقوله نافذة التأكيد قبل
-        // أن يُرسَل شيء، فالزرّ لا يكرّرها. ولا يجتمع الاثنان: الطلبية إمّا «تم الاستلام» وإمّا
-        // «تم التسوية». وقبل الحذف، فيبقى الحذف أبعد الأذرع عن الإبهام.
-        if (onUndoDelivery case final undoDelivery?)
-          AppAction(label: 'تراجع عن التسليم', icon: AppIcons.undo, onTap: undoDelivery),
-        if (onUnsettle case final unsettle?)
-          AppAction(label: 'تراجع عن التسوية', icon: AppIcons.undo, onTap: unsettle),
+        // **One undo for every status** (decision ١١), replacing «تراجع عن الإلغاء / التسوية /
+        // التسليم». Named with its destination, because the undo offers no choice of one; what
+        // it reverses is said by the dialog before anything is sent. Before «حذف», so the delete
+        // stays the arm furthest from the thumb.
+        if (onUndoStatus case final undo?)
+          AppAction(
+            label: switch (order.undoStatusToLabel) {
+              final to? when to.isNotEmpty => 'تراجع إلى «$to»',
+              _ => 'تراجع عن الحالة',
+            },
+            icon: AppIcons.undo,
+            onTap: undo,
+          ),
 
         // الأرشيف, from whichever side the order is standing on. **Last on the dial**, so the
         // reversed order [AppSpeedDial] draws puts it furthest from the thumb: it is the one

@@ -69,7 +69,7 @@ void main() {
     when(() => repository.ownership()).thenAnswer((_) async => const Right(ownership));
     when(() => repository.inventoryValue()).thenAnswer((_) async => const Right(inventory));
     when(
-      () => repository.expenseCategories(activeOnly: any(named: 'activeOnly')),
+      () => repository.expenseCategories(activeOnly: any(named: 'activeOnly'), income: any(named: 'income')),
     ).thenAnswer((_) async => const Right([]));
 
     sl
@@ -164,7 +164,9 @@ void main() {
       expect(find.widgetWithText(Tab, 'الحسابات'), findsOneWidget);
       expect(find.widgetWithText(Tab, 'لمن المال'), findsOneWidget);
       expect(find.widgetWithText(Tab, 'المخزون'), findsOneWidget);
-      expect(find.text('بريمولا قرجي'), findsOneWidget);
+      // Every group opens folded (§٢٦): the group is there, its accounts one tap away.
+      expect(find.text('الحسابات النقدية'), findsOneWidget);
+      expect(find.text('بريمولا قرجي'), findsNothing);
       expect(find.text('بادي 1'), findsNothing);
     });
 
@@ -199,7 +201,7 @@ void main() {
 
       // Assert
       expect(find.text('ما في حساباتك'), findsOneWidget);
-      expect(find.text('بريمولا قرجي'), findsOneWidget);
+      expect(find.text('الحسابات النقدية'), findsOneWidget);
       expect(find.byType(TabBar), findsNothing);
       expect(find.byType(AppButton), findsNothing);
     });

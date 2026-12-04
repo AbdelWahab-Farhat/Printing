@@ -4,6 +4,7 @@ import 'package:dayaa/core/print_colors/print_color.dart';
 import 'package:dayaa/core/print_colors/print_colors_sheet.dart';
 import 'package:dayaa/core/print_colors/print_colors_view.dart';
 import 'package:dayaa/core/router/app_router.dart';
+import 'package:dayaa/core/router/pop_result.dart';
 import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
@@ -440,6 +441,16 @@ class _NewOrderViewState extends State<_NewOrderView> {
       listener: (context, state) {
         if (state case TakeOrderSuccess(:final order)) {
           context.showSuccess('تم إنشاء الطلبية رقم ${order.code}');
+          // The order, to an opener that asked for one — «طلبية جديدة» on a follow-up task links
+          // it to the call (CUSTOMER-FOLLOWUP-PLAN.md D11), then opens the order itself. Popped
+          // rather than replaced for that opener: go_router never completes a replaced route, so
+          // the opener would never hear back and the call would go unrecorded.
+          if (context.handBack(order)) {
+            context.pop();
+
+            return;
+          }
+
           // Replaced, not pushed: back from the order must not return to a form that has
           // already been sent, where a second tap would take a second order.
           context.pushReplacement(Routes.order(order.id));

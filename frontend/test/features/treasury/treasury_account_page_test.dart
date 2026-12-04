@@ -106,7 +106,8 @@ void main() {
       ..registerLazySingleton(() => GetAccountMovements(repository))
       ..registerLazySingleton(() => RecordTreasuryOperation(repository))
       ..registerLazySingleton(() => ReverseTreasuryOperation(repository))
-      ..registerLazySingleton(() => SaveTreasuryAccount(repository));
+      ..registerLazySingleton(() => SaveTreasuryAccount(repository))
+      ..registerLazySingleton(() => GetExpenseCategories(repository));
   });
 
   Future<void> openThePage(WidgetTester tester) async {

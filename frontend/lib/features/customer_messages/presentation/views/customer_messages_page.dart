@@ -208,6 +208,14 @@ class _MessageField extends StatelessWidget {
               color: context.colorScheme.onSurfaceVariant,
             ),
           ),
+        // The follow-up texts name the customer instead of an order.
+        if (message.placeholders.contains(CustomerMessageTemplate.customerNamePlaceholder))
+          Text(
+            'اكتب ${CustomerMessageTemplate.customerNamePlaceholder} حيث تريد أن يظهر اسم العميل.',
+            style: context.textTheme.bodySmall?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
+          ),
         // The courier text has two tokens of its own.
         if (message.placeholders.contains(CustomerMessageTemplate.courierPhonePlaceholder))
           Text(

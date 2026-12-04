@@ -224,6 +224,7 @@ _Colleague _$ColleagueFromJson(Map<String, dynamic> json) => _Colleague(
   id: (json['id'] as num).toInt(),
   name: json['name'] as String,
   employeeCode: json['employee_code'] as String?,
+  photoUrl: json['photo_url'] as String?,
   roles:
       (json['roles'] as List<dynamic>?)?.map((e) => e as String).toList() ??
       const <String>[],
@@ -235,6 +236,7 @@ Map<String, dynamic> _$ColleagueToJson(_Colleague instance) =>
       'id': instance.id,
       'name': instance.name,
       'employee_code': instance.employeeCode,
+      'photo_url': instance.photoUrl,
       'roles': instance.roles,
       'open_tickets_with_me': instance.openTicketsWithMe,
     };

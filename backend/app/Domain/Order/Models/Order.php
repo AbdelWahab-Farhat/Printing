@@ -1276,15 +1276,62 @@ class Order extends Model implements HasAuditTrail
             return null;
         }
 
-        $transitions = $this->relationLoaded('transitions')
-            ? $this->transitions->sortByDesc('id')
-            : $this->transitions()->reorder('id', 'desc')->get();
+        return $this->liveMoveInto(OrderStatus::Delivered)?->from_status;
+    }
 
-        foreach ($transitions as $transition) {
-            if ($transition->to_status === OrderStatus::Delivered
-                && $transition->from_status !== OrderStatus::Settled) {
-                return $transition->from_status;
+    /**
+     * The order's timeline with every undone move taken out — the moves that still stand.
+     *
+     * **An undo row and the row it names both drop out** (ORDER-STATUS-UNDO.md §٣٫١). Read as
+     * plain history, «قيد الطباعة → جاهزة للطباعة» written by an undo looks like an ordinary move,
+     * and the next undo would read its `from_status` and walk the order forward again. Taking the
+     * pair out leaves the move before them on top, so a second undo goes one step further back.
+     *
+     * Oldest first. Uses the loaded relation when there is one, like the readers below.
+     *
+     * @return list<OrderStatusTransition>
+     */
+    public function liveTransitions(): array
+    {
+        $rows = $this->relationLoaded('transitions')
+            ? $this->transitions->sortBy('id')
+            : $this->transitions()->reorder('id')->get();
+
+        $live = [];
+
+        foreach ($rows as $row) {
+            if ($row->undoes_transition_id === null) {
+                $live[(int) $row->getKey()] = $row;
+
+                continue;
             }
+
+            unset($live[(int) $row->undoes_transition_id]);
+        }
+
+        return array_values($live);
+    }
+
+    /**
+     * The most recent standing move into `$status` — the one an undo out of `$status` takes back.
+     *
+     * **An un-settlement is passed over even when unlinked.** Its row reads «تم التسوية → تم
+     * الاستلام»; rows written before `undoes_transition_id` existed are linked by the migration
+     * that added it, and this keeps the old guard for any it could not pair, so the search still
+     * reaches the move that actually handed the bags over.
+     */
+    public function liveMoveInto(OrderStatus $status): ?OrderStatusTransition
+    {
+        foreach (array_reverse($this->liveTransitions()) as $transition) {
+            if ($transition->to_status !== $status) {
+                continue;
+            }
+
+            if ($status === OrderStatus::Delivered && $transition->from_status === OrderStatus::Settled) {
+                continue;
+            }
+
+            return $transition;
         }
 
         return null;
@@ -1326,17 +1373,7 @@ class Order extends Model implements HasAuditTrail
             return null;
         }
 
-        $transitions = $this->relationLoaded('transitions')
-            ? $this->transitions->sortByDesc('id')
-            : $this->transitions()->reorder('id', 'desc')->get();
-
-        foreach ($transitions as $transition) {
-            if ($transition->to_status === OrderStatus::Cancelled) {
-                return $transition->from_status;
-            }
-        }
-
-        return null;
+        return $this->liveMoveInto(OrderStatus::Cancelled)?->from_status;
     }
 
     /**

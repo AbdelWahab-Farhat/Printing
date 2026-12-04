@@ -31,7 +31,8 @@ use Tests\TestCase;
  *
  * **What the suite holds the feature to**: one wallet per customer, topped up and spent on orders
  * and never paid out; every wallet move mirrored on «أرصدة محافظ الزبائن» so the payable is always
- * minus the wallets (`wallets:check`); a wallet never below zero; money paid from the wallet goes
+ * minus the wallets (`wallets:check`); a wallet below zero only by a debit adjustment from someone
+ * holding `customers.wallet.below_zero`, and then paying for nothing; money paid from the wallet goes
  * back only to the wallet; and «انتظار العربون» moves on by itself when the wallet pays the عربون.
  */
 class CustomerWalletTest extends TestCase
@@ -512,6 +513,98 @@ class CustomerWalletTest extends TestCase
         $this->assertSame('-25.00', $this->accountBalance($this->walletsPayable()));
         $this->assertSame(1, TreasuryMovement::query()->where('kind', MovementKind::WalletAdjustment->value)->count());
         $this->artisan('wallets:check')->assertSuccessful();
+    }
+
+    // ── below zero — CUSTOMER-WALLET §٩ ────────────────────────────────────────────────
+
+    /** @return array<string, string> */
+    private function trustedCashier(): array
+    {
+        return $this->auth([
+            PermissionName::ViewCustomerWallets,
+            PermissionName::TopUpCustomerWallets,
+            PermissionName::AdjustCustomerWallets,
+            PermissionName::TakeCustomerWalletsBelowZero,
+            PermissionName::ViewOrders,
+            PermissionName::ViewOrderPayments,
+            PermissionName::RecordOrderPayments,
+        ]);
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     */
+    private function charge(array $headers, Customer $customer, string $amount): TestResponse
+    {
+        return $this->withHeaders($headers)->postJson("/api/v1/customers/{$customer->id}/wallet/adjustments", [
+            'direction' => 'debit',
+            'amount' => $amount,
+            'reason' => 'رسوم تأخير استلام',
+        ]);
+    }
+
+    public function test_with_the_grant_a_debit_takes_an_empty_wallet_below_zero(): void
+    {
+        $customer = Customer::factory()->create();
+
+        $this->charge($this->trustedCashier(), $customer, '50')
+            ->assertCreated()
+            ->assertJsonPath('data.balance', '-50.00');
+
+        $this->assertSame('-50.00', $this->balance($customer));
+        $this->assertSame('50.00', $this->accountBalance($this->walletsPayable()));
+        $this->assertSame('0.00', $this->accountBalance($this->defaultCash()));
+        $this->artisan('wallets:check')
+            ->expectsOutputToContain("محفظة العميل #{$customer->id} تحت الصفر: -50.00")
+            ->assertSuccessful();
+    }
+
+    public function test_a_wallet_in_debt_pays_for_nothing_and_says_why(): void
+    {
+        $customer = Customer::factory()->create();
+        $headers = $this->trustedCashier();
+        $this->charge($headers, $customer, '50')->assertCreated();
+
+        $this->payFromWallet($headers, $this->order($customer))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['amount' => 'على المحفظة دَين (50.00)، فلا يُخصم منها شيء']);
+
+        $this->assertSame('-50.00', $this->balance($customer));
+    }
+
+    public function test_a_top_up_fills_the_debt_first(): void
+    {
+        $customer = Customer::factory()->create();
+        $headers = $this->trustedCashier();
+        $this->charge($headers, $customer, '50')->assertCreated();
+
+        $this->topUp($headers, $customer, ['amount' => '100'])
+            ->assertCreated()
+            ->assertJsonPath('data.balance', '50.00');
+
+        $this->assertSame('100.00', $this->accountBalance($this->defaultCash()));
+        $this->artisan('wallets:check')->assertSuccessful();
+    }
+
+    public function test_the_grant_alone_does_not_open_the_adjustment(): void
+    {
+        $customer = Customer::factory()->create();
+        $headers = $this->auth([PermissionName::ViewCustomerWallets, PermissionName::TakeCustomerWalletsBelowZero]);
+
+        $this->charge($headers, $customer, '50')->assertForbidden();
+
+        $this->assertSame('0.00', $this->balance($customer));
+    }
+
+    public function test_the_customer_sees_their_debt_on_their_own_wallet(): void
+    {
+        $customer = Customer::factory()->create();
+        $this->charge($this->trustedCashier(), $customer, '50')->assertCreated();
+
+        $this->withHeaders($this->customerHeaders($customer))
+            ->getJson('/api/v1/client/wallet')
+            ->assertOk()
+            ->assertJsonPath('data.balance', '-50.00');
     }
 
     // ── the deposit ─────────────────────────────────────────────────────────────────────

@@ -18,6 +18,12 @@ use Illuminate\Support\Carbon;
  */
 final readonly class OperationData
 {
+    /** `balance_side` on a receivable's opening or count: the party owes us. */
+    public const OWED_TO_US = 'owed_to_us';
+
+    /** `balance_side`: we owe the party — the default. */
+    public const WE_OWE = 'we_owe';
+
     public function __construct(
         public OperationType $type,
         public ?string $amount,
@@ -39,6 +45,11 @@ final readonly class OperationData
         // An expense dated before the account's latest count: the person saw the warning and
         // records it anyway.
         public bool $confirmBeforeCount = false,
+        // «تصحيح حركة مالية»: the line whose money really reached the party, when it is known.
+        public ?int $correctsMovementId = null,
+        // A receivable's opening or count: the figure is owed to us («لنا»), not by us. Off, it is
+        // what we owe («علينا») — what every opening of a payable meant before §٢٦.
+        public bool $owedToUs = false,
     ) {}
 
     /**
@@ -67,6 +78,8 @@ final readonly class OperationData
             counterAmount: isset($validated['counter_amount']) ? Money::normalize($validated['counter_amount']) : null,
             rate: isset($validated['rate']) ? ExchangeRate::normalize($validated['rate']) : null,
             confirmBeforeCount: (bool) ($validated['confirm_before_count'] ?? false),
+            correctsMovementId: self::id($validated['corrects_movement_id'] ?? null),
+            owedToUs: ($validated['balance_side'] ?? null) === self::OWED_TO_US,
         );
     }
 

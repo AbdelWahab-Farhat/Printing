@@ -18,6 +18,7 @@ import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/core/widgets/app_dialog.dart';
 import 'package:dayaa/core/widgets/app_text_field.dart';
 import 'package:dayaa/core/widgets/attachment_sheet.dart';
+import 'package:dayaa/core/widgets/employee_avatar.dart';
 import 'package:dayaa/core/widgets/image_viewer.dart';
 import 'package:dayaa/features/audit/models/audit_subject.dart';
 import 'package:dayaa/features/design_tickets/models/design_ticket.dart';
@@ -207,11 +208,12 @@ class _DesignTicketDetailView extends StatelessWidget {
   Future<void> _uploadVersion(BuildContext context) async {
     final cubit = context.read<DesignTicketDetailCubit>();
 
-    final images = await showDesignVersionImagesSheet(context: context);
+    final upload = await showDesignVersionImagesSheet(context: context);
 
     // Dismissing the sheet is a decision to do nothing, not a failure.
-    if (images == null || !context.mounted) return;
+    if (upload == null || !context.mounted) return;
 
+    final images = upload.images;
     final refusal = DesignVersionRules.refusal([for (final image in images) image.name]);
 
     if (refusal != null) {
@@ -238,7 +240,7 @@ class _DesignTicketDetailView extends StatelessWidget {
 
     await _run(
       context,
-      () => cubit.submit(images: images, printColors: colors),
+      () => cubit.submit(images: images, note: upload.note, printColors: colors),
       'تم إرسال التصميم للمراجعة',
     );
   }
@@ -903,16 +905,20 @@ class _PersonRow extends StatelessWidget {
             ),
             child: Icon(AppIcons.unassigned, size: 20.r, color: scheme.onSurfaceVariant),
           )
-        : Container(
-            width: 40.r,
-            height: 40.r,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.secondaryContainer),
-            child: Text(
-              name.isEmpty ? '' : name.characters.first,
-              style: text.titleMedium?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: scheme.onSecondaryContainer,
+        : EmployeeAvatar(
+            photoUrl: person?.photoUrl,
+            size: 40.r,
+            fallback: Container(
+              width: 40.r,
+              height: 40.r,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: scheme.secondaryContainer),
+              child: Text(
+                name.isEmpty ? '' : name.characters.first,
+                style: text.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: scheme.onSecondaryContainer,
+                ),
               ),
             ),
           );

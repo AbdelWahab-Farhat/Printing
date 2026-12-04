@@ -64,7 +64,8 @@ final class EmployeeWalletBalances
     }
 
     /**
-     * الموظفون الذين رصيدهم تحت الصفر — ولا طريق يصنع ذلك. لـ`wallets:check`.
+     * The employees whose wallet is below zero — only `users.wallet.below_zero` makes one. For
+     * `wallets:check`, which lists them.
      *
      * @return array<int, string> رقم الموظف => الرصيد
      */

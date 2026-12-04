@@ -24,6 +24,9 @@ class CustomerResource extends JsonResource
             'name' => $this->name,
             'phone' => $this->phone,
             'is_active' => $this->is_active,
+            // «لا يرغب بالتواصل» — no follow-up task is made while this is set.
+            'marketing_opt_out' => $this->marketing_opt_out_at !== null,
+            'marketing_opt_out_at' => $this->marketing_opt_out_at?->toIso8601String(),
             // عنوان العميل — where the order form starts when no shop is chosen. The ids for a
             // form to preselect and the rows so it can price the delivery without a second read,
             // the same bargain `CustomerShopResource` makes. `city` is null while `city_id` is

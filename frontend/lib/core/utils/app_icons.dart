@@ -273,6 +273,42 @@ abstract final class AppIcons {
   static IconData get payable =>
       _pick(Icons.request_quote_outlined, CupertinoIcons.doc_plaintext);
 
+  /// A receivable («ذمة مالية») — what a party and the shop owe each other, both ways.
+  /// TREASURY-DESIGN §٢٦.
+  static IconData get receivable =>
+      _pick(Icons.compare_arrows_rounded, CupertinoIcons.arrow_right_arrow_left_circle);
+
+  /// «استلام منهم» — money arriving from a party.
+  static IconData get receiveFrom =>
+      _pick(Icons.south_west_rounded, CupertinoIcons.arrow_down_left);
+
+  /// «تحويل إليهم» — money going to a party.
+  static IconData get sendTo => _pick(Icons.north_east_rounded, CupertinoIcons.arrow_up_right);
+
+  /// «تسجيل دين لنا» — a party owes us more, no money moving.
+  static IconData get debtToUs =>
+      _pick(Icons.note_add_outlined, CupertinoIcons.doc_append);
+
+  /// «تسجيل دين علينا» — we owe a party more, no money moving.
+  static IconData get debtOnUs =>
+      _pick(Icons.remove_circle_outline_rounded, CupertinoIcons.minus_circle);
+
+  /// «تصحيح حركة مالية» — money entered in the wrong account, moved to the party it reached.
+  static IconData get correctMovement =>
+      _pick(Icons.published_with_changes_rounded, CupertinoIcons.arrow_2_squarepath);
+
+  /// «ترتيب الحسابات».
+  static IconData get accountOrder =>
+      _pick(Icons.format_list_numbered_rtl_rounded, CupertinoIcons.list_number_rtl);
+
+  /// A statement to print or share.
+  static IconData get print => _pick(Icons.print_outlined, CupertinoIcons.printer);
+
+  /// Showing what is hidden, and hiding it — «إخفاء الصفرية».
+  static IconData get show => _pick(Icons.visibility_outlined, CupertinoIcons.eye);
+
+  static IconData get hide => _pick(Icons.visibility_off_outlined, CupertinoIcons.eye_slash);
+
   /// مالٌ انتقل بين حسابين.
   static IconData get transfer => _pick(Icons.swap_horiz_rounded, CupertinoIcons.arrow_right_arrow_left);
 
@@ -841,4 +877,44 @@ abstract final class AppIcons {
   /// A card that could be picked and is not.
   static IconData get unpicked =>
       _pick(Icons.radio_button_unchecked_rounded, CupertinoIcons.circle);
+
+  // ── الوصول السريع ──────────────────────────────────────────────────────────
+
+  /// The sidebar's quick-access block: the pages one tap away.
+  static IconData get quickAccess => _pick(Icons.bolt_rounded, CupertinoIcons.bolt_fill);
+
+  /// A row that can be pinned to quick access and is not yet.
+  static IconData get pin =>
+      _pick(Icons.add_circle_outline_rounded, CupertinoIcons.add_circled);
+
+  /// Take a page out of quick access.
+  static IconData get unpin =>
+      _pick(Icons.remove_circle_outline_rounded, CupertinoIcons.minus_circle);
+
+  // ── البيع الفوري ───────────────────────────────────────────────────────────
+
+  /// The heading of «البيع الفوري» on the home screen.
+  static IconData get instantSale => _pick(Icons.bolt_rounded, CupertinoIcons.bolt);
+
+  /// A product card in «البيع الفوري».
+  static IconData get instantProduct =>
+      _pick(Icons.shopping_bag_outlined, CupertinoIcons.bag);
+
+  /// «تم تحديث السعر» — a price changed since the employee last looked.
+  static IconData get priceChanged =>
+      _pick(Icons.notifications_active_outlined, CupertinoIcons.bell);
+
+  /// «تغيّر السعر أثناء إنشاء الطلب» — a warning, not an error: nothing failed, a price moved.
+  static IconData get priceMoved =>
+      _pick(Icons.warning_amber_rounded, CupertinoIcons.exclamationmark_triangle);
+
+  /// «تم الاطلاع على السعر الجديد».
+  static IconData get priceSeen => _pick(Icons.check_rounded, CupertinoIcons.checkmark_alt);
+
+  /// The «جديدة» counter.
+  static IconData get freshOrders => _pick(Icons.auto_awesome_outlined, CupertinoIcons.sparkles);
+
+  /// The «تم الاستلام» counter.
+  static IconData get handedOver =>
+      _pick(Icons.check_circle_outline_rounded, CupertinoIcons.checkmark_circle);
 }

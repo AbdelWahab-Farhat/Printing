@@ -25,8 +25,9 @@ List<Map<String, dynamic>> _maps(Object? value) =>
 /// نوعُ المكان الذي فيه المال. [unknown] يُبقي نوعاً لم يسمع به هذا الإصدار مقروءاً بدل أن
 /// يُسقط القائمة كلها.
 ///
-/// و[payable] ليس مكاناً فيه مال: هو ما على الشركة — لموردٍ أو قرضٍ أو إيجار. رصيدُه تحت
-/// الصفر، و−500 تعني 500 علينا. TREASURY-DESIGN §٢٠.
+/// [payable] is not a place money is: it is a receivable («ذمة مالية»), what a party and the
+/// company owe each other. Above zero they owe us («لنا»), below zero we owe them («علينا»).
+/// TREASURY-DESIGN §٢٠، §٢٦.
 enum AccountKind {
   cash('cash'),
   bank('bank'),
@@ -99,9 +100,19 @@ class TreasuryAccount {
     this.isCollected = true,
     this.pickupCityId,
     this.isPayable = false,
+    this.isReceivable = false,
+    this.sortOrder = 0,
     this.vendorId,
     this.currency = Currency.lyd,
   });
+
+  /// A receivable kept by hand for a party («بريمولا»): the four receivable operations and
+  /// «تصحيح حركة مالية» reach it. A vendor's or a system payable is a payable but not this.
+  /// TREASURY-DESIGN §٢٦. False from an older server.
+  final bool isReceivable;
+
+  /// The hand order inside its kind — «ترتيب الحسابات». The default still comes first.
+  final int sortOrder;
 
   final int id;
   final String name;
@@ -189,6 +200,8 @@ class TreasuryAccount {
     isCollected: isCollected ?? this.isCollected,
     pickupCityId: clearPickupCity ? null : (pickupCityId ?? this.pickupCityId),
     isPayable: isPayable,
+    isReceivable: isReceivable,
+    sortOrder: sortOrder,
     vendorId: vendorId,
     currency: currency,
   );
@@ -210,9 +223,47 @@ class TreasuryAccount {
     isCollected: json['is_collected'] != false,
     pickupCityId: _intOrNull(json['pickup_city_id']),
     isPayable: json['is_payable'] == true,
+    isReceivable: json['is_receivable'] == true,
+    sortOrder: _intOrNull(json['sort_order']) ?? 0,
     vendorId: _intOrNull(json['vendor_id']),
     currency: Currency.fromWire(json['currency']),
   );
+}
+
+/// «التفاصيل المالية» under the liquidity card — TREASURY-DESIGN §٢٦. Every figure is dinars,
+/// dollars counted at «سعر النظام».
+///
+/// - [liquidity] cash + bank + wallets — custody is not in it.
+/// - [owedToUs] and [weOwe] are added per receivable, never netted.
+/// - [net] liquidity + custody + owed to us − we owe. Not profit, and not what the shop is worth.
+class TreasurySummary {
+  const TreasurySummary({
+    required this.liquidity,
+    required this.custody,
+    required this.owedToUs,
+    required this.weOwe,
+    required this.net,
+  });
+
+  final String liquidity;
+  final String custody;
+  final String owedToUs;
+  final String weOwe;
+  final String net;
+
+  /// Null from an older server, which the page then reads as its plain total.
+  static TreasurySummary? fromJson(Object? json) {
+    final map = _mapOrNull(json);
+    if (map == null) return null;
+
+    return TreasurySummary(
+      liquidity: _string(map['liquidity'], '0.00'),
+      custody: _string(map['custody'], '0.00'),
+      owedToUs: _string(map['owed_to_us'], '0.00'),
+      weOwe: _string(map['we_owe'], '0.00'),
+      net: _string(map['net'], '0.00'),
+    );
+  }
 }
 
 /// يضع [saved] مكان نسخته في [accounts] — وإن صار افتراضياً لنوعه نزع اللقبَ عن الباقين، لأن
@@ -380,9 +431,13 @@ class TreasuryAccounts {
     this.payablesTotal = '0.00',
     this.dollars = const DollarHoldings(),
     this.owedDollars = const DollarHoldings(),
+    this.summary,
   });
 
   final List<TreasuryAccount> accounts;
+
+  /// Liquidity, custody, owed to us, we owe and the net — null from an older server.
+  final TreasurySummary? summary;
 
   /// What the dollar accounts hold, beside [total] — USD-ACCOUNTS §٣.
   final DollarHoldings dollars;
@@ -407,6 +462,7 @@ class TreasuryAccounts {
     canViewAll: canViewAll,
     dollars: dollars,
     owedDollars: owedDollars,
+    summary: summary,
   );
 
   factory TreasuryAccounts.fromJson(Map<String, dynamic> json) => TreasuryAccounts(
@@ -420,6 +476,7 @@ class TreasuryAccounts {
       held: 'usd_payables_total',
       inLyd: 'usd_payables_total_in_lyd',
     ),
+    summary: TreasurySummary.fromJson(json['summary']),
   );
 }
 
@@ -532,7 +589,29 @@ class TreasuryMovement {
     this.paymentReview,
     this.accountCurrency,
     this.dinarAmount,
+    this.balanceBefore,
+    this.correctsMovementId,
+    this.isCorrected = false,
+    this.correctsLine,
+    this.correctedIntoParty,
   });
+
+  /// What the account stood at before this line — printed beside [balanceAfter] (§٢٦).
+  final String? balanceBefore;
+
+  /// «تصحيح حركة مالية»: the line whose money this moved to a party.
+  final int? correctsMovementId;
+
+  /// The line [correctsMovementId] names — its date, amount and account — so the statement can
+  /// say which movement this correction fixed (§٢٦).
+  final CorrectedLine? correctsLine;
+
+  /// On a corrected line: the party whose receivable its money was moved to.
+  final String? correctedIntoParty;
+
+  /// This line's money was moved to a party by a correction that still stands, so it is not
+  /// offered for correction again.
+  final bool isCorrected;
 
   /// The currency of the line's account — sent by «المصاريف», which reads every account at once.
   /// Null where the screen knows its account's currency already.
@@ -611,7 +690,47 @@ class TreasuryMovement {
     paymentReview: paymentReview,
     accountCurrency: accountCurrency,
     dinarAmount: dinarAmount,
+    balanceBefore: balanceBefore,
+    correctsMovementId: correctsMovementId,
+    isCorrected: isCorrected,
+    correctsLine: correctsLine,
+    correctedIntoParty: correctedIntoParty,
   );
+
+  /// The line after a correction moved its money to [partyName]'s receivable.
+  TreasuryMovement markedCorrected({String? partyName}) => TreasuryMovement(
+    id: id,
+    kind: kind,
+    kindLabel: kindLabel,
+    isIn: isIn,
+    signedAmount: signedAmount,
+    isReversal: isReversal,
+    isReversible: isReversible,
+    isReversed: isReversed,
+    reversesMovementId: reversesMovementId,
+    balanceAfter: balanceAfter,
+    occurredAt: occurredAt,
+    orderId: orderId,
+    operationId: operationId,
+    counterpartName: counterpartName,
+    accountName: accountName,
+    categoryName: categoryName,
+    employeeName: employeeName,
+    recorderName: recorderName,
+    notes: notes,
+    paymentReview: paymentReview,
+    accountCurrency: accountCurrency,
+    dinarAmount: dinarAmount,
+    balanceBefore: balanceBefore,
+    correctsMovementId: correctsMovementId,
+    isCorrected: true,
+    correctsLine: correctsLine,
+    correctedIntoParty: partyName ?? correctedIntoParty,
+  );
+
+  /// Whether money that came in on this line can be moved to a party by «تصحيح حركة مالية»:
+  /// an incoming line that still stands and was not corrected already. The server checks again.
+  bool get isCorrectable => isIn && !isReversal && !isReversed && !isCorrected;
 
   factory TreasuryMovement.fromJson(Map<String, dynamic> json) => TreasuryMovement(
     accountCurrency: switch (_mapOrNull(json['account'])?['currency']) {
@@ -637,11 +756,36 @@ class TreasuryMovement {
     isReversible: json['is_reversible'] == true,
     isReversed: json['is_reversed'] == true,
     reversesMovementId: _intOrNull(json['reverses_movement_id']),
+    balanceBefore: _stringOrNull(json['balance_before']),
+    correctsMovementId: _intOrNull(json['corrects_movement_id']),
+    isCorrected: json['is_corrected'] == true,
+    correctsLine: switch (_mapOrNull(json['corrects_movement'])) {
+      final line? => CorrectedLine.fromJson(line),
+      null => null,
+    },
+    correctedIntoParty: _stringOrNull(_mapOrNull(json['corrected_by'])?['party_name']),
     notes: _stringOrNull(json['notes']),
     paymentReview: switch (_mapOrNull(json['payment_review'])) {
       final review? => MovementPaymentReview.fromJson(review),
       null => null,
     },
+  );
+}
+
+/// The line a «تصحيح حركة مالية» moved money off — named on the correction's statement line.
+class CorrectedLine {
+  const CorrectedLine({required this.id, required this.amount, this.occurredAt, this.accountName});
+
+  final int id;
+  final String amount;
+  final DateTime? occurredAt;
+  final String? accountName;
+
+  factory CorrectedLine.fromJson(Map<String, dynamic> json) => CorrectedLine(
+    id: (json['id'] as num).toInt(),
+    amount: _string(json['amount'], '0.00'),
+    occurredAt: _dateOrNull(json['occurred_at']),
+    accountName: _stringOrNull(json['account_name']),
   );
 }
 
@@ -704,10 +848,16 @@ class ExpenseCategory {
     required this.isActive,
     required this.isSystem,
     this.code,
+    this.isIncome = false,
+    this.countsInProfit = true,
+    this.canCountInProfit = true,
   });
 
   final int id;
   final String name;
+
+  /// An income category — what «تسجيل دين لنا» names. Every other category is an expense.
+  final bool isIncome;
 
   /// ما يعرف به الكودُ تصنيفَ النظام، ولو أعاد الناس تسميته. فارغٌ لما أضافوه هم.
   final String? code;
@@ -716,6 +866,13 @@ class ExpenseCategory {
   final bool requiresEmployee;
   final bool isActive;
   final bool isSystem;
+
+  /// A running cost that comes off net profit on the profit report.
+  final bool countsInProfit;
+
+  /// False on courier fees and employee advances, where the switch above must stay off: the
+  /// first is already in gross profit, the second is a loan.
+  final bool canCountInProfit;
 
   /// «رواتب» — اختيارُها على «مستحق» يقترح راتب الموظف. EMPLOYEE-WALLET-DESIGN §٩ س٣.
   bool get isSalary => code == 'salary';
@@ -730,6 +887,10 @@ class ExpenseCategory {
     requiresEmployee: json['requires_employee'] == true,
     isActive: json['is_active'] != false,
     isSystem: json['is_system'] == true,
+    isIncome: json['kind'] == 'income',
+    // Absent from a server that predates net profit, which counted every category alike.
+    countsInProfit: json['counts_in_profit'] != false,
+    canCountInProfit: json['can_count_in_profit'] != false,
   );
 }
 
@@ -908,7 +1069,15 @@ enum OperationKind {
   opening('opening', 'رصيد افتتاحي'),
 
   /// Dinars into dollars or back — its own sheet, `currency_exchange_sheet.dart`.
-  exchange('exchange', 'صرف عملة');
+  exchange('exchange', 'صرف عملة'),
+
+  /// The receivable operations — TREASURY-DESIGN §٢٦. Their own sheet,
+  /// `receivable_operation_sheet.dart`.
+  receivableReceipt('receivable_receipt', 'استلام منهم'),
+  receivablePayment('receivable_payment', 'تحويل إليهم'),
+  receivableCharge('receivable_charge', 'تسجيل دين لنا'),
+  receivableCredit('receivable_credit', 'تسجيل دين علينا'),
+  reclassification('reclassification', 'تصحيح حركة مالية');
 
   const OperationKind(this.wire, this.label);
 
@@ -924,4 +1093,23 @@ enum OperationKind {
 
   /// هل يسمّي النموذج ملاحظته «السبب» بدل ملاحظةٍ اختيارية.
   bool get asksReason => this == withdrawal || this == adjustment;
+
+  /// One of the receivable operations, behind `treasury.receivables`, whose reason is required.
+  bool get isReceivable =>
+      this == receivableReceipt ||
+      this == receivablePayment ||
+      this == receivableCharge ||
+      this == receivableCredit ||
+      this == reclassification;
+
+  /// Money moves between the party and a money account — the two debts move none.
+  bool get movesMoney => this != receivableCharge && this != receivableCredit;
+
+  /// Which way the party's signed balance goes: up for what they owe us more, down for what we
+  /// owe them more. Null for every other kind.
+  int? get receivableSign => switch (this) {
+    receivablePayment || receivableCharge || reclassification => 1,
+    receivableReceipt || receivableCredit => -1,
+    _ => null,
+  };
 }

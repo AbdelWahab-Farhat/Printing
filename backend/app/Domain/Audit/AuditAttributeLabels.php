@@ -115,6 +115,8 @@ final class AuditAttributeLabels
             'name' => 'اسم العميل',
             'city_id' => 'مدينة العميل',
             'region_id' => 'منطقة العميل',
+            'marketing_opt_out_at' => 'لا يرغب بالتواصل التسويقي منذ',
+            'marketing_opt_out_by' => 'سجّل عدم الرغبة بالتواصل',
         ],
         'customer_shop' => [
             'customer_id' => 'العميل',
@@ -225,6 +227,7 @@ final class AuditAttributeLabels
             'name' => 'اسم المدينة',
             'is_region_required' => 'المنطقة إلزامية',
             'nawris_government_id' => 'محافظة نورس',
+            'nawris_government_remote_id' => 'رقم محافظة نورس',
             // Branch settings — INSTANT-ORDERS-PLAN.md §8.
             'is_branch_active' => 'الفرع نشط',
             'default_warehouse_id' => 'المخزن الافتراضي للفرع',
@@ -235,6 +238,7 @@ final class AuditAttributeLabels
             'city_id' => 'المدينة',
             'name' => 'اسم المنطقة',
             'nawris_area_id' => 'منطقة نورس',
+            'nawris_area_remote_id' => 'رقم منطقة نورس',
         ],
         'shipping_company' => [
             'name' => 'اسم شركة التوصيل',
@@ -308,6 +312,21 @@ final class AuditAttributeLabels
             'conflict_resolved_at' => 'تاريخ إغلاق التعارض',
             'dispatched_at' => 'تاريخ التسليم للناقل',
             'closed_at' => 'تاريخ إغلاق الطرد',
+        ],
+        'nawris_geography_change' => [
+            'run_id' => 'جولة المزامنة',
+            'kind' => 'نوع التغيير',
+            'status' => 'الحالة',
+            'city_id' => 'المدينة',
+            'region_id' => 'المنطقة',
+            'old_name' => 'الاسم السابق',
+            'new_name' => 'الاسم الجديد',
+            'old_remote_id' => 'الرقم السابق',
+            'new_remote_id' => 'الرقم الجديد',
+            'affected_orders' => 'الطلبيات المتأثرة',
+            'fingerprint' => 'البصمة',
+            'decided_by' => 'من قرّر',
+            'decided_at' => 'تاريخ القرار',
         ],
         'nawris_parcel_order' => [
             'nawris_parcel_id' => 'الطرد',
@@ -478,6 +497,19 @@ final class AuditAttributeLabels
             'product_id' => 'المنتج',
             'rate_per_unit' => 'التكلفة للوحدة',
         ],
+        // INSTANT-PRICES-HANDOVER.md §4.1.
+        'instant_price_revision' => [
+            'product_id' => 'المنتج',
+            'snapshot' => 'الأسعار',
+            'is_initial' => 'أول سعر مسجّل',
+            'changed_by' => 'عدّلها',
+        ],
+        'instant_price_acknowledgement' => [
+            'user_id' => 'الموظف',
+            'product_id' => 'المنتج',
+            'instant_price_revision_id' => 'تحديث السعر',
+            'acknowledged_at' => 'وقت الاطلاع',
+        ],
         'production_cost_entry' => [
             'order_item_id' => 'بند الطلبية',
             'rate' => 'المعدّل',
@@ -502,6 +534,8 @@ final class AuditAttributeLabels
             'to_status' => 'إلى حالة',
             'reason' => 'السبب',
             'user_id' => 'المستخدم',
+            'undoes_transition_id' => 'تتراجع عن الحركة',
+            'effects' => 'أثر الحركة',
         ],
         // "Manage order lines" — one row per changed line, written once. See OrderLineEdit.
         'order_line_edit' => [
@@ -721,6 +755,29 @@ final class AuditAttributeLabels
             'occurred_at' => 'تاريخ الحركة',
             'reverses_entry_id' => 'تعكس الحركة',
             'investment_period_id' => 'الفترة',
+        ],
+        // «متابعة العملاء» — CUSTOMER-FOLLOWUP-PLAN.md.
+        'customer_followup' => [
+            'customer_id' => 'العميل',
+            'reason' => 'سبب المتابعة',
+            'assignee_id' => 'الموظف',
+            'due_on' => 'موعد المهمة',
+            'agreed_on' => 'الموعد المتفق عليه',
+            'outcome' => 'النتيجة',
+            'cancel_reason' => 'سبب الإلغاء',
+            'no_answer_count' => 'مرات «لم يرد»',
+            'closed_at' => 'أُغلقت في',
+            'closed_by' => 'أغلقها',
+        ],
+        'customer_followup_attempt' => [
+            'customer_id' => 'العميل',
+            'followup_id' => 'المهمة',
+            'reason' => 'سبب المتابعة',
+            'user_id' => 'الموظف',
+            'outcome' => 'النتيجة',
+            'note' => 'الملاحظة',
+            'callback_on' => 'موعد المتابعة',
+            'contacted_at' => 'وقت التواصل',
         ],
         // «محفظة الزبون» — Docs/payments/CUSTOMER-WALLET.md. Nothing here is ever edited; the
         // history says who wrote each row and when.
@@ -1013,6 +1070,8 @@ final class AuditAttributeLabels
             'client_token' => 'رمز الإرسال',
             // «تسوية دفعة» — TREASURY-DESIGN §٢٣.
             'order_payment_id' => 'الدفعة',
+            // «تصحيح حركة مالية» — TREASURY-DESIGN §٢٦.
+            'corrects_movement_id' => 'تصحّح حركة',
         ],
         'treasury_movement' => [
             'account_id' => 'الحساب',
@@ -1047,6 +1106,8 @@ final class AuditAttributeLabels
         'treasury_expense_category' => [
             'name' => 'اسم التصنيف',
             'requires_employee' => 'يتطلب موظفاً',
+            // Expense or income — TREASURY-DESIGN §٢٦.
+            'kind' => 'نوع التصنيف',
         ],
 
         // The home screen's banners. `sort_order` and `is_active` are absent because SHARED
@@ -1173,6 +1234,20 @@ final class AuditAttributeLabels
             'return_carrier_message' => 'رسالة الراجع — راجع لدى شركة التوصيل',
             'vendor_request_message' => 'رسالة المورد — طلبيات التصنيع',
             'courier_contact_message' => 'رسالة المندوب — رقم المندوب للزبون',
+            // «إعدادات المتابعة» — CUSTOMER-FOLLOWUP-PLAN.md §3.
+            'followup_daily_quota' => 'المتابعة — عدد المنقطعين يومياً لكل موظف',
+            'followup_lapsed_days' => 'المتابعة — منقطع بعد (يوم بلا طلبية)',
+            'followup_delivered_after_days' => 'المتابعة — بعد الاستلام بـ (يوم)',
+            'followup_lapsed_cooldown_days' => 'المتابعة — لا تواصل مع منقطع قبل (يوم)',
+            'followup_not_interested_cooldown_days' => 'المتابعة — بعد «غير مهتم» لا تواصل قبل (يوم)',
+            'followup_delivered_cooldown_days' => 'المتابعة — لا متابعة استلام بعد تواصل قبل (يوم)',
+            'followup_no_answer_tries' => 'المتابعة — محاولات «لم يرد» قبل الإغلاق',
+            'followup_owner_days' => 'المتابعة — يبقى العميل مع موظفه (يوم)',
+            'followup_off_days' => 'المتابعة — أيام العطلة',
+            'followup_order_window_days' => 'المتابعة — تُحسب الطلبية بعد التواصل خلال (يوم)',
+            'followup_lapsed_message' => 'رسالة المتابعة — عميل منقطع',
+            'followup_delivered_message' => 'رسالة المتابعة — بعد الاستلام',
+            'followup_callback_message' => 'رسالة المتابعة — موعد متفق عليه',
             'updated_by' => 'عدّلها',
         ],
         // Only ever an announcement. Notifications as a class are outside the audit trail — see

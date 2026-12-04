@@ -67,7 +67,9 @@ final class ReinstateCancelledOrder
             throw OrderIsNotCancelled::make($order->status);
         }
 
-        $target = $order->statusBeforeCancellation();
+        // The cancellation being taken back, so the timeline row below can name it.
+        $cancellation = $order->liveMoveInto(OrderStatus::Cancelled);
+        $target = $cancellation?->from_status;
 
         if ($target === null) {
             throw CancellationHasNoPriorStatus::make();
@@ -75,7 +77,7 @@ final class ReinstateCancelledOrder
 
         $reason = $reason !== null && trim($reason) !== '' ? trim($reason) : null;
 
-        return DB::transaction(function () use ($order, $target, $reason, $actor): Order {
+        return DB::transaction(function () use ($order, $target, $reason, $actor, $cancellation): Order {
             $order->forceFill([
                 'status' => $target,
                 // Both, together: one says it was cancelled and the other says why, and an order
@@ -84,7 +86,7 @@ final class ReinstateCancelledOrder
                 'cancellation_reason' => null,
             ])->save();
 
-            ($this->record)($order, OrderStatus::Cancelled, $target, $reason, $actor);
+            ($this->record)($order, OrderStatus::Cancelled, $target, $reason, $actor, undoes: $cancellation);
 
             return $order->refresh();
         });

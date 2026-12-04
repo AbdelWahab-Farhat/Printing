@@ -82,11 +82,34 @@ class _Loaded extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               value: category.isActive,
               title: Text(category.name),
-              subtitle: Text(
-                [
-                  if (category.isSystem) 'يعتمد عليه النظام',
-                  if (category.requiresEmployee) 'يتطلب موظفاً',
-                ].join(' · '),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    [
+                      if (category.isSystem) 'يعتمد عليه النظام',
+                      if (category.requiresEmployee) 'يتطلب موظفاً',
+                    ].join(' · '),
+                  ),
+                  // Whether the profit report takes it off net profit. Off, and locked, on
+                  // courier fees (already in gross profit) and advances (a loan).
+                  FilterChip(
+                    key: ValueKey('counts-in-profit-${category.id}'),
+                    label: const Text('يُخصم من صافي الربح'),
+                    selected: category.countsInProfit,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: category.canCountInProfit
+                        ? (v) => _run(
+                            context,
+                            () => cubit.save(
+                              id: category.id,
+                              name: category.name,
+                              countsInProfit: v,
+                            ),
+                          )
+                        : null,
+                  ),
+                ],
               ),
               secondary: IconButton(
                 tooltip: 'إعادة التسمية',

@@ -43,6 +43,7 @@ class DesignTicketMessageResource extends JsonResource
             'author' => $this->whenLoaded('author', fn (): ?array => $this->author === null ? null : [
                 'id' => $this->author->id,
                 'name' => $this->author->name,
+                'photo_url' => $this->author->photoUrl(),
             ]),
             'is_mine' => $viewer !== null && $this->user_id === (int) $viewer->getKey(),
             'body' => $retracted ? DesignTicketMessage::RETRACTED_PLACEHOLDER : $this->body,

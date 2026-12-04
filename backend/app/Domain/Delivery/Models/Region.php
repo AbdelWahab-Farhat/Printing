@@ -23,6 +23,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * `city_id` is deliberately not fillable — a region is created through its city
  * (`$city->regions()->create(...)`), so a request can never move one to another city by posting
  * the key.
+ *
+ * `nawris_area_remote_id` is Nawris's own number for the area. It is not fillable: only the
+ * geography sync writes it.
  */
 #[UseFactory(RegionFactory::class)]
 #[Fillable(['name', 'code', 'darb_branch', 'nawris_area_id', 'latitude', 'longitude'])]

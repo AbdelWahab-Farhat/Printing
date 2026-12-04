@@ -264,9 +264,21 @@ Example (the original table, adapted to deduct-at-creation):
 ## 11. Branch employee home screen
 
 - **[Kept]** Employee and branch details, the «طلب فوري» button, the general order search.
-- **[Changed 2026-11-27, owner]** Counters: instant «جديدة» and «تم الاستلام» only. *Original:*
-  also «استلام مكتب» for the branch, «إلغاء تام» and «تم التسوية» (view only). Dropped from the
-  app's board; the server still counts them, and the orders search still finds every one.
+- **[Changed 2026-12-02, owner]** For counter staff, the top of the home is now one «البيع الفوري»
+  section: the instant-sale prices, one «إنشاء طلب فوري» button, and **only «جديدة» and «تم
+  الاستلام»** under it, the count centred under the title; each card still opens its orders. See
+  [INSTANT-PRICES-PLAN.md](INSTANT-PRICES-PLAN.md). This replaces the four statuses and the late
+  card below **for counter staff only**; workshop managers keep the tabs, and see the price cards
+  alone above their «طلب فوري».
+- **[Changed 2026-11-29, owner — replaced for counter staff on 2026-12-02]** Counters: **every instant status the server sends** — «جديدة»,
+  «تم الاستلام», «إلغاء تام», «تم التسوية» — drawn as the same big cards as «حالات الطلبات».
+  *Was (2026-11-27):* «جديدة» and «تم الاستلام» only. «استلام مكتب» stays off the board.
+- **[Added 2026-11-29, owner]** For whoever also runs the workshop (`orders.manage`),
+  «حالات الطلبات» has two tabs: «طلبات الحجز» (normal orders) and «الطلبات الفورية» (the
+  counters above, plus the late card). Their «طلب فوري» button and the search stay at the top;
+  the counters there move into the tab. The server now counts «حالات الطلبات» over **normal
+  orders only**, for everyone, and its cards open with `order_type=normal`. Counter staff keep
+  the instant board at the top with no tabs.
 - **[Added]** A count of **late** instant orders (§4).
 - **[Kept]** Hide normal-order creation, standalone customer creation, settlement and admin tools,
   and production statuses not needed.
@@ -276,6 +288,9 @@ Example (the original table, adapted to deduct-at-creation):
 
 - **[Added]** Instant orders offer the **invoice message only**: no «رسالة الجاهزية», and no staff
   push notifications for the instant flow.
+- **[Added 2026-12-02]** A different notification, about **prices** rather than orders: «تحديث سعر
+  البيع الفوري» goes to everybody who takes instant orders when an instant-sale price changes. See
+  [INSTANT-PRICES-PLAN.md](INSTANT-PRICES-PLAN.md) §5.
 
 ## 13. Wireframes
 
@@ -289,7 +304,8 @@ marked.
 [ طلب فوري + ]                     ← disabled with a reason if no branch [Added]
 [ البحث عن طلب: الكود أو الهاتف ]
 الطلبات الفورية:
-[ جديدة ] [ تم الاستلام ]           ← only these two [Changed 2026-11-27]
+[ جديدة ] [ تم الاستلام ]           ← all four statuses [Changed 2026-11-29]
+[ إلغاء تام ] [ تم التسوية ]
 [ متأخرة ]                          ← [Added]
 ```
 

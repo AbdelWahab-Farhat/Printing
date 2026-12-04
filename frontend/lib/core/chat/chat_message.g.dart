@@ -6,11 +6,18 @@ part of 'chat_message.dart';
 // JsonSerializableGenerator
 // **************************************************************************
 
-_ChatPerson _$ChatPersonFromJson(Map<String, dynamic> json) =>
-    _ChatPerson(id: (json['id'] as num).toInt(), name: json['name'] as String);
+_ChatPerson _$ChatPersonFromJson(Map<String, dynamic> json) => _ChatPerson(
+  id: (json['id'] as num).toInt(),
+  name: json['name'] as String,
+  photoUrl: json['photo_url'] as String?,
+);
 
 Map<String, dynamic> _$ChatPersonToJson(_ChatPerson instance) =>
-    <String, dynamic>{'id': instance.id, 'name': instance.name};
+    <String, dynamic>{
+      'id': instance.id,
+      'name': instance.name,
+      'photo_url': instance.photoUrl,
+    };
 
 _ChatAttachment _$ChatAttachmentFromJson(Map<String, dynamic> json) =>
     _ChatAttachment(

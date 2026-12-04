@@ -12,6 +12,8 @@ use App\Domain\Notification\Definitions\DesignTicketAssignedToYou;
 use App\Domain\Notification\Definitions\DesignTicketCommentPosted;
 use App\Domain\Notification\Definitions\DesignTicketReachedStatus;
 use App\Domain\Notification\Definitions\EmployeeWalletMovedForYou;
+use App\Domain\Notification\Definitions\InstantPriceWasUpdated;
+use App\Domain\Notification\Definitions\NawrisGeographyNeedsReview;
 use App\Domain\Notification\Definitions\InternalTicketAwaitsYourReply;
 use App\Domain\Notification\Definitions\InternalTicketClosedAfterSilence;
 use App\Domain\Notification\Definitions\InternalTicketMessagePosted;
@@ -21,6 +23,7 @@ use App\Domain\Notification\Definitions\OrderAwaitsReview;
 use App\Domain\Notification\Definitions\OrderDesignFeeFilledFromPay;
 use App\Domain\Notification\Definitions\OrderReachedShortage;
 use App\Domain\Notification\Definitions\OrderReachedStatus;
+use App\Domain\Notification\Definitions\OrderStatusWasUndone;
 use App\Domain\Notification\Definitions\SalariesPostedSummary;
 use App\Domain\Notification\Definitions\ShortageAssignedToYou;
 
@@ -49,6 +52,14 @@ enum NotificationType: string
      * status itself rides in the payload. See {@see OrderReachedStatus}.
      */
     case OrderStatusChanged = 'order.status';
+
+    /**
+     * «تراجع عن الحالة» took an order one step back — staff only, never the customer
+     * (ORDER-STATUS-UNDO.md, decision ٤). Its own type rather than a scope of the one above: an
+     * undo is not a status reached, and muting «جاهزة» must not hide that «جاهزة» was taken back.
+     * See {@see OrderStatusWasUndone}.
+     */
+    case OrderStatusUndone = 'order.status_undone';
 
     /**
      * طلبيةٌ وصلت من تطبيق العميل، وتنتظر مَن يقبلها أو يرفضها.
@@ -135,6 +146,18 @@ enum NotificationType: string
     /** The monthly run posted salaries — one summary. See {@see SalariesPostedSummary}. */
     case SalariesPosted = 'employee_wallet.salaries_posted';
 
+    /**
+     * What the counter sells at changed — to everybody who takes instant orders
+     * (INSTANT-PRICES-HANDOVER.md §4.8). See {@see InstantPriceWasUpdated}.
+     */
+    case InstantPriceChanged = 'instant_sale.price_changed';
+
+    /**
+     * The Nawris sync applied changes or raised some for review — to whoever manages delivery
+     * locations. See {@see NawrisGeographyNeedsReview}.
+     */
+    case NawrisGeographyChanged = 'carrier.geography_changed';
+
     /** Somebody wrote a message and sent it to staff. The only one a human composes. */
     case Announcement = 'announcement.manual';
 
@@ -152,6 +175,7 @@ enum NotificationType: string
         return match ($this) {
             self::OrderShortage => OrderReachedShortage::class,
             self::OrderStatusChanged => OrderReachedStatus::class,
+            self::OrderStatusUndone => OrderStatusWasUndone::class,
             self::OrderRequested => OrderAwaitsReview::class,
             self::OrderDepositChosen => CustomerChoseDeposit::class,
             self::OrderDesignFeeFilled => OrderDesignFeeFilledFromPay::class,
@@ -166,6 +190,8 @@ enum NotificationType: string
             self::InternalTicketClosedForSilence => InternalTicketClosedAfterSilence::class,
             self::EmployeeWalletMoved => EmployeeWalletMovedForYou::class,
             self::SalariesPosted => SalariesPostedSummary::class,
+            self::InstantPriceChanged => InstantPriceWasUpdated::class,
+            self::NawrisGeographyChanged => NawrisGeographyNeedsReview::class,
             self::Announcement => ManualAnnouncement::class,
         };
     }
@@ -182,6 +208,7 @@ enum NotificationType: string
         return match ($this) {
             self::OrderShortage => 'warning',
             self::OrderStatusChanged => 'order',
+            self::OrderStatusUndone => 'warning',
             // المفتاحُ نفسه: طلبيةٌ هي الخبر، والتطبيقُ يعرف رسمها منذ أول نسخة.
             self::OrderRequested => 'order',
             self::OrderDepositChosen => 'order',
@@ -209,6 +236,8 @@ enum NotificationType: string
             // مفتاحٌ جديد، وجرسٌ عاديٌّ في نسخةٍ لا تعرفه — القاعدة التي فوق.
             self::EmployeeWalletMoved => 'wallet',
             self::SalariesPosted => 'wallet',
+            self::InstantPriceChanged => 'announcement',
+            self::NawrisGeographyChanged => 'warning',
             self::Announcement => 'announcement',
         };
     }
@@ -221,6 +250,7 @@ enum NotificationType: string
         return match ($this) {
             self::OrderShortage => 'نواقص طلبية',
             self::OrderStatusChanged => 'حالة طلبية',
+            self::OrderStatusUndone => 'تراجع عن حالة طلبية',
             self::OrderRequested => 'طلبية من التطبيق',
             self::OrderDepositChosen => 'عربون اختاره العميل',
             self::OrderDesignFeeFilled => 'أجرة تصميم تلقائية',
@@ -235,6 +265,8 @@ enum NotificationType: string
             self::InternalTicketClosedForSilence => 'تذكرة داخلية أُغلقت لعدم الرد',
             self::EmployeeWalletMoved => 'حركة على محفظتك',
             self::SalariesPosted => 'رواتب الشهر',
+            self::InstantPriceChanged => 'تحديث سعر البيع الفوري',
+            self::NawrisGeographyChanged => 'تحديث مناطق نورس',
             self::Announcement => 'إشعار عام',
         };
     }

@@ -12,6 +12,7 @@ use App\Domain\Treasury\Support\Money;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * «المصاريف» — every expense out of every account, newest first. TREASURY-DESIGN §٢١.
@@ -40,6 +41,9 @@ final class ExpenseLedger
                 'operation.employee',
                 // لـ`is_reversible` و`is_reversed` — دفعةً واحدة للصفحة، كما في سجلّ الحساب.
                 'operation.reversedBy',
+                // And whether undoing it needs `treasury.receivables` — §٢٦.
+                'operation.fromAccount',
+                'operation.toAccount',
                 'reversedBy',
             ])
             ->orderByDesc('occurred_at')
@@ -83,6 +87,52 @@ final class ExpenseLedger
             ->sum('amount');
 
         return Money::round((string) $sum);
+    }
+
+    /**
+     * The running costs between two days, by category, largest first — what the profit report
+     * takes off gross profit to reach net profit.
+     *
+     * The same lines as {@see total()} (reversals and reversed originals left out, a dollar
+     * account at its dinar figure), narrowed to categories marked `counts_in_profit`. A line with
+     * no category is never a running cost: that is a purchase-order cost or a deal expense,
+     * already inside the cost of the goods. A category deleted since still counts for the days
+     * its expenses were spent.
+     *
+     * Written against the tables rather than through {@see filtered()}: three joins make its
+     * unqualified column names ambiguous.
+     *
+     * @return list<array{category_id: int, name: string, amount: string}>
+     */
+    public function runningCostsByCategory(Carbon $from, Carbon $to): array
+    {
+        $rows = DB::table('treasury_movements as m')
+            ->join('treasury_operations as o', 'o.id', '=', 'm.operation_id')
+            ->join('treasury_expense_categories as c', 'c.id', '=', 'o.category_id')
+            ->join('treasury_accounts as a', 'a.id', '=', 'm.account_id')
+            ->where('m.kind', MovementKind::Expense->value)
+            ->where('m.direction', MovementDirection::Out->value)
+            ->whereNull('m.reverses_movement_id')
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')
+                ->from('treasury_movements as r')
+                ->whereColumn('r.reverses_movement_id', 'm.id'))
+            ->whereBetween('m.occurred_at', [$from, $to])
+            ->where('c.counts_in_profit', true)
+            ->groupBy('c.id', 'c.name')
+            ->selectRaw(
+                'c.id as category_id, c.name, '.
+                'SUM(CASE WHEN a.currency = ? THEN m.dinar_amount ELSE m.amount END) as amount',
+                [Currency::Usd->value],
+            )
+            ->orderByDesc('amount')
+            ->orderBy('c.id')
+            ->get();
+
+        return $rows->map(fn (object $row): array => [
+            'category_id' => (int) $row->category_id,
+            'name' => (string) $row->name,
+            'amount' => Money::round((string) $row->amount),
+        ])->values()->all();
     }
 
     /**

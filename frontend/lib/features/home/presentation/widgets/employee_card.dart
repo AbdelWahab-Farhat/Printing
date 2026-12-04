@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
+import 'package:dayaa/core/widgets/employee_avatar.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,9 +19,19 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// **[bottom] تحت الرأس، على البطاقة نفسها**، كبطاقة موظف بريمولا: سطرُ «محفظتي» (`MyWalletRow`)،
 /// وتذاكرُ الموظفين التي تنتظر ردّه (`InternalTicketsCardSection`) — طلبُ المالك ٢٠٢٦-١٠-٢٣.
 class EmployeeCard extends StatelessWidget {
-  const EmployeeCard({required this.user, this.action, this.bottom, super.key});
+  const EmployeeCard({
+    required this.user,
+    this.action,
+    this.bottom,
+    this.onChangePhoto,
+    super.key,
+  });
 
   final AuthUser user;
+
+  /// Tapping the face — «الصورة الشخصية». The avatar shows a spinner until it completes, and
+  /// draws no camera badge when this is null.
+  final Future<void> Function()? onChangePhoto;
 
   /// في آخر سطر الرأس بجانب الدور — جرسُ الإشعارات، كبطاقة بريمولا (٢٠٢٦-١٠-٢٣).
   final Widget? action;
@@ -69,7 +80,7 @@ class EmployeeCard extends StatelessWidget {
                   const PositionedDirectional(bottom: -34, end: -22, child: _BrandMark()),
                   Row(
                     children: [
-                      _Avatar(name: user.name),
+                      _Avatar(name: user.name, photoUrl: user.photoUrl, onTap: onChangePhoto),
                       SizedBox(width: 14.w),
                       Expanded(
                         child: Column(
@@ -138,8 +149,97 @@ class _BrandMark extends StatelessWidget {
   }
 }
 
-class _Avatar extends StatelessWidget {
-  const _Avatar({required this.name});
+class _Avatar extends StatefulWidget {
+  const _Avatar({required this.name, required this.photoUrl, required this.onTap});
+
+  final String name;
+  final String? photoUrl;
+  final Future<void> Function()? onTap;
+
+  @override
+  State<_Avatar> createState() => _AvatarState();
+}
+
+class _AvatarState extends State<_Avatar> {
+  bool _busy = false;
+
+  Future<void> _tap() async {
+    final onTap = widget.onTap;
+    if (onTap == null || _busy) return;
+
+    setState(() => _busy = true);
+    try {
+      await onTap();
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final side = 56.w;
+
+    final face = EmployeeAvatar(
+      photoUrl: widget.photoUrl,
+      size: side,
+      fallback: _Initial(name: widget.name),
+    );
+
+    if (widget.onTap == null) return face;
+
+    return Semantics(
+      button: true,
+      label: 'تغيير الصورة الشخصية',
+      child: GestureDetector(
+        onTap: _tap,
+        child: SizedBox.square(
+          dimension: side,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              face,
+              if (_busy)
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.black.withValues(alpha: 0.35),
+                    ),
+                    child: Center(
+                      child: SizedBox.square(
+                        dimension: 22.w,
+                        child: CircularProgressIndicator(strokeWidth: 2.4, color: scheme.onPrimary),
+                      ),
+                    ),
+                  ),
+                ),
+              // The badge says the face can be changed, the way every messaging app does.
+              PositionedDirectional(
+                end: -2,
+                bottom: -2,
+                child: Container(
+                  padding: EdgeInsets.all(4.w),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: scheme.onPrimary,
+                    border: Border.all(color: scheme.primary, width: 1.5),
+                  ),
+                  child: Icon(AppIcons.camera, size: 12.sp, color: scheme.primary),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The first letter of the name in the card's ink — what the card showed before photos, and
+/// still shows for anybody without one.
+class _Initial extends StatelessWidget {
+  const _Initial({required this.name});
 
   final String name;
 

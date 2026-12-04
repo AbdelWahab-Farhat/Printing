@@ -50,8 +50,15 @@ final class AccountLedger
                 'operation.employee',
                 // لـ`is_reversible`: أعُكست عمليةُ السطر؟ — دفعةً واحدة للصفحة لا سؤالاً لكل سطر.
                 'operation.reversedBy',
+                // And whether undoing it needs `treasury.receivables` — §٢٦.
+                'operation.fromAccount',
+                'operation.toAccount',
                 // ولـ`is_reversed`: أعُكس السطرُ نفسه؟ — السؤالُ نفسه بالطريقة نفسها.
                 'reversedBy',
+                // ولـ`is_corrected`: أنُقل مالُ السطر إلى ذمة طرفٍ بتصحيحٍ قائم؟ — §٢٦.
+                'correctedBy.toAccount',
+                // And on a correction, the line it moved money off.
+                'operation.correctsMovement.account',
             ])
             ->orderByDesc('occurred_at')
             ->orderByDesc('id')

@@ -236,10 +236,14 @@ class PushPreferenceTest extends TestCase
             $this->auth($this->admin()),
         );
 
-        // Assert — order status and shortage, not order review, support or salaries.
+        // Assert — order status, its undo and shortage, not order review, support or salaries.
         $response->assertOk();
         $this->assertSame(
-            [NotificationType::OrderShortage->value, NotificationType::OrderStatusChanged->value],
+            [
+                NotificationType::OrderShortage->value,
+                NotificationType::OrderStatusChanged->value,
+                NotificationType::OrderStatusUndone->value,
+            ],
             array_column($response->json('data'), 'type'),
         );
     }
@@ -277,8 +281,13 @@ class PushPreferenceTest extends TestCase
             $this->auth($this->admin()),
         )->json('data'), 'type');
 
-        // Assert — «أجرة تصميم تلقائية» made it eight (ORDER-DESIGN-FEE.md).
-        $this->assertCount(8, $types);
+        // Assert — «أجرة تصميم تلقائية» made it eight (ORDER-DESIGN-FEE.md), «تراجع عن
+        // حالة طلبية» nine (ORDER-STATUS-UNDO.md), and «تحديث سعر البيع الفوري» ten
+        // (INSTANT-PRICES-PLAN.md), and «تحديث مناطق نورس» eleven (NAWRIS-GEOGRAPHY-SYNC-PLAN.md).
+        $this->assertCount(11, $types);
+        $this->assertContains(NotificationType::NawrisGeographyChanged->value, $types);
+        $this->assertContains(NotificationType::InstantPriceChanged->value, $types);
+        $this->assertContains(NotificationType::OrderStatusUndone->value, $types);
         $this->assertContains(NotificationType::OrderDesignFeeFilled->value, $types);
         $this->assertNotContains(NotificationType::Announcement->value, $types);
         $this->assertNotContains(NotificationType::InternalTicketMessage->value, $types);

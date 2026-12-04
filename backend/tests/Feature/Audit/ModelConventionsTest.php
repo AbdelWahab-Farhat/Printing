@@ -7,6 +7,7 @@ namespace Tests\Feature\Audit;
 use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Audit\Enums\AuditSubject;
 use App\Domain\Audit\Models\ActivityLog;
+use App\Domain\Carrier\Models\NawrisGeographyRun;
 use App\Domain\Carrier\Models\NawrisWebhookEvent;
 use App\Domain\Identity\Models\Role;
 use App\Domain\Notification\Models\CustomerDeviceToken;
@@ -50,6 +51,9 @@ class ModelConventionsTest extends TestCase
         // a second row saying the first arrived, and soft-deleting it would defeat the
         // point of keeping it. It is also the only table here that grows with traffic.
         NawrisWebhookEvent::class,
+        // A log of one sync run, the same kind of record as the webhook log. The changes it
+        // produced are the business records, and those are audited.
+        NawrisGeographyRun::class,
         // EzonePay's inbound webhook log — the same kind of record as Nawris's.
         GatewayWebhookEvent::class,
 

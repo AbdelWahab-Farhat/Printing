@@ -28,6 +28,7 @@ _AuthUser _$AuthUserFromJson(Map<String, dynamic> json) => _AuthUser(
   phone: json['phone'] as String,
   email: json['email'] as String?,
   employeeCode: json['employee_code'] as String?,
+  photoUrl: json['photo_url'] as String?,
   roles:
       (json['roles'] as List<dynamic>?)
           ?.map((e) => UserRole.fromJson(e as Map<String, dynamic>))
@@ -54,6 +55,7 @@ Map<String, dynamic> _$AuthUserToJson(_AuthUser instance) => <String, dynamic>{
   'phone': instance.phone,
   'email': instance.email,
   'employee_code': instance.employeeCode,
+  'photo_url': instance.photoUrl,
   'roles': instance.roles.map((e) => e.toJson()).toList(),
   'permissions': instance.permissions,
   'is_active': instance.isActive,

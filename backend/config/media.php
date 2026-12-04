@@ -270,4 +270,27 @@ return [
         'max_per_product' => (int) env('MEDIA_MAX_IMAGES_PER_PRODUCT', 5),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Employee profile photos
+    |--------------------------------------------------------------------------
+    |
+    | **The public media disk by default, unlike designs and receipts.** A signed URL changes
+    | every time it is issued, which defeats the app's image cache: every face on every screen
+    | would download again on each visit. The path is a random UUID, so a URL is not guessable;
+    | whoever holds one can open it without signing in, which is the accepted cost.
+    |
+    | Its own key so the owner can move faces to a private disk later with a config change —
+    | each row records the disk it was written to, so old photos keep resolving.
+    |
+    | The app shrinks a photo to 512 px before uploading it, so the size limit only ever stops
+    | an upload that skipped that step.
+    */
+
+    'user_photos' => [
+        'disk' => env('MEDIA_USER_PHOTOS_DISK', env('MEDIA_DISK', 'public')),
+        'max_kilobytes' => (int) env('MEDIA_USER_PHOTO_MAX_KILOBYTES', 5120),
+        'mimes' => ['jpeg', 'jpg', 'png', 'webp'],
+    ],
+
 ];

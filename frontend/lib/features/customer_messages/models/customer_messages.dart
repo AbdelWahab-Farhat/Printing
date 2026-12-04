@@ -73,4 +73,7 @@ class CustomerMessageTemplate {
   /// The courier text's own tokens: the courier's phone and the carrier's parcel code.
   static const courierPhonePlaceholder = '{رقم_المندوب}';
   static const shipmentCodePlaceholder = '{كود_الشحنة}';
+
+  /// The follow-up texts' token: the customer's name («متابعة العملاء»).
+  static const customerNamePlaceholder = '{اسم_العميل}';
 }

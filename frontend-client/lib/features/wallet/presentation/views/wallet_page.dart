@@ -17,6 +17,7 @@ import 'package:dayaa_client/features/auth/models/customer_account.dart';
 import 'package:dayaa_client/features/auth/usecases/get_current_customer.dart';
 import 'package:dayaa_client/features/wallet/models/online_top_up_models.dart';
 import 'package:dayaa_client/features/wallet/models/top_up_catalog.dart';
+import 'package:dayaa_client/features/wallet/models/wallet_debt.dart';
 import 'package:dayaa_client/features/wallet/models/wallet_models.dart';
 import 'package:dayaa_client/features/wallet/presentation/viewmodel/wallet_balance_cubit.dart';
 import 'package:dayaa_client/features/wallet/presentation/viewmodel/wallet_entries_cubit.dart';
@@ -230,6 +231,8 @@ class _BalanceCard extends StatelessWidget {
     final text = context.textTheme;
     final customer = this.customer;
     final balance = this.balance;
+    // Below zero the card says «عليك» and the figure without its sign, in the debt red.
+    final owes = balance?.isWalletDebt ?? false;
 
     return Container(
       height: 220.h,
@@ -264,9 +267,9 @@ class _BalanceCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'الرصيد',
+                      owes ? 'عليك' : 'الرصيد',
                       style: text.titleSmall?.copyWith(
-                        color: scheme.onHeaderVariant,
+                        color: owes ? scheme.onHeaderDebt : scheme.onHeaderVariant,
                         fontSize: 16.5.sp,
                         fontWeight: FontWeight.w600,
                       ),
@@ -276,10 +279,10 @@ class _BalanceCard extends StatelessWidget {
                       textBaseline: TextBaseline.alphabetic,
                       children: [
                         Text(
-                          balance == null ? '…' : balance.asMoney,
+                          balance == null ? '…' : balance.walletDebt.asMoney,
                           textDirection: TextDirection.ltr,
                           style: text.displaySmall?.copyWith(
-                            color: scheme.onHeader,
+                            color: owes ? scheme.onHeaderDebt : scheme.onHeader,
                             fontSize: 52.sp,
                             fontWeight: FontWeight.w900,
                             height: 1.15,

@@ -15,6 +15,7 @@ import 'package:dayaa/core/widgets/app_speed_dial.dart';
 import 'package:dayaa/core/widgets/permission_gate.dart';
 import 'package:dayaa/core/widgets/web_frame.dart';
 import 'package:dayaa/features/audit/models/audit_subject.dart';
+import 'package:dayaa/features/instant_prices/presentation/widgets/instant_price_readers_section.dart';
 import 'package:dayaa/features/products/models/product.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/product_detail_cubit.dart';
 import 'package:dayaa/features/products/presentation/widgets/product_gallery.dart';
@@ -285,6 +286,16 @@ class _Body extends StatelessWidget {
 
         _Section(title: 'المقاسات والأسعار', child: _Variants(product: product)),
         SizedBox(height: 14.h),
+
+        // «الاطلاع على الأسعار» — who has read the latest instant-sale price change
+        // (INSTANT-PRICES-HANDOVER.md §4.9). Only for a product on instant sale.
+        if (product.isInstantSale) ...[
+          _Section(
+            title: 'الاطلاع على الأسعار',
+            child: InstantPriceReadersSection(productId: product.id),
+          ),
+          SizedBox(height: 14.h),
+        ],
 
         // The card drops these on purpose — a selling point is what a salesperson says *after*
         // the number, so on a row whose job is the number it was a line to skip. Here there is

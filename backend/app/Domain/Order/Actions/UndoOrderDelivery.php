@@ -58,7 +58,9 @@ final class UndoOrderDelivery
                 throw DeliveryCannotBeUndone::becauseItWasPartial();
             }
 
-            $target = $locked->statusBeforeDelivery();
+            // The delivery being taken back, so the timeline row below can name it.
+            $delivery = $locked->liveMoveInto(OrderStatus::Delivered);
+            $target = $delivery?->from_status;
 
             if ($target === null) {
                 throw DeliveryCannotBeUndone::becauseTheTimelineIsSilent();
@@ -69,7 +71,7 @@ final class UndoOrderDelivery
                 'delivered_at' => null,
             ])->save();
 
-            ($this->record)($locked, OrderStatus::Delivered, $target, trim($reason), $actor);
+            ($this->record)($locked, OrderStatus::Delivered, $target, trim($reason), $actor, undoes: $delivery);
 
             OrderDeliveryUndone::dispatch((int) $locked->getKey());
 

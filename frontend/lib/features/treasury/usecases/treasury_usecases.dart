@@ -33,12 +33,16 @@ class GetAccountMovements {
     int? perPage,
     MovementFilter filter = MovementFilter.all,
     String? search,
+    DateTime? from,
+    DateTime? to,
   }) => _repository.movements(
     accountId,
     page: page,
     perPage: perPage,
     filter: filter,
     search: search,
+    from: from,
+    to: to,
   );
 }
 
@@ -133,6 +137,10 @@ class RecordTreasuryOperation {
     String? rate,
     String? occurredAt,
     bool confirmBeforeCount = false,
+    int? correctsMovementId,
+    // A receivable's opening or count: true says the figure is owed to us («لنا»), false that
+    // we owe it («علينا»). Null sends nothing, and the server takes «علينا» (§٢٦).
+    bool? owedToUs,
   }) => _repository.recordOperation(
     kind: kind,
     amount: amount,
@@ -147,6 +155,8 @@ class RecordTreasuryOperation {
     rate: rate,
     occurredAt: occurredAt,
     confirmBeforeCount: confirmBeforeCount,
+    correctsMovementId: correctsMovementId,
+    owedToUs: owedToUs,
   );
 }
 
@@ -164,8 +174,18 @@ class GetExpenseCategories {
 
   final TreasuryRepository _repository;
 
-  Future<Either<Failure, List<ExpenseCategory>>> call({bool activeOnly = true}) =>
-      _repository.expenseCategories(activeOnly: activeOnly);
+  Future<Either<Failure, List<ExpenseCategory>>> call({bool activeOnly = true, bool income = false}) =>
+      _repository.expenseCategories(activeOnly: activeOnly, income: income);
+}
+
+/// «ترتيب الحسابات» — TREASURY-DESIGN §٢٦.
+class ReorderTreasuryAccounts {
+  const ReorderTreasuryAccounts(this._repository);
+
+  final TreasuryRepository _repository;
+
+  Future<Either<Failure, Unit>> call(List<int> accountIds) =>
+      _repository.reorderAccounts(accountIds);
 }
 
 class SaveExpenseCategory {
@@ -178,11 +198,13 @@ class SaveExpenseCategory {
     required String name,
     bool? requiresEmployee,
     bool? isActive,
+    bool? countsInProfit,
   }) => _repository.saveExpenseCategory(
     id: id,
     name: name,
     requiresEmployee: requiresEmployee,
     isActive: isActive,
+    countsInProfit: countsInProfit,
   );
 }
 

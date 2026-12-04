@@ -20,10 +20,12 @@ use App\Application\Api\V1\Controllers\EmployeeWalletController;
 use App\Application\Api\V1\Controllers\ExpenseCategoryController;
 use App\Application\Api\V1\Controllers\EzonePayWebhookController;
 use App\Application\Api\V1\Controllers\FakeEzonePayController;
+use App\Application\Api\V1\Controllers\FollowupController;
 use App\Application\Api\V1\Controllers\FundBreakdownController;
 use App\Application\Api\V1\Controllers\HealthController;
 use App\Application\Api\V1\Controllers\HomeController;
 use App\Application\Api\V1\Controllers\InstantOrderController;
+use App\Application\Api\V1\Controllers\InstantPriceController;
 use App\Application\Api\V1\Controllers\InternalTicketController;
 use App\Application\Api\V1\Controllers\InvestmentFundController;
 use App\Application\Api\V1\Controllers\InvestorController;
@@ -31,6 +33,7 @@ use App\Application\Api\V1\Controllers\InvestorDealController;
 use App\Application\Api\V1\Controllers\InvestorPortalController;
 use App\Application\Api\V1\Controllers\ManufacturingCostRateController;
 use App\Application\Api\V1\Controllers\MyWalletController;
+use App\Application\Api\V1\Controllers\NawrisGeographyController;
 use App\Application\Api\V1\Controllers\NawrisSettlementImportController;
 use App\Application\Api\V1\Controllers\NawrisWebhookController;
 use App\Application\Api\V1\Controllers\NotificationController;
@@ -41,6 +44,7 @@ use App\Application\Api\V1\Controllers\OrderPaymentController;
 use App\Application\Api\V1\Controllers\OrderPaymentFilterController;
 use App\Application\Api\V1\Controllers\OrderPaymentReviewController;
 use App\Application\Api\V1\Controllers\OrderPaymentSettlementController;
+use App\Application\Api\V1\Controllers\OrderStatusUndoController;
 use App\Application\Api\V1\Controllers\OrderTicketController;
 use App\Application\Api\V1\Controllers\PermissionController;
 use App\Application\Api\V1\Controllers\ProductCategoryController;
@@ -137,6 +141,10 @@ Route::prefix('v1')->group(function (): void {
 
         Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('me', [AuthController::class, 'me'])->name('me');
+
+            // Your own profile photo. No `can:` — every employee may change their own face.
+            Route::post('me/photo', [AuthController::class, 'setPhoto'])->name('me.photo.set');
+            Route::delete('me/photo', [AuthController::class, 'removePhoto'])->name('me.photo.remove');
             Route::post('logout', [AuthController::class, 'logout'])->name('logout');
             Route::post('logout-all', [AuthController::class, 'logoutAll'])->name('logout-all');
         });
@@ -214,6 +222,12 @@ Route::prefix('v1')->group(function (): void {
         // stopped, never deleted, so everything it recorded keeps naming somebody who exists.
         Route::patch('users/{user}/activation', [UserController::class, 'setActivation'])
             ->middleware('can:users.manage')->name('users.activation');
+
+        // A colleague's profile photo. Multipart, so POST rather than PUT, as the category image.
+        Route::post('users/{user}/photo', [UserController::class, 'setPhoto'])
+            ->middleware('can:users.manage')->name('users.photo.set');
+        Route::delete('users/{user}/photo', [UserController::class, 'removePhoto'])
+            ->middleware('can:users.manage')->name('users.photo.remove');
 
         // Which group notifications wake this employee's phone — the administrator decides, not
         // the employee. Docs/notifications/PUSH-PREFERENCES.md.
@@ -358,6 +372,40 @@ Route::prefix('v1')->group(function (): void {
         Route::post('support/tickets/{ticket}/reopen', [SupportTicketController::class, 'reopen'])
             ->whereNumber('ticket')->middleware('can:support.manage')->name('support.tickets.reopen');
 
+        // ── متابعة العملاء ──────────────────────────────────────────────────────────────
+        // Daily call lists and the customer's follow-up log — CUSTOMER-FOLLOWUP-PLAN.md. `today`
+        // and `log` check their grants inside: a worker reads her own list, a holder of
+        // `view_all` or `manage` may read a colleague's.
+        Route::get('followups/today', [FollowupController::class, 'today'])->name('followups.today');
+        // «موظفو المتابعة» — view_all or manage, checked inside.
+        Route::get('followups/workers', [FollowupController::class, 'workers'])->name('followups.workers');
+        // «لوحة المتابعة» — view_all or manage, checked inside.
+        Route::get('followups/board', [FollowupController::class, 'board'])->name('followups.board');
+        Route::get('followups/board/attempts', [FollowupController::class, 'boardAttempts'])->name('followups.board.attempts');
+        Route::get('customers/{customer}/followup-orders', [FollowupController::class, 'linkableOrders'])
+            ->middleware('can:customer_followups.work')->name('customers.followup-orders');
+        Route::post('followups/reassign', [FollowupController::class, 'reassignAll'])
+            ->middleware('can:customer_followups.manage')->name('followups.reassign-all');
+        Route::get('followups/open/{user}', [FollowupController::class, 'openTasks'])
+            ->whereNumber('user')
+            ->middleware('can:customer_followups.manage')->name('followups.open');
+        Route::post('followups/{followup}/attempts', [FollowupController::class, 'recordOnTask'])
+            ->whereNumber('followup')
+            ->middleware('can:customer_followups.work')->name('followups.attempts.store');
+        Route::patch('followups/{followup}/assignee', [FollowupController::class, 'reassign'])
+            ->whereNumber('followup')
+            ->middleware('can:customer_followups.manage')->name('followups.assignee');
+        Route::get('customers/{customer}/followups', [FollowupController::class, 'log'])
+            ->name('customers.followups.index');
+        Route::post('customers/{customer}/followup-attempts', [FollowupController::class, 'recordOnCustomer'])
+            ->middleware('can:customer_followups.work')->name('customers.followup-attempts.store');
+        Route::patch('customers/{customer}/marketing-opt-out', [FollowupController::class, 'setOptOut'])
+            ->middleware('can:customer_followups.manage')->name('customers.marketing-opt-out');
+        Route::get('settings/followups', [FollowupController::class, 'settings'])
+            ->middleware('can:customer_followups.manage')->name('settings.followups.show');
+        Route::put('settings/followups', [FollowupController::class, 'updateSettings'])
+            ->middleware('can:customer_followups.manage')->name('settings.followups.update');
+
         // ── التذاكر الداخلية ─────────────────────────────────────────────────────────────
         // موظفٌ يكتب إلى زميل، كما في بريمولا — INTERNAL-TICKETS-DESIGN. **بلا `can:` على أيٍّ منها**:
         // كلُّ موظفٍ يفتح تذكرةً ويكتب فيما هو طرفٌ فيه، والحكمُ على الصف في السياق — تذكرةٌ لا يراها
@@ -462,6 +510,11 @@ Route::prefix('v1')->group(function (): void {
         Route::post('products/{product}/quote', [ProductController::class, 'quote'])
             ->middleware('can:products.view')->name('products.quote');
 
+        // «الاطلاع على الأسعار» — who has read the product's latest instant-sale price change
+        // (INSTANT-PRICES-HANDOVER.md §4.9).
+        Route::get('products/{product}/instant-price-acknowledgements', [InstantPriceController::class, 'acknowledgements'])
+            ->middleware('can:products.view')->name('products.instant-price-acknowledgements');
+
         // A product that has been used is deactivated, never deleted, so past orders keep
         // pointing at a row that still exists. The destroy route below does not contradict
         // that: it archives (soft deletes) only a product nothing refers to, and refuses any
@@ -525,6 +578,13 @@ Route::prefix('v1')->group(function (): void {
                 ->name('instant-orders.products');
             Route::post('instant-orders', [InstantOrderController::class, 'store'])
                 ->name('instant-orders.store');
+
+            // «البيع الفوري» on the home screen — the prices and «تم الاطلاع على السعر الجديد»
+            // (INSTANT-PRICES-HANDOVER.md). Whoever may sell instantly may read what to sell at.
+            Route::get('instant-sale/prices', [InstantPriceController::class, 'board'])
+                ->name('instant-sale.prices');
+            Route::post('instant-sale/prices/{product}/acknowledge', [InstantPriceController::class, 'acknowledge'])
+                ->name('instant-sale.prices.acknowledge');
         });
 
         Route::put('instant-orders/{order}', [InstantOrderController::class, 'update'])
@@ -619,6 +679,14 @@ Route::prefix('v1')->group(function (): void {
         // And out of «تم الاستلام», back to wherever the order was delivered from.
         Route::post('orders/{order}/undo-delivery', [OrderController::class, 'undoDelivery'])
             ->middleware('can:orders.status.undo_delivery')->name('orders.undo_delivery');
+
+        // «تراجع عن الحالة» — one step back from any status (ORDER-STATUS-UNDO.md). The preview
+        // writes nothing and the undo re-plans under the lock; both cost the one grant, which
+        // nobody holds until the owner hands it out.
+        Route::get('orders/{order}/undo-status', [OrderStatusUndoController::class, 'show'])
+            ->middleware('can:orders.status.undo')->name('orders.undo_status.show');
+        Route::post('orders/{order}/undo-status', [OrderStatusUndoController::class, 'store'])
+            ->middleware('can:orders.status.undo')->name('orders.undo_status');
 
         // What is missing from each line — and therefore what the customer is charged, since a
         // line is billed for what is left of it. `can:` sits here rather than in the request
@@ -780,6 +848,33 @@ Route::prefix('v1')->group(function (): void {
         // Sends the order's money to Nawris again, for a parcel whose last edit they refused.
         Route::post('carrier/orders/{order}/sync-money', [CarrierController::class, 'syncMoney'])
             ->middleware('can:carrier.manage')->name('carrier.sync-money');
+
+        // Keeping our cities and regions in step with Nawris's governments and areas. Reading is
+        // `carrier.view`; starting a run and deciding what it raised change which Nawris area one
+        // of ours points at, so they are `cities.manage`.
+        Route::get('carrier/geography/runs', [NawrisGeographyController::class, 'runs'])
+            ->middleware('can:carrier.view')->name('carrier.geography.runs');
+
+        Route::get('carrier/geography/runs/{run}', [NawrisGeographyController::class, 'showRun'])
+            ->middleware('can:carrier.view')->name('carrier.geography.runs.show');
+
+        Route::post('carrier/geography/sync', [NawrisGeographyController::class, 'sync'])
+            ->middleware('can:cities.manage')->name('carrier.geography.sync');
+
+        Route::get('carrier/geography/changes', [NawrisGeographyController::class, 'changes'])
+            ->middleware('can:carrier.view')->name('carrier.geography.changes');
+
+        Route::get('carrier/geography/changes/{change}/orders', [NawrisGeographyController::class, 'changeOrders'])
+            ->middleware('can:carrier.view')->name('carrier.geography.changes.orders');
+
+        Route::post('carrier/geography/changes/{change}/approve', [NawrisGeographyController::class, 'approve'])
+            ->middleware('can:cities.manage')->name('carrier.geography.changes.approve');
+
+        Route::post('carrier/geography/changes/{change}/reject', [NawrisGeographyController::class, 'reject'])
+            ->middleware('can:cities.manage')->name('carrier.geography.changes.reject');
+
+        Route::post('carrier/geography/cities/{city}/reject-new-areas', [NawrisGeographyController::class, 'rejectNewAreas'])
+            ->middleware('can:cities.manage')->name('carrier.geography.cities.reject-new-areas');
 
         // ── an order's money ────────────────────────────────────────────────────────────
         // A ledger, not a balance. There is deliberately no PUT and no DELETE: an entry is
@@ -1554,6 +1649,9 @@ Route::prefix('v1')->group(function (): void {
                 ->name('treasury.accounts.store');
             Route::put('treasury/accounts/{account}', [TreasuryAccountController::class, 'update'])
                 ->name('treasury.accounts.update');
+            // «ترتيب الحسابات» — TREASURY-DESIGN §٢٦.
+            Route::put('treasury/account-order', [TreasuryAccountController::class, 'reorder'])
+                ->name('treasury.accounts.reorder');
 
             Route::put('treasury/settings', [TreasurySettingsController::class, 'update'])
                 ->name('treasury.settings.update');
@@ -1605,6 +1703,8 @@ Route::prefix('v1')->group(function (): void {
         // order's cost side by side, which is a different sensitivity from either alone.
         Route::get('reports/profit-loss', [ProfitAndLossController::class, 'summary'])
             ->middleware('can:reports.pnl.view')->name('reports.profit-loss');
+        Route::get('reports/profit-loss/discounts', [ProfitAndLossController::class, 'discounts'])
+            ->middleware('can:reports.pnl.view')->name('reports.profit-loss.discounts');
 
         // حجم المبيعات وحركة الأكياس over a period. Its own permission rather than a ride on the
         // one above: this board puts no cost or margin on the screen, so the press and the

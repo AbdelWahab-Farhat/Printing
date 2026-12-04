@@ -66,6 +66,8 @@ final class AuditHiddenAttributes
         'product' => ['slug'],
         'nawris_parcel' => ['remote_status_code'],
         'order' => ['paid_amount', 'excess_amount', 'total_cogs', 'stock_deducted_at', 'delete_returned_stock_at', 'stock_redrawn_at', 'client_token'],
+        // What a move did, for the undo to read — a JSON record nobody reads as a sentence.
+        'order_status_transition' => ['effects'],
         'order_item' => [
             'material_cost',
             'material_cost_actual',

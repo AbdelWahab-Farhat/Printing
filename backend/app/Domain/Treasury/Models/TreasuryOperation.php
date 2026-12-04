@@ -133,6 +133,32 @@ class TreasuryOperation extends Model implements HasAuditTrail
     }
 
     /**
+     * The line a «تصحيح حركة مالية» moves off — TREASURY-DESIGN §٢٦.
+     *
+     * @return BelongsTo<TreasuryMovement, $this>
+     */
+    public function correctsMovement(): BelongsTo
+    {
+        return $this->belongsTo(TreasuryMovement::class, 'corrects_movement_id');
+    }
+
+    /**
+     * Whether undoing this needs `treasury.receivables` on top of `treasury.reverse` — the same
+     * rule that guards recording it (TREASURY-DESIGN §٢٦): a receivable operation, or any older
+     * one that touched a hand-kept receivable. Reads the two accounts once if not loaded.
+     */
+    public function touchesReceivable(): bool
+    {
+        if ($this->type->isReceivable()) {
+            return true;
+        }
+
+        $this->loadMissing(['fromAccount', 'toAccount']);
+
+        return (bool) $this->fromAccount?->isReceivable() || (bool) $this->toAccount?->isReceivable();
+    }
+
+    /**
      * @return HasMany<TreasuryMovement, $this>
      */
     public function movements(): HasMany

@@ -65,6 +65,10 @@ class StoreInstantOrderRequest extends FormRequest
             'items.*.product_variant_id' => ['required', 'integer', Rule::exists('product_variants', 'id')->withoutTrashed()],
             'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:999999999'],
             'items.*.notes' => ['nullable', 'string', 'max:500'],
+            // The unit price the screen showed for this line. When it is no longer the price,
+            // the order is refused with 409 and the new prices (spec §9). Optional, so an app
+            // that predates the check is still served.
+            'items.*.expected_unit_price' => ['nullable', 'numeric', 'min:0', 'max:999999999'],
         ];
     }
 

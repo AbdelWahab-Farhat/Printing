@@ -15,6 +15,11 @@ final class UpdateProduct
     public function __invoke(Product $product, ProductData $data): Product
     {
         return DB::transaction(function () use ($product, $data): Product {
+            // An instant order locks the products it prices `FOR SHARE`, so a price save waits
+            // for the order being written at the old price — and the order then refused at a
+            // price nobody showed waits for this (INSTANT-PRICES-HANDOVER.md §4.7).
+            Product::query()->whereKey($product->getKey())->lockForUpdate()->first();
+
             $attributes = [
                 'name' => $data->name,
                 'description' => $data->description,

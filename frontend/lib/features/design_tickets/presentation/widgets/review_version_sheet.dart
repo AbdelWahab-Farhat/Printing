@@ -144,8 +144,11 @@ class _ReviewSheetState extends State<_ReviewSheet> {
   @override
   Widget build(BuildContext context) {
     final text = context.textTheme;
+    final designerNote = widget.version.note;
 
-    return Padding(
+    // Scrolls, because the designer's note can run to many lines and the verdict buttons must
+    // still be reachable under it.
+    return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         16.w,
         0,
@@ -162,6 +165,11 @@ class _ReviewSheetState extends State<_ReviewSheet> {
           ),
           // Every image of the version — what the approval puts on the order card, all of it.
           DesignVersionFacesStrip(version: widget.version, includeFirst: true),
+          // What the designer said with it — read before the verdict, not after.
+          if (designerNote != null && designerNote.isNotEmpty) ...[
+            SizedBox(height: 12.h),
+            DesignerNoteBox(note: designerNote),
+          ],
           SizedBox(height: 14.h),
           AppTextField(
             controller: _note,

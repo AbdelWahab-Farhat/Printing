@@ -134,6 +134,10 @@ class InstantOrderController extends Controller
      *
      * `meta.customer_notice` says when the customer on file differs from what was typed: the
      * stored details were kept.
+     *
+     * A line whose `expected_unit_price` is no longer the price refuses the sale with 409
+     * («تغيّر السعر أثناء إنشاء الطلب»); `data.lines` holds every line at its current price and
+     * `data.subtotal` the new subtotal. Send again with those prices to accept them.
      */
     public function store(StoreInstantOrderRequest $request, CreateInstantOrder $create): JsonResponse
     {
@@ -152,6 +156,10 @@ class InstantOrderController extends Controller
      *
      * Lines, quantities, discount and notes, while it is still «جديدة». The stock the order drew
      * goes back and the new lines are drawn again in one step, so the shelf is never counted twice.
+     *
+     * A new line, or a kept one whose quantity moved, is priced again: when its
+     * `expected_unit_price` is no longer the price, 409 with the new prices in `data` and nothing
+     * changed.
      */
     public function update(UpdateInstantOrderRequest $request, Order $order, UpdateInstantOrder $update): JsonResponse
     {
@@ -165,6 +173,7 @@ class InstantOrderController extends Controller
             number_format((float) ($request->validated('discount') ?? 0), 2, '.', ''),
             $request->validated('notes'),
             $this->actor($request),
+            InstantOrderData::expectedPrices($request->validated('items')),
         );
 
         return $this->success(

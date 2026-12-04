@@ -70,6 +70,19 @@ class TreasuryAccount extends Model implements HasAuditTrail
     public const EZONE = 'ezone';
 
     /**
+     * A new account takes the last place of its kind (§٢٦), however it was opened — by hand, or by
+     * the purchase-order and wallet contexts opening a payable.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (self $account): void {
+            if ((int) $account->sort_order === 0 && $account->kind !== null) {
+                $account->sort_order = (int) static::withTrashed()->where('kind', $account->kind->value)->max('sort_order') + 1;
+            }
+        });
+    }
+
+    /**
      * @return array<string, string>
      */
     protected function casts(): array
@@ -81,6 +94,7 @@ class TreasuryAccount extends Model implements HasAuditTrail
             'is_active' => 'boolean',
             // «يُجمَع عند التسوية» — false keeps this account's order money where it landed.
             'is_collected' => 'boolean',
+            'sort_order' => 'integer',
         ];
     }
 
@@ -158,6 +172,16 @@ class TreasuryAccount extends Model implements HasAuditTrail
     public function isEzone(): bool
     {
         return $this->system_code === self::EZONE;
+    }
+
+    /**
+     * A receivable kept by hand («ذمة مالية» for a party — بريمولا، قرض المالك): the one kind of
+     * payable the four receivable operations and «تصحيح حركة مالية» reach — TREASURY-DESIGN §٢٦.
+     * The vendor and system payables keep moving by their own screens alone.
+     */
+    public function isReceivable(): bool
+    {
+        return $this->kind === AccountKind::Payable && $this->vendor_id === null && $this->system_code === null;
     }
 
     /** Whether this person may read the account without `treasury.view` — it is in their name. */

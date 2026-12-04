@@ -26,6 +26,15 @@ enum PricingUnit: string
         };
     }
 
+    /** What a price is per, under the price itself — «سعر الكيلو» on the home screen. */
+    public function priceLabel(): string
+    {
+        return match ($this) {
+            self::Piece => 'سعر القطعة',
+            self::Kilogram => 'سعر الكيلو',
+        };
+    }
+
     /**
      * Pieces are countable, so half a piece is meaningless; weight is not.
      * This is what stops an order for 2.5 shipping bags.

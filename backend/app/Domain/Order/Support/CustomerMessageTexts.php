@@ -83,6 +83,21 @@ final class CustomerMessageTexts
         );
     }
 
+    /**
+     * A follow-up text with the customer's name written in — «متابعة العملاء».
+     *
+     * The name is pinned against bidi reordering like every number in these texts, because a
+     * Latin or numbered shop name inside an Arabic sentence is read in the wrong order otherwise.
+     */
+    public function followup(CustomerMessage $message, string $customerName): string
+    {
+        return str_replace(
+            CustomerMessage::CUSTOMER_NAME_PLACEHOLDER,
+            self::isolateNumbers(trim($customerName)),
+            $this->template($message),
+        );
+    }
+
     /** The wording in force — the admin's when set, the built-in one otherwise. */
     public function template(CustomerMessage $message): string
     {

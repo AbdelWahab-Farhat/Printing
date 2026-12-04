@@ -1,5 +1,7 @@
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/core/widgets/profile_photo_sheet.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
+import 'package:dayaa/features/auth/usecases/change_my_photo.dart';
 import 'package:dayaa/features/auth/usecases/get_current_user.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/usecases/get_home_summary.dart';
@@ -11,13 +13,33 @@ part 'home_state.dart';
 
 /// The ViewModel behind the home screen: who is signed in, and what the numbers say.
 class HomeCubit extends Cubit<HomeState> {
-  HomeCubit({required GetCurrentUser getCurrentUser, required GetHomeSummary getHomeSummary})
-    : _getCurrentUser = getCurrentUser,
-      _getHomeSummary = getHomeSummary,
-      super(const HomeState.initial());
+  HomeCubit({
+    required GetCurrentUser getCurrentUser,
+    required GetHomeSummary getHomeSummary,
+    required ChangeMyPhoto changeMyPhoto,
+  }) : _getCurrentUser = getCurrentUser,
+       _getHomeSummary = getHomeSummary,
+       _changeMyPhoto = changeMyPhoto,
+       super(const HomeState.initial());
 
   final GetCurrentUser _getCurrentUser;
   final GetHomeSummary _getHomeSummary;
+  final ChangeMyPhoto _changeMyPhoto;
+
+  /// My profile photo, set or removed from the home card. The card is redrawn with the account
+  /// the server answers with; the numbers are not re-read.
+  ///
+  /// Answers the failure, if any, for the card to show — the screen behind it stays as it was.
+  Future<Failure?> changePhoto(ProfilePhotoChange change) async {
+    final result = await _changeMyPhoto(change);
+    if (isClosed) return null;
+
+    return result.fold((failure) => failure, (user) {
+      if (state case final HomeLoaded loaded) emit(loaded.copyWith(user: user));
+
+      return null;
+    });
+  }
 
   /// First load. Shows a skeleton, because there is nothing on screen to keep.
   Future<void> load() async {

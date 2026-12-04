@@ -160,19 +160,12 @@ _Order _$OrderFromJson(Map<String, dynamic> json) => _Order(
       : NawrisParcelRef.fromJson(json['nawris_parcel'] as Map<String, dynamic>),
   courierPhone: json['courier_phone'] as String?,
   cancellationReason: json['cancellation_reason'] as String?,
-  reinstateTo: $enumDecodeNullable(
+  undoStatusTo: $enumDecodeNullable(
     _$OrderStatusEnumMap,
-    json['reinstate_to'],
+    json['undo_status_to'],
     unknownValue: OrderStatus.unknown,
   ),
-  reinstateToLabel: json['reinstate_to_label'] as String?,
-  canUnsettle: json['can_unsettle'] as bool? ?? false,
-  undoDeliveryTo: $enumDecodeNullable(
-    _$OrderStatusEnumMap,
-    json['undo_delivery_to'],
-    unknownValue: OrderStatus.unknown,
-  ),
-  undoDeliveryToLabel: json['undo_delivery_to_label'] as String?,
+  undoStatusToLabel: json['undo_status_to_label'] as String?,
   progress: json['progress'] == null
       ? OrderProgress.unknown
       : OrderProgress.fromJson(json['progress'] as Map<String, dynamic>),
@@ -342,11 +335,8 @@ Map<String, dynamic> _$OrderToJson(_Order instance) => <String, dynamic>{
   'nawris_parcel': instance.nawrisParcel?.toJson(),
   'courier_phone': instance.courierPhone,
   'cancellation_reason': instance.cancellationReason,
-  'reinstate_to': _$OrderStatusEnumMap[instance.reinstateTo],
-  'reinstate_to_label': instance.reinstateToLabel,
-  'can_unsettle': instance.canUnsettle,
-  'undo_delivery_to': _$OrderStatusEnumMap[instance.undoDeliveryTo],
-  'undo_delivery_to_label': instance.undoDeliveryToLabel,
+  'undo_status_to': _$OrderStatusEnumMap[instance.undoStatusTo],
+  'undo_status_to_label': instance.undoStatusToLabel,
   'progress': instance.progress.toJson(),
   'items_are_editable': instance.itemsAreEditable,
   'manage_lines': instance.manageLines?.toJson(),

@@ -7,6 +7,7 @@ namespace App\Domain\Order\Models;
 use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Identity\Models\User;
 use App\Domain\Order\Enums\OrderStatus;
+use App\Domain\Order\Support\TransitionEffects;
 use Database\Factories\OrderStatusTransitionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
@@ -24,9 +25,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * nothing in the application updates one.
  *
  * `from_status` is null exactly once per order: the row recording that it was taken.
+ *
+ * **An undo is a row too**, naming the move it took back in `undoes_transition_id`; the walk in
+ * {@see Order::liveTransitions()} drops both. `effects` says what a forward move did, so the undo
+ * reverses exactly that — see {@see TransitionEffects}.
  */
 #[UseFactory(OrderStatusTransitionFactory::class)]
-#[Fillable(['from_status', 'to_status', 'reason', 'user_id'])]
+#[Fillable(['from_status', 'to_status', 'reason', 'user_id', 'effects', 'undoes_transition_id'])]
 class OrderStatusTransition extends Model
 {
     /** @use HasFactory<OrderStatusTransitionFactory> */
@@ -69,7 +74,29 @@ class OrderStatusTransition extends Model
         return [
             'from_status' => OrderStatus::class,
             'to_status' => OrderStatus::class,
+            'effects' => 'array',
         ];
+    }
+
+    /** What this move did, or null on a row written before `effects` existed. */
+    public function transitionEffects(): ?TransitionEffects
+    {
+        return TransitionEffects::fromArray($this->effects);
+    }
+
+    public function isUndo(): bool
+    {
+        return $this->undoes_transition_id !== null;
+    }
+
+    /**
+     * The move this row took back. Set on an undo and null on everything else.
+     *
+     * @return BelongsTo<OrderStatusTransition, $this>
+     */
+    public function undoes(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'undoes_transition_id');
     }
 
     /**

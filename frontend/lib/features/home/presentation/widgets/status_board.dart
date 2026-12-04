@@ -18,9 +18,12 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 ///
 /// What is urgent is a judgement about a number, and this board's job is to show the numbers.
 class StatusBoard extends StatelessWidget {
-  const StatusBoard({required this.statuses, this.onOpen, super.key});
+  const StatusBoard({required this.statuses, this.onOpen, this.showTitle = true, super.key});
 
   final List<OrderStatusCount> statuses;
+
+  /// Off under the home screen's tabs, which draw the heading above the tab strip instead.
+  final bool showTitle;
 
   /// Opens the orders behind one card. Null leaves the board readable and inert — which is what
   /// it was, and is still the right answer on a screen that cannot navigate.
@@ -33,16 +36,7 @@ class StatusBoard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: EdgeInsetsDirectional.only(start: 4.w, bottom: 12.h),
-          child: Text(
-            'حالات الطلبات',
-            style: context.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: context.colorScheme.onSurface,
-            ),
-          ),
-        ),
+        if (showTitle) const StatusBoardTitle(),
         GridView.count(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -63,8 +57,9 @@ class StatusBoard extends StatelessWidget {
             for (final (index, status) in statuses.indexed)
               Appear(
                 index: index,
-                child: _StatusCard(
-                  status: status,
+                child: StatusCard(
+                  label: status.label,
+                  count: status.count,
                   // A card counting nothing opens a screen saying so, which is a tap that
                   // teaches the reader nothing they did not already see.
                   onTap: onOpen == null || status.count == 0 ? null : () => onOpen!(status),
@@ -77,10 +72,47 @@ class StatusBoard extends StatelessWidget {
   }
 }
 
-class _StatusCard extends StatelessWidget {
-  const _StatusCard({required this.status, this.onTap});
+/// «حالات الطلبات» — the board's heading, shared with the home screen's tabbed version of it.
+class StatusBoardTitle extends StatelessWidget {
+  const StatusBoardTitle({super.key});
 
-  final OrderStatusCount status;
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsetsDirectional.only(start: 4.w, bottom: 12.h),
+      child: Text(
+        'حالات الطلبات',
+        style: context.textTheme.titleMedium?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: context.colorScheme.onSurface,
+        ),
+      ),
+    );
+  }
+}
+
+/// One count card: the number on top, a rule, and the label under it.
+///
+/// Public because the instant board on the same screen draws its counters with it, so the two
+/// boards read as one set of cards.
+class StatusCard extends StatelessWidget {
+  const StatusCard({
+    required this.label,
+    required this.count,
+    this.onTap,
+    this.isWarning = false,
+    this.labelMaxLines = 1,
+    super.key,
+  });
+
+  final String label;
+  final int count;
+
+  /// Draws the count in the error colour, for a card that counts something overdue.
+  final bool isWarning;
+
+  /// Lines the label may wrap to. One on the status board, where labels are single words.
+  final int labelMaxLines;
 
   /// Null on a card with nothing to open — an empty status, or a board that was handed no
   /// destination. The ink is left off with it, so a card that does not respond does not look
@@ -117,14 +149,14 @@ class _StatusCard extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.start,
         children: [
           Text(
-            status.count.toString(),
+            count.toString(),
             textDirection: TextDirection.ltr,
             // The heaviest weight the family carries, at the largest of the headline sizes: the
             // count is the one thing on the card that is read from across a room, and the label
             // under it only says which count it is.
             style: context.textTheme.headlineMedium?.copyWith(
               fontWeight: FontWeight.w900,
-              color: scheme.primary,
+              color: isWarning ? scheme.error : scheme.primary,
             ),
           ),
           Padding(
@@ -138,8 +170,9 @@ class _StatusCard extends StatelessWidget {
             ),
           ),
           Text(
-            status.label,
-            maxLines: 1,
+            label,
+            maxLines: labelMaxLines,
+            textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,
             style: context.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w700,

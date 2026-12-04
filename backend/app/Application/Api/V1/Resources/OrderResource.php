@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Api\V1\Resources;
 
 use App\Domain\Identity\Enums\PermissionName;
+use App\Domain\Order\Actions\PlanStatusUndo;
 use App\Domain\Order\Actions\ResolveOrderFlow;
 use App\Domain\Order\DTOs\TransitionField;
 use App\Domain\Order\Enums\DeliveryPayer;
@@ -528,6 +529,7 @@ class OrderResource extends JsonResource
         // which is nearly all of them.
         $reinstateTo = $this->reinstatableToFor($request);
         $undoDeliveryTo = $this->undoableDeliveryToFor($request);
+        $undoStatusTo = $this->undoableStatusToFor($request);
 
         return [
             // **The whole point of gating the app on the server.** The moves this order may
@@ -583,6 +585,14 @@ class OrderResource extends JsonResource
             // {@see \App\Domain\Order\Actions\UndoOrderDelivery}.
             'undo_delivery_to' => $undoDeliveryTo?->value,
             'undo_delivery_to_label' => $undoDeliveryTo?->label(),
+
+            // **«تراجع عن الحالة»** — where one step back would land, for the button's label
+            // («تراجع إلى «X»»). Only the destination: what the undo reverses, asks and refuses
+            // comes from `GET /orders/{id}/undo-status` when the button is tapped, because that
+            // needs the carrier and the shortages, which this resource may not ask. Null when
+            // this reader lacks the grant or the timeline is not in hand.
+            'undo_status_to' => $undoStatusTo?->value,
+            'undo_status_to_label' => $undoStatusTo?->label(),
 
             // The journey, in the domain's own order. Shipped with the order for the same
             // reason `available_transitions` is: which status follows which is knowledge this
@@ -776,6 +786,29 @@ class OrderResource extends JsonResource
         }
 
         return $this->wasDeliveredPartly() ? null : $this->statusBeforeDelivery();
+    }
+
+    /**
+     * Where «تراجع عن الحالة» would send this order, or null when it is not on offer here.
+     *
+     * The cheap half of {@see PlanStatusUndo}: the last standing move
+     * into the current status, read from the loaded timeline. Whether the undo is then refused is
+     * the preview's to say.
+     */
+    private function undoableStatusToFor(Request $request): ?OrderStatus
+    {
+        if (! $request->user()?->can(PermissionName::UndoOrderStatus->value)) {
+            return null;
+        }
+
+        if (! $this->relationLoaded('transitions') || $this->trashed() || $this->isInstant()) {
+            return null;
+        }
+
+        $live = $this->liveTransitions();
+        $move = $live === [] ? null : $live[array_key_last($live)];
+
+        return $move !== null && $move->to_status === $this->status ? $move->from_status : null;
     }
 
     private function reinstatableToFor(Request $request): ?OrderStatus
