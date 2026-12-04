@@ -3,7 +3,6 @@ import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:dayaa/features/treasury/presentation/viewmodel/expense_categories_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,10 +25,7 @@ class ExpenseCategoriesPage extends StatelessWidget {
         includeInactive: true,
       )..load(),
       child: Scaffold(
-        appBar: AppBar(
-          leading: AppFrame.menuButtonFor(context),
-          title: const Text('تصنيفات المصروفات'),
-        ),
+        appBar: AppBar(title: const Text('تصنيفات المصروفات')),
         body: BlocBuilder<ExpenseCategoriesCubit, ExpenseCategoriesState>(
           builder: (context, state) => switch (state) {
             ExpenseCategoriesLoading() => const Center(child: CircularProgressIndicator()),

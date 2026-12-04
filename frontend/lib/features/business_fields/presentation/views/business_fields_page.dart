@@ -10,7 +10,6 @@ import 'package:dayaa/features/business_fields/models/business_field.dart';
 import 'package:dayaa/features/business_fields/presentation/viewmodel/business_fields_cubit.dart';
 import 'package:dayaa/features/business_fields/presentation/widgets/business_field_card.dart';
 import 'package:dayaa/features/business_fields/presentation/widgets/business_field_sheet.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -46,10 +45,7 @@ class _BusinessFieldsView extends StatelessWidget {
     final canManage = sl<Session>().can(AppPermission.manageBusinessFields);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: AppFrame.menuButtonFor(context),
-        title: const Text('مجالات العمل'),
-      ),
+      appBar: AppBar(title: const Text('مجالات العمل')),
       floatingActionButton: canManage
           // A ternary rather than a gate widget: a `SizedBox.shrink()` in the FAB slot still
           // occupies it and shifts the Scaffold's bottom inset.

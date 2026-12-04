@@ -14,7 +14,6 @@ import 'package:dayaa/features/products/presentation/viewmodel/product_categorie
 import 'package:dayaa/features/products/presentation/viewmodel/products_cubit.dart';
 import 'package:dayaa/features/products/presentation/widgets/product_card.dart';
 import 'package:dayaa/features/products/presentation/widgets/product_category_filter_button.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -67,10 +66,7 @@ class _ProductsViewState extends State<_ProductsView> {
     final cubit = context.read<ProductsCubit>();
 
     return Scaffold(
-      appBar: AppBar(
-        leading: AppFrame.menuButtonFor(context),
-        title: const Text('المنتجات'),
-      ),
+      appBar: AppBar(title: const Text('المنتجات')),
       floatingActionButton: sl<Session>().can(AppPermission.manageProducts)
           // A ternary rather than `PermissionGate`, and deliberately: a `SizedBox.shrink()` in
           // the FAB slot still occupies it and shifts the Scaffold's bottom inset. The grep of

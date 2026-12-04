@@ -7,7 +7,6 @@ import 'package:dayaa/core/widgets/appear.dart';
 import 'package:dayaa/features/access/models/role.dart';
 import 'package:dayaa/features/access/presentation/viewmodel/roles_cubit.dart';
 import 'package:dayaa/features/access/presentation/widgets/role_card.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -41,10 +40,7 @@ class _RolesView extends StatelessWidget {
     final cubit = context.read<RolesCubit>();
 
     return Scaffold(
-      appBar: AppBar(
-        leading: AppFrame.menuButtonFor(context),
-        title: const Text('الأدوار والصلاحيات'),
-      ),
+      appBar: AppBar(title: const Text('الأدوار والصلاحيات')),
       floatingActionButton: FloatingActionButton.extended(
                               // Unique per screen, because the shell keeps every tab alive in an IndexedStack:
                               // two default-tagged FABs in one subtree is the «multiple heroes» assertion.

@@ -1,6 +1,5 @@
 import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/features/audit/models/audit_subject.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -11,9 +10,6 @@ import 'package:go_router/go_router.dart';
 /// branch, and "does the branch swallow it?" is a question with a silent wrong answer — the
 /// button would land on a tab, or on the error page, and only a person tapping it would find
 /// out. `findMatch` answers it without building a widget tree.
-///
-/// «The shell» below means the tabs' [StatefulShellRoute]. Every staff page also sits inside
-/// the frame's [ShellRoute] (the bottom bar and the side menu), which the last tests check.
 ///
 /// Arrange - Act - Assert throughout.
 void main() {
@@ -52,7 +48,7 @@ void main() {
       reason: 'the add-customer form must be what /customers/new opens',
     );
     expect(
-      matches.whereType<StatefulShellRoute>(),
+      matches.whereType<ShellRouteBase>(),
       isEmpty,
       reason: 'a form is a task the user is in, not a tab they are browsing',
     );
@@ -71,7 +67,7 @@ void main() {
     expect(location, '/cities/3/regions');
     expect(matches.whereType<GoRoute>().last.path, Routes.cityRegionsPath);
     expect(
-      matches.whereType<StatefulShellRoute>(),
+      matches.whereType<ShellRouteBase>(),
       isEmpty,
       reason: 'opening a city is a place the user goes to, not a tab they browse between',
     );
@@ -162,7 +158,7 @@ void main() {
     expect(location, '/customers/9/designs');
     expect(matches.whereType<GoRoute>().last.path, 'designs');
     expect(
-      matches.whereType<StatefulShellRoute>(),
+      matches.whereType<ShellRouteBase>(),
       isEmpty,
       reason: 'a library of files is a place the user goes to, not a tab they browse between',
     );
@@ -192,7 +188,7 @@ void main() {
     expect(location, '/products/7');
     expect(matches.whereType<GoRoute>().last.path, Routes.productDetailPath);
     expect(
-      matches.whereType<StatefulShellRoute>(),
+      matches.whereType<ShellRouteBase>(),
       isEmpty,
       reason: 'opening a product is a place the user goes to, not a tab they browse between',
     );
@@ -210,7 +206,7 @@ void main() {
     // Assert
     expect(matches.whereType<GoRoute>().last.path, Routes.products);
     expect(
-      matches.whereType<StatefulShellRoute>(),
+      matches.whereType<ShellRouteBase>(),
       isEmpty,
       reason: 'the catalogue is reached from the drawer now, so it must cover the tabs',
     );
@@ -226,7 +222,7 @@ void main() {
 
     // Assert
     expect(matches.whereType<GoRoute>().last.path, Routes.warehouse);
-    expect(matches.whereType<StatefulShellRoute>(), isNotEmpty);
+    expect(matches.whereType<ShellRouteBase>(), isNotEmpty);
   });
 
   test("a warehouse's shelves resolve outside the shell, not swallowed by its tab", () {
@@ -241,7 +237,7 @@ void main() {
     expect(location, '/warehouse/5/stocks');
     expect(matches.whereType<GoRoute>().last.path, Routes.warehouseStocksPath);
     expect(
-      matches.whereType<StatefulShellRoute>(),
+      matches.whereType<ShellRouteBase>(),
       isEmpty,
       reason: 'a room of shelves is a place the user goes to, not a tab they browse between',
     );
@@ -257,7 +253,7 @@ void main() {
     // Assert
     expect(location, '/warehouse/5/movements');
     expect(matches.whereType<GoRoute>().last.path, Routes.warehouseMovementsPath);
-    expect(matches.whereType<StatefulShellRoute>(), isEmpty);
+    expect(matches.whereType<ShellRouteBase>(), isEmpty);
   });
 
   test('registering an employee is its own route, not the list reading a sub-path', () {
@@ -273,7 +269,7 @@ void main() {
     expect(location, '/employees/new');
     expect(matches.whereType<GoRoute>().last.path, Routes.addEmployee);
     expect(
-      matches.whereType<StatefulShellRoute>(),
+      matches.whereType<ShellRouteBase>(),
       isEmpty,
       reason: 'a form is a task the user is in, not a tab they are browsing',
     );
@@ -327,7 +323,7 @@ void main() {
     expect(location, '/roles/4/edit');
     expect(matches.whereType<GoRoute>().last.path, 'edit');
     expect(
-      matches.whereType<StatefulShellRoute>(),
+      matches.whereType<ShellRouteBase>(),
       isEmpty,
       reason: 'a form is a task the user is in, not a tab they are browsing',
     );
@@ -368,7 +364,7 @@ void main() {
 
     // Assert
     expect(matches.whereType<GoRoute>().last.path, '/customers');
-    expect(matches.whereType<StatefulShellRoute>(), isNotEmpty);
+    expect(matches.whereType<ShellRouteBase>(), isNotEmpty);
   });
 
   test('moving an order resolves under the order, not as a tab or an error', () {
@@ -383,7 +379,7 @@ void main() {
     // Assert
     expect(matches.whereType<GoRoute>().last.path, Routes.orderStatusPath);
     expect(
-      matches.whereType<StatefulShellRoute>(),
+      matches.whereType<ShellRouteBase>(),
       isEmpty,
       reason: 'moving an order is a task the user is in, not a tab they are browsing',
     );
@@ -398,7 +394,7 @@ void main() {
 
     // Assert
     expect(matches.whereType<GoRoute>().last.path, Routes.orderEditPath);
-    expect(matches.whereType<StatefulShellRoute>(), isEmpty);
+    expect(matches.whereType<ShellRouteBase>(), isEmpty);
   });
 
   test('«/products/7/images» is the photographs screen, not the product reading «images»', () {
@@ -413,7 +409,7 @@ void main() {
     expect(location, '/products/7/images');
     expect(matches.whereType<GoRoute>().last.path, Routes.productImagesPath);
     expect(
-      matches.whereType<StatefulShellRoute>(),
+      matches.whereType<ShellRouteBase>(),
       isEmpty,
       reason: 'managing photographs is a task the user is in, not a tab they are browsing',
     );
@@ -432,7 +428,7 @@ void main() {
     expect(location, '/products/7/edit');
     expect(matches.whereType<GoRoute>().last.path, Routes.editProductPath);
     expect(
-      matches.whereType<StatefulShellRoute>(),
+      matches.whereType<ShellRouteBase>(),
       isEmpty,
       reason: 'a form is a task the user is in, not a tab they are browsing',
     );
@@ -451,50 +447,10 @@ void main() {
     // Assert
     expect(matches.whereType<GoRoute>().last.path, Routes.archivedOrders);
     expect(
-      matches.whereType<StatefulShellRoute>(),
+      matches.whereType<ShellRouteBase>(),
       isEmpty,
       reason: 'the archive is a place the reader goes to, not a tab they browse between',
     );
-  });
-
-  test('every staff page sits inside the frame, above the tabs or among them', () {
-    // Arrange — a tab, a page pushed above the tabs, and a page under a nested route.
-    const locations = [
-      Routes.orders,
-      Routes.followupBoard,
-      Routes.archivedOrders,
-      '/customers/new',
-    ];
-
-    for (final location in locations) {
-      // Act
-      final matches = matchedRoutes(location);
-
-      // Assert — the frame is the outermost route, so the bottom bar and the menu stay on it.
-      expect(
-        matches.first,
-        isA<ShellRoute>().having(
-          (shell) => shell.navigatorKey,
-          'navigatorKey',
-          AppFrame.navigatorKey,
-        ),
-        reason: '$location must keep the bottom bar and the side menu',
-      );
-    }
-  });
-
-  test('the splash, the login screen and the investor portal stay outside the frame', () {
-    // Arrange — nobody signed in as staff is on these, so they get no bar and no menu.
-    const locations = [Routes.splash, Routes.login, Routes.investorPortal];
-
-    for (final location in locations) {
-      // Act
-      final matches = matchedRoutes(location);
-
-      // Assert
-      expect(matches, hasLength(1), reason: '$location must be a top-level page');
-      expect(matches.single, isA<GoRoute>().having((route) => route.path, 'path', location));
-    }
   });
 }
 

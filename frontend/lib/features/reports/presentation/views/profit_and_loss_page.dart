@@ -7,7 +7,6 @@ import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/features/reports/models/profit_and_loss_summary.dart';
 import 'package:dayaa/features/reports/presentation/viewmodel/profit_and_loss_cubit.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -89,10 +88,7 @@ class _ProfitAndLossView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: AppFrame.menuButtonFor(context),
-        title: const Text('الأرباح والخسائر'),
-      ),
+      appBar: AppBar(title: const Text('الأرباح والخسائر')),
       body: SafeArea(
         child: BlocBuilder<ProfitAndLossCubit, ProfitAndLossState>(
           builder: (context, state) {

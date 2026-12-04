@@ -11,7 +11,6 @@ import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_workers_cubit.dart';
 import 'package:dayaa/features/followups/presentation/widgets/followup_ui.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -103,10 +102,7 @@ class _WorkersView extends StatelessWidget {
     final canMove = sl<Session>().can(AppPermission.manageCustomerFollowups);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: AppFrame.menuButtonFor(context),
-        title: const Text('موظفو المتابعة'),
-      ),
+      appBar: AppBar(title: const Text('موظفو المتابعة')),
       body: BlocBuilder<FollowupWorkersCubit, FollowupWorkersState>(
         builder: (context, state) => switch (state) {
           FollowupWorkersLoading() => const Center(

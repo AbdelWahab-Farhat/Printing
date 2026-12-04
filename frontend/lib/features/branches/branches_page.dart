@@ -6,7 +6,6 @@ import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/core/widgets/app_text_field.dart';
 import 'package:dayaa/features/branches/branch_repository.dart';
 import 'package:dayaa/features/branches/branches_cubit.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:dayaa/features/treasury/models/treasury_models.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/employee_picker_sheet.dart';
 import 'package:dayaa/features/treasury/repositories/treasury_repository.dart';
@@ -30,10 +29,7 @@ class BranchesPage extends StatelessWidget {
     return BlocProvider<BranchesCubit>(
       create: (_) => sl<BranchesCubit>()..load(),
       child: Scaffold(
-        appBar: AppBar(
-          leading: AppFrame.menuButtonFor(context),
-          title: const Text('إعدادات الفروع'),
-        ),
+        appBar: AppBar(title: const Text('إعدادات الفروع')),
         body: BlocConsumer<BranchesCubit, BranchesState>(
           listenWhen: (before, after) => before.saveFailure != after.saveFailure,
           listener: (context, state) {

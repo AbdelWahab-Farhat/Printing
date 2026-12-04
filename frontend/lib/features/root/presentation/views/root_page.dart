@@ -4,19 +4,18 @@ import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
+import 'package:dayaa/features/root/presentation/widgets/root_drawer.dart';
 import 'package:dayaa/features/tickets/presentation/widgets/tickets_button.dart';
 import 'package:dayaa/features/tools/presentation/widgets/tools_menu_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
-/// The four tabs under one app bar. The bottom bar and the side menu around them belong to
-/// [AppFrame], which keeps them on screen above the tabs as well.
+/// The frame every signed-in screen sits inside: one app bar, one bottom bar, one drawer.
 ///
-/// **Why a shell and not an app bar per tab.** Each tab building its own would mean the bar
-/// rebuilding on every switch — the title sliding — and four copies of the same widget to keep
-/// in step. Here the bar is built once and only the body swaps.
+/// **Why a shell and not an app bar per screen.** Each screen building its own would mean the
+/// bar rebuilding on every navigation — the title sliding, the drawer closing — and four copies
+/// of the same widget to keep in step. Here the frame is built once and only the body swaps.
 ///
 /// [StatefulShellRoute.indexedStack] rather than a plain `IndexedStack` behind a counter: each
 /// destination keeps its own navigation stack and its own scroll position, so leaving the
@@ -34,33 +33,23 @@ class RootPage extends StatelessWidget {
   /// the drawer. It is also the one tab that carries a permission — the other three are
   /// readable by every role, so gating them would be rows of `null`.
   static const List<_Destination> _destinations = [
-    _Destination(title: 'الرئيسية', label: 'الرئيسية', icon: _IconOf.home, path: Routes.home),
-    _Destination(
-      title: 'قائمة الطلبات',
-      label: 'الطلبات',
-      icon: _IconOf.orders,
-      path: Routes.orders,
-    ),
+    _Destination(title: 'الرئيسية', label: 'الرئيسية', icon: _IconOf.home),
+    _Destination(title: 'قائمة الطلبات', label: 'الطلبات', icon: _IconOf.orders),
     _Destination(
       title: 'المخزن',
       label: 'المخزون',
       icon: _IconOf.warehouse,
-      path: Routes.warehouse,
       permission: AppPermission.viewInventory,
     ),
     // **Three registers, one tab.** «العملاء» named only the first of them once الموردون and
     // المستثمرون moved out of the drawer and onto this screen — see [PartiesPage].
-    _Destination(
-      title: 'الجهات',
-      label: 'الجهات',
-      icon: _IconOf.customers,
-      path: Routes.customers,
-    ),
+    _Destination(title: 'الجهات', label: 'الجهات', icon: _IconOf.customers),
   ];
 
   @override
   Widget build(BuildContext context) {
     final current = _destinations[navigationShell.currentIndex];
+    final session = sl<Session>();
 
     return Scaffold(
       backgroundColor: context.colorScheme.surface,
@@ -75,12 +64,13 @@ class RootPage extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         // The default hamburger is a Material glyph on both platforms; this one follows the
-        // device like every other icon in the app. The drawer is the frame's, not this
-        // scaffold's, so the same menu opens from every page.
-        leading: IconButton(
-          onPressed: () => AppFrame.openMenu(context),
-          icon: Icon(AppIcons.menu),
-          tooltip: 'القائمة',
+        // device like every other icon in the app.
+        leading: Builder(
+          builder: (context) => IconButton(
+            onPressed: Scaffold.of(context).openDrawer,
+            icon: Icon(AppIcons.menu),
+            tooltip: 'القائمة',
+          ),
         ),
         actions: [
           // **لا جرسَ هنا منذ ٢٠٢٦-١٠-٢٣**: انتقل إلى بطاقة الموظف في الرئيسية بجانب الدور، كبطاقة
@@ -110,68 +100,50 @@ class RootPage extends StatelessWidget {
             ),
         ],
       ),
+      drawer: const RootDrawer(),
       body: navigationShell,
-    );
-  }
-}
+      // Rebuilt when the session changes, for the same reason [PermissionGate] listens: a
+      // permission set really does change with the tree mounted — pulling to refresh the home
+      // screen re-reads `/auth/me`, and so does the healing refresh after a 403.
+      bottomNavigationBar: ValueListenableBuilder<int>(
+        valueListenable: session.revision,
+        builder: (context, _, _) {
+          // Gated, not greyed, exactly as the drawer's rows are: a tab whose every screen
+          // this account cannot read is a tab to leave out. The branch's own redirect is the
+          // boundary; this is the courtesy. The tab the user is *on* always stays, so a grant
+          // revoked mid-visit cannot leave the bar pointing at nothing.
+          final visible = [
+            for (var i = 0; i < _destinations.length; i++)
+              if (_destinations[i].permission == null ||
+                  session.can(_destinations[i].permission!) ||
+                  i == navigationShell.currentIndex)
+                i,
+          ];
 
-/// The bottom bar [AppFrame] shows under every signed-in page.
-///
-/// A tap on a tab goes to it and closes every page open above the tabs. Each branch holds a
-/// single route, so going to it restores the tab as the user left it: same scroll, same filters.
-class RootTabBar extends StatelessWidget {
-  const RootTabBar({required this.tab, super.key});
-
-  /// The tab beneath the current page, or null when the page was reached without the tabs
-  /// under it (a cold deep link). Then no tab is marked.
-  final int? tab;
-
-  @override
-  Widget build(BuildContext context) {
-    final session = sl<Session>();
-    const destinations = RootPage._destinations;
-
-    // Rebuilt when the session changes, for the same reason [PermissionGate] listens: a
-    // permission set really does change with the tree mounted — pulling to refresh the home
-    // screen re-reads `/auth/me`, and so does the healing refresh after a 403.
-    return ValueListenableBuilder<int>(
-      valueListenable: session.revision,
-      builder: (context, _, _) {
-        // Gated, not greyed, exactly as the drawer's rows are: a tab whose every screen
-        // this account cannot read is a tab to leave out. The branch's own redirect is the
-        // boundary; this is the courtesy. The tab the user is *on* always stays, so a grant
-        // revoked mid-visit cannot leave the bar pointing at nothing.
-        final visible = [
-          for (var i = 0; i < destinations.length; i++)
-            if (destinations[i].permission == null ||
-                session.can(destinations[i].permission!) ||
-                i == tab)
-              i,
-        ];
-        final selected = tab == null ? -1 : visible.indexOf(tab!);
-        final marked = selected >= 0;
-
-        return NavigationBar(
-          // [NavigationBar] always marks one destination; with no tab beneath the page it
-          // marks the first one invisibly.
-          selectedIndex: marked ? selected : 0,
-          onDestinationSelected: (index) => context.go(destinations[visible[index]].path),
-          backgroundColor: context.colorScheme.surface,
-          indicatorColor: marked ? context.colorScheme.primaryContainer : Colors.transparent,
-          surfaceTintColor: Colors.transparent,
-          height: 72.h,
-          destinations: [
-            for (final branch in visible)
-              NavigationDestination(
-                icon: Icon(destinations[branch].icon.outlined),
-                selectedIcon: Icon(
-                  marked ? destinations[branch].icon.filled : destinations[branch].icon.outlined,
+          return NavigationBar(
+            selectedIndex: visible.indexOf(navigationShell.currentIndex),
+            // `initialLocation: true` only when re-tapping the current tab: that is what pops
+            // a destination back to its first screen, while a tap on a different tab restores
+            // wherever the user last was inside it.
+            onDestinationSelected: (index) => navigationShell.goBranch(
+              visible[index],
+              initialLocation: visible[index] == navigationShell.currentIndex,
+            ),
+            backgroundColor: context.colorScheme.surface,
+            indicatorColor: context.colorScheme.primaryContainer,
+            surfaceTintColor: Colors.transparent,
+            height: 72.h,
+            destinations: [
+              for (final branch in visible)
+                NavigationDestination(
+                  icon: Icon(_destinations[branch].icon.outlined),
+                  selectedIcon: Icon(_destinations[branch].icon.filled),
+                  label: _destinations[branch].label,
                 ),
-                label: destinations[branch].label,
-              ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 }
@@ -185,16 +157,12 @@ class _Destination {
     required this.title,
     required this.label,
     required this.icon,
-    required this.path,
     this.permission,
   });
 
   final String title;
   final String label;
   final _IconOf icon;
-
-  /// Where the tab's branch lives; a tap on the tab goes here.
-  final String path;
 
   /// What reading the tab's screen needs, when it needs anything: without the grant the tab
   /// is left out of the bar. Null for the tabs every role may read.

@@ -8,7 +8,6 @@ import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/widgets/filter_option_chip.dart';
 import 'package:dayaa/core/widgets/paged_list_view.dart';
 import 'package:dayaa/core/widgets/search_field.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:dayaa/features/shortages/models/shortage.dart';
 import 'package:dayaa/features/shortages/models/shortage_counts.dart';
 import 'package:dayaa/features/shortages/models/shortages_filter.dart';
@@ -89,10 +88,7 @@ class _ShortagesView extends StatelessWidget {
     final mayManage = sl<Session>().can(AppPermission.manageShortages);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: AppFrame.menuButtonFor(context),
-        title: Text(title),
-      ),
+      appBar: AppBar(title: Text(title)),
       floatingActionButton: mayManage
           ? FloatingActionButton.extended(
               heroTag: 'fab-shortages',

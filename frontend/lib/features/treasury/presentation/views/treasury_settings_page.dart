@@ -10,7 +10,6 @@ import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/core/utils/validators.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/core/widgets/app_text_field.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:dayaa/features/treasury/models/treasury_models.dart';
 import 'package:dayaa/features/treasury/presentation/viewmodel/treasury_settings_cubit.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/treasury_settings_explain.dart';
@@ -47,10 +46,7 @@ class TreasurySettingsPage extends StatelessWidget {
         setSettlesInto: sl(),
       )..load(),
       child: Scaffold(
-        appBar: AppBar(
-          leading: AppFrame.menuButtonFor(context),
-          title: const Text('إعدادات المالية'),
-        ),
+        appBar: AppBar(title: const Text('إعدادات المالية')),
         body: BlocConsumer<TreasurySettingsCubit, TreasurySettingsState>(
           listener: (context, state) {
             // تعيد لمن فتحها `true` إن حُفظ فيها شيء، فتقرأ اللوحة حساباتها مرةً واحدة.

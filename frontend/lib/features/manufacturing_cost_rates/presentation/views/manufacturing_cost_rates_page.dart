@@ -10,7 +10,6 @@ import 'package:dayaa/features/manufacturing_cost_rates/models/manufacturing_cos
 import 'package:dayaa/features/manufacturing_cost_rates/presentation/viewmodel/manufacturing_cost_rates_cubit.dart';
 import 'package:dayaa/features/manufacturing_cost_rates/presentation/widgets/manufacturing_cost_rate_card.dart';
 import 'package:dayaa/features/manufacturing_cost_rates/presentation/widgets/manufacturing_cost_rate_filter_button.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -124,10 +123,7 @@ class _ManufacturingCostRatesView extends StatelessWidget {
     final mayManage = sl<Session>().can(AppPermission.manageManufacturingCostRates);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: AppFrame.menuButtonFor(context),
-        title: const Text('معدلات تكلفة التصنيع'),
-      ),
+      appBar: AppBar(title: const Text('معدلات تكلفة التصنيع')),
       // A ternary rather than a PermissionGate: an empty widget in this slot still shifts the
       // bottom inset, so the button has to be absent rather than invisible.
       floatingActionButton: mayManage

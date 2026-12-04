@@ -5,7 +5,6 @@ import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/widgets/paged_list_view.dart';
 import 'package:dayaa/core/widgets/search_field.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:dayaa/features/shipping_companies/models/shipping_company.dart';
 import 'package:dayaa/features/shipping_companies/presentation/viewmodel/shipping_companies_cubit.dart';
 import 'package:dayaa/features/shipping_companies/presentation/widgets/shipping_company_card.dart';
@@ -61,10 +60,7 @@ class _ShippingCompaniesView extends StatelessWidget {
     final mayManage = sl<Session>().can(AppPermission.manageShippingCompanies);
 
     return Scaffold(
-      appBar: AppBar(
-        leading: AppFrame.menuButtonFor(context),
-        title: const Text('شركات التوصيل'),
-      ),
+      appBar: AppBar(title: const Text('شركات التوصيل')),
       // A ternary rather than a PermissionGate: an empty widget in this slot still shifts the
       // bottom inset, so the button has to be absent rather than invisible.
       floatingActionButton: mayManage

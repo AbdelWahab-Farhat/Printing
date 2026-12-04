@@ -11,7 +11,6 @@ import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/fixed_point.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/core/widgets/app_tab_bar.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:dayaa/features/treasury/models/treasury_models.dart';
 import 'package:dayaa/features/treasury/presentation/viewmodel/account_change.dart';
 import 'package:dayaa/features/treasury/presentation/viewmodel/account_groups.dart';
@@ -81,7 +80,6 @@ class _TreasuryView extends StatelessWidget {
 
         return Scaffold(
           appBar: AppBar(
-            leading: AppFrame.menuButtonFor(context),
             title: const Text('الحسابات والكاش'),
             actions: [
               if (sl<Session>().can(AppPermission.manageTreasury))

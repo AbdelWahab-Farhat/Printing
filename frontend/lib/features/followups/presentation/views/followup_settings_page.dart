@@ -13,7 +13,6 @@ import 'package:dayaa/core/widgets/filter_option_chip.dart';
 import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_settings_cubit.dart';
 import 'package:dayaa/features/followups/presentation/widgets/followup_ui.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -37,10 +36,7 @@ class FollowupSettingsPage extends StatelessWidget {
     return BlocProvider(
       create: (_) => sl<FollowupSettingsCubit>()..load(),
       child: Scaffold(
-        appBar: AppBar(
-          leading: AppFrame.menuButtonFor(context),
-          title: const Text('إعدادات المتابعة'),
-        ),
+        appBar: AppBar(title: const Text('إعدادات المتابعة')),
         body: BlocBuilder<FollowupSettingsCubit, FollowupSettingsState>(
           buildWhen: (previous, current) =>
               previous.runtimeType != current.runtimeType,
