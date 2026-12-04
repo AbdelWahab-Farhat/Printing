@@ -25,7 +25,6 @@ use App\Domain\Order\Events\OrderProfitFinalised;
 use App\Domain\Order\Events\OrderStatusChanged;
 use App\Domain\Order\Events\OrderStockDrawn;
 use App\Domain\Order\Exceptions\FulfillmentRequiresAnActor;
-use App\Domain\Order\Exceptions\InstantOrderRefused;
 use App\Domain\Order\Exceptions\OrderHasOpenDesignTicket;
 use App\Domain\Order\Exceptions\OrderIsClosed;
 use App\Domain\Order\Exceptions\OrderIsDeletedForStatusChange;
@@ -49,7 +48,6 @@ use App\Domain\Order\Support\Money;
 use App\Domain\Order\Support\TransitionFields;
 use App\Domain\Treasury\TreasuryService;
 use App\Domain\Vendor\VendorService;
-use App\Support\DecimalText;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -382,13 +380,6 @@ final class ChangeOrderStatus
             // {@see SettlementRequiresFullPayment}.
             if ($target === OrderStatus::Settled && $order->paymentStatus()->isOutstanding()) {
                 throw SettlementRequiresFullPayment::make($order->remainingAmount());
-            }
-
-            // **An instant sale leaves the counter paid in full** (owner's decision, 2026-11-26) —
-            // read after the line counts and the payment above, so a customer who took less is
-            // asked only for what they took.
-            if ($target === OrderStatus::Delivered && $order->isInstant() && $order->paymentStatus()->isOutstanding()) {
-                throw InstantOrderRefused::needsFullPayment(DecimalText::trim($order->remainingAmount()));
             }
 
             // **The money follows the order to «تم التسوية».** What Nawris or a driver still holds

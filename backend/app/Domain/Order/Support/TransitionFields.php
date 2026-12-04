@@ -1123,8 +1123,10 @@ final class TransitionFields
         // holding the remainder and agreeing costs a tap. Handing bags over means no such thing
         // — the customer may pay all of it, some of it, or none — so nothing is suggested.
         //
-        // **Except an instant sale's handover, which is paid in full** (owner's decision,
-        // 2026-11-26): the box opens holding the remainder and is required.
+        // **Except an instant sale's handover**, where paying everything at the counter is the
+        // usual case: the box opens holding the remainder. It stays optional, because part or
+        // none of it may be paid; the debt is collected before «تم التسوية», which refuses an
+        // order that still owes (see SettlementRequiresFullPayment).
         $instantHandover = $order->isInstant() && $target === OrderStatus::Delivered;
         $settling = $target === OrderStatus::Settled || $instantHandover;
 
@@ -1152,10 +1154,10 @@ final class TransitionFields
             TransitionField::number(
                 key: self::PAYMENT_AMOUNT,
                 label: $target === OrderStatus::DepositPaid ? 'العربون المقبوض' : 'المبلغ المقبوض',
-                // Never required, at either end — but an instant handover. An order paid in full
-                // when it was taken is handed over with the box left alone, and one settled after
-                // the money was recorded from the payments screen needs nothing here either.
-                required: $instantHandover,
+                // Never required. An order paid in full when it was taken is handed over with the
+                // box left alone, and one settled after the money was recorded from the payments
+                // screen needs nothing here either.
+                required: false,
                 // **No ceiling.** 100 handed over on an order owing 99 is ordinary — nobody had
                 // the one dinar — and the confirmation below is what tells it apart from 500
                 // typed for 50. The debt is still in the hint, and in that question.

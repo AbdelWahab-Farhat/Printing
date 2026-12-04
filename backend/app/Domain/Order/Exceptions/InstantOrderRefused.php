@@ -79,11 +79,6 @@ final class InstantOrderRefused extends DomainException
         return self::on('customer.phone', "العميل «{$name}» معطَّل ولا تُسجَّل له طلبات");
     }
 
-    public static function needsFullPayment(string $remaining): self
-    {
-        return self::on('fields.payment_amount', "الطلب الفوري يُسلَّم بعد قبض كامل المبلغ — المتبقي {$remaining} د.ل");
-    }
-
     public static function moreThanOrdered(string $product): self
     {
         return self::on('fields', "لا يُسلَّم من «{$product}» أكثر من الكمية المطلوبة");
