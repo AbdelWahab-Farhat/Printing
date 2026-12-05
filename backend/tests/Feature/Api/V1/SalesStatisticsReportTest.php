@@ -697,6 +697,142 @@ class SalesStatisticsReportTest extends TestCase
         $this->assertNull($top['pieces']);
     }
 
+    /**
+     * A compensation order the press finished on [$readyAt].
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private function compensationOrder(
+        string $readyAt = '2026-03-10 10:00:00',
+        OrderStatus $status = OrderStatus::Delivered,
+        array $attributes = [],
+    ): Order {
+        return Order::factory()->status($status)->create(array_merge([
+            'is_compensation' => true,
+            'ready_at' => $readyAt,
+            'delivered_at' => '2026-03-12 10:00:00',
+        ], $attributes));
+    }
+
+    public function test_compensation_bags_are_counted_apart_from_the_sales(): void
+    {
+        // Arrange — a regular sale and a compensation order, both printed
+        $this->line($this->deliveredOrder(), $this->category(ProductionMode::InHouse), attributes: [
+            'pricing_unit' => PricingUnit::Piece, 'quantity' => '1000.000',
+            'warehouse_quantity' => '20.500', 'line_total' => '1800.00',
+        ]);
+        $this->line($this->compensationOrder(), $this->category(ProductionMode::InHouse), attributes: [
+            'pricing_unit' => PricingUnit::Piece, 'quantity' => '300.000',
+            'warehouse_quantity' => '6.000', 'line_total' => '540.00',
+        ]);
+
+        // Act
+        $data = $this->board();
+
+        // Assert — the regular figure is untouched…
+        $pieces = $data['printed_pieces'];
+        $this->assertSame(1000, $pieces['count']);
+        $this->assertSame('20.500', $pieces['weight_kg']);
+
+        // …the compensation bags sit beside it…
+        $this->assertSame(300, $pieces['compensation']['count']);
+        $this->assertSame('6.000', $pieces['compensation']['weight_kg']);
+        $this->assertSame(1, $pieces['compensation']['orders']);
+
+        // …the total is what the press printed…
+        $this->assertSame(1300, $pieces['total_count']);
+        $this->assertSame('26.500', $pieces['total_weight_kg']);
+
+        // …and nothing about the sales moved
+        $this->assertSame('1800.00', $data['sales_value']['total']);
+        $this->assertSame('20.500', $data['weight_comparison']['printed_kg']);
+        $this->assertSame(1, $data['orders_counted']);
+        $this->assertSame(1000, $data['by_type'][0]['pieces']);
+    }
+
+    public function test_compensation_bags_are_dated_on_the_day_they_were_ready(): void
+    {
+        // Arrange — printed in March, delivered in April
+        $inside = $this->compensationOrder('2026-03-31 18:00:00', attributes: ['delivered_at' => '2026-04-02 10:00:00']);
+        $this->line($inside, $this->category(ProductionMode::InHouse), attributes: [
+            'pricing_unit' => PricingUnit::Piece, 'quantity' => '200.000', 'warehouse_quantity' => '4.000',
+        ]);
+
+        // Printed in February, delivered in March
+        $outside = $this->compensationOrder('2026-02-27 10:00:00', attributes: ['delivered_at' => '2026-03-02 10:00:00']);
+        $this->line($outside, $this->category(ProductionMode::InHouse), attributes: [
+            'pricing_unit' => PricingUnit::Piece, 'quantity' => '900.000', 'warehouse_quantity' => '18.000',
+        ]);
+
+        // Act
+        $data = $this->board();
+
+        // Assert
+        $this->assertSame(200, $data['printed_pieces']['compensation']['count']);
+        $this->assertSame('4.000', $data['printed_pieces']['compensation']['weight_kg']);
+    }
+
+    public function test_a_compensation_order_still_on_its_way_is_counted_once_printed(): void
+    {
+        // Arrange — ready, not yet delivered
+        $order = $this->compensationOrder(status: OrderStatus::Ready, attributes: ['delivered_at' => null]);
+        $this->line($order, $this->category(ProductionMode::InHouse), attributes: [
+            'pricing_unit' => PricingUnit::Piece, 'quantity' => '150.000', 'warehouse_quantity' => '3.000',
+        ]);
+
+        // Act
+        $data = $this->board();
+
+        // Assert
+        $this->assertSame(150, $data['printed_pieces']['compensation']['count']);
+    }
+
+    public function test_compensation_skips_plain_lines_and_unprinted_or_cancelled_orders(): void
+    {
+        // Arrange — a plain line on a compensation order
+        $order = $this->compensationOrder();
+        $this->line($order, $this->category(ProductionMode::None), attributes: [
+            'pricing_unit' => PricingUnit::Piece, 'quantity' => '700.000', 'warehouse_quantity' => '14.000',
+        ]);
+
+        // Not printed yet
+        $waiting = $this->compensationOrder(status: OrderStatus::Printing, attributes: ['ready_at' => null, 'delivered_at' => null]);
+        $this->line($waiting, $this->category(ProductionMode::InHouse), attributes: [
+            'pricing_unit' => PricingUnit::Piece, 'quantity' => '400.000',
+        ]);
+
+        // Cancelled after printing
+        $cancelled = $this->compensationOrder(status: OrderStatus::Cancelled, attributes: [
+            'cancelled_at' => '2026-03-20 10:00:00', 'delivered_at' => null,
+        ]);
+        $this->line($cancelled, $this->category(ProductionMode::InHouse), attributes: [
+            'pricing_unit' => PricingUnit::Piece, 'quantity' => '500.000', 'warehouse_quantity' => '10.000',
+        ]);
+
+        // Act
+        $data = $this->board();
+
+        // Assert
+        $this->assertSame(0, $data['printed_pieces']['compensation']['count']);
+        $this->assertSame('0.000', $data['printed_pieces']['compensation']['weight_kg']);
+        $this->assertSame(0, $data['printed_pieces']['compensation']['orders']);
+    }
+
+    public function test_a_compensation_shortage_is_subtracted_from_its_count(): void
+    {
+        // Arrange
+        $this->line($this->compensationOrder(), $this->category(ProductionMode::InHouse), attributes: [
+            'pricing_unit' => PricingUnit::Piece, 'quantity' => '500.000',
+            'shortage_quantity' => '100.000', 'warehouse_quantity' => '8.000',
+        ]);
+
+        // Act
+        $data = $this->board();
+
+        // Assert
+        $this->assertSame(400, $data['printed_pieces']['compensation']['count']);
+    }
+
     public function test_a_period_with_nothing_in_it_reports_zeroes_rather_than_failing(): void
     {
         // Act
@@ -710,6 +846,12 @@ class SalesStatisticsReportTest extends TestCase
         $this->assertSame('0.0', $data['weight_comparison']['printed_share_percent']);
         $this->assertSame('0.0', $data['weight_comparison']['weight_coverage_percent']);
         $this->assertSame(0, $data['printed_pieces']['count']);
+        $this->assertSame(
+            ['count' => 0, 'weight_kg' => '0.000', 'orders' => 0],
+            $data['printed_pieces']['compensation'],
+        );
+        $this->assertSame(0, $data['printed_pieces']['total_count']);
+        $this->assertSame('0.000', $data['printed_pieces']['total_weight_kg']);
         $this->assertSame([], $data['by_type']);
         $this->assertSame([], $data['top_items']);
     }

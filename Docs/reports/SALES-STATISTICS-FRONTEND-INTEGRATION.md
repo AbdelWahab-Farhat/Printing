@@ -67,7 +67,11 @@ A real response, computed from production data as it stood on 2026-09-08:
     "plain_kg": "154.200", "printed_kg": "211.100", "total_kg": "365.300",
     "printed_share_percent": "57.8", "weight_coverage_percent": "92.2"
   },
-  "printed_pieces": { "count": 5270, "weight_kg": "211.100" },
+  "printed_pieces": {
+    "count": 5270, "weight_kg": "211.100",
+    "compensation": { "count": 330, "weight_kg": "6.600", "orders": 2 },
+    "total_count": 5600, "total_weight_kg": "217.700"
+  },
   "orders_counted": 32
 }
 ```
@@ -81,7 +85,20 @@ A real response, computed from production data as it stood on 2026-09-08:
 | `weight_comparison.*_kg` | `String`, 3 decimals | **كجم** |
 | `*_percent` | `String`, 1 decimal | **٪** |
 | `printed_pieces.count` | `int` | **قطعة** |
+| `printed_pieces.compensation.count`, `total_count` | `int` | **قطعة** |
+| `printed_pieces.compensation.weight_kg`, `total_weight_kg` | `String`, 3 decimals | **كجم** |
+| `printed_pieces.compensation.orders` | `int` | طلبية |
 | `orders_counted` | `int` | طلبية |
+
+**Compensation bags (2026-12-05).** `printed_pieces.count` and `weight_kg` are regular sales only,
+as before. Bags printed for compensation orders sold nothing, so every other figure on the board
+leaves them out, but the press still printed them. They arrive apart in
+`printed_pieces.compensation`, and `total_count` / `total_weight_kg` are regular plus compensation:
+everything the press printed. Compensation bags are dated on `ready_at` (the day the order reached
+«جاهزة»), not on delivery, because a compensation order can be settled before it is printed.
+Cancelled orders and plain lines are left out; `orders` counts only orders with a printed line.
+The app defaults the new keys to zero (total = regular) against an older server, and always
+draws the compensation row, even at zero.
 
 **Every key is always present.** The server builds this as a plain array rather than a Resource,
 so there is no `whenLoaded` anywhere in it: nothing is nullable, and an empty period reads as

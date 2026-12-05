@@ -41,11 +41,49 @@ void main() {
       'printed_share_percent': '57.8',
       'weight_coverage_percent': '92.2',
     },
-    'printed_pieces': {'count': 5270, 'weight_kg': '211.100'},
+    'printed_pieces': {
+      'count': 5270,
+      'weight_kg': '211.100',
+      'compensation': {'count': 330, 'weight_kg': '6.600', 'orders': 2},
+      'total_count': 5600,
+      'total_weight_kg': '217.700',
+    },
     'orders_counted': 32,
   };
 
   group('parsing', () {
+    test('reads the compensation bags apart from the regular ones', () {
+      // Arrange - the payload above
+
+      // Act
+      final pieces = SalesStatistics.fromJson(json).printedPieces;
+
+      // Assert
+      expect(pieces.count, 5270);
+      expect(pieces.compensation.count, 330);
+      expect(pieces.compensation.weightKg, '6.600');
+      expect(pieces.compensation.orders, 2);
+      expect(pieces.totalCountOrRegular, 5600);
+      expect(pieces.totalWeightKgOrRegular, '217.700');
+    });
+
+    test('an older server reads as zero compensation, and the total is the regular figure', () {
+      // Arrange
+      final old = {
+        ...json,
+        'printed_pieces': {'count': 5270, 'weight_kg': '211.100'},
+      };
+
+      // Act
+      final pieces = SalesStatistics.fromJson(old).printedPieces;
+
+      // Assert
+      expect(pieces.compensation, const CompensationPieces());
+      expect(pieces.compensation.weightKg, '0.000');
+      expect(pieces.totalCountOrRegular, 5270);
+      expect(pieces.totalWeightKgOrRegular, '211.100');
+    });
+
     test('reads every block and the integer beside them', () {
       // Arrange - the payload above
 

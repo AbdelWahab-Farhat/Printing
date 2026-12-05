@@ -57,7 +57,13 @@ void main() {
       printedSharePercent: '57.8',
       weightCoveragePercent: '92.2',
     ),
-    printedPieces: PrintedPieces(count: 5270, weightKg: '211.100'),
+    printedPieces: PrintedPieces(
+      count: 5270,
+      weightKg: '211.100',
+      compensation: CompensationPieces(count: 330, weightKg: '6.600', orders: 2),
+      totalCount: 5600,
+      totalWeightKg: '217.700',
+    ),
     ordersCounted: 32,
   );
 
@@ -174,6 +180,53 @@ void main() {
       find.descendant(of: find.byType(Row), matching: find.text('قطعة')),
       findsWidgets,
     );
+  });
+
+  /// [text] inside the press block's row keyed [key].
+  Finder inPressRow(String key, String text) =>
+      find.descendant(of: find.byKey(ValueKey(key)), matching: find.text(text));
+
+  testWidgets('compensation bags sit on their own row, and the total is the server\'s', (
+    tester,
+  ) async {
+    // Arrange
+    stub();
+
+    // Act
+    await openTheBoard(tester);
+
+    // Assert — each row carries its own count and weight
+    expect(inPressRow('press-regular', 'الطلبات العادية'), findsOneWidget);
+    expect(inPressRow('press-regular', '5,270'), findsOneWidget);
+    expect(inPressRow('press-regular', '211.1'), findsOneWidget);
+
+    expect(inPressRow('press-compensation', 'طلبات التعويض'), findsOneWidget);
+    expect(inPressRow('press-compensation', 'على 2 طلبية'), findsOneWidget);
+    expect(inPressRow('press-compensation', '330'), findsOneWidget);
+    expect(inPressRow('press-compensation', '6.6'), findsOneWidget);
+
+    // 5,600 is the server's total, not 5,270 + 330 added up on the phone
+    expect(inPressRow('press-total', 'إجمالي المطبوع'), findsOneWidget);
+    expect(inPressRow('press-total', '5,600'), findsOneWidget);
+    expect(inPressRow('press-total', '217.7'), findsOneWidget);
+  });
+
+  testWidgets('the compensation row is drawn even at zero', (tester) async {
+    // Arrange — an older server sends no compensation figures at all
+    stub(
+      statistics: board.copyWith(
+        printedPieces: const PrintedPieces(count: 5270, weightKg: '211.100'),
+      ),
+    );
+
+    // Act
+    await openTheBoard(tester);
+
+    // Assert — zero, and the total falls back to the regular figure
+    expect(inPressRow('press-compensation', 'طلبات التعويض'), findsOneWidget);
+    // Both the count and the weight read «0»
+    expect(inPressRow('press-compensation', '0'), findsNWidgets(2));
+    expect(inPressRow('press-total', '5,270'), findsOneWidget);
   });
 
   testWidgets('a row that earned money and weighs nothing is still drawn', (tester) async {

@@ -153,10 +153,17 @@ final class SalesStatisticsQuery
      */
     public function __invoke(SalesStatisticsFilters $filters): array
     {
-        $rows = $this->breakdown($filters);
+        $rows = $this->breakdown($this->recognized($filters));
 
         $printed = $this->fold($rows, ProductionMode::InHouse);
         $plain = $this->fold($rows, ProductionMode::None);
+
+        // Bags the press printed for compensation orders. Folded from the same kind of rows as
+        // the sales above, so the piece and weight rules are identical, but never added to them.
+        $compensation = $this->fold(
+            $this->breakdown($this->printedForCompensation($filters)),
+            ProductionMode::InHouse,
+        );
 
         $value = Money::sum($printed['value'], $plain['value']);
         $weight = self::addKg($printed['weight_kg'], $plain['weight_kg']);
@@ -186,11 +193,24 @@ final class SalesStatisticsQuery
             // **A count, kept apart from the weight beside it, because it is the figure the
             // press's own share will one day be computed from.** Plain bags are absent from it by
             // construction: they are summed out of the `none` bucket, never this one.
+            //
+            // `count` and `weight_kg` are regular sales only. Compensation orders sold nothing,
+            // so their bags are reported beside them and summed into `total_*`, nowhere else.
             'printed_pieces' => [
                 'count' => $printed['pieces'],
                 'weight_kg' => self::scaleKg($printed['weight_kg']),
+                'compensation' => [
+                    'count' => $compensation['pieces'],
+                    'weight_kg' => self::scaleKg($compensation['weight_kg']),
+                    'orders' => $this->countOrders(
+                        $this->printedForCompensation($filters),
+                        [ProductionMode::InHouse->value],
+                    ),
+                ],
+                'total_count' => $printed['pieces'] + $compensation['pieces'],
+                'total_weight_kg' => self::addKg($printed['weight_kg'], $compensation['weight_kg']),
             ],
-            'orders_counted' => $this->countOrders($filters),
+            'orders_counted' => $this->countOrders($this->recognized($filters)),
         ];
     }
 
@@ -229,6 +249,26 @@ final class SalesStatisticsQuery
     }
 
     /**
+     * Which compensation orders the press printed bags for in the period.
+     *
+     * **Dated on `ready_at`, not on delivery.** A compensation order may be marked settled at
+     * once, before it is printed, so the sales date could put its bags in the wrong period. The
+     * move into «جاهزة» is when the press finished and the scale reading (`warehouse_quantity`)
+     * was taken, so it is the moment these bags exist.
+     *
+     * A cancelled order is left out, as it is from the sales above.
+     */
+    private function printedForCompensation(SalesStatisticsFilters $filters): callable
+    {
+        return function (EloquentBuilder|QueryBuilder $query) use ($filters): void {
+            $query->where('orders.is_compensation', true)
+                ->where('orders.status', '!=', OrderStatus::Cancelled->value)
+                ->whereBetween('orders.ready_at', [$filters->from, $filters->to])
+                ->when($filters->orderType !== null, fn ($q) => $q->where('orders.order_type', $filters->orderType->value));
+        };
+    }
+
+    /**
      * One row per variant sold — everything the board prints, before anything is added up.
      *
      * A variant fixes its type, its size and whether it is plain or printed, so every figure on
@@ -239,9 +279,12 @@ final class SalesStatisticsQuery
      * would be a model standing in for a row. The price is that soft deletes must be stated
      * rather than scoped, which is why `deleted_at` is named twice below.
      *
+     * [$orders] says which orders the rows come from: {@see recognized()} for the sales, or
+     * {@see printedForCompensation()} for the compensation count.
+     *
      * @return Collection<int, \stdClass>
      */
-    private function breakdown(SalesStatisticsFilters $filters): Collection
+    private function breakdown(callable $orders): Collection
     {
         $mode = self::MODE_SQL;
         $type = self::TYPE_SQL;
@@ -260,7 +303,7 @@ final class SalesStatisticsQuery
             // the fact. Joined tables bring no scope of their own — see the note above.
             ->whereNull('order_items.deleted_at')
             ->whereNull('orders.deleted_at')
-            ->where($this->recognized($filters))
+            ->where($orders)
             ->whereIn(DB::raw($mode), self::BAG_MODES)
             ->groupByRaw(
                 "{$type}, {$mode}, order_items.product_variant_id, products.name, ".
@@ -298,12 +341,18 @@ final class SalesStatisticsQuery
      *
      * Counted over orders rather than lines, and only orders carrying at least one bag: an order
      * of nothing but ستيكرات contributed nothing above and would inflate this if it counted.
+     *
+     * [$orders] is the same basis the rows were read with, see {@see breakdown()}. [$modes] narrows
+     * which lines make an order count: the compensation count asks for printed lines only, so
+     * an order of plain bags is not «one order» beside a count of zero.
+     *
+     * @param  list<string>  $modes
      */
-    private function countOrders(SalesStatisticsFilters $filters): int
+    private function countOrders(callable $orders, array $modes = self::BAG_MODES): int
     {
         return Order::query()
-            ->where($this->recognized($filters))
-            ->whereExists(function (EloquentBuilder|QueryBuilder $query): void {
+            ->where($orders)
+            ->whereExists(function (EloquentBuilder|QueryBuilder $query) use ($modes): void {
                 $query->selectRaw('1')
                     ->from('order_items')
                     ->join('products', 'products.id', '=', 'order_items.product_id')
@@ -311,7 +360,7 @@ final class SalesStatisticsQuery
                     ->leftJoin('product_categories as parent_cat', 'parent_cat.id', '=', 'cat.parent_id')
                     ->whereColumn('order_items.order_id', 'orders.id')
                     ->whereNull('order_items.deleted_at')
-                    ->whereIn(DB::raw(self::MODE_SQL), self::BAG_MODES);
+                    ->whereIn(DB::raw(self::MODE_SQL), $modes);
             })
             ->count();
     }
