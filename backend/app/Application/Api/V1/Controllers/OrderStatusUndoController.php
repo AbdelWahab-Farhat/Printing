@@ -15,8 +15,11 @@ use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Models\Order;
 use App\Domain\Order\OrderService;
 use App\Domain\Shortage\ShortageService;
+use App\Support\Exceptions\DomainException;
 use App\Support\ResponseTrait;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 /**
  * «تراجع عن الحالة» — one step back from wherever an order stands. Docs/orders/ORDER-STATUS-UNDO.md.
@@ -27,7 +30,8 @@ use Illuminate\Http\JsonResponse;
  * acts on the same answer.
  *
  * **The carrier and the shortages are asked here**, because `Order` may not import either — see
- * {@see UndoContext}.
+ * {@see UndoContext}. For the same reason the Nawris parcel of an undone «جاري التوصيل» is taken
+ * off the road here, after the order has moved back.
  *
  * @tags Orders
  */
@@ -61,6 +65,10 @@ class OrderStatusUndoController extends Controller
      * Takes the order one step back and reverses what that step did. Refused with 422 when the
      * order moved since `from_status`, when the step cannot be undone, or when a question was left
      * unanswered (reported under `answers.{key}`).
+     *
+     * Undoing «جاري التوصيل» also deletes the order's open Nawris parcel. **A refusal from Nawris
+     * does not undo the undo**: the order stays back, and `message` says the parcel is still
+     * with them.
      */
     public function store(UndoOrderStatusRequest $request, Order $order): JsonResponse
     {
@@ -68,6 +76,7 @@ class OrderStatusUndoController extends Controller
 
         /** @var User $actor */
         $actor = $request->user();
+        $context = $this->contextFor($order);
 
         $updated = $this->orders->undoStatus(
             $order,
@@ -75,22 +84,59 @@ class OrderStatusUndoController extends Controller
             (string) $request->validated('reason'),
             $actor,
             UndoAnswers::fromArray($request->validated('answers')),
-            $this->contextFor($order),
+            $context,
         );
 
-        return $this->success(
-            new OrderResource($this->orders->loadForDisplay($updated)),
-            "تم التراجع عن «{$from->label()}»، وأُعيدت الطلبية إلى «{$updated->status->label()}»",
-        );
+        $message = "تم التراجع عن «{$from->label()}»، وأُعيدت الطلبية إلى «{$updated->status->label()}»";
+
+        if ($from === OrderStatus::OutForDelivery && $context->parcelOnTheRoad) {
+            $message .= $this->releaseParcel($updated, $context);
+        }
+
+        return $this->success(new OrderResource($this->orders->loadForDisplay($updated)), $message);
+    }
+
+    /**
+     * Take the parcel off the road, and say in a clause how that went.
+     *
+     * **Runs after the undo has committed, and nothing it throws escapes.** The order is already
+     * back; a carrier that refuses or does not answer is reported in the message and the log,
+     * and the parcel stays open so the order screen still offers to delete it.
+     */
+    private function releaseParcel(Order $order, UndoContext $context): string
+    {
+        $code = $context->parcelCode ?? '';
+
+        try {
+            $this->carrier->releaseParcelFor($order);
+        } catch (Throwable $failure) {
+            Log::channel((string) config('services.nawris.log_channel', 'nawris'))->warning('nawris.undo_release_failed', [
+                'order' => $order->getKey(),
+                'parcel' => $code,
+                'reason' => $failure->getMessage(),
+            ]);
+
+            $why = $failure instanceof DomainException ? $failure->getMessage() : 'لم يردّ النورس';
+
+            return "، لكن تعذّر حذف شحنة النورس {$code} ({$why}) — ما زالت لديهم، فاحذفها من قائمة ⋮ في الطلبية.";
+        }
+
+        return $context->parcelGoneAtCarrier
+            ? "، وفُكّ ربط شحنة النورس {$code} المحذوفة لديهم."
+            : "، وحُذفت شحنة النورس {$code} لديهم.";
     }
 
     private function contextFor(Order $order): UndoContext
     {
+        $parcel = $order->status === OrderStatus::OutForDelivery ? $this->carrier->openParcelFor($order) : null;
+
         return new UndoContext(
             carrierReportedDelivery: $order->status === OrderStatus::Delivered
                 && $this->carrier->carrierReportedDelivery($order),
-            parcelOnTheRoad: $order->status === OrderStatus::OutForDelivery
-                && $this->carrier->openParcelFor($order) !== null,
+            parcelOnTheRoad: $parcel !== null,
+            parcelCode: $parcel?->code,
+            parcelGoneAtCarrier: $parcel !== null && $this->carrier->wasDeletedAtCarrier($parcel),
+            parcelSharedWith: $parcel !== null ? $this->carrier->otherOrdersIn($parcel, $order) : [],
             shortagePurchasesRecorded: $order->status === OrderStatus::Shortage
                 && $this->shortages->hasPurchasesForOrder((int) $order->getKey()),
         );
