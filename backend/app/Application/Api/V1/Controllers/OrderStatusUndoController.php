@@ -15,6 +15,7 @@ use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Models\Order;
 use App\Domain\Order\OrderService;
 use App\Domain\Shortage\ShortageService;
+use App\Support\ApiEnvelope;
 use App\Support\Exceptions\DomainException;
 use App\Support\ResponseTrait;
 use Illuminate\Http\JsonResponse;
@@ -67,8 +68,8 @@ class OrderStatusUndoController extends Controller
      * unanswered (reported under `answers.{key}`).
      *
      * Undoing «جاري التوصيل» also deletes the order's open Nawris parcel. **A refusal from Nawris
-     * does not undo the undo**: the order stays back, and `message` says the parcel is still
-     * with them.
+     * does not undo the undo**: the order stays back, `message` says the parcel is still with
+     * them, and `meta.parcel_left_at_carrier` is `true` so the app can say it as a warning.
      */
     public function store(UndoOrderStatusRequest $request, Order $order): JsonResponse
     {
@@ -88,22 +89,27 @@ class OrderStatusUndoController extends Controller
         );
 
         $message = "تم التراجع عن «{$from->label()}»، وأُعيدت الطلبية إلى «{$updated->status->label()}»";
+        $meta = [];
 
         if ($from === OrderStatus::OutForDelivery && $context->parcelOnTheRoad) {
-            $message .= $this->releaseParcel($updated, $context);
+            [$clause, $left] = $this->releaseParcel($updated, $context);
+            $message .= $clause;
+            $meta = ['parcel_left_at_carrier' => $left];
         }
 
-        return $this->success(new OrderResource($this->orders->loadForDisplay($updated)), $message);
+        return ApiEnvelope::ok(new OrderResource($this->orders->loadForDisplay($updated)), $message, meta: $meta);
     }
 
     /**
-     * Take the parcel off the road, and say in a clause how that went.
+     * Take the parcel off the road, and say in a clause how that went — with whether it is still
+     * at Nawris.
      *
      * **Runs after the undo has committed, and nothing it throws escapes.** The order is already
      * back; a carrier that refuses or does not answer is reported in the message and the log,
      * and the parcel stays open so the order screen still offers to delete it.
      */
-    private function releaseParcel(Order $order, UndoContext $context): string
+    /** @return array{string, bool} */
+    private function releaseParcel(Order $order, UndoContext $context): array
     {
         $code = $context->parcelCode ?? '';
 
@@ -118,12 +124,15 @@ class OrderStatusUndoController extends Controller
 
             $why = $failure instanceof DomainException ? $failure->getMessage() : 'لم يردّ النورس';
 
-            return "، لكن تعذّر حذف شحنة النورس {$code} ({$why}) — ما زالت لديهم، فاحذفها من قائمة ⋮ في الطلبية.";
+            return ["، لكن تعذّر حذف شحنة النورس {$code} ({$why}) — ما زالت لديهم، فاحذفها من قائمة ⋮ في الطلبية.", true];
         }
 
-        return $context->parcelGoneAtCarrier
-            ? "، وفُكّ ربط شحنة النورس {$code} المحذوفة لديهم."
-            : "، وحُذفت شحنة النورس {$code} لديهم.";
+        return [
+            $context->parcelGoneAtCarrier
+                ? "، وفُكّ ربط شحنة النورس {$code} المحذوفة لديهم."
+                : "، وحُذفت شحنة النورس {$code} لديهم.",
+            false,
+        ];
     }
 
     private function contextFor(Order $order): UndoContext

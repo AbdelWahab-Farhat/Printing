@@ -114,7 +114,9 @@ class OrderStatusUndoNawrisParcelTest extends TestCase
         $response = $this->undo($order);
 
         // Assert
-        $response->assertOk()->assertJsonPath('data.status', OrderStatus::Ready->value);
+        $response->assertOk()
+            ->assertJsonPath('data.status', OrderStatus::Ready->value)
+            ->assertJsonPath('meta.parcel_left_at_carrier', false);
         $this->assertStringContainsString('وحُذفت شحنة النورس 4988883 لديهم', $response->json('message'));
         $this->assertNotNull($parcel->fresh()->closed_at);
         Http::assertSent(fn ($request) => str_contains($request->url(), 'delete-order'));
@@ -150,7 +152,9 @@ class OrderStatusUndoNawrisParcelTest extends TestCase
         $response = $this->undo($order);
 
         // Assert — back all the same; the parcel stays open so the order screen offers it.
-        $response->assertOk()->assertJsonPath('data.status', OrderStatus::Ready->value);
+        $response->assertOk()
+            ->assertJsonPath('data.status', OrderStatus::Ready->value)
+            ->assertJsonPath('meta.parcel_left_at_carrier', true);
         $this->assertStringContainsString('تعذّر حذف شحنة النورس 4988883', $response->json('message'));
         $this->assertStringContainsString('الشحنة مع المندوب', $response->json('message'));
         $this->assertNull($parcel->fresh()->closed_at);
