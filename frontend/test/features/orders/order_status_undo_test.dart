@@ -6,6 +6,7 @@ import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/orders/models/status_undo_plan.dart';
+import 'package:dayaa/features/orders/models/status_undo_result.dart';
 import 'package:dayaa/features/orders/presentation/viewmodel/order_detail_cubit.dart';
 import 'package:dayaa/features/orders/repositories/order_repository.dart';
 import 'package:dayaa/features/orders/repositories/order_repository_impl.dart';
@@ -30,9 +31,11 @@ import 'package:mocktail/mocktail.dart';
 class _MockOrderRepository extends Mock implements OrderRepository {}
 
 class _CapturingAdapter implements HttpClientAdapter {
-  _CapturingAdapter(this.answer);
+  _CapturingAdapter(this.answer, {this.message = 'تم', this.meta});
 
   final Map<String, dynamic> answer;
+  final String message;
+  final Map<String, dynamic>? meta;
   String? path;
   String? method;
   List<int>? body;
@@ -53,7 +56,7 @@ class _CapturingAdapter implements HttpClientAdapter {
     }
 
     return ResponseBody.fromString(
-      jsonEncode({'status': true, 'message': 'تم', 'data': answer}),
+      jsonEncode({'status': true, 'message': message, 'data': answer, 'meta': ?meta}),
       200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -206,7 +209,48 @@ void main() {
       );
 
       // Assert
-      expect(result.getOrElse(() => throw StateError('refused')).status, OrderStatus.preparing);
+      expect(
+        result.getOrElse(() => throw StateError('refused')).order.status,
+        OrderStatus.preparing,
+      );
+    });
+
+    test('the server sentence comes back, and a parcel left at Nawris is flagged', () async {
+      // Arrange — the undo went through, the carrier refused its half.
+      final adapter = _CapturingAdapter(
+        _orderJson,
+        message: 'تم التراجع، لكن تعذّر حذف شحنة النورس 4988883',
+        meta: const {'parcel_left_at_carrier': true},
+      );
+
+      // Act
+      final result = await repositoryAnswering(adapter).undoStatus(
+        9,
+        fromStatus: 'out_for_delivery',
+        reason: 'بالخطأ',
+        answers: const {},
+      );
+
+      // Assert
+      final done = result.getOrElse(() => throw StateError('refused'));
+      expect(done.message, 'تم التراجع، لكن تعذّر حذف شحنة النورس 4988883');
+      expect(done.parcelLeftAtCarrier, isTrue);
+    });
+
+    test('an undo with no meta is not a parcel left behind', () async {
+      // Arrange — every undo but «جاري التوصيل» sends no meta at all.
+      final adapter = _CapturingAdapter(_orderJson);
+
+      // Act
+      final result = await repositoryAnswering(adapter).undoStatus(
+        9,
+        fromStatus: 'ready_to_print',
+        reason: 'بالخطأ',
+        answers: const {},
+      );
+
+      // Assert
+      expect(result.getOrElse(() => throw StateError('refused')).parcelLeftAtCarrier, isFalse);
     });
   });
 
@@ -356,7 +400,7 @@ void main() {
           reason: 'بالخطأ',
           answers: const {'printed.14': '0'},
         ),
-      ).thenAnswer((_) async => Right(undone()));
+      ).thenAnswer((_) async => Right(StatusUndoResult(order: undone(), message: 'تم التراجع')));
       await cubit.load();
 
       // Act
@@ -368,6 +412,7 @@ void main() {
 
       // Assert
       expect(failure, isNull);
+      expect(cubit.lastUndo?.message, 'تم التراجع');
       expect(cubit.state.order?.status, OrderStatus.preparing);
       expect(cubit.state.isWorking, isFalse);
       verify(() => repository.order(9)).called(1);
@@ -398,6 +443,7 @@ void main() {
 
       // Assert
       expect(failure, isNotNull);
+      expect(cubit.lastUndo, isNull);
       expect(cubit.state.order?.status, OrderStatus.readyToPrint);
       expect(cubit.state.isWorking, isFalse);
     });

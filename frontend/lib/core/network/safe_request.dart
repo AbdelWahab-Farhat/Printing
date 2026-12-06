@@ -80,6 +80,29 @@ Future<Either<Failure, T>> safeMetaRequest<T>(
   });
 }
 
+/// For a write whose answer is the body **and** the server's sentence about it.
+///
+/// [safeRequest] drops `message`, which is right when the app has its own words for success.
+/// It is wrong when the server knows something the app does not — that an undo went through
+/// but the carrier refused its half — so here `message` and `meta` reach [parse] beside `data`.
+/// `meta` arrives empty, never `null`, when the server sends none.
+Future<Either<Failure, T>> safeMessagedRequest<T>(
+  Future<Response<dynamic>> Function() send, {
+  required T Function(dynamic data, String? message, Map<String, dynamic> meta) parse,
+}) async {
+  return _guard(() async {
+    final response = await send();
+    final envelope = _envelopeOf(response);
+    final meta = envelope['meta'];
+
+    return parse(
+      envelope['data'],
+      _asText(envelope['message']),
+      meta is Map<String, dynamic> ? meta : const {},
+    );
+  });
+}
+
 /// The paginated twin: `data` is the list, `meta` sits beside it.
 Future<Either<Failure, Paginated<T>>> safePaginatedRequest<T>(
   Future<Response<dynamic>> Function() send, {

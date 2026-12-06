@@ -16,6 +16,7 @@ import 'package:dayaa/features/orders/models/order_ticket.dart';
 import 'package:dayaa/features/orders/models/orders_sort.dart';
 import 'package:dayaa/features/orders/models/production_cost_entry.dart';
 import 'package:dayaa/features/orders/models/status_undo_plan.dart';
+import 'package:dayaa/features/orders/models/status_undo_result.dart';
 import 'package:dayaa/features/orders/usecases/update_order_invoice.dart';
 
 /// What the app can ask about orders, stated without saying how.
@@ -188,7 +189,9 @@ abstract interface class OrderRepository {
   /// [fromStatus] is the status the screen showed, so an order that moved meanwhile is refused.
   /// [answers] is keyed as [StatusUndoPlan.questions] are; an unanswered one comes back as a 422
   /// under `answers.{key}`.
-  Future<Either<Failure, Order>> undoStatus(
+  ///
+  /// Answers with the server's sentence beside the order — see [StatusUndoResult] for why.
+  Future<Either<Failure, StatusUndoResult>> undoStatus(
     int orderId, {
     required String fromStatus,
     required String reason,
