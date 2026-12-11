@@ -870,6 +870,10 @@ abstract final class AppIcons {
   static IconData get sharedParcel =>
       _pick(Icons.inventory_2_rounded, CupertinoIcons.cube_box_fill);
 
+  /// «مجموعة» — several orders kept together for one customer. Stacked layers rather than
+  /// [sharedParcel]'s box: a bundle is a grouping of records, and it exists before any parcel.
+  static IconData get bundle => _pick(Icons.layers_rounded, CupertinoIcons.square_stack_3d_up_fill);
+
   /// A card picked while choosing orders to send together.
   static IconData get picked =>
       _pick(Icons.check_circle_rounded, CupertinoIcons.checkmark_circle_fill);

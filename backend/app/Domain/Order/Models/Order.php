@@ -273,6 +273,17 @@ class Order extends Model implements HasAuditTrail
     }
 
     /**
+     * The bundle this order is part of, when it is in one. Not fillable: membership changes
+     * only through the bundle actions.
+     *
+     * @return BelongsTo<OrderBundle, $this>
+     */
+    public function bundle(): BelongsTo
+    {
+        return $this->belongsTo(OrderBundle::class, 'order_bundle_id');
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function creator(): BelongsTo

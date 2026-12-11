@@ -4,6 +4,7 @@ use App\Application\Api\V1\Middleware\DeshapeArabicInput;
 use App\Domain\Carrier\CarrierService;
 use App\Domain\Carrier\Enums\NawrisGeographyTrigger;
 use App\Support\ApiEnvelope;
+use App\Support\Exceptions\FailureScope;
 use App\Support\Exceptions\ProvidesApiFailure;
 use App\Support\Exceptions\ProvidesApiFailureData;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -132,11 +133,18 @@ return Application::configure(basePath: dirname(__DIR__))
         // Matching on the interface rather than a base class means a new failure type is
         // rendered correctly the moment it is written, with no registration step to forget.
         $exceptions->render(function (ProvidesApiFailure $e, Request $request) {
+            // A 422 inside a nested record (one order of a bundle) gets that record's prefix, so
+            // the app learns which card failed. Other statuses never carry field errors that
+            // belong to a form, so they are left alone. See FailureScope.
+            $fieldErrors = $e->httpStatus() === 422
+                ? app(FailureScope::class)->apply($e->userMessage(), $e->fieldErrors())
+                : $e->fieldErrors();
+
             return $request->is('api/*')
                 ? ApiEnvelope::fail(
                     $e->userMessage(),
                     $e->httpStatus(),
-                    $e->fieldErrors() ?: null,
+                    $fieldErrors ?: null,
                     $e instanceof ProvidesApiFailureData ? $e->failureData() : null,
                 )
                 : null;

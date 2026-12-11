@@ -115,6 +115,10 @@ abstract class NewOrder with _$NewOrder {
     /// same rule the server does: a key that never arrived means «لم يُذكر». On the way in the
     /// server reads that as «ليست مستعجلة»; on an edit it means «اتركها كما هي».
     @JsonKey(name: 'is_urgent', includeIfNull: false) bool? isUrgent,
+
+    /// The bundle this order is taken into. Omitted unless set, so a plain order sends exactly
+    /// the body it always did.
+    @JsonKey(name: 'order_bundle_id', includeIfNull: false) int? orderBundleId,
   }) = _NewOrder;
 
   factory NewOrder.fromJson(Map<String, dynamic> json) => _$NewOrderFromJson(json);

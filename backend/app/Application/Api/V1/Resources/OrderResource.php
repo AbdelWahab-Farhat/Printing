@@ -183,6 +183,12 @@ class OrderResource extends JsonResource
             // The snapshot, for the same reason city_name is one.
             'customer_shop_name' => $this->customer_shop_name,
             'shop' => new CustomerShopResource($this->whenLoaded('shop')),
+            // The bundle this order travels with, or null; absent where it was not loaded.
+            'bundle' => $this->whenLoaded('bundle', fn () => $this->bundle === null ? null : [
+                'id' => $this->bundle->id,
+                'code' => $this->bundle->code,
+                'orders_count' => (int) $this->bundle->orders_count,
+            ]),
 
             'city_id' => $this->city_id,
             'region_id' => $this->region_id,

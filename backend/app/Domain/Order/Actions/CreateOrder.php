@@ -217,6 +217,7 @@ final class CreateOrder
                 // On the row in the same write, so an order and its key are never apart: the
                 // unique index is what stops two copies of one request racing each other.
                 'client_token' => $data->clientToken,
+                'order_bundle_id' => $data->orderBundleId,
             ]);
 
             $order->save();

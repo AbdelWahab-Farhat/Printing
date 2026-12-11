@@ -80,10 +80,15 @@ class OrderLineRow extends StatefulWidget {
     this.unitPriceError,
     this.unitCostError,
     this.showVendorCost = false,
+    this.action,
     super.key,
   });
 
   final OrderLineDraft line;
+
+  /// A control beside the delete button — «نقل إلى…» on the new-order screen. Absent, the row
+  /// is exactly what it always was.
+  final Widget? action;
 
   /// Fired on every keystroke, so the screen above can re-evaluate whether the form is complete
   /// and clear a stale refusal from the last submit.
@@ -171,6 +176,7 @@ class _OrderLineRowState extends State<OrderLineRow> {
                   ],
                 ),
               ),
+              ?widget.action,
               IconButton(
                 onPressed: widget.onRemove,
                 icon: Icon(AppIcons.delete, size: 20.r),

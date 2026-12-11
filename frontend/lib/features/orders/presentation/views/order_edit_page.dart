@@ -12,6 +12,7 @@ import 'package:dayaa/core/utils/validators.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/core/widgets/app_text_field.dart';
 import 'package:dayaa/features/cities/models/city.dart';
+import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_resend_confirmation.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_flow.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
@@ -144,8 +145,8 @@ class _OrderEditViewState extends State<_OrderEditView> {
       // The server's own Arabic — «سبب التكلفة الإضافية مطلوب» names the field, and «ليس لديك
       // صلاحية…» names the grant. Neither could be written here without guessing.
       context.showFailure,
-      (updated) {
-        cubit.replace(updated);
+      (edited) {
+        cubit.replace(edited.order);
         context.handBack(true);
       },
     );
@@ -356,7 +357,14 @@ class _Form extends StatelessWidget {
       if (!goOn || !context.mounted) return;
     }
 
-    await cubit.save();
+    final question = await cubit.save();
+    if (question == null || !context.mounted) return;
+
+    // Other orders of the bundle would move to «إعادة إرسال» with this address: the server
+    // wrote nothing and asks first (ORDER-BUNDLES-DESIGN.md §11).
+    if (!await confirmBundleResend(context, question) || !context.mounted) return;
+
+    await cubit.save(confirmBundleResend: true);
   }
 
   /// The same picker «طلبية جديدة» and the purchase orders use — the vendors still dealt with.
@@ -378,7 +386,12 @@ class _Form extends StatelessWidget {
         if (state.failure case final failure?) context.showFailure(failure);
         if (state.isSaved) {
           onSaved();
-          context.showSuccess('تم حفظ التعديلات');
+
+          final sync = cubit.bundleSync;
+          context.showSuccess(
+            ['تم حفظ التعديلات', ?sync?.summary].join(' — '),
+            details: sync?.skippedDetails,
+          );
         }
       },
       builder: (context, state) => Column(
@@ -392,16 +405,28 @@ class _Form extends StatelessWidget {
                 if (state.destinationIsEditable && mayEditDestination) ...[
                   _Section(
                     title: 'مكان الاستلام',
-                    child: _Destination(
-                      state: state,
-                      onCity: (city) => cubit.setCity(
-                        id: city.id,
-                        name: city.name,
-                        isOfficePickup: city.isOfficePickup,
-                      ),
-                      onRegion: (region) =>
-                          cubit.setRegion(id: region.id, name: region.name),
-                      onPhone: cubit.setRecipientPhone,
+                    child: Column(
+                      children: [
+                        // Said before the save: in a bundle, this section writes to every
+                        // order of it (ORDER-BUNDLES-DESIGN.md §11).
+                        if (order.bundle case final bundle?)
+                          _Note(
+                            text:
+                                'الطلبية في المجموعة ${bundle.code} — تغيير مكان الاستلام أو'
+                                ' الهاتف يُطبَّق على كل طلبيات المجموعة',
+                          ),
+                        _Destination(
+                          state: state,
+                          onCity: (city) => cubit.setCity(
+                            id: city.id,
+                            name: city.name,
+                            isOfficePickup: city.isOfficePickup,
+                          ),
+                          onRegion: (region) =>
+                              cubit.setRegion(id: region.id, name: region.name),
+                          onPhone: cubit.setRecipientPhone,
+                        ),
+                      ],
                     ),
                   ),
                   SizedBox(height: 16.h),

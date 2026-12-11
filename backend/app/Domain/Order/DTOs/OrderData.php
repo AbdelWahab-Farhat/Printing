@@ -88,6 +88,11 @@ final readonly class OrderData
         public ?CompensationReason $compensationReason = null,
         public ?string $compensationNote = null,
         public ?int $compensatesOrderId = null,
+        /**
+         * The bundle this order is taken into, when it is taken into one. Read on creation only;
+         * afterwards membership moves through the bundle's own actions.
+         */
+        public ?int $orderBundleId = null,
     ) {}
 
     /**
@@ -142,6 +147,9 @@ final readonly class OrderData
             compensationNote: self::textOrNull($validated['compensation_note'] ?? null),
             compensatesOrderId: isset($validated['compensates_order_id'])
                 ? (int) $validated['compensates_order_id']
+                : null,
+            orderBundleId: isset($validated['order_bundle_id'])
+                ? (int) $validated['order_bundle_id']
                 : null,
             items: array_key_exists('items', $validated) && is_array($validated['items'])
                 ? array_values(array_map(

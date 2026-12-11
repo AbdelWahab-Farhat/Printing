@@ -26,34 +26,40 @@ final class OrderListQuery
     use FiltersOrders;
 
     /**
-     * @return LengthAwarePaginator<int, Order>
+     * The relations a row of the orders list is drawn from. The one place they are listed: the
+     * list loads them with `with()` and a bundle's own orders with `load()`, so a relation added
+     * here reaches both and a strict-mode lazy load cannot appear on one of them alone.
+     *
+     * @return array<int|string, mixed>
      */
-    public function __invoke(OrderFilters $filters, int $perPage = 15): LengthAwarePaginator
+    public static function relations(): array
     {
-        $query = Order::query()
+        return [
             // Eager-loaded: the list renders the customer's name and counts the lines, and
             // strict mode turns a forgotten load into an exception rather than a query per row.
             //
             // The whole row, not a column list: CustomerResource renders `is_active`, and under
             // strict mode an attribute that was never selected throws instead of reading null.
             // A narrower select here is a 500 the next time that resource gains a field.
-            ->with('customer')
+            'customer',
+            // The bundle chip: the code and how many orders travel together.
+            'bundle' => fn ($bundle) => $bundle->withCount('orders'),
             // The lines, for the same reason the customer is: every row is asked what its moves
             // would want, and two of those answers are made of lines — «نواقص» asks per size
             // («الناقص من 30*30»), and whether «جاهزة» must have a weight depends on whether
             // any line is sold by the kilo. Left to fetch themselves that is a query per order,
             // which is what a work queue can least afford.
-            ->with('items')
+            'items',
             // And the product behind each line, with its photographs: a card in the list shows
             // what is in the order — the picture, the code, the name — and only the primary
             // image is ever serialized, so this is one URL per line and not a gallery per row.
-            ->with('items.product.images')
+            'items.product.images',
             // And the shelf behind each line, because the card states what the order weighs and
             // the sum is over the *stock* unit — a run sold by the piece off a pile counted by
             // the kilo weighs something, one off a shelf counted in pieces does not. See
             // Order::totalWeight(). Without it that method's own `loadMissing()` fetches the
             // pair one order at a time, which is the query per row this list is built to avoid.
-            ->with('items.variant.stockItem')
+            'items.variant.stockItem',
             // **And what is printed on the order.** The card draws the artwork rather than the
             // catalogue's photograph — every line of every order shows the same white bag
             // otherwise — so the versions and the files behind them travel with the page. Two
@@ -61,9 +67,26 @@ final class OrderListQuery
             // path, and `CustomerDesignResource` signs the link from it without touching the
             // disk. Rejected versions come too; which of them is the one being printed is a
             // reading rule, and the client that draws them owns it.
-            ->with('designs.customerDesign')
-            ->withCount('items');
+            'designs.customerDesign',
+        ];
+    }
 
+    /**
+     * The counts that go with {@see relations()}.
+     *
+     * @return list<string>
+     */
+    public static function counts(): array
+    {
+        return ['items'];
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, Order>
+     */
+    public function __invoke(OrderFilters $filters, int $perPage = 15): LengthAwarePaginator
+    {
+        $query = Order::query()->with(self::relations())->withCount(self::counts());
         $direction = $filters->sort->direction();
 
         return $this->applyFilters($query, $filters)

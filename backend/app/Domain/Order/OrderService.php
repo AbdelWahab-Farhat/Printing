@@ -6,12 +6,17 @@ namespace App\Domain\Order;
 
 use App\Domain\Identity\Models\User;
 use App\Domain\Order\Actions\AddOrderDesign;
+use App\Domain\Order\Actions\AttachOrdersToBundle;
 use App\Domain\Order\Actions\ChangeDeliveryPayer;
 use App\Domain\Order\Actions\ChangeOrderCompensation;
 use App\Domain\Order\Actions\ChangeOrderStatus;
 use App\Domain\Order\Actions\ConfirmDepositReceipt;
 use App\Domain\Order\Actions\CreateManufacturingCostRate;
 use App\Domain\Order\Actions\CreateOrder;
+use App\Domain\Order\Actions\CreateOrderBundle;
+use App\Domain\Order\Actions\CreateOrdersInBundle;
+use App\Domain\Order\Actions\DeleteOrderBundle;
+use App\Domain\Order\Actions\DetachOrderFromBundle;
 use App\Domain\Order\Actions\MarkOrderNotesRead;
 use App\Domain\Order\Actions\MarkReadyMessageSent;
 use App\Domain\Order\Actions\MarkReturnMessageSent;
@@ -29,6 +34,7 @@ use App\Domain\Order\Actions\ReviewOrderPayment;
 use App\Domain\Order\Actions\SetOrderDesignFee;
 use App\Domain\Order\Actions\SetOrderShortages;
 use App\Domain\Order\Actions\SettleOrderPayments;
+use App\Domain\Order\Actions\SyncBundleDelivery;
 use App\Domain\Order\Actions\UndoOrderDelivery;
 use App\Domain\Order\Actions\UndoOrderStatus;
 use App\Domain\Order\Actions\UnsettleOrder;
@@ -37,18 +43,22 @@ use App\Domain\Order\Actions\UpdateManufacturingCostRate;
 use App\Domain\Order\Actions\UpdateOrder;
 use App\Domain\Order\Actions\UpdateOrderDesignColors;
 use App\Domain\Order\Actions\WriteOffOrderBalance;
+use App\Domain\Order\DTOs\BundleDeliveryValues;
 use App\Domain\Order\DTOs\LineShortage;
 use App\Domain\Order\DTOs\ManufacturingCostRateData;
+use App\Domain\Order\DTOs\OrderBundleData;
 use App\Domain\Order\DTOs\OrderData;
 use App\Domain\Order\DTOs\OrderLineShortage;
 use App\Domain\Order\DTOs\OrderPaymentData;
 use App\Domain\Order\DTOs\UndoAnswers;
 use App\Domain\Order\DTOs\UndoContext;
+use App\Domain\Order\DTOs\UpdatedOrder;
 use App\Domain\Order\Enums\CompensationReason;
 use App\Domain\Order\Enums\DeliveryPayer;
 use App\Domain\Order\Enums\OrderDesignStatus;
 use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Enums\ShortageRevision;
+use App\Domain\Order\Exceptions\BundleResendNeedsConfirmation;
 use App\Domain\Order\Exceptions\CompensatedOrderIsInvalid;
 use App\Domain\Order\Exceptions\CompensationCannotChange;
 use App\Domain\Order\Exceptions\CompensationRequiresPermission;
@@ -64,6 +74,7 @@ use App\Domain\Order\Exceptions\ScrapRequiresAnActor;
 use App\Domain\Order\Exceptions\VendorMessageNeedsAnOutsourcedOrder;
 use App\Domain\Order\Models\ManufacturingCostRate;
 use App\Domain\Order\Models\Order;
+use App\Domain\Order\Models\OrderBundle;
 use App\Domain\Order\Models\OrderDesign;
 use App\Domain\Order\Models\OrderItem;
 use App\Domain\Order\Models\OrderPayment;
@@ -72,6 +83,8 @@ use App\Domain\Order\Models\ProductionCostEntry;
 use App\Domain\Order\Queries\AwaitingHandoverQuery;
 use App\Domain\Order\Queries\ManufacturingCostRateFilters;
 use App\Domain\Order\Queries\ManufacturingCostRateListQuery;
+use App\Domain\Order\Queries\OrderBundleFilters;
+use App\Domain\Order\Queries\OrderBundleListQuery;
 use App\Domain\Order\Queries\OrderCountQuery;
 use App\Domain\Order\Queries\OrderFilters;
 use App\Domain\Order\Queries\OrderListQuery;
@@ -102,6 +115,11 @@ class OrderService
 {
     public function __construct(
         private readonly CreateOrder $createOrder,
+        private readonly CreateOrdersInBundle $createOrdersInBundle,
+        private readonly CreateOrderBundle $createOrderBundle,
+        private readonly AttachOrdersToBundle $attachOrdersToBundle,
+        private readonly DetachOrderFromBundle $detachOrderFromBundle,
+        private readonly DeleteOrderBundle $deleteOrderBundle,
         private readonly UpdateOrder $updateOrder,
         private readonly ChangeOrderStatus $changeStatus,
         // The only writer of a status that does not go through the one above — see its docblock
@@ -147,6 +165,7 @@ class OrderService
         private readonly OrderPaymentStatusCountsQuery $paymentStatusCounts,
         private readonly OrderTotalsQuery $totals,
         private readonly ChangeDeliveryPayer $changeDeliveryPayer,
+        private readonly SyncBundleDelivery $syncBundleDelivery,
         private readonly ChangeOrderCompensation $changeCompensation,
         private readonly SetOrderDesignFee $setDesignFee,
         private readonly ManufacturingCostRateListQuery $manufacturingCostRateListQuery,
@@ -329,12 +348,117 @@ class OrderService
 
     public function create(OrderData $data, ?User $actor = null): Order
     {
+        if ($data->orderBundleId !== null) {
+            $bundle = OrderBundle::query()->findOrFail($data->orderBundleId);
+
+            return ($this->createOrdersInBundle)($bundle, [$data], $actor, scoped: false)->firstOrFail();
+        }
+
         return ($this->createOrder)($data, $actor);
     }
 
-    public function update(Order $order, OrderData $data, ?User $actor = null): Order
+    /**
+     * A bundle with its first orders, all or nothing; a repeated `client_token` returns the
+     * first bundle.
+     */
+    public function createBundle(OrderBundleData $data, ?User $actor = null): OrderBundle
     {
-        return ($this->updateOrder)($order, $data, $actor);
+        return ($this->createOrderBundle)($data, $actor);
+    }
+
+    /**
+     * New orders into a bundle that exists, all or nothing.
+     */
+    public function addOrdersToBundle(OrderBundle $bundle, OrderBundleData $data, ?User $actor = null): OrderBundle
+    {
+        ($this->createOrdersInBundle)($bundle, $data->ordersAsData(), $actor, scoped: true);
+
+        return $bundle;
+    }
+
+    /**
+     * Existing orders into a bundle, all or nothing. Each takes the bundle's delivery details; see
+     * {@see SyncBundleDelivery::alignJoining()}.
+     *
+     * @param  list<int>  $orderIds
+     */
+    public function attachOrdersToBundle(OrderBundle $bundle, array $orderIds, ?User $actor = null, bool $confirmResend = false): OrderBundle
+    {
+        ($this->attachOrdersToBundle)($bundle, $orderIds, $actor, $confirmResend);
+
+        return $bundle;
+    }
+
+    public function detachOrderFromBundle(OrderBundle $bundle, Order $order): OrderBundle
+    {
+        ($this->detachOrderFromBundle)($bundle, $order);
+
+        return $bundle;
+    }
+
+    /**
+     * Refused while an order in it is closed or out with the carrier; the orders themselves stay.
+     */
+    public function deleteBundle(OrderBundle $bundle): void
+    {
+        ($this->deleteOrderBundle)($bundle);
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, OrderBundle>
+     */
+    public function paginateBundles(OrderBundleFilters $filters, int $perPage = 15): LengthAwarePaginator
+    {
+        return (new OrderBundleListQuery)($filters, $perPage);
+    }
+
+    public function updateBundleNotes(OrderBundle $bundle, ?string $notes): OrderBundle
+    {
+        $bundle->fill(['notes' => $notes])->save();
+
+        return $bundle;
+    }
+
+    /**
+     * The relations a row of the orders list is drawn from, loaded once for a whole collection of
+     * orders: the same set {@see OrderListQuery} eager-loads, for callers that already hold the
+     * orders (a bundle's own).
+     *
+     * @param  Collection<int, Order>  $orders
+     * @return Collection<int, Order>
+     */
+    public function loadForListing(Collection $orders): Collection
+    {
+        return $orders->load(OrderListQuery::relations())->loadCount(OrderListQuery::counts());
+    }
+
+    /**
+     * Edit an order. In a bundle, the delivery details it changed are copied to the other orders in
+     * the same transaction (ORDER-BUNDLES-DESIGN.md §11), and an edit that would move other orders
+     * to «إعادة إرسال» needs [$confirmBundleResend].
+     *
+     * @throws BundleResendNeedsConfirmation
+     */
+    public function update(Order $order, OrderData $data, ?User $actor = null, bool $confirmBundleResend = false): UpdatedOrder
+    {
+        // An order in no bundle takes exactly the road it always did.
+        if ($order->order_bundle_id === null) {
+            return new UpdatedOrder(($this->updateOrder)($order, $data, $actor));
+        }
+
+        return DB::transaction(function () use ($order, $data, $actor, $confirmBundleResend): UpdatedOrder {
+            $this->syncBundleDelivery->lockBundle($order);
+
+            // Read again under the bundle lock: the order may have left the bundle meanwhile.
+            $order->refresh();
+            $before = BundleDeliveryValues::of($order);
+
+            $this->syncBundleDelivery->guardResends($order, $data, $actor, $confirmBundleResend);
+
+            $updated = ($this->updateOrder)($order, $data, $actor);
+
+            return new UpdatedOrder($updated, $this->syncBundleDelivery->propagateEdit($updated, $before, $actor));
+        });
     }
 
     /**
@@ -430,18 +554,36 @@ class OrderService
      * «التوصيل على: المستلم / علينا» on this order and on every order sharing its parcel — one
      * transaction, so a parcel never holds two answers. Telling the carrier is the caller's.
      *
+     * The other orders of its bundle follow too, except those in another open parcel or closed;
+     * they are named in the result's bundle sync.
+     *
      * @param  list<Order>  $alongWith  the orders that share its open parcel, from the carrier
      *
      * @throws DeliveryPayerCannotChange
      */
-    public function changeDeliveryPayer(Order $order, DeliveryPayer $payer, array $alongWith = []): Order
+    public function changeDeliveryPayer(Order $order, DeliveryPayer $payer, array $alongWith = []): UpdatedOrder
     {
-        return DB::transaction(function () use ($order, $payer, $alongWith): Order {
+        return DB::transaction(function () use ($order, $payer, $alongWith): UpdatedOrder {
+            // The bundle row before any order, the lock order every bundle path keeps.
+            $this->syncBundleDelivery->lockBundle($order);
+
+            $changed = $order->delivery_paid_by !== $payer;
+
             foreach ($alongWith as $sibling) {
                 ($this->changeDeliveryPayer)($sibling, $payer);
             }
 
-            return ($this->changeDeliveryPayer)($order, $payer);
+            $updated = ($this->changeDeliveryPayer)($order, $payer);
+
+            // The rest of the bundle follows a payer that moved (ORDER-BUNDLES-DESIGN.md §11).
+            $sync = $changed
+                ? $this->syncBundleDelivery->propagatePayer(
+                    $updated,
+                    array_map(fn (Order $sibling): int => (int) $sibling->getKey(), $alongWith),
+                )
+                : null;
+
+            return new UpdatedOrder($updated, $sync);
         });
     }
 
@@ -835,6 +977,7 @@ class OrderService
 
         return $order->load([
             'customer', 'shop', 'city', 'region', 'creator',
+            'bundle' => fn ($bundle) => $bundle->withCount('orders'),
             // Who said the customer had been told — a name on the order screen, and the only
             // reason this relation is ever loaded. The list does not: no card shows it.
             'readyMessenger',
