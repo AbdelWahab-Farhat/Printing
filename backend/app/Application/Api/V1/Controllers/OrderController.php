@@ -37,6 +37,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Order\Actions\DeleteOrder;
 use App\Domain\Order\Actions\ManageOrderLines;
 use App\Domain\Order\Actions\RestoreOrder;
+use App\Domain\Order\DTOs\BundleSyncResult;
 use App\Domain\Order\DTOs\OrderData;
 use App\Domain\Order\Enums\CompensationReason;
 use App\Domain\Order\Enums\DeliveryPayer;
@@ -323,19 +324,35 @@ class OrderController extends Controller
      * or a carrier.
      *
      * The customer cannot be changed: an order belongs to whoever placed it.
+     *
+     * **In a bundle**, a change to the address, the recipient's name or phone is copied to the
+     * bundle's other orders; `meta.bundle_sync` names those updated and those skipped, with why.
+     * When the copy would move other orders from «استلام مكتب» to «إعادة إرسال», the edit is
+     * refused with 422 and `data.reason: bundle_resend_needs_confirmation`, naming them in
+     * `data.orders`, until it is sent again with `confirm_bundle_resend: true`.
      */
     public function update(UpdateOrderRequest $request, Order $order): JsonResponse
     {
-        $updated = $this->orders->update(
+        $result = $this->orders->update(
             $order,
             OrderData::fromArray($request->validated()),
             $this->actor($request),
+            $request->boolean('confirm_bundle_resend'),
         );
 
-        return $this->success(
-            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
+        return $this->successWithMeta(
+            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($result->order))),
+            $this->bundleSyncMeta($result->bundleSync),
             'تم تحديث الطلبية بنجاح',
         );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function bundleSyncMeta(?BundleSyncResult $sync): array
+    {
+        return $sync === null ? [] : ['bundle_sync' => $sync->toArray()];
     }
 
     /**
@@ -649,17 +666,18 @@ class OrderController extends Controller
         $siblings = $order->delivery_paid_by === $payer ? [] : $this->carrier->parcelSiblingsOf($order);
         $changed = $order->delivery_paid_by !== $payer;
 
-        $updated = $this->orders->changeDeliveryPayer($order, $payer, $siblings);
+        $result = $this->orders->changeDeliveryPayer($order, $payer, $siblings);
+        $updated = $result->order;
 
         $carrier = $changed && $this->carrier->shouldDispatch($updated)
             ? $this->carrier->tellAboutPayer($updated)
             : null;
 
-        return $this->success([
+        return $this->successWithMeta([
             'order' => new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated->refresh()))),
             'carrier' => $carrier !== null ? new NawrisMoneySyncResource($carrier) : null,
             'also_changed' => array_map(fn (Order $sibling): string => (string) $sibling->code, $siblings),
-        ], $payer === DeliveryPayer::Us ? 'صار التوصيل علينا' : 'صار التوصيل على المستلم');
+        ], $this->bundleSyncMeta($result->bundleSync), $payer === DeliveryPayer::Us ? 'صار التوصيل علينا' : 'صار التوصيل على المستلم');
     }
 
     /**

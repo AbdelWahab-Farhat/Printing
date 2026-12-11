@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart' show Either, Left, Right;
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/features/carrier/models/nawris_parcel.dart';
 import 'package:dayaa/features/carrier/usecases/lodge_order.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_sync.dart';
 import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
 import 'package:dayaa/features/order_bundles/models/ship_together.dart';
 import 'package:dayaa/features/order_bundles/usecases/order_bundles.dart';
@@ -74,8 +75,29 @@ class OrderBundleCubit extends Cubit<OrderBundleState> {
     );
   }
 
-  Future<void> attach(List<int> orderIds) =>
-      _act((bundle) => _attachOrders(_bundleId, orderIds), (_, answer) => answer);
+  /// Attaches [orderIds]. **Answers the orders the server wants a yes for** when joining would
+  /// move them from «استلام مكتب» to «إعادة إرسال» (ORDER-BUNDLES-DESIGN.md §11): nothing was
+  /// written, no failure is shown, and the page asks and calls again with [confirmBundleResend].
+  Future<List<String>?> attach(List<int> orderIds, {bool confirmBundleResend = false}) async {
+    List<String>? question;
+
+    await _act(
+      (bundle) async {
+        final result = await _attachOrders(
+          _bundleId,
+          orderIds,
+          confirmBundleResend: confirmBundleResend,
+        );
+        question = result.fold(bundleResendCodesOf, (_) => null);
+
+        // The question is not a failure to show: the bundle answer stands as it was.
+        return question == null ? result : Right<Failure, OrderBundle>(bundle);
+      },
+      (_, answer) => answer,
+    );
+
+    return question;
+  }
 
   Future<void> detach(int orderId) =>
       _act((bundle) => _detachOrder(_bundleId, orderId), (_, answer) => answer);

@@ -22,7 +22,9 @@ import 'package:dayaa/features/carrier/usecases/lodge_order.dart';
 import 'package:dayaa/features/carrier/usecases/release_shipment.dart';
 import 'package:dayaa/features/carrier/usecases/sync_carrier_money.dart';
 import 'package:dayaa/features/investors/presentation/widgets/order_investors_section.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_sync.dart';
 import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_chip.dart';
+import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_resend_confirmation.dart';
 import 'package:dayaa/features/order_bundles/presentation/widgets/pick_bundle_sheet.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_flow.dart';
@@ -651,9 +653,12 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
     }
 
     final also = change?.alsoChanged ?? const <String>[];
+    final sync = change?.bundleSync;
     context.showSuccess(
       '${paidBy == 'us' ? 'صار التوصيل علينا' : 'صار التوصيل على المستلم'}'
-      '${also.isEmpty ? '' : ' — ومعها في الطرد نفسه: ${also.join('، ')}'}',
+      '${also.isEmpty ? '' : ' — ومعها في الطرد نفسه: ${also.join('، ')}'}'
+      '${sync?.summary == null ? '' : ' — ${sync!.summary}'}',
+      details: sync?.skippedDetails,
     );
 
     final updated = cubit.state.order;
@@ -726,11 +731,22 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
     final picked = await showPickBundleSheet(context: context, loadBundles: cubit.openBundles);
     if (picked == null || !mounted) return;
 
-    final failure = switch (picked.bundleId) {
+    var failure = switch (picked.bundleId) {
       final id? => await cubit.joinBundle(id),
       null => await cubit.joinNewBundle(),
     };
     if (!mounted) return;
+
+    // Joining would move the order from «استلام مكتب» to «إعادة إرسال» with the bundle's
+    // address: nothing was written, and the server asks first (ORDER-BUNDLES-DESIGN.md §11).
+    if ((failure, picked.bundleId) case (final refusal?, final id?)) {
+      if (bundleResendCodesOf(refusal) case final codes?) {
+        if (!await confirmBundleResend(context, codes) || !mounted) return;
+
+        failure = await cubit.joinBundle(id, confirmBundleResend: true);
+        if (!mounted) return;
+      }
+    }
 
     if (failure != null) {
       context.showFailure(failure);

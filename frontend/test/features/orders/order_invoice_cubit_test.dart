@@ -1,5 +1,7 @@
 import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_sync.dart';
+import 'package:dayaa/features/orders/models/edited_order.dart';
 import 'package:dayaa/features/orders/models/one_bench.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_flow.dart';
@@ -93,7 +95,7 @@ void main() {
         vendor: any(named: 'vendor'),
       ),
     ).thenAnswer(
-      (_) async => failure != null ? Left(failure) : Right(orderWith()),
+      (_) async => failure != null ? Left(failure) : Right(EditedOrder(order: orderWith())),
     );
   }
 
@@ -1191,5 +1193,75 @@ void main() {
 
     // Assert
     expect(cubit.state.vendorError, refusal.message);
+  });
+
+  // ───────────────────────────── bundles ─────────────────────────────
+
+  test('a save the server refused only to ask answers the orders and shows no failure', () async {
+    // Arrange — the address would move another order of the bundle to «إعادة إرسال».
+    stubSave(
+      failure: const Failure.server(
+        message: 'تغيير العنوان سينقل هذه الطلبيات من «استلام مكتب» إلى «إعادة إرسال»: 1043',
+        statusCode: 422,
+        data: {
+          'reason': 'bundle_resend_needs_confirmation',
+          'orders': [
+            {'id': 1043, 'code': '1043'},
+          ],
+        },
+      ),
+    );
+    final cubit = cubitFor(orderWith());
+    cubit.setQuantity(1, '500');
+
+    // Act
+    final question = await cubit.save();
+
+    // Assert — asked, not refused: the form is left as it was, ready to send again.
+    expect(question, ['1043']);
+    expect(cubit.state.failure, isNull);
+    expect(cubit.state.isSaved, isFalse);
+    expect(cubit.state.isSaving, isFalse);
+  });
+
+  test('the yes is sent with the second save, and the bundle sync is kept for the toast', () async {
+    // Arrange
+    const sync = BundleSync(bundleCode: 'G12', updated: ['1043']);
+    when(
+      () => repository.updateInvoice(
+        any(),
+        lines: any(named: 'lines'),
+        discount: any(named: 'discount'),
+        cityId: any(named: 'cityId'),
+        regionId: any(named: 'regionId'),
+        recipientPhone: any(named: 'recipientPhone'),
+        isUrgent: any(named: 'isUrgent'),
+        vendor: any(named: 'vendor'),
+        confirmBundleResend: any(named: 'confirmBundleResend'),
+      ),
+    ).thenAnswer((_) async => Right(EditedOrder(order: orderWith(), bundleSync: sync)));
+    final cubit = cubitFor(orderWith());
+    cubit.setQuantity(1, '500');
+
+    // Act
+    final question = await cubit.save(confirmBundleResend: true);
+
+    // Assert
+    expect(question, isNull);
+    expect(cubit.state.isSaved, isTrue);
+    expect(cubit.bundleSync, same(sync));
+    verify(
+      () => repository.updateInvoice(
+        any(),
+        lines: any(named: 'lines'),
+        discount: any(named: 'discount'),
+        cityId: any(named: 'cityId'),
+        regionId: any(named: 'regionId'),
+        recipientPhone: any(named: 'recipientPhone'),
+        isUrgent: any(named: 'isUrgent'),
+        vendor: any(named: 'vendor'),
+        confirmBundleResend: true,
+      ),
+    ).called(1);
   });
 }

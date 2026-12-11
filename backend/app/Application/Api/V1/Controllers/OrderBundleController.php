@@ -138,12 +138,19 @@ class OrderBundleController extends Controller
      * instant order, one already in another bundle, a closed one or one in an open Nawris parcel
      * refuses the whole request with a 422 naming it. An order already in this bundle is skipped,
      * so a retry is safe. Returns the bundle with its orders.
+     *
+     * Each joining order takes the delivery details of the bundle's oldest open order (address,
+     * recipient, who pays delivery); one that cannot refuses the whole request. One that would move
+     * from «استلام مكتب» to «إعادة إرسال» is refused with `data.reason:
+     * bundle_resend_needs_confirmation` until it is sent again with `confirm_bundle_resend: true`.
      */
     public function attach(AttachOrdersToBundleRequest $request, OrderBundle $orderBundle): JsonResponse
     {
         $bundle = $this->orders->attachOrdersToBundle(
             $orderBundle,
             array_map('intval', $request->validated('order_ids')),
+            $this->actor($request),
+            $request->boolean('confirm_bundle_resend'),
         );
 
         return $this->success(new OrderBundleResource($this->withOrders($bundle)), 'تمت إضافة الطلبيات إلى المجموعة');

@@ -273,3 +273,49 @@ On success with one order, open that order as today; with several, open the bund
 - The Flutter structure of the card-based form: extending `new_order_page.dart` or splitting it
   into widgets. The single-card case must look and behave like today's screen.
 - Wording of the new Arabic strings, following the tone of the existing ones.
+
+## 11. One set of delivery details per bundle
+
+*Added 2026-12-11, owner's decision, after Primula's `GroupContactSync`.* Orders in a bundle keep
+the same delivery details, so the bundle can always ship as one parcel or be collected together.
+
+**The details:** the address (city, region, and so office pickup or delivery, and the street, moved
+as one field), the recipient's name, the recipient's phone, and who pays delivery.
+
+**When one order changes them, the others follow** (`SyncBundleDelivery`, in the same transaction):
+
+| Change | Path | The other orders |
+|---|---|---|
+| Edit form | `PUT /orders/{order}` | Take the fields that edit moved, and only those. |
+| Who pays delivery | `PATCH /orders/{order}/delivery-payer` | Take the new payer. |
+| Attach | `POST /order-bundles/{bundle}/attach` | The joining orders take the details of the bundle's oldest open order. |
+| New orders into a bundle | `POST /order-bundles/{bundle}/orders`, `POST /orders` with `order_bundle_id` | Same: the oldest open order's details are written over what the request sent. |
+
+**Each other order meets the rules it would meet if it were edited directly.** A field it cannot
+take is kept, and the order is named in `meta.bundle_sync.skipped` with why:
+
+- a closed order (delivered, settled, cancelled, rejected) takes nothing;
+- an order out for delivery keeps its city, region and phone (its name and, if the city does not
+  move, its street still follow);
+- an order waiting at the counter that would get a delivery city moves to «إعادة إرسال», as the
+  edit form moves it today, and is skipped when the user lacks that status's permission;
+- an order in an open courier parcel keeps its payer: the parcel's payer changes for all its
+  orders at once, through the existing parcel path.
+
+These are decided before anything is written; nothing catches an exception (RULES: throw, never
+catch). Every copied change is in that order's audit trail.
+
+**Attach is all or nothing.** A joining order that cannot take a detail refuses the whole attach
+with a 422 on `order_ids`, so a bundle never gains an order that travels under another address.
+
+**Moving orders to «إعادة إرسال» needs a yes.** When the change would move another order of the
+bundle from «استلام مكتب» to «إعادة إرسال», the request is refused with a 422 before anything is
+written: `data.reason: bundle_resend_needs_confirmation` and `data.orders: [{id, code}]`. The app
+shows them and sends the same request again with `confirm_bundle_resend: true`. An order alone
+in the change moves as it always did, with no question.
+
+**Response.** `meta.bundle_sync: {bundle_code, updated: [codes], skipped: [{code, reason}]}` on the
+edit and payer responses, absent when nothing had to follow.
+
+**Locks.** The bundle row first, then the changed order, then the others in ascending id, the
+same order every bundle path takes.

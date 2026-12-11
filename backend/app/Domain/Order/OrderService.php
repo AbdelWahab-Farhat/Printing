@@ -34,6 +34,7 @@ use App\Domain\Order\Actions\ReviewOrderPayment;
 use App\Domain\Order\Actions\SetOrderDesignFee;
 use App\Domain\Order\Actions\SetOrderShortages;
 use App\Domain\Order\Actions\SettleOrderPayments;
+use App\Domain\Order\Actions\SyncBundleDelivery;
 use App\Domain\Order\Actions\UndoOrderDelivery;
 use App\Domain\Order\Actions\UndoOrderStatus;
 use App\Domain\Order\Actions\UnsettleOrder;
@@ -42,6 +43,7 @@ use App\Domain\Order\Actions\UpdateManufacturingCostRate;
 use App\Domain\Order\Actions\UpdateOrder;
 use App\Domain\Order\Actions\UpdateOrderDesignColors;
 use App\Domain\Order\Actions\WriteOffOrderBalance;
+use App\Domain\Order\DTOs\BundleDeliveryValues;
 use App\Domain\Order\DTOs\LineShortage;
 use App\Domain\Order\DTOs\ManufacturingCostRateData;
 use App\Domain\Order\DTOs\OrderBundleData;
@@ -50,11 +52,13 @@ use App\Domain\Order\DTOs\OrderLineShortage;
 use App\Domain\Order\DTOs\OrderPaymentData;
 use App\Domain\Order\DTOs\UndoAnswers;
 use App\Domain\Order\DTOs\UndoContext;
+use App\Domain\Order\DTOs\UpdatedOrder;
 use App\Domain\Order\Enums\CompensationReason;
 use App\Domain\Order\Enums\DeliveryPayer;
 use App\Domain\Order\Enums\OrderDesignStatus;
 use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Enums\ShortageRevision;
+use App\Domain\Order\Exceptions\BundleResendNeedsConfirmation;
 use App\Domain\Order\Exceptions\CompensatedOrderIsInvalid;
 use App\Domain\Order\Exceptions\CompensationCannotChange;
 use App\Domain\Order\Exceptions\CompensationRequiresPermission;
@@ -161,6 +165,7 @@ class OrderService
         private readonly OrderPaymentStatusCountsQuery $paymentStatusCounts,
         private readonly OrderTotalsQuery $totals,
         private readonly ChangeDeliveryPayer $changeDeliveryPayer,
+        private readonly SyncBundleDelivery $syncBundleDelivery,
         private readonly ChangeOrderCompensation $changeCompensation,
         private readonly SetOrderDesignFee $setDesignFee,
         private readonly ManufacturingCostRateListQuery $manufacturingCostRateListQuery,
@@ -372,13 +377,14 @@ class OrderService
     }
 
     /**
-     * Existing orders into a bundle, all or nothing.
+     * Existing orders into a bundle, all or nothing. Each takes the bundle's delivery details; see
+     * {@see SyncBundleDelivery::alignJoining()}.
      *
      * @param  list<int>  $orderIds
      */
-    public function attachOrdersToBundle(OrderBundle $bundle, array $orderIds): OrderBundle
+    public function attachOrdersToBundle(OrderBundle $bundle, array $orderIds, ?User $actor = null, bool $confirmResend = false): OrderBundle
     {
-        ($this->attachOrdersToBundle)($bundle, $orderIds);
+        ($this->attachOrdersToBundle)($bundle, $orderIds, $actor, $confirmResend);
 
         return $bundle;
     }
@@ -426,9 +432,33 @@ class OrderService
         return $orders->load(OrderListQuery::relations())->loadCount(OrderListQuery::counts());
     }
 
-    public function update(Order $order, OrderData $data, ?User $actor = null): Order
+    /**
+     * Edit an order. In a bundle, the delivery details it changed are copied to the other orders in
+     * the same transaction (ORDER-BUNDLES-DESIGN.md §11), and an edit that would move other orders
+     * to «إعادة إرسال» needs [$confirmBundleResend].
+     *
+     * @throws BundleResendNeedsConfirmation
+     */
+    public function update(Order $order, OrderData $data, ?User $actor = null, bool $confirmBundleResend = false): UpdatedOrder
     {
-        return ($this->updateOrder)($order, $data, $actor);
+        // An order in no bundle takes exactly the road it always did.
+        if ($order->order_bundle_id === null) {
+            return new UpdatedOrder(($this->updateOrder)($order, $data, $actor));
+        }
+
+        return DB::transaction(function () use ($order, $data, $actor, $confirmBundleResend): UpdatedOrder {
+            $this->syncBundleDelivery->lockBundle($order);
+
+            // Read again under the bundle lock: the order may have left the bundle meanwhile.
+            $order->refresh();
+            $before = BundleDeliveryValues::of($order);
+
+            $this->syncBundleDelivery->guardResends($order, $data, $actor, $confirmBundleResend);
+
+            $updated = ($this->updateOrder)($order, $data, $actor);
+
+            return new UpdatedOrder($updated, $this->syncBundleDelivery->propagateEdit($updated, $before, $actor));
+        });
     }
 
     /**
@@ -524,18 +554,36 @@ class OrderService
      * «التوصيل على: المستلم / علينا» on this order and on every order sharing its parcel — one
      * transaction, so a parcel never holds two answers. Telling the carrier is the caller's.
      *
+     * The other orders of its bundle follow too, except those in another open parcel or closed;
+     * they are named in the result's bundle sync.
+     *
      * @param  list<Order>  $alongWith  the orders that share its open parcel, from the carrier
      *
      * @throws DeliveryPayerCannotChange
      */
-    public function changeDeliveryPayer(Order $order, DeliveryPayer $payer, array $alongWith = []): Order
+    public function changeDeliveryPayer(Order $order, DeliveryPayer $payer, array $alongWith = []): UpdatedOrder
     {
-        return DB::transaction(function () use ($order, $payer, $alongWith): Order {
+        return DB::transaction(function () use ($order, $payer, $alongWith): UpdatedOrder {
+            // The bundle row before any order, the lock order every bundle path keeps.
+            $this->syncBundleDelivery->lockBundle($order);
+
+            $changed = $order->delivery_paid_by !== $payer;
+
             foreach ($alongWith as $sibling) {
                 ($this->changeDeliveryPayer)($sibling, $payer);
             }
 
-            return ($this->changeDeliveryPayer)($order, $payer);
+            $updated = ($this->changeDeliveryPayer)($order, $payer);
+
+            // The rest of the bundle follows a payer that moved (ORDER-BUNDLES-DESIGN.md §11).
+            $sync = $changed
+                ? $this->syncBundleDelivery->propagatePayer(
+                    $updated,
+                    array_map(fn (Order $sibling): int => (int) $sibling->getKey(), $alongWith),
+                )
+                : null;
+
+            return new UpdatedOrder($updated, $sync);
         });
     }
 

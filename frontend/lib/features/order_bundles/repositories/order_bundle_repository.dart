@@ -24,7 +24,15 @@ abstract interface class OrderBundleRepository {
   Future<Either<Failure, OrderBundle>> addOrders(int bundleId, NewOrderBundle bundle);
 
   /// Moves orders that already exist into the bundle.
-  Future<Either<Failure, OrderBundle>> attach(int bundleId, List<int> orderIds);
+  ///
+  /// Each joining order takes the bundle's delivery details. One that would move from «استلام
+  /// مكتب» to «إعادة إرسال» is refused until sent again with [confirmBundleResend] — see
+  /// `bundleResendCodesOf`.
+  Future<Either<Failure, OrderBundle>> attach(
+    int bundleId,
+    List<int> orderIds, {
+    bool confirmBundleResend = false,
+  });
 
   Future<Either<Failure, OrderBundle>> detach(int bundleId, int orderId);
 

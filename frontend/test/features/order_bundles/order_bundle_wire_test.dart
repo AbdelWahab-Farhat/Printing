@@ -159,6 +159,16 @@ void main() {
     expect(adapter.path, '/order-bundles/12');
   });
 
+  test('attach sends the yes to moving orders to resend only when given', () async {
+    final adapter = _Adapter({'status': true, 'message': 'ok', 'data': _bundleJson});
+    await _repo(adapter).attach(12, [4], confirmBundleResend: true);
+
+    expect(jsonDecode(adapter.body!), {
+      'order_ids': [4],
+      'confirm_bundle_resend': true,
+    });
+  });
+
   test('getBundles reads a page and sends only the filters given', () async {
     final adapter = _Adapter({
       'status': true,

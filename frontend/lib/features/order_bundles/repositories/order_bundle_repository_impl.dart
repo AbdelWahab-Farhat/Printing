@@ -60,11 +60,18 @@ class OrderBundleRepositoryImpl implements OrderBundleRepository {
   }
 
   @override
-  Future<Either<Failure, OrderBundle>> attach(int bundleId, List<int> orderIds) {
+  Future<Either<Failure, OrderBundle>> attach(
+    int bundleId,
+    List<int> orderIds, {
+    bool confirmBundleResend = false,
+  }) {
     return _bundle(
       () => _dio.post(
         OrderBundleEndpoints.attach(bundleId),
-        data: <String, dynamic>{'order_ids': orderIds},
+        data: <String, dynamic>{
+          'order_ids': orderIds,
+          if (confirmBundleResend) 'confirm_bundle_resend': true,
+        },
       ),
     );
   }

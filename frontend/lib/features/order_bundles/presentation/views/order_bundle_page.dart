@@ -12,6 +12,7 @@ import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
 import 'package:dayaa/features/order_bundles/models/ship_together.dart';
 import 'package:dayaa/features/order_bundles/presentation/viewmodel/order_bundle_cubit.dart';
 import 'package:dayaa/features/order_bundles/presentation/widgets/attach_orders_sheet.dart';
+import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_resend_confirmation.dart';
 import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_totals_card.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_card.dart';
 import 'package:flutter/material.dart';
@@ -230,7 +231,16 @@ class _Body extends StatelessWidget {
       loadCandidates: cubit.attachCandidates,
     );
 
-    if (ids != null && ids.isNotEmpty) await cubit.attach(ids);
+    if (ids == null || ids.isEmpty) return;
+
+    final question = await cubit.attach(ids);
+    if (question == null || !context.mounted) return;
+
+    // Joining would move these from «استلام مكتب» to «إعادة إرسال» with the bundle's address:
+    // nothing was written, and the server asks first (ORDER-BUNDLES-DESIGN.md §11).
+    if (!await confirmBundleResend(context, question) || !context.mounted) return;
+
+    await cubit.attach(ids, confirmBundleResend: true);
   }
 }
 

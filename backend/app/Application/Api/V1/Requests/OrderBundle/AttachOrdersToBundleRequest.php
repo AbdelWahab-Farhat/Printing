@@ -22,6 +22,9 @@ class AttachOrdersToBundleRequest extends FormRequest
         return [
             'order_ids' => ['required', 'array', 'min:1', 'max:50'],
             'order_ids.*' => ['required', 'integer', 'distinct', Rule::exists('orders', 'id')->whereNull('deleted_at')],
+            // The yes to joining orders moving from «استلام مكتب» to «إعادة إرسال» with the
+            // bundle's address. Asked only when one would; see BundleResendNeedsConfirmation.
+            'confirm_bundle_resend' => ['sometimes', 'boolean'],
         ];
     }
 

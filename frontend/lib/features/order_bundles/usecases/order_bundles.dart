@@ -58,8 +58,11 @@ class AttachOrdersToBundle {
 
   final OrderBundleRepository _repository;
 
-  Future<Either<Failure, OrderBundle>> call(int bundleId, List<int> orderIds) =>
-      _repository.attach(bundleId, orderIds);
+  Future<Either<Failure, OrderBundle>> call(
+    int bundleId,
+    List<int> orderIds, {
+    bool confirmBundleResend = false,
+  }) => _repository.attach(bundleId, orderIds, confirmBundleResend: confirmBundleResend);
 }
 
 /// Takes one order out of its bundle.

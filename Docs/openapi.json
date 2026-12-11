@@ -26961,7 +26961,7 @@
             },
             "put": {
                 "operationId": "orders.update",
-                "description": "Sending `items` replaces the whole set; omitting it leaves the lines untouched. The lines\nclose once printing starts, and the destination freezes once the parcel is with a courier\nor a carrier.\n\nThe customer cannot be changed: an order belongs to whoever placed it.",
+                "description": "Sending `items` replaces the whole set; omitting it leaves the lines untouched. The lines\nclose once printing starts, and the destination freezes once the parcel is with a courier\nor a carrier.\n\nThe customer cannot be changed: an order belongs to whoever placed it.\n\n**In a bundle**, a change to the address, the recipient's name or phone is copied to the\nbundle's other orders; `meta.bundle_sync` names those updated and those skipped, with why.\nWhen the copy would move other orders from \u00ab\u0627\u0633\u062a\u0644\u0627\u0645 \u0645\u0643\u062a\u0628\u00bb to \u00ab\u0625\u0639\u0627\u062f\u0629 \u0625\u0631\u0633\u0627\u0644\u00bb, the edit is\nrefused with 422 and `data.reason: bundle_resend_needs_confirmation`, naming them in\n`data.orders`, until it is sent again with `confirm_bundle_resend: true`.",
                 "summary": "Update an order",
                 "tags": [
                     "Order"
@@ -27030,7 +27030,62 @@
                                             ]
                                         },
                                         "meta": {
-                                            "type": "string"
+                                            "anyOf": [
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "minItems": 0,
+                                                    "maxItems": 0,
+                                                    "additionalItems": false
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "bundle_sync": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "bundle_code": {
+                                                                    "type": "string"
+                                                                },
+                                                                "updated": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "skipped": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "code": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "reason": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "code",
+                                                                            "reason"
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "bundle_code",
+                                                                "updated",
+                                                                "skipped"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "bundle_sync"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -28226,7 +28281,62 @@
                                             ]
                                         },
                                         "meta": {
-                                            "type": "string"
+                                            "anyOf": [
+                                                {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    },
+                                                    "minItems": 0,
+                                                    "maxItems": 0,
+                                                    "additionalItems": false
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "bundle_sync": {
+                                                            "type": "object",
+                                                            "properties": {
+                                                                "bundle_code": {
+                                                                    "type": "string"
+                                                                },
+                                                                "updated": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "string"
+                                                                    }
+                                                                },
+                                                                "skipped": {
+                                                                    "type": "array",
+                                                                    "items": {
+                                                                        "type": "object",
+                                                                        "properties": {
+                                                                            "code": {
+                                                                                "type": "string"
+                                                                            },
+                                                                            "reason": {
+                                                                                "type": "string"
+                                                                            }
+                                                                        },
+                                                                        "required": [
+                                                                            "code",
+                                                                            "reason"
+                                                                        ]
+                                                                    }
+                                                                }
+                                                            },
+                                                            "required": [
+                                                                "bundle_code",
+                                                                "updated",
+                                                                "skipped"
+                                                            ]
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        "bundle_sync"
+                                                    ]
+                                                }
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -30636,7 +30746,7 @@
         "/v1/order-bundles/{orderBundle}/attach": {
             "post": {
                 "operationId": "order-bundles.attach",
-                "description": "Takes 1-50 existing orders into the bundle, all or nothing: an order of another customer, an\ninstant order, one already in a bundle, a closed one or one in an open Nawris parcel refuses\nthe whole request with a 422 naming it. Returns the bundle with its orders.",
+                "description": "Takes 1-50 existing orders into the bundle, all or nothing: an order of another customer, an\ninstant order, one already in another bundle, a closed one or one in an open Nawris parcel\nrefuses the whole request with a 422 naming it. An order already in this bundle is skipped,\nso a retry is safe. Returns the bundle with its orders.\n\nEach joining order takes the delivery details of the bundle's oldest open order (address,\nrecipient, who pays delivery); one that cannot refuses the whole request. One that would move\nfrom \u00ab\u0627\u0633\u062a\u0644\u0627\u0645 \u0645\u0643\u062a\u0628\u00bb to \u00ab\u0625\u0639\u0627\u062f\u0629 \u0625\u0631\u0633\u0627\u0644\u00bb is refused with `data.reason:\nbundle_resend_needs_confirmation` until it is sent again with `confirm_bundle_resend: true`.",
                 "summary": "Attach existing orders",
                 "tags": [
                     "OrderBundle"
@@ -53507,6 +53617,10 @@
                         },
                         "minItems": 1,
                         "maxItems": 50
+                    },
+                    "confirm_bundle_resend": {
+                        "type": "boolean",
+                        "description": "The yes to joining orders moving from \u00ab\u0627\u0633\u062a\u0644\u0627\u0645 \u0645\u0643\u062a\u0628\u00bb to \u00ab\u0625\u0639\u0627\u062f\u0629 \u0625\u0631\u0633\u0627\u0644\u00bb with the\nbundle's address. Asked only when one would; see BundleResendNeedsConfirmation."
                     }
                 },
                 "required": [
@@ -61717,19 +61831,22 @@
                 "type": "object",
                 "properties": {
                     "id": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "code": {
                         "type": "string"
                     },
                     "customer_id": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "customer": {
                         "$ref": "#/components/schemas/CustomerResource"
                     },
                     "notes": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "created_at": {
                         "type": [
@@ -61742,8 +61859,10 @@
                         "minimum": 0
                     },
                     "status_counts": {
-                        "type": "string",
-                        "description": "Every live order is counted, cancelled ones included; only the money skips them.\nAlways an object, `{}` for an empty bundle, never an empty JSON list."
+                        "type": "object",
+                        "additionalProperties": {
+                            "type": "integer"
+                        }
                     },
                     "totals": {
                         "type": "object",
@@ -63298,7 +63417,7 @@
                         "description": "The bundle this order travels with, or null; absent where it was not loaded.",
                         "properties": {
                             "id": {
-                                "type": "string"
+                                "type": "integer"
                             },
                             "code": {
                                 "type": "string"
@@ -74187,6 +74306,10 @@
                             "null"
                         ],
                         "maxLength": 100
+                    },
+                    "confirm_bundle_resend": {
+                        "type": "boolean",
+                        "description": "The yes to other orders of the bundle moving from \u00ab\u0627\u0633\u062a\u0644\u0627\u0645 \u0645\u0643\u062a\u0628\u00bb to \u00ab\u0625\u0639\u0627\u062f\u0629 \u0625\u0631\u0633\u0627\u0644\u00bb\nwith this address. Asked only when one would; see BundleResendNeedsConfirmation."
                     },
                     "is_urgent": {
                         "type": "boolean",

@@ -347,13 +347,15 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
   }
 
   /// Puts the order into an existing bundle, then re-reads it. The server decides whether it
-  /// may join; a refusal leaves the order on screen as it was.
-  Future<Failure?> joinBundle(int bundleId) {
+  /// may join; a refusal leaves the order on screen as it was. A refusal that only asks first —
+  /// the order would move to «إعادة إرسال» with the bundle's address, see `bundleResendCodesOf`
+  /// — is answered by calling again with [confirmBundleResend].
+  Future<Failure?> joinBundle(int bundleId, {bool confirmBundleResend = false}) {
     final attach = _attachToBundle;
     if (attach == null) return Future.value();
 
     return _write(() async {
-      final attached = await attach(bundleId, [_orderId]);
+      final attached = await attach(bundleId, [_orderId], confirmBundleResend: confirmBundleResend);
 
       return _thenReload(attached);
     });
