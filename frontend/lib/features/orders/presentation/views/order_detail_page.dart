@@ -22,6 +22,8 @@ import 'package:dayaa/features/carrier/usecases/lodge_order.dart';
 import 'package:dayaa/features/carrier/usecases/release_shipment.dart';
 import 'package:dayaa/features/carrier/usecases/sync_carrier_money.dart';
 import 'package:dayaa/features/investors/presentation/widgets/order_investors_section.dart';
+import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_chip.dart';
+import 'package:dayaa/features/order_bundles/presentation/widgets/pick_bundle_sheet.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_flow.dart';
 import 'package:dayaa/features/orders/models/order_payment.dart';
@@ -291,6 +293,15 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
                       !state.isWorking
                   ? _setDesignFee
                   : null,
+              // «إضافة إلى مجموعة» / «إزالة من المجموعة» — see [_mayChangeBundle].
+              onJoinBundle: _mayChangeBundle(state) && state.order!.bundle == null
+                  ? _joinBundle
+                  : null,
+              onLeaveBundle: _mayChangeBundle(state) && state.order!.bundle != null
+                  ? _leaveBundle
+                  : null,
+              bundleBusy: state.isWorking,
+              onOpenBundle: _openBundle,
               onOpenOrder: (id) => context.push(Routes.order(id)).ignore(),
               // لا تقرّر شيئاً — تختار الجملة تحت مفتاحٍ مقفل وحدها. انظر [OrderDepositCard].
               depositClaimedByMe: switch (state.order!.depositClaimedBy) {
@@ -674,6 +685,87 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
     }
 
     context.showSuccess(choice.isOn ? 'صارت الطلبية طلبية تعويض' : 'صارت الطلبية طلبية عادية');
+
+    final updated = cubit.state.order;
+    if (updated != null) context.handBack(updated);
+  }
+
+  /// Whether this person may move the order into or out of a bundle.
+  ///
+  /// The server has the last word (a refusal comes back as its own sentence); these are the
+  /// cases where offering the button would be a promise the server never keeps: a closed
+  /// order, one whose parcel is already open at the carrier, an instant sale (it is handed
+  /// over on the spot), an archived order, or a reader without `orders.manage`. A write in flight does not hide
+  /// the buttons (the content would jump); it disables them.
+  bool _mayChangeBundle(OrderDetailState state) {
+    final order = state.order;
+    if (order == null) return false;
+
+    return !order.isClosed &&
+        !order.isArchived &&
+        !order.isInstant &&
+        order.nawrisParcel?.isOpen != true &&
+        sl<Session>().can(AppPermission.manageOrders);
+  }
+
+  /// Opens the bundle, then re-reads the order: the bundle page can take this order out or
+  /// delete the bundle, and the chip here must not outlive that.
+  Future<void> _openBundle(int bundleId) async {
+    final cubit = context.read<OrderDetailCubit>();
+
+    await context.push(Routes.orderBundle(bundleId));
+    if (!mounted) return;
+
+    await cubit.load();
+  }
+
+  /// «إضافة إلى مجموعة»: the customer's open bundles, or a new one.
+  Future<void> _joinBundle() async {
+    final cubit = context.read<OrderDetailCubit>();
+
+    final picked = await showPickBundleSheet(context: context, loadBundles: cubit.openBundles);
+    if (picked == null || !mounted) return;
+
+    final failure = switch (picked.bundleId) {
+      final id? => await cubit.joinBundle(id),
+      null => await cubit.joinNewBundle(),
+    };
+    if (!mounted) return;
+
+    if (failure != null) {
+      context.showFailure(failure);
+
+      return;
+    }
+
+    context.showSuccess('أُضيفت الطلبية إلى المجموعة');
+
+    final updated = cubit.state.order;
+    if (updated != null) context.handBack(updated);
+  }
+
+  /// «إزالة من المجموعة», asked first: the order leaves the shared parcel plan with it.
+  Future<void> _leaveBundle() async {
+    final cubit = context.read<OrderDetailCubit>();
+
+    final confirmed = await showCustomDialog(
+      context: context,
+      title: 'إزالة الطلبية من المجموعة؟',
+      description: 'ستبقى الطلبية كما هي، لكنها لن تُحسب ضمن هذه المجموعة.',
+      confirmLabel: 'إزالة',
+    );
+    if (confirmed != true || !mounted) return;
+
+    final failure = await cubit.leaveBundle();
+    if (!mounted) return;
+
+    if (failure != null) {
+      context.showFailure(failure);
+
+      return;
+    }
+
+    context.showSuccess('أُزيلت الطلبية من المجموعة');
 
     final updated = cubit.state.order;
     if (updated != null) context.handBack(updated);
@@ -1134,6 +1226,10 @@ class _Body extends StatelessWidget {
     this.onChangeDeliveryPayer,
     this.onChangeCompensation,
     this.onSetDesignFee,
+    this.onJoinBundle,
+    this.onLeaveBundle,
+    this.bundleBusy = false,
+    this.onOpenBundle,
     this.onOpenOrder,
     required this.depositClaimedByMe,
   });
@@ -1211,6 +1307,18 @@ class _Body extends StatelessWidget {
   /// The pencil on «أجرة التصميم» — null when the order has closed, the reader lacks
   /// `orders.design_fee`, or a write is on its way. See `Order.canSetDesignFee`.
   final VoidCallback? onSetDesignFee;
+
+  /// «إضافة إلى مجموعة» — null unless the order may join one. See `_mayChangeBundle`.
+  final VoidCallback? onJoinBundle;
+
+  /// «إزالة من المجموعة» — null unless the order is in one and may leave it.
+  final VoidCallback? onLeaveBundle;
+
+  /// A write is in flight: the bundle buttons stay, disabled.
+  final bool bundleBusy;
+
+  /// The chip's tap — opens the bundle and re-reads the order on return.
+  final ValueChanged<int>? onOpenBundle;
 
   /// Opens another order — the original a compensation names, or the replacement made for it.
   final ValueChanged<int>? onOpenOrder;
@@ -1407,6 +1515,16 @@ class _Body extends StatelessWidget {
               SizedBox(height: 16.h),
               _Header(order: order),
               SizedBox(height: 16.h),
+              if (order.bundle != null || onJoinBundle != null) ...[
+                _BundleRow(
+                  order: order,
+                  onJoin: onJoinBundle,
+                  onLeave: onLeaveBundle,
+                  busy: bundleBusy,
+                  onOpenBundle: onOpenBundle,
+                ),
+                SizedBox(height: 16.h),
+              ],
               // **تحت الرأس مباشرةً، وعلى وجود العربون لا على الحالة.** من فتح الطلبية وقرأ
               // حالتها، سؤاله التالي «وهل وصل عربونها؟» — والجواب يُقرأ بعد شحنها أيضاً، فلا
               // يربط الرسمَ بحالةٍ بعينها. وتغيب البطاقة كلّها عن طلبيةٍ لم يُطلب عليها عربون،
@@ -1709,6 +1827,52 @@ class _Header extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// The order's bundle: the chip that opens it, and the one move that fits — join or leave.
+class _BundleRow extends StatelessWidget {
+  const _BundleRow({
+    required this.order,
+    required this.onJoin,
+    required this.onLeave,
+    required this.busy,
+    required this.onOpenBundle,
+  });
+
+  final Order order;
+  final VoidCallback? onJoin;
+  final VoidCallback? onLeave;
+  final bool busy;
+  final ValueChanged<int>? onOpenBundle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (order.bundle case final bundle?)
+          Align(alignment: AlignmentDirectional.centerStart, child: BundleChip(
+              ref: bundle,
+              onTap: onOpenBundle == null ? null : () => onOpenBundle!(bundle.id),
+            ),
+          ),
+        if (onJoin != null)
+          AppButton.tonal(
+            label: 'إضافة إلى مجموعة',
+            icon: AppIcons.bundle,
+            onPressed: busy ? null : onJoin,
+          ),
+        if (onLeave != null) ...[
+          SizedBox(height: 8.h),
+          AppButton.outlined(
+            label: 'إزالة من المجموعة',
+            icon: AppIcons.unlink,
+            onPressed: busy ? null : onLeave,
+          ),
+        ],
+      ],
     );
   }
 }

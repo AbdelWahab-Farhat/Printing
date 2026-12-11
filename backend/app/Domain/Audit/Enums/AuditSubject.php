@@ -67,6 +67,7 @@ use App\Domain\Order\Models\InstantPriceAcknowledgement;
 use App\Domain\Order\Models\InstantPriceRevision;
 use App\Domain\Order\Models\ManufacturingCostRate;
 use App\Domain\Order\Models\Order;
+use App\Domain\Order\Models\OrderBundle;
 use App\Domain\Order\Models\OrderDesign;
 use App\Domain\Order\Models\OrderItem;
 use App\Domain\Order\Models\OrderLineEdit;
@@ -137,6 +138,7 @@ enum AuditSubject: string
 
     // Orders
     case Order = 'order';
+    case OrderBundle = 'order_bundle';
     case OrderItem = 'order_item';
     case OrderDesign = 'order_design';
     case OrderStatusTransition = 'order_status_transition';
@@ -284,6 +286,7 @@ enum AuditSubject: string
             self::ProductPriceTier => ProductPriceTier::class,
             self::ProductImage => ProductImage::class,
             self::Order => Order::class,
+            self::OrderBundle => OrderBundle::class,
             self::OrderItem => OrderItem::class,
             self::OrderDesign => OrderDesign::class,
             self::OrderStatusTransition => OrderStatusTransition::class,
@@ -381,6 +384,7 @@ enum AuditSubject: string
             self::ProductPriceTier => 'شريحة سعر',
             self::ProductImage => 'صورة منتج',
             self::Order => 'طلبية',
+            self::OrderBundle => 'مجموعة طلبيات',
             self::OrderItem => 'بند طلبية',
             self::OrderDesign => 'تصميم طلبية',
             self::OrderStatusTransition => 'انتقال حالة طلبية',

@@ -90,7 +90,7 @@ class OrderController extends Controller
      * `search` matches the order number, the tracking number, or the customer's name, code or
      * phone. Filter with `status` (repeatable), `payment_status` (repeatable — `unpaid`,
      * `partially_paid`, `paid`, `overpaid`), `urgent` (`1` for the rush jobs, `0` for everything
-     * else), `customer_id`, `city_id`, `from` and `to`.
+     * else), `customer_id`, `city_id`, `bundle_id` (the orders of one bundle), `from` and `to`.
      */
     public function index(Request $request): JsonResponse
     {
@@ -129,7 +129,7 @@ class OrderController extends Controller
         $filters = OrderFilters::fromArray([
             ...$request->only([
                 'search', 'status', 'payment_status', 'urgent', 'is_ready_message_sent', 'is_return_message_sent', 'sort',
-                'customer_id', 'city_id', 'from', 'to', 'is_compensation',
+                'customer_id', 'city_id', 'from', 'to', 'is_compensation', 'bundle_id',
                 // INSTANT-ORDERS-PLAN.md §13 and §4.
                 'order_type', 'warehouse_id', 'created_by', 'payment_method', 'late',
             ]),
@@ -190,7 +190,7 @@ class OrderController extends Controller
         $filters = OrderFilters::fromArray([
             ...$request->only([
                 'search', 'payment_status', 'urgent', 'is_ready_message_sent', 'is_return_message_sent',
-                'customer_id', 'city_id', 'from', 'to',
+                'customer_id', 'city_id', 'from', 'to', 'bundle_id',
                 'order_type', 'warehouse_id', 'created_by', 'payment_method', 'late',
             ]),
             'archived' => $archived,

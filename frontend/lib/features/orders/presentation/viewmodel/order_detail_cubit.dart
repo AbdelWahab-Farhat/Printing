@@ -1,7 +1,10 @@
 // `show Either` rather than `hide Order`: dartz also exports a `State`, and only the one type
 // this file names is worth taking.
-import 'package:dartz/dartz.dart' show Either;
+import 'package:dartz/dartz.dart' show Either, Left, Right;
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/features/order_bundles/models/new_order_bundle.dart';
+import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
+import 'package:dayaa/features/order_bundles/usecases/order_bundles.dart';
 import 'package:dayaa/features/orders/models/delivery_payer_change.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/status_undo_plan.dart';
@@ -52,6 +55,10 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     ChangeDeliveryPayer? changeDeliveryPayer,
     ChangeOrderCompensation? changeCompensation,
     SetOrderDesignFee? setDesignFee,
+    GetOrderBundles? getBundles,
+    CreateOrderBundle? createBundle,
+    AttachOrdersToBundle? attachToBundle,
+    DetachOrderFromBundle? detachFromBundle,
   }) : _orderId = orderId,
        _getOrder = getOrder,
        _addDesign = addDesign,
@@ -67,6 +74,10 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
        _changeDeliveryPayer = changeDeliveryPayer,
        _changeCompensation = changeCompensation,
        _setDesignFee = setDesignFee,
+       _getBundles = getBundles,
+       _createBundle = createBundle,
+       _attachToBundle = attachToBundle,
+       _detachFromBundle = detachFromBundle,
        super(const OrderDetailState.loading());
 
   final int _orderId;
@@ -110,6 +121,12 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
 
   /// «أجرة التصميم» — optional for the reason [_changeDeliveryPayer] is.
   final SetOrderDesignFee? _setDesignFee;
+
+  /// The four bundle calls — optional for the reason [_changeDeliveryPayer] is.
+  final GetOrderBundles? _getBundles;
+  final CreateOrderBundle? _createBundle;
+  final AttachOrdersToBundle? _attachToBundle;
+  final DetachOrderFromBundle? _detachFromBundle;
 
   /// What the last [changeDeliveryPayer] answered beside the order — read once by the screen.
   DeliveryPayerChange? _lastPayerChange;
@@ -316,6 +333,68 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
     if (set == null) return Future.value();
 
     return _write(() => set(_orderId, fee: fee));
+  }
+
+  /// The customer's bundles that still have an open order — what «إضافة إلى مجموعة» offers.
+  Future<Either<Failure, List<OrderBundle>>> openBundles() async {
+    final get = _getBundles;
+    final order = state.order;
+    if (get == null || order == null) return const Right(<OrderBundle>[]);
+
+    final result = await get(customerId: order.customerId, hasOpenOrders: true);
+
+    return result.map((page) => page.items);
+  }
+
+  /// Puts the order into an existing bundle, then re-reads it. The server decides whether it
+  /// may join; a refusal leaves the order on screen as it was.
+  Future<Failure?> joinBundle(int bundleId) {
+    final attach = _attachToBundle;
+    if (attach == null) return Future.value();
+
+    return _write(() async {
+      final attached = await attach(bundleId, [_orderId]);
+
+      return _thenReload(attached);
+    });
+  }
+
+  /// Opens an empty bundle for the order's customer and puts the order into it. A failure of
+  /// either step stops there and is answered as the failure; if the second fails, the empty
+  /// bundle stays and shows in the customer's bundle list.
+  Future<Failure?> joinNewBundle() {
+    final create = _createBundle;
+    final attach = _attachToBundle;
+    final customerId = state.order?.customerId;
+    if (create == null || attach == null || customerId == null) return Future.value();
+
+    return _write(() async {
+      final created = await create(NewOrderBundle(customerId: customerId));
+
+      return created.fold(
+        (failure) async => Left(failure),
+        (bundle) async => _thenReload(await attach(bundle.id, [_orderId])),
+      );
+    });
+  }
+
+  /// Takes the order out of the bundle it is in, then re-reads it.
+  Future<Failure?> leaveBundle() {
+    final detach = _detachFromBundle;
+    final bundleId = state.order?.bundle?.id;
+    if (detach == null || bundleId == null) return Future.value();
+
+    return _write(() async {
+      final detached = await detach(bundleId, _orderId);
+
+      return _thenReload(detached);
+    });
+  }
+
+  /// What every bundle write ends with: the refusal as it came, or the order read again — a
+  /// bundle answer says nothing about the order's own chip.
+  Future<Either<Failure, Order>> _thenReload(Either<Failure, OrderBundle> written) async {
+    return written.fold((failure) async => Left(failure), (_) => _getOrder(_orderId));
   }
 
   /// The last change's carrier answer and shared-parcel codes, handed over once.

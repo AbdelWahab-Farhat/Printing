@@ -92,6 +92,13 @@ class RootPage extends StatelessWidget {
           // The workshop-wide ledger — the door [WarehousesPage] hung off its own bar when it
           // lived behind the drawer. The shell owns the bar now, so the shell offers it, and
           // only on the tab it is about.
+          // The bundles of orders — beside the queue they group, and only on its tab.
+          if (current.icon == _IconOf.orders && session.can(AppPermission.viewOrders))
+            IconButton(
+              tooltip: 'المجموعات',
+              onPressed: () => context.push(Routes.orderBundles),
+              icon: Icon(AppIcons.bundle),
+            ),
           if (current.icon == _IconOf.warehouse)
             IconButton(
               tooltip: 'سجل الحركات',

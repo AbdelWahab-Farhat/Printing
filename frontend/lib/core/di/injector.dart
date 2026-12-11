@@ -219,6 +219,11 @@ import 'package:dayaa/features/online_payments/presentation/viewmodel/online_pay
 import 'package:dayaa/features/online_payments/repositories/online_payment_repository.dart';
 import 'package:dayaa/features/online_payments/repositories/online_payment_repository_impl.dart';
 import 'package:dayaa/features/online_payments/usecases/online_payment_usecases.dart';
+import 'package:dayaa/features/order_bundles/presentation/viewmodel/order_bundle_cubit.dart';
+import 'package:dayaa/features/order_bundles/presentation/viewmodel/order_bundles_cubit.dart';
+import 'package:dayaa/features/order_bundles/repositories/order_bundle_repository.dart';
+import 'package:dayaa/features/order_bundles/repositories/order_bundle_repository_impl.dart';
+import 'package:dayaa/features/order_bundles/usecases/order_bundles.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/orders_filter.dart';
 import 'package:dayaa/features/orders/models/payment_settlement.dart';
@@ -534,6 +539,7 @@ abstract final class Injector {
     _registerCustomers();
     _registerSettings();
     _registerOrders();
+    _registerOrderBundles();
     _registerReports();
     _registerNotifications();
     _registerTools();
@@ -1241,6 +1247,52 @@ abstract final class Injector {
       );
   }
 
+  /// Order bundles — the data layer and the bundle page's Cubit.
+  static void _registerOrderBundles() {
+    sl
+      ..registerLazySingleton<OrderBundleRepository>(
+        () => OrderBundleRepositoryImpl(sl<Dio>()),
+      )
+      ..registerLazySingleton<GetOrderBundles>(
+        () => GetOrderBundles(sl<OrderBundleRepository>()),
+      )
+      ..registerLazySingleton<GetOrderBundle>(() => GetOrderBundle(sl<OrderBundleRepository>()))
+      ..registerLazySingleton<CreateOrderBundle>(
+        () => CreateOrderBundle(sl<OrderBundleRepository>()),
+      )
+      ..registerLazySingleton<AddOrdersToBundle>(
+        () => AddOrdersToBundle(sl<OrderBundleRepository>()),
+      )
+      ..registerLazySingleton<AttachOrdersToBundle>(
+        () => AttachOrdersToBundle(sl<OrderBundleRepository>()),
+      )
+      ..registerLazySingleton<DetachOrderFromBundle>(
+        () => DetachOrderFromBundle(sl<OrderBundleRepository>()),
+      )
+      ..registerLazySingleton<UpdateOrderBundleNotes>(
+        () => UpdateOrderBundleNotes(sl<OrderBundleRepository>()),
+      )
+      ..registerLazySingleton<DeleteOrderBundle>(
+        () => DeleteOrderBundle(sl<OrderBundleRepository>()),
+      )
+      ..registerFactoryParam<OrderBundlesCubit, int?, void>(
+        (customerId, _) =>
+            OrderBundlesCubit(getBundles: sl<GetOrderBundles>(), customerId: customerId),
+      )
+      ..registerFactoryParam<OrderBundleCubit, int, void>(
+        (bundleId, _) => OrderBundleCubit(
+          bundleId: bundleId,
+          getBundle: sl<GetOrderBundle>(),
+          attachOrders: sl<AttachOrdersToBundle>(),
+          detachOrder: sl<DetachOrderFromBundle>(),
+          updateNotes: sl<UpdateOrderBundleNotes>(),
+          deleteBundle: sl<DeleteOrderBundle>(),
+          lodgeTogether: sl<LodgeOrdersTogether>(),
+          getOrders: sl<GetOrders>(),
+        ),
+      );
+  }
+
   /// Orders — the workshop's whole workflow.
   ///
   /// The status machine's rules are not registered here and are not in this app at all: the
@@ -1279,6 +1331,12 @@ abstract final class Injector {
       // embeds, and parsing those per invoice is what makes a share sheet feel slow.
       ..registerLazySingleton<SaveOrderInvoicePdf>(SaveOrderInvoicePdf.new)
       ..registerLazySingleton<TakeOrder>(() => TakeOrder(sl<OrderRepository>()))
+      ..registerLazySingleton<TakeOrderBundle>(
+        () => TakeOrderBundle(
+          createBundle: sl<CreateOrderBundle>(),
+          addOrders: sl<AddOrdersToBundle>(),
+        ),
+      )
       ..registerLazySingleton<UpdateOrderInvoice>(
         () => UpdateOrderInvoice(sl<OrderRepository>()),
       )
@@ -1554,6 +1612,10 @@ abstract final class Injector {
           changeDeliveryPayer: sl<ChangeDeliveryPayer>(),
           changeCompensation: sl<ChangeOrderCompensation>(),
           setDesignFee: sl<SetOrderDesignFee>(),
+          getBundles: sl<GetOrderBundles>(),
+          createBundle: sl<CreateOrderBundle>(),
+          attachToBundle: sl<AttachOrdersToBundle>(),
+          detachFromBundle: sl<DetachOrderFromBundle>(),
         ),
       )
       ..registerFactory<OrderTicketsCubit>(
@@ -1576,8 +1638,13 @@ abstract final class Injector {
       // Parameterised by the *customer*, not by an order — there is no order yet, and the
       // customer is the one thing the form must not be able to change.
       ..registerFactoryParam<TakeOrderCubit, int, void>(
-        (customerId, _) =>
-            TakeOrderCubit(takeOrder: sl<TakeOrder>(), customerId: customerId),
+        (customerId, _) => TakeOrderCubit(
+          takeOrder: sl<TakeOrder>(),
+          customerId: customerId,
+          takeOrderBundle: sl<TakeOrderBundle>(),
+          getBundles: sl<GetOrderBundles>(),
+          getBundle: sl<GetOrderBundle>(),
+        ),
       )
       // One per line being edited, not one per screen — hence a factory.
       ..registerFactory<LineQuoteCubit>(

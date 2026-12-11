@@ -39,6 +39,7 @@ use App\Application\Api\V1\Controllers\NawrisWebhookController;
 use App\Application\Api\V1\Controllers\NotificationController;
 use App\Application\Api\V1\Controllers\NotificationPreferenceController;
 use App\Application\Api\V1\Controllers\OnlinePaymentController;
+use App\Application\Api\V1\Controllers\OrderBundleController;
 use App\Application\Api\V1\Controllers\OrderController;
 use App\Application\Api\V1\Controllers\OrderPaymentController;
 use App\Application\Api\V1\Controllers\OrderPaymentFilterController;
@@ -640,6 +641,25 @@ Route::prefix('v1')->group(function (): void {
         Route::apiResource('orders', OrderController::class)
             ->only(['store', 'update'])
             ->middleware('can:orders.manage');
+
+        // A bundle and its orders created together, or new orders into one that exists. The
+        // parameter is named so implicit binding finds `OrderBundle`; a deleted bundle is a 404.
+        Route::get('order-bundles', [OrderBundleController::class, 'index'])
+            ->middleware('can:orders.view')->name('order-bundles.index');
+        Route::get('order-bundles/{orderBundle}', [OrderBundleController::class, 'show'])
+            ->middleware('can:orders.view')->name('order-bundles.show');
+        Route::patch('order-bundles/{orderBundle}', [OrderBundleController::class, 'update'])
+            ->middleware('can:orders.manage')->name('order-bundles.update');
+        Route::post('order-bundles', [OrderBundleController::class, 'store'])
+            ->middleware('can:orders.manage')->name('order-bundles.store');
+        Route::post('order-bundles/{orderBundle}/orders', [OrderBundleController::class, 'storeOrders'])
+            ->middleware('can:orders.manage')->name('order-bundles.orders.store');
+        Route::post('order-bundles/{orderBundle}/attach', [OrderBundleController::class, 'attach'])
+            ->middleware('can:orders.manage')->name('order-bundles.attach');
+        Route::delete('order-bundles/{orderBundle}/orders/{order}', [OrderBundleController::class, 'detach'])
+            ->scopeBindings()->middleware('can:orders.manage')->name('order-bundles.orders.detach');
+        Route::delete('order-bundles/{orderBundle}', [OrderBundleController::class, 'destroy'])
+            ->middleware('can:orders.manage')->name('order-bundles.destroy');
 
         // **There is a destroy route now, and it does not contradict the reason there was none.**
         // That reason still stands for ending an order: «إلغاء تام» is how the business finishes
@@ -1746,6 +1766,8 @@ Route::prefix('v1')->group(function (): void {
                 ->withTrashed()
                 ->middleware(ArchivedOrdersNeedTheArchiveGrant::class)
                 ->name('orders.logs');
+            Route::get('order-bundles/{orderBundle}/logs', [OrderBundleController::class, 'logs'])
+                ->name('order-bundles.logs');
             Route::get('shipping-companies/{shippingCompany}/logs', [ShippingCompanyController::class, 'logs'])
                 ->name('shipping-companies.logs');
 

@@ -6,12 +6,17 @@ namespace App\Domain\Order;
 
 use App\Domain\Identity\Models\User;
 use App\Domain\Order\Actions\AddOrderDesign;
+use App\Domain\Order\Actions\AttachOrdersToBundle;
 use App\Domain\Order\Actions\ChangeDeliveryPayer;
 use App\Domain\Order\Actions\ChangeOrderCompensation;
 use App\Domain\Order\Actions\ChangeOrderStatus;
 use App\Domain\Order\Actions\ConfirmDepositReceipt;
 use App\Domain\Order\Actions\CreateManufacturingCostRate;
 use App\Domain\Order\Actions\CreateOrder;
+use App\Domain\Order\Actions\CreateOrderBundle;
+use App\Domain\Order\Actions\CreateOrdersInBundle;
+use App\Domain\Order\Actions\DeleteOrderBundle;
+use App\Domain\Order\Actions\DetachOrderFromBundle;
 use App\Domain\Order\Actions\MarkOrderNotesRead;
 use App\Domain\Order\Actions\MarkReadyMessageSent;
 use App\Domain\Order\Actions\MarkReturnMessageSent;
@@ -39,6 +44,7 @@ use App\Domain\Order\Actions\UpdateOrderDesignColors;
 use App\Domain\Order\Actions\WriteOffOrderBalance;
 use App\Domain\Order\DTOs\LineShortage;
 use App\Domain\Order\DTOs\ManufacturingCostRateData;
+use App\Domain\Order\DTOs\OrderBundleData;
 use App\Domain\Order\DTOs\OrderData;
 use App\Domain\Order\DTOs\OrderLineShortage;
 use App\Domain\Order\DTOs\OrderPaymentData;
@@ -64,6 +70,7 @@ use App\Domain\Order\Exceptions\ScrapRequiresAnActor;
 use App\Domain\Order\Exceptions\VendorMessageNeedsAnOutsourcedOrder;
 use App\Domain\Order\Models\ManufacturingCostRate;
 use App\Domain\Order\Models\Order;
+use App\Domain\Order\Models\OrderBundle;
 use App\Domain\Order\Models\OrderDesign;
 use App\Domain\Order\Models\OrderItem;
 use App\Domain\Order\Models\OrderPayment;
@@ -72,6 +79,8 @@ use App\Domain\Order\Models\ProductionCostEntry;
 use App\Domain\Order\Queries\AwaitingHandoverQuery;
 use App\Domain\Order\Queries\ManufacturingCostRateFilters;
 use App\Domain\Order\Queries\ManufacturingCostRateListQuery;
+use App\Domain\Order\Queries\OrderBundleFilters;
+use App\Domain\Order\Queries\OrderBundleListQuery;
 use App\Domain\Order\Queries\OrderCountQuery;
 use App\Domain\Order\Queries\OrderFilters;
 use App\Domain\Order\Queries\OrderListQuery;
@@ -102,6 +111,11 @@ class OrderService
 {
     public function __construct(
         private readonly CreateOrder $createOrder,
+        private readonly CreateOrdersInBundle $createOrdersInBundle,
+        private readonly CreateOrderBundle $createOrderBundle,
+        private readonly AttachOrdersToBundle $attachOrdersToBundle,
+        private readonly DetachOrderFromBundle $detachOrderFromBundle,
+        private readonly DeleteOrderBundle $deleteOrderBundle,
         private readonly UpdateOrder $updateOrder,
         private readonly ChangeOrderStatus $changeStatus,
         // The only writer of a status that does not go through the one above — see its docblock
@@ -329,7 +343,87 @@ class OrderService
 
     public function create(OrderData $data, ?User $actor = null): Order
     {
+        if ($data->orderBundleId !== null) {
+            $bundle = OrderBundle::query()->findOrFail($data->orderBundleId);
+
+            return ($this->createOrdersInBundle)($bundle, [$data], $actor, scoped: false)->firstOrFail();
+        }
+
         return ($this->createOrder)($data, $actor);
+    }
+
+    /**
+     * A bundle with its first orders, all or nothing; a repeated `client_token` returns the
+     * first bundle.
+     */
+    public function createBundle(OrderBundleData $data, ?User $actor = null): OrderBundle
+    {
+        return ($this->createOrderBundle)($data, $actor);
+    }
+
+    /**
+     * New orders into a bundle that exists, all or nothing.
+     */
+    public function addOrdersToBundle(OrderBundle $bundle, OrderBundleData $data, ?User $actor = null): OrderBundle
+    {
+        ($this->createOrdersInBundle)($bundle, $data->ordersAsData(), $actor, scoped: true);
+
+        return $bundle;
+    }
+
+    /**
+     * Existing orders into a bundle, all or nothing.
+     *
+     * @param  list<int>  $orderIds
+     */
+    public function attachOrdersToBundle(OrderBundle $bundle, array $orderIds): OrderBundle
+    {
+        ($this->attachOrdersToBundle)($bundle, $orderIds);
+
+        return $bundle;
+    }
+
+    public function detachOrderFromBundle(OrderBundle $bundle, Order $order): OrderBundle
+    {
+        ($this->detachOrderFromBundle)($bundle, $order);
+
+        return $bundle;
+    }
+
+    /**
+     * Refused while an order in it is closed or out with the carrier; the orders themselves stay.
+     */
+    public function deleteBundle(OrderBundle $bundle): void
+    {
+        ($this->deleteOrderBundle)($bundle);
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, OrderBundle>
+     */
+    public function paginateBundles(OrderBundleFilters $filters, int $perPage = 15): LengthAwarePaginator
+    {
+        return (new OrderBundleListQuery)($filters, $perPage);
+    }
+
+    public function updateBundleNotes(OrderBundle $bundle, ?string $notes): OrderBundle
+    {
+        $bundle->fill(['notes' => $notes])->save();
+
+        return $bundle;
+    }
+
+    /**
+     * The relations a row of the orders list is drawn from, loaded once for a whole collection of
+     * orders: the same set {@see OrderListQuery} eager-loads, for callers that already hold the
+     * orders (a bundle's own).
+     *
+     * @param  Collection<int, Order>  $orders
+     * @return Collection<int, Order>
+     */
+    public function loadForListing(Collection $orders): Collection
+    {
+        return $orders->load(OrderListQuery::relations())->loadCount(OrderListQuery::counts());
     }
 
     public function update(Order $order, OrderData $data, ?User $actor = null): Order
@@ -835,6 +929,7 @@ class OrderService
 
         return $order->load([
             'customer', 'shop', 'city', 'region', 'creator',
+            'bundle' => fn ($bundle) => $bundle->withCount('orders'),
             // Who said the customer had been told — a name on the order screen, and the only
             // reason this relation is ever loaded. The list does not: no card shows it.
             'readyMessenger',
