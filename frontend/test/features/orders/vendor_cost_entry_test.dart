@@ -1,4 +1,5 @@
 import 'package:dartz/dartz.dart' hide Order;
+import 'package:dayaa/features/orders/models/edited_order.dart';
 import 'package:dayaa/features/orders/models/new_order.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_flow.dart';
@@ -154,7 +155,7 @@ void main() {
           isUrgent: any(named: 'isUrgent'),
           vendor: any(named: 'vendor'),
         ),
-      ).thenAnswer((_) async => Right(vendorOrder()));
+      ).thenAnswer((_) async => Right(EditedOrder(order: vendorOrder())));
     }
 
     Map<String, dynamic> sentLine() =>

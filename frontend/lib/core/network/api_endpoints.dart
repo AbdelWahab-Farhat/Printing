@@ -881,6 +881,25 @@ abstract final class OrderEndpoints {
       '/orders/$orderId/payments/$paymentId/unsettle';
 }
 
+/// Bundles of orders — several orders for one customer that travel together.
+abstract final class OrderBundleEndpoints {
+  static const String index = '/order-bundles';
+
+  static String show(int id) => '/order-bundles/$id';
+
+  /// Takes new orders into the bundle.
+  static String orders(int id) => '/order-bundles/$id/orders';
+
+  /// Moves existing orders into the bundle.
+  static String attach(int id) => '/order-bundles/$id/attach';
+
+  /// Takes one order out of the bundle.
+  static String detach(int bundleId, int orderId) => '/order-bundles/$bundleId/orders/$orderId';
+
+  /// The history, identical in shape to every other `logs` endpoint.
+  static String logs(int id) => '/order-bundles/$id/logs';
+}
+
 abstract final class CustomerEndpoints {
   static const String index = '/customers';
 

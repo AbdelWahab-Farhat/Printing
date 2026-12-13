@@ -88,6 +88,7 @@ use App\Domain\Shortage\Listeners\CloseShortagesWhenOrderEnds;
 use App\Domain\Shortage\Listeners\ReopenShortagesWhenOrderIsRestored;
 use App\Domain\Shortage\Listeners\SyncWhenOrderShortagesChange;
 use App\Domain\Support\Events\TicketChanged;
+use App\Support\Exceptions\FailureScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -118,6 +119,10 @@ class AppServiceProvider extends ServiceProvider
         // the settings row once rather than once per row. Scoped, so a queue worker never
         // carries yesterday's wording into the next job.
         $this->app->scoped(CustomerMessageTexts::class);
+
+        // The prefix a nested record announces so a 422 names its field as `orders.2.vendor_id`.
+        // Scoped, so a queue worker never carries one job's prefix into the next.
+        $this->app->scoped(FailureScope::class);
 
         // The carrier client takes its whole configuration as one array, so nothing inside it
         // reaches for `config()` — which is what lets a test hand it a different base URL or a

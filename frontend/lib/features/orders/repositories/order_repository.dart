@@ -4,8 +4,10 @@ import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/core/print_colors/print_color.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_sync.dart';
 import 'package:dayaa/features/orders/models/additional_cost_reason.dart';
 import 'package:dayaa/features/orders/models/delivery_payer_change.dart';
+import 'package:dayaa/features/orders/models/edited_order.dart';
 import 'package:dayaa/features/orders/models/line_management.dart';
 import 'package:dayaa/features/orders/models/line_shortage_entry.dart';
 import 'package:dayaa/features/orders/models/new_order.dart';
@@ -164,7 +166,12 @@ abstract interface class OrderRepository {
   ///
   /// [vendor] is a record for the reason [recipientPhone] is: **absent** echoes the order's own
   /// vendor back, while `(id: null)` lets it go — an order swapped back onto our own products.
-  Future<Either<Failure, Order>> updateInvoice(
+  ///
+  /// **In a bundle**, the address and phone are copied to its other orders, and the answer says
+  /// which in [EditedOrder.bundleSync]. A copy that would move other orders from «استلام مكتب» to
+  /// «إعادة إرسال» is refused until it is sent again with [confirmBundleResend] — see
+  /// [bundleResendCodesOf].
+  Future<Either<Failure, EditedOrder>> updateInvoice(
     int orderId, {
     List<InvoiceLineUpdate>? lines,
     String? discount,
@@ -176,6 +183,7 @@ abstract interface class OrderRepository {
     String? additionalCostNote,
     bool? isUrgent,
     ({int? id})? vendor,
+    bool confirmBundleResend = false,
   });
 
   /// What «تراجع عن الحالة» would do: where the order goes, what is reversed, what must be
@@ -260,7 +268,8 @@ abstract interface class OrderRepository {
   /// **Nawris refusing is not a failure**: the order says what was decided, and
   /// [DeliveryPayerChange.carrier] carries the server's warning that the courier will still
   /// charge as before. Every order sharing the parcel changes with it — see
-  /// [DeliveryPayerChange.alsoChanged]. Refused with the server's Arabic once delivered.
+  /// [DeliveryPayerChange.alsoChanged] — and so do the other orders of its bundle, see
+  /// [DeliveryPayerChange.bundleSync]. Refused with the server's Arabic once delivered.
   Future<Either<Failure, DeliveryPayerChange>> changeDeliveryPayer(int orderId, {required String paidBy});
 
   /// «طلبية تعويض» on ([isCompensation] true, with [reason] and optionally [note] and the

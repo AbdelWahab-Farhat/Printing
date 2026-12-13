@@ -7,6 +7,7 @@ import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/features/customers/models/customer_design.dart';
 import 'package:dayaa/features/customers/presentation/widgets/design_thumbnail.dart';
 import 'package:dayaa/features/customers/presentation/widgets/design_viewer.dart';
+import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_chip.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/presentation/widgets/compensation_widgets.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_deleted_badge.dart';
@@ -27,10 +28,14 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// الطلبية» و«المدفوع» و«المتبقي» — وشارةٌ فوق رقمها المباشر ضجيج، وطلاءُ صفٍّ كامل في قائمة
 /// تُقرأ سطراً سطراً يخطف العين إلى ما لم يطلب أحد إبرازه.
 class OrderCard extends StatelessWidget {
-  const OrderCard({required this.order, this.onTap, super.key});
+  const OrderCard({required this.order, this.onTap, this.showBundle = true, super.key});
 
   final Order order;
   final VoidCallback? onTap;
+
+  /// Whether to draw the bundle chip. The bundle's own page turns it off: every card there is
+  /// in that bundle, and a chip opening the page already open says nothing.
+  final bool showBundle;
 
   /// How many badges other than the product kind share the status band's row. «محذوفة» and
   /// «مستعجل» share one slot, so they count once.
@@ -146,6 +151,15 @@ class OrderCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                  // «مجموعة G12 · 3 طلبيات» — absent for a plain order, which keeps the card
+                  // as it was.
+                  if (showBundle && order.bundle != null) ...[
+                    SizedBox(height: 10.h),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: BundleChip(ref: order.bundle!),
+                    ),
+                  ],
                   SizedBox(height: 22.h),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,

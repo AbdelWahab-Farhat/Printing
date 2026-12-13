@@ -3,6 +3,7 @@ import 'package:dayaa/core/utils/dates.dart';
 import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/features/customers/models/customer.dart';
 import 'package:dayaa/features/customers/models/customer_design.dart';
+import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
 import 'package:dayaa/features/orders/models/additional_cost_reason.dart';
 import 'package:dayaa/features/orders/models/line_management.dart';
 import 'package:dayaa/features/orders/models/order_flow.dart';
@@ -570,6 +571,10 @@ abstract class Order with _$Order {
     /// Read by «ملاحظات الطلبية»: the order's own note is the one note with no transition
     /// behind it, and this is the closest thing anybody recorded about who wrote it.
     @JsonKey(name: 'created_by') OrderActor? createdBy,
+
+    /// The bundle this order travels in, or null. The key can be missing on some endpoints,
+    /// which reads the same as null.
+    OrderBundleRef? bundle,
   }) = _Order;
 
   const Order._();

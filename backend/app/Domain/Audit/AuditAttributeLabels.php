@@ -333,7 +333,14 @@ final class AuditAttributeLabels
             'amount_to_collect' => 'حصة الطلبية من التحصيل',
         ],
 
+        'order_bundle' => [
+            'customer_id' => 'العميل',
+            'client_token' => 'رمز الإرسال',
+            'created_by' => 'أنشأها',
+        ],
+
         'order' => [
+            'order_bundle_id' => 'المجموعة',
             'order_type' => 'نوع الطلبية',
             'customer_id' => 'العميل',
             'customer_shop_id' => 'المحل',

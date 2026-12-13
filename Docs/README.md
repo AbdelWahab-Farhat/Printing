@@ -159,6 +159,13 @@ A document that plans the app side of an already-built API ends in `-FRONTEND-IN
 | [NOTIFICATIONS-BACKEND-CHANGES.md](notifications/NOTIFICATIONS-BACKEND-CHANGES.md) | الإشعارات — مركز داخل التطبيق ودفع FCM. **مخطَّط، لم يُبنَ بعد.** ابدأ من هنا. |
 | [NOTIFICATIONS-FRONTEND-INTEGRATION.md](notifications/NOTIFICATIONS-FRONTEND-INTEGRATION.md) | الجانب التطبيقي — الجرس، رمز الجهاز، إذن النظام. **لم يبدأ.** |
 
+## [order-bundles/](order-bundles/)
+
+| Document | |
+|---|---|
+| [ORDER-BUNDLES-DESIGN.md](order-bundles/ORDER-BUNDLES-DESIGN.md) | مجموعات الطلبيات — عدة طلبيات لزبون واحد، تقسيم تلقائي في شاشة الطلبية، وشحنها في طرد واحد. **تصميم، لم يُنفَّذ.** |
+| [ORDER-BUNDLES-PLAN.md](order-bundles/ORDER-BUNDLES-PLAN.md) | خطة التنفيذ: ١٤ مهمة، الخادم ثم تطبيق الموظفين. |
+
 ## [orders/](orders/)
 
 | Document | |

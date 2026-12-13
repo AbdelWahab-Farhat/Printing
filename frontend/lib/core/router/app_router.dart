@@ -88,6 +88,8 @@ import 'package:dayaa/features/notifications/presentation/views/compose_announce
 import 'package:dayaa/features/notifications/presentation/views/notifications_page.dart';
 import 'package:dayaa/features/notifications/presentation/views/push_preferences_page.dart';
 import 'package:dayaa/features/online_payments/presentation/views/online_payment_methods_page.dart';
+import 'package:dayaa/features/order_bundles/presentation/views/order_bundle_page.dart';
+import 'package:dayaa/features/order_bundles/presentation/views/order_bundles_page.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/orders_filter.dart';
 import 'package:dayaa/features/orders/presentation/views/archived_orders_page.dart';
@@ -728,6 +730,14 @@ abstract final class Routes {
 
   static String order(int id) => '/orders/$id';
 
+  /// Every bundle — the list the orders area opens onto. Outside the shell, like one bundle.
+  static const String orderBundles = '/order-bundles';
+
+  /// One order bundle — the orders taken together for one customer.
+  static const String orderBundlePath = '/order-bundles/:id';
+
+  static String orderBundle(int id) => '/order-bundles/$id';
+
   /// Moving one order. A screen of its own rather than a sheet, because a destination may ask
   /// for artwork — a picker, an upload, a library — and it pops with the updated order.
   static const String orderStatusPath = 'status';
@@ -1338,6 +1348,20 @@ abstract final class AppRouter {
             ? null
             : Routes.home,
         builder: (context, state) => const ArchivedOrdersPage(),
+      ),
+      // Declared before `/order-bundles/:id`, so the list is not read as a bundle id.
+      GoRoute(
+        path: Routes.orderBundles,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.viewOrders) ? null : Routes.home,
+        builder: (context, state) => const OrderBundlesPage(),
+      ),
+      GoRoute(
+        path: Routes.orderBundlePath,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.viewOrders) ? null : Routes.home,
+        builder: (context, state) =>
+            OrderBundlePage(bundleId: int.parse(state.pathParameters['id']!)),
       ),
       // Declared outside the shell and *after* the tab, so `/orders` still selects the tab
       // while `/orders/7` covers it.
@@ -2004,6 +2028,8 @@ abstract final class AppRouter {
               // The customer the caller was looking at, so the form opens with their name in
               // place. Null on a cold deep link, where the screen fetches them.
               customer: state.payload as Customer?,
+              // Opened from a bundle's «إضافة طلبية جديدة»: the orders are taken into it.
+              bundleId: int.tryParse(state.uri.queryParameters['bundle'] ?? ''),
             ),
           ),
         ],

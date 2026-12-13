@@ -8,8 +8,10 @@ import 'package:dayaa/core/network/api_endpoints.dart';
 import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/core/network/safe_request.dart';
 import 'package:dayaa/core/print_colors/print_color.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_sync.dart';
 import 'package:dayaa/features/orders/models/additional_cost_reason.dart';
 import 'package:dayaa/features/orders/models/delivery_payer_change.dart';
+import 'package:dayaa/features/orders/models/edited_order.dart';
 import 'package:dayaa/features/orders/models/line_management.dart';
 import 'package:dayaa/features/orders/models/line_shortage_entry.dart';
 import 'package:dayaa/features/orders/models/new_order.dart';
@@ -263,7 +265,7 @@ class OrderRepositoryImpl implements OrderRepository {
   }
 
   @override
-  Future<Either<Failure, Order>> updateInvoice(
+  Future<Either<Failure, EditedOrder>> updateInvoice(
     int orderId, {
     List<InvoiceLineUpdate>? lines,
     String? discount,
@@ -275,6 +277,7 @@ class OrderRepositoryImpl implements OrderRepository {
     String? additionalCostNote,
     bool? isUrgent,
     ({int? id})? vendor,
+    bool confirmBundleResend = false,
   }) async {
     // `PUT` replaces the whole order, so the fields this screen does not touch have to be sent
     // back as they are — omitting `city_id` would be an instruction to clear the destination.
@@ -288,7 +291,7 @@ class OrderRepositoryImpl implements OrderRepository {
       final movedCity = cityId != null && cityId != order.cityId;
       final region = movedCity ? regionId : (regionId ?? order.regionId);
 
-      return safeRequest<Order>(
+      return safeMetaRequest<EditedOrder>(
         () => _dio.put(
           OrderEndpoints.show(orderId),
           data: <String, dynamic>{
@@ -338,9 +341,15 @@ class OrderRepositoryImpl implements OrderRepository {
             // whose absence means "leave them alone" rather than "clear them", which is what
             // lets an address be corrected on an order whose lines are already closed.
             if (lines != null) 'items': lines.map((line) => line.toJson()).toList(growable: false),
+            // The yes to other orders of the bundle moving to «إعادة إرسال» with this address,
+            // sent only once the clerk has given it. See [bundleResendCodesOf].
+            if (confirmBundleResend) 'confirm_bundle_resend': true,
           },
         ),
-        parse: (data) => Order.fromJson(data as Map<String, dynamic>),
+        parse: (data, meta) => EditedOrder(
+          order: Order.fromJson(data as Map<String, dynamic>),
+          bundleSync: BundleSync.fromMeta(meta),
+        ),
       );
     });
   }
@@ -589,12 +598,15 @@ class OrderRepositoryImpl implements OrderRepository {
 
   @override
   Future<Either<Failure, DeliveryPayerChange>> changeDeliveryPayer(int orderId, {required String paidBy}) {
-    return safeRequest<DeliveryPayerChange>(
+    return safeMetaRequest<DeliveryPayerChange>(
       () => _dio.patch(
         OrderEndpoints.deliveryPayer(orderId),
         data: <String, dynamic>{'delivery_paid_by': paidBy},
       ),
-      parse: (data) => DeliveryPayerChange.fromJson(data as Map<String, dynamic>),
+      parse: (data, meta) => DeliveryPayerChange.fromJson(
+        data as Map<String, dynamic>,
+        bundleSync: BundleSync.fromMeta(meta),
+      ),
     );
   }
 

@@ -1,4 +1,5 @@
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_sync.dart';
 import 'package:dayaa/features/orders/models/one_bench.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/usecases/update_order_invoice.dart';
@@ -73,6 +74,12 @@ class OrderInvoiceCubit extends Cubit<OrderInvoiceState> {
 
   /// The discount the screen opened on, so a save knows whether this edit moved it.
   final String _openingDiscount;
+
+  /// What the last save did to the rest of the order's bundle, for the success toast. Kept here
+  /// rather than in the state: it is read once by the listener that announces the save, and a
+  /// state field would have to be cleared again on every later emit.
+  BundleSync? get bundleSync => _bundleSync;
+  BundleSync? _bundleSync;
 
   /// Whether this edit has changed the discount from the one the screen opened on.
   bool get discountMoved => _ascii(state.discount) != _ascii(_openingDiscount);
@@ -271,8 +278,14 @@ class OrderInvoiceCubit extends Cubit<OrderInvoiceState> {
     emit(state.copyWith(isUrgent: value, isDirty: true, failure: null));
   }
 
-  Future<void> save() async {
-    if (!state.isValid || state.isSaving) return;
+  /// Sends the edit.
+  ///
+  /// **Answers the orders the server wants a yes for**, when the address would move other orders
+  /// of the bundle from «استلام مكتب» to «إعادة إرسال» (ORDER-BUNDLES-DESIGN.md §11). Nothing was
+  /// written then, the form stays as it is with no failure shown, and the screen asks and calls
+  /// again with [confirmBundleResend]. Null otherwise.
+  Future<List<String>?> save({bool confirmBundleResend = false}) async {
+    if (!state.isValid || state.isSaving) return null;
 
     emit(state.copyWith(isSaving: true, failure: null));
 
@@ -316,9 +329,19 @@ class OrderInvoiceCubit extends Cubit<OrderInvoiceState> {
       // Only when this edit changed it — picked on the «المورد» row, or let go with the last
       // وسيط line. Otherwise absent, and the order's own vendor goes back untouched.
       vendor: state.vendorToSend == state.originalVendorId ? null : (id: state.vendorToSend),
+      confirmBundleResend: confirmBundleResend,
     );
 
-    if (isClosed) return;
+    if (isClosed) return null;
+
+    final question = result.fold(bundleResendCodesOf, (_) => null);
+    if (question != null) {
+      emit(state.copyWith(isSaving: false));
+
+      return question;
+    }
+
+    _bundleSync = result.fold((_) => null, (edited) => edited.bundleSync);
 
     emit(
       result.fold(
@@ -328,5 +351,7 @@ class OrderInvoiceCubit extends Cubit<OrderInvoiceState> {
         (_) => state.copyWith(isSaving: false, isSaved: true),
       ),
     );
+
+    return null;
   }
 }

@@ -38,6 +38,9 @@ class StoreOrderRequest extends FormRequest
             'city_id' => ['required', 'integer', Rule::exists('cities', 'id')->withoutTrashed()],
             'region_id' => ['nullable', 'integer', Rule::exists('regions', 'id')->withoutTrashed()],
 
+            // Which bundle this order is taken into; whose bundle it is is a domain refusal.
+            'order_bundle_id' => ['nullable', 'integer', Rule::exists('order_bundles', 'id')->withoutTrashed()],
+
             'design_source' => ['sometimes', Rule::enum(DesignSource::class)],
 
             'recipient_name' => ['nullable', 'string', 'max:255'],
@@ -256,6 +259,7 @@ class StoreOrderRequest extends FormRequest
             'customer_shop_id' => 'محل العميل',
             'city_id' => 'المدينة',
             'region_id' => 'المنطقة',
+            'order_bundle_id' => 'المجموعة',
             'design_source' => 'مصدر التصميم',
             'design_ids' => 'التصاميم',
             'recipient_name' => 'اسم المستلم',

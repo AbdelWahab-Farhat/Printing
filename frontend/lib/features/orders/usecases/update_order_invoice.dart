@@ -2,7 +2,7 @@ import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/utils/validators.dart';
 import 'package:dayaa/features/orders/models/additional_cost_reason.dart';
-import 'package:dayaa/features/orders/models/order.dart';
+import 'package:dayaa/features/orders/models/edited_order.dart';
 import 'package:dayaa/features/orders/repositories/order_repository.dart';
 import 'package:flutter/foundation.dart';
 
@@ -70,7 +70,7 @@ class UpdateOrderInvoice {
 
   final OrderRepository _repository;
 
-  Future<Either<Failure, Order>> call(
+  Future<Either<Failure, EditedOrder>> call(
     int orderId, {
     List<InvoiceLineUpdate>? lines,
     String? discount,
@@ -82,6 +82,7 @@ class UpdateOrderInvoice {
     String? additionalCostNote,
     bool? isUrgent,
     ({int? id})? vendor,
+    bool confirmBundleResend = false,
   }) {
     // **An amount of nothing takes its reason with it.** The chips can be tapped before the box
     // is filled, and a reason on its own would be a category for money nobody is charging —
@@ -101,6 +102,7 @@ class UpdateOrderInvoice {
       additionalCostNote: isCharging ? _text(additionalCostNote) : null,
       isUrgent: isUrgent,
       vendor: vendor,
+      confirmBundleResend: confirmBundleResend,
     );
   }
 

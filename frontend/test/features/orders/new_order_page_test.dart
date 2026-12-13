@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/di/injector.dart';
+import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/core/print_colors/print_color.dart';
 import 'package:dayaa/core/router/pop_result.dart';
 import 'package:dayaa/core/session/session.dart';
@@ -20,16 +22,31 @@ import 'package:dayaa/features/customers/usecases/rename_customer_design.dart';
 import 'package:dayaa/features/customers/usecases/set_customer_activation.dart';
 import 'package:dayaa/features/customers/usecases/set_customer_design_colors.dart';
 import 'package:dayaa/features/customers/usecases/upload_customer_design.dart';
+import 'package:dayaa/features/order_bundles/models/new_order_bundle.dart';
+import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
+import 'package:dayaa/features/order_bundles/repositories/order_bundle_repository.dart';
+import 'package:dayaa/features/order_bundles/usecases/order_bundles.dart';
 import 'package:dayaa/features/orders/models/new_order.dart';
+import 'package:dayaa/features/orders/models/one_bench.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/orders/presentation/viewmodel/line_quote_cubit.dart';
 import 'package:dayaa/features/orders/presentation/viewmodel/take_order_cubit.dart';
 import 'package:dayaa/features/orders/presentation/views/new_order_page.dart';
+import 'package:dayaa/features/orders/presentation/widgets/order_card_form.dart';
+import 'package:dayaa/features/orders/presentation/widgets/order_line_row.dart';
 import 'package:dayaa/features/orders/repositories/order_repository.dart';
 import 'package:dayaa/features/orders/usecases/take_order.dart';
+import 'package:dayaa/features/products/models/product.dart';
+import 'package:dayaa/features/products/models/product_category.dart';
+import 'package:dayaa/features/products/models/production_mode.dart';
 import 'package:dayaa/features/products/repositories/product_repository.dart';
 import 'package:dayaa/features/products/usecases/get_price_quote.dart';
+import 'package:dayaa/features/products/usecases/get_products.dart';
+import 'package:dayaa/features/vendors/models/vendor.dart';
+import 'package:dayaa/features/vendors/presentation/viewmodel/vendors_cubit.dart';
+import 'package:dayaa/features/vendors/repositories/vendor_repository.dart';
+import 'package:dayaa/features/vendors/usecases/get_vendors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -53,6 +70,12 @@ class _FakeNewOrder extends Fake implements NewOrder {}
 
 class _MockDesignRepository extends Mock implements CustomerDesignRepository {}
 
+class _MockOrderBundleRepository extends Mock implements OrderBundleRepository {}
+
+class _FakeNewOrderBundle extends Fake implements NewOrderBundle {}
+
+class _MockVendorRepository extends Mock implements VendorRepository {}
+
 void main() {
   late _MockCustomerRepository customers;
   late _MockOrderRepository orders;
@@ -68,7 +91,10 @@ void main() {
     shops: [CustomerShop(id: 3, name: 'فرع سوق الجمعة')],
   );
 
-  setUpAll(() => registerFallbackValue(_FakeNewOrder()));
+  setUpAll(() {
+    registerFallbackValue(_FakeNewOrder());
+    registerFallbackValue(_FakeNewOrderBundle());
+  });
 
   AuthUser userWith(List<String> permissions) =>
       AuthUser(id: 1, name: 'عبدالوهاب', phone: '0911234567', permissions: permissions);
@@ -754,6 +780,745 @@ void main() {
 
       await tester.pump(const Duration(seconds: 4));
       await tester.pumpAndSettle();
+    });
+  });
+
+  // Several orders on one screen (ORDER-BUNDLES-DESIGN.md §7). The anti-goal first: a plain
+  // single order looks and sends exactly what it always did.
+  group('order cards', () {
+    late _MockOrderBundleRepository bundles;
+
+    Product product(int id, String name, ProductionMode mode) => Product(
+      productCategory: ProductCategory(id: 60 + id, name: 'تصنيف', productionMode: mode),
+      id: id,
+      code: 'P$id',
+      slug: 'p-$id',
+      name: name,
+      pricingUnit: 'piece',
+      pricingUnitLabel: 'قطعة',
+      pricingMode: 'listed',
+      pricingModeLabel: 'حسب القائمة',
+      hasListedPrices: true,
+      minOrderQuantity: '1.000',
+      variants: [ProductVariant(id: id * 10 + 1, label: 'مقاس $id')],
+    );
+
+    final printed = product(1, 'أكياس مطبوعة', ProductionMode.inHouse);
+    final boxes = product(2, 'علب سادة', ProductionMode.none);
+    final mugs = product(3, 'أكواب', ProductionMode.outsourced);
+    final plainBags = product(4, 'أكياس سادة', ProductionMode.none);
+
+    const bundle = OrderBundle(
+      id: 12,
+      code: 'G12',
+      customerId: 7,
+      ordersCount: 2,
+      totals: OrderBundleTotals(grandTotal: '0.00', paidAmount: '0.00', remainingAmount: '0.00'),
+    );
+
+    setUp(() async {
+      bundles = _MockOrderBundleRepository();
+      answerWith(customer.copyWith(cityId: 1, city: tripoli));
+      when(
+        () => products.products(
+          search: any(named: 'search'),
+          pricingUnit: any(named: 'pricingUnit'),
+          isActive: any(named: 'isActive'),
+          page: any(named: 'page'),
+          perPage: any(named: 'perPage'),
+        ),
+      ).thenAnswer(
+        (_) async => Right(
+          Paginated<Product>(
+            items: [printed, boxes, mugs, plainBags],
+            meta: const PageMeta(currentPage: 1, perPage: 20, lastPage: 1, total: 4),
+          ),
+        ),
+      );
+      when(
+        () => products.quote(
+          productId: any(named: 'productId'),
+          variantId: any(named: 'variantId'),
+          quantity: any(named: 'quantity'),
+        ),
+      ).thenAnswer((_) async => const Left(Failure.server(message: 'لا سعر', statusCode: 422)));
+      // Left hanging: what the form sends is under test, not where it goes afterwards.
+      when(() => orders.create(any()))
+          .thenAnswer((_) => Completer<Either<Failure, Order>>().future);
+      when(() => bundles.create(any()))
+          .thenAnswer((_) => Completer<Either<Failure, OrderBundle>>().future);
+      when(() => bundles.addOrders(any(), any()))
+          .thenAnswer((_) => Completer<Either<Failure, OrderBundle>>().future);
+      when(() => bundles.getBundle(12)).thenAnswer((_) async => const Right(bundle));
+      when(
+        () => bundles.getBundles(
+          search: any(named: 'search'),
+          customerId: any(named: 'customerId'),
+          hasOpenOrders: any(named: 'hasOpenOrders'),
+          page: any(named: 'page'),
+        ),
+      ).thenAnswer(
+        (_) async => const Right(
+          Paginated<OrderBundle>(
+            items: [],
+            meta: PageMeta(currentPage: 1, perPage: 20, lastPage: 1, total: 0),
+          ),
+        ),
+      );
+      final vendors = _MockVendorRepository();
+      when(
+        () => vendors.vendors(
+          search: any(named: 'search'),
+          isActive: any(named: 'isActive'),
+          page: any(named: 'page'),
+          perPage: any(named: 'perPage'),
+        ),
+      ).thenAnswer(
+        (_) async => const Right(
+          Paginated<Vendor>(
+            items: [Vendor(id: 6, name: 'مصنع الفجر', phone: '0911111111', isActive: true)],
+            meta: PageMeta(currentPage: 1, perPage: 20, lastPage: 1, total: 1),
+          ),
+        ),
+      );
+      sl.registerFactory<VendorsCubit>(
+        () => VendorsCubit(getVendors: GetVendors(vendors), onlyActive: true),
+        instanceName: Injector.activeVendorsCubit,
+      );
+
+      await sl.unregister<TakeOrderCubit>();
+      sl
+        ..registerSingleton<GetProducts>(GetProducts(products))
+        ..registerFactoryParam<TakeOrderCubit, int, void>(
+          (customerId, _) => TakeOrderCubit(
+            takeOrder: TakeOrder(orders),
+            customerId: customerId,
+            takeOrderBundle: TakeOrderBundle(
+              createBundle: CreateOrderBundle(bundles),
+              addOrders: AddOrdersToBundle(bundles),
+            ),
+            getBundles: GetOrderBundles(bundles),
+            getBundle: GetOrderBundle(bundles),
+          ),
+        );
+      session.adopt(userWith(['orders.manage']));
+    });
+
+    // The design size is the view's own, so nothing is scaled: every card fits on screen.
+    Widget page({int? bundleId}) => ScreenUtilInit(
+      designSize: const Size(800, 4000),
+      builder: (context, _) => MaterialApp(
+        locale: const Locale('ar'),
+        supportedLocales: const [Locale('ar')],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: NewOrderPage(customerId: 7, bundleId: bundleId),
+      ),
+    );
+
+    /// Opens the screen in a view tall enough to hold several cards: a lazy list does not build
+    /// what is off screen, and a card that was never built cannot be counted.
+    Future<void> open(WidgetTester tester, {int? bundleId}) async {
+      tester.view
+        ..physicalSize = const Size(800, 4000)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(page(bundleId: bundleId));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tapOn(WidgetTester tester, Finder target) async {
+      await tester.ensureVisible(target);
+      await tester.pumpAndSettle();
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    /// Taps the save button. Pumped once rather than settled: the request is left hanging, so
+    /// the button's spinner never stops.
+    Future<void> save(WidgetTester tester, String label) async {
+      await tester.ensureVisible(find.text(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pump();
+    }
+
+    /// «إضافة منتج» on card [card], then [name] from the catalogue.
+    Future<void> add(WidgetTester tester, String name, {int card = 0}) async {
+      await tapOn(tester, find.widgetWithText(TextButton, 'إضافة منتج').at(card));
+      await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text(name)));
+      await tester.pumpAndSettle();
+    }
+
+    Finder rowOf(String name) =>
+        find.ancestor(of: find.text(name), matching: find.byType(OrderLineRow));
+
+    Future<void> type(WidgetTester tester, String name, String quantity) async {
+      final box = find.descendant(of: rowOf(name), matching: find.byType(TextField)).first;
+      await tester.ensureVisible(box);
+      await tester.enterText(box, quantity);
+      // Past the quote's debounce, so no timer outlives the test.
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pumpAndSettle();
+    }
+
+    /// [target] inside the framed card «الطلبية [number]».
+    Finder inCard(int number, Finder target) => find.descendant(
+      of: find.ancestor(of: find.text('الطلبية $number'), matching: find.byType(OrderCardFrame)),
+      matching: target,
+    );
+
+    /// Picks «مصنع الفجر» on the one card that asks for a vendor.
+    Future<void> pickVendor(WidgetTester tester) async {
+      await tapOn(tester, find.text('مطلوب'));
+      await tester.tap(find.text('مصنع الفجر'));
+      await tester.pumpAndSettle();
+    }
+
+    /// Answers the next bundle save with [errors].
+    void refuseBundle(Map<String, List<String>> errors) => when(() => bundles.create(any()))
+        .thenAnswer(
+          (_) async =>
+              Left(Failure.server(message: 'مرفوض', statusCode: 422, fieldErrors: errors)),
+        );
+
+    /// One plain line, and «مجموعة جديدة» chosen in the group field.
+    Future<void> oneCardInANewGroup(WidgetTester tester) async {
+      await add(tester, 'علب سادة');
+      await type(tester, 'علب سادة', '300');
+      await tapOn(tester, find.text('بدون مجموعة'));
+      await tester.tap(find.text('مجموعة جديدة'));
+      await tester.pumpAndSettle();
+    }
+
+    /// Three cards — ours, ours, outsourced with its vendor — with an empty card second when
+    /// [withEmpty], so the outsourced card is the screen's fourth and the request's third.
+    Future<void> threeOrders(WidgetTester tester, {bool withEmpty = false}) async {
+      await add(tester, 'علب سادة');
+      await tapOn(tester, find.text('إضافة طلبية'));
+      if (withEmpty) await tapOn(tester, find.text('إضافة طلبية'));
+      await add(tester, 'أكياس سادة', card: withEmpty ? 2 : 1);
+      await tapOn(tester, find.text('إضافة طلبية'));
+      await add(tester, 'أكواب', card: withEmpty ? 3 : 2);
+      await type(tester, 'علب سادة', '300');
+      await type(tester, 'أكياس سادة', '200');
+      await type(tester, 'أكواب', '100');
+      await pickVendor(tester);
+    }
+
+    /// «نقل إلى…» on [name]'s line.
+    Future<void> openMove(WidgetTester tester, String name) =>
+        tapOn(tester, find.descendant(of: rowOf(name), matching: find.byTooltip('نقل إلى…')));
+
+    testWidgets('one card and no group is today’s screen, and sends today’s POST /orders', (
+      tester,
+    ) async {
+      // Arrange
+      await open(tester);
+      await add(tester, 'علب سادة');
+      await type(tester, 'علب سادة', '300');
+
+      // Assert — nothing of the cards is in the clerk's way.
+      expect(find.text('بدون مجموعة'), findsOneWidget);
+      expect(find.text('الطلبية 1'), findsNothing);
+      expect(find.textContaining('ستُحفظ كـ'), findsNothing);
+      expect(find.byTooltip('نقل إلى…'), findsNothing);
+      expect(find.text('إنشاء الطلبية'), findsOneWidget);
+
+      // Act
+      await save(tester, 'إنشاء الطلبية');
+
+      // Assert — today's body, key for key, and no bundle call.
+      final sent = verify(() => orders.create(captureAny())).captured.single as NewOrder;
+      expect(sent.toJson(), {
+        'customer_id': 7,
+        'city_id': 1,
+        'design_source': 'none',
+        'items': [
+          {'product_id': 2, 'product_variant_id': 21, 'quantity': '300', 'sort_order': 0},
+        ],
+        'recipient_phone': '0913334444',
+      });
+      verifyNever(() => bundles.create(any()));
+      verifyNever(() => bundles.addOrders(any(), any()));
+    });
+
+    testWidgets('an outsourced product after one of ours opens a second card', (tester) async {
+      // Arrange
+      await open(tester);
+
+      // Act
+      await add(tester, 'أكياس مطبوعة');
+      await add(tester, 'أكواب');
+
+      // Assert
+      expect(find.text('الطلبية 1'), findsOneWidget);
+      expect(find.text('الطلبية 2'), findsOneWidget);
+      expect(find.text('ستُحفظ كـ 2 طلبيات في مجموعة واحدة'), findsOneWidget);
+      expect(find.text('مجموعة جديدة'), findsOneWidget);
+      expect(find.text('حفظ: 2 طلبيات، مجموعة واحدة'), findsOneWidget);
+      expect(find.text(mixedBenchesMessage), findsNothing);
+    });
+
+    testWidgets('«نقل إلى…» on an outsourced line offers only the cards it fits', (tester) async {
+      // Arrange — ours, outsourced, and an empty card.
+      await open(tester);
+      await add(tester, 'أكياس مطبوعة');
+      await add(tester, 'أكواب');
+      await tapOn(tester, find.text('إضافة طلبية'));
+
+      // Act
+      await openMove(tester, 'أكواب');
+
+      // Assert
+      expect(find.widgetWithText(PopupMenuItem<int>, 'الطلبية 3'), findsOneWidget);
+      expect(find.widgetWithText(PopupMenuItem<int>, 'طلبية جديدة'), findsOneWidget);
+      expect(find.widgetWithText(PopupMenuItem<int>, 'الطلبية 1'), findsNothing);
+      expect(find.widgetWithText(PopupMenuItem<int>, 'الطلبية 2'), findsNothing);
+    });
+
+    testWidgets('a card left empty by a move is removed', (tester) async {
+      // Arrange — two of ours on one card, an outsourced one on the second.
+      await open(tester);
+      await add(tester, 'علب سادة');
+      await add(tester, 'أكياس مطبوعة');
+      await add(tester, 'أكواب');
+      await openMove(tester, 'أكياس مطبوعة');
+      await tester.tap(find.widgetWithText(PopupMenuItem<int>, 'طلبية جديدة'));
+      await tester.pumpAndSettle();
+      expect(find.text('الطلبية 3'), findsOneWidget);
+
+      // Act — back onto the first card.
+      await openMove(tester, 'أكياس مطبوعة');
+      await tester.tap(find.widgetWithText(PopupMenuItem<int>, 'الطلبية 1'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('الطلبية 3'), findsNothing);
+      expect(find.text('ستُحفظ كـ 2 طلبيات في مجموعة واحدة'), findsOneWidget);
+    });
+
+    testWidgets('with compensation on, a mixed product is refused as today, on one card', (
+      tester,
+    ) async {
+      // Arrange
+      session.adopt(userWith(['orders.manage', 'orders.compensation']));
+      await open(tester);
+      await tapOn(tester, find.text('طلبية تعويض — بلا مقابل'));
+
+      // Act
+      await add(tester, 'أكياس مطبوعة');
+      await add(tester, 'أكواب');
+
+      // Assert
+      expect(find.text(mixedBenchesMessage), findsOneWidget);
+      expect(find.text('الطلبية 2'), findsNothing);
+      expect(find.text('المجموعة'), findsNothing);
+      expect(find.text('إضافة طلبية'), findsNothing);
+    });
+
+    testWidgets('opened from a bundle, the group is that bundle and cannot be changed', (
+      tester,
+    ) async {
+      // Arrange
+      session.adopt(userWith(['orders.manage', 'orders.compensation']));
+
+      // Act
+      await open(tester, bundleId: 12);
+      await tapOn(tester, find.text('مجموعة G12'));
+
+      // Assert — no sheet to choose another, and no compensation inside a bundle.
+      expect(find.text('مجموعة G12'), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('طلبية تعويض — بلا مقابل'), findsNothing);
+    });
+
+    testWidgets('one card opened from a bundle goes to POST /orders with the bundle named', (
+      tester,
+    ) async {
+      // Arrange
+      await open(tester, bundleId: 12);
+      await add(tester, 'علب سادة');
+      await type(tester, 'علب سادة', '300');
+
+      // Act
+      await save(tester, 'إنشاء الطلبية');
+
+      // Assert
+      final sent = verify(() => orders.create(captureAny())).captured.single as NewOrder;
+      expect(sent.toJson()['order_bundle_id'], 12);
+      verifyNever(() => bundles.addOrders(any(), any()));
+    });
+
+    testWidgets('two cards are saved as one new bundle', (tester) async {
+      // Arrange — a second order of ours, split by hand.
+      await open(tester);
+      await add(tester, 'علب سادة');
+      await tapOn(tester, find.text('إضافة طلبية'));
+      await add(tester, 'أكياس سادة', card: 1);
+      await type(tester, 'علب سادة', '300');
+      await type(tester, 'أكياس سادة', '200');
+
+      // Act
+      await save(tester, 'حفظ: 2 طلبيات، مجموعة واحدة');
+
+      // Assert
+      final sent = verify(() => bundles.create(captureAny())).captured.single as NewOrderBundle;
+      expect(sent.customerId, 7);
+      expect(sent.cityId, 1);
+      expect(sent.clientToken, hasLength(32));
+      expect([for (final order in sent.orders) order.items.single.productId], [2, 4]);
+      verifyNever(() => orders.create(any()));
+    });
+
+    testWidgets('an empty card is ignored: one filled card is still a plain order', (tester) async {
+      // Arrange
+      await open(tester);
+      await add(tester, 'علب سادة');
+      await type(tester, 'علب سادة', '300');
+      await tapOn(tester, find.text('إضافة طلبية'));
+
+      // Act
+      await save(tester, 'إنشاء الطلبية');
+
+      // Assert
+      final sent = verify(() => orders.create(captureAny())).captured.single as NewOrder;
+      expect(sent.toJson().containsKey('order_bundle_id'), isFalse);
+      verifyNever(() => bundles.create(any()));
+    });
+
+    testWidgets('one card keeps today’s rows: no «نقل إلى…» even with several lines', (
+      tester,
+    ) async {
+      // Arrange / Act
+      await open(tester);
+      await add(tester, 'علب سادة');
+      await add(tester, 'أكياس سادة');
+
+      // Assert
+      expect(find.byType(OrderLineRow), findsNWidgets(2));
+      expect(find.byTooltip('نقل إلى…'), findsNothing);
+    });
+
+    testWidgets('one card with «مجموعة جديدة» is saved as a bundle of one', (tester) async {
+      // Arrange
+      await open(tester);
+      await oneCardInANewGroup(tester);
+
+      // Act — one order, so the button keeps today's word.
+      await save(tester, 'إنشاء الطلبية');
+
+      // Assert
+      final sent = verify(() => bundles.create(captureAny())).captured.single as NewOrderBundle;
+      expect(sent.customerId, 7);
+      expect(sent.clientToken, hasLength(32));
+      expect(sent.orders, hasLength(1));
+      verifyNever(() => orders.create(any()));
+    });
+
+    testWidgets('a shared field refused on one order is said under that field', (tester) async {
+      // Arrange — `RegionRequiredForCity` from inside the bundle's first `CreateOrder`.
+      refuseBundle({
+        'orders.0.region_id': ['اختر المنطقة لهذه المدينة'],
+      });
+      await open(tester);
+      await oneCardInANewGroup(tester);
+
+      // Act
+      await save(tester, 'إنشاء الطلبية');
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('اختر المنطقة لهذه المدينة'), findsOneWidget);
+    });
+
+    testWidgets('an order refused as a whole is said even on an unframed card', (tester) async {
+      // Arrange
+      refuseBundle({
+        'orders.0': ['لا تُؤخذ هذه الطلبية'],
+      });
+      await open(tester);
+      await oneCardInANewGroup(tester);
+
+      // Act
+      await save(tester, 'إنشاء الطلبية');
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('لا تُؤخذ هذه الطلبية'), findsOneWidget);
+    });
+
+    testWidgets('a refusal of the third order is painted on the third card', (tester) async {
+      // Arrange
+      refuseBundle({
+        'orders.2.vendor_id': ['المورد موقوف'],
+      });
+      await open(tester);
+      await threeOrders(tester);
+
+      // Act
+      await save(tester, 'حفظ: 3 طلبيات، مجموعة واحدة');
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('المورد موقوف'), findsOneWidget);
+      expect(inCard(3, find.text('المورد موقوف')), findsOneWidget);
+    });
+
+    testWidgets('after an empty card is dropped, the refusal still finds its card', (
+      tester,
+    ) async {
+      // Arrange — the empty second card is not sent, so the outsourced fourth card is
+      // `orders.2`.
+      refuseBundle({
+        'orders.2.vendor_id': ['المورد موقوف'],
+      });
+      await open(tester);
+      await threeOrders(tester, withEmpty: true);
+
+      // Act
+      await save(tester, 'حفظ: 3 طلبيات، مجموعة واحدة');
+      await tester.pumpAndSettle();
+
+      // Assert
+      final sent = verify(() => bundles.create(captureAny())).captured.single as NewOrderBundle;
+      expect(sent.orders.last.vendorId, 6);
+      expect(inCard(4, find.text('المورد موقوف')), findsOneWidget);
+      expect(find.text('المورد موقوف'), findsOneWidget);
+    });
+
+    testWidgets('a size already on the card a product lands on is refused in the picker', (
+      tester,
+    ) async {
+      // Arrange — ours on the first card, the mugs on the second.
+      await open(tester);
+      await add(tester, 'علب سادة');
+      await add(tester, 'أكواب');
+
+      // Act — mugs again from the first card: they would land on the second.
+      await tapOn(tester, find.widgetWithText(TextButton, 'إضافة منتج').at(0));
+      await tester.tap(
+        find.descendant(of: find.byType(BottomSheet), matching: find.text('أكواب')),
+      );
+      await tester.pumpAndSettle();
+
+      // Assert — refused where it is chosen, as on the card whose button was tapped.
+      expect(find.text('مضاف — عدّل كميته من البنود'), findsOneWidget);
+    });
+
+    testWidgets('«نقل إلى…» refuses a card that already holds the size', (tester) async {
+      // Arrange — the same boxes on two cards of ours.
+      await open(tester);
+      await add(tester, 'علب سادة');
+      await tapOn(tester, find.text('إضافة طلبية'));
+      await add(tester, 'علب سادة', card: 1);
+
+      // Act
+      await tapOn(
+        tester,
+        inCard(2, find.descendant(of: rowOf('علب سادة'), matching: find.byTooltip('نقل إلى…'))),
+      );
+
+      // Assert
+      final refused = tester.widget<PopupMenuItem<int>>(
+        find.widgetWithText(PopupMenuItem<int>, 'الطلبية 1 — المقاس مضاف فيها'),
+      );
+      expect(refused.enabled, isFalse);
+    });
+
+    group('once saved', () {
+      const saved = Order(
+        id: 41,
+        code: '1337',
+        status: OrderStatus.taken,
+        statusLabel: 'جديدة',
+        isFinal: false,
+        customerId: 7,
+        cityId: 1,
+        designSource: 'none',
+        cityName: 'طرابلس',
+        fulfilmentTypeLabel: 'توصيل',
+        isOfficePickup: false,
+        designSourceLabel: 'بدون تصميم',
+        itemsTotal: '32.00',
+        designFee: '0.00',
+        deliveryPrice: '0.00',
+        discount: '0.00',
+        grandTotal: '32.00',
+      );
+
+      /// The screen inside a real router, opened from `/` by a push (or by [open], when given),
+      /// with the bundle page and the order page stubbed.
+      Future<void> routed(
+        WidgetTester tester,
+        String path, {
+        void Function(BuildContext context)? open,
+      }) async {
+        tester.view
+          ..physicalSize = const Size(800, 4000)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          ScreenUtilInit(
+            designSize: const Size(800, 4000),
+            builder: (context, _) => MaterialApp.router(
+              locale: const Locale('ar'),
+              supportedLocales: const [Locale('ar')],
+              localizationsDelegates: const [
+                GlobalMaterialLocalizations.delegate,
+                GlobalWidgetsLocalizations.delegate,
+                GlobalCupertinoLocalizations.delegate,
+              ],
+              routerConfig: GoRouter(
+                routes: [
+                  GoRoute(
+                    path: '/',
+                    builder: (context, _) => Scaffold(
+                      body: TextButton(
+                        onPressed: () => open != null
+                            ? open(context)
+                            : unawaited(context.push<void>(path)),
+                        child: const Text('افتح'),
+                      ),
+                    ),
+                  ),
+                  GoRoute(
+                    path: '/new',
+                    builder: (_, state) => NewOrderPage(
+                      customerId: 7,
+                      bundleId: int.tryParse(state.uri.queryParameters['bundle'] ?? ''),
+                    ),
+                  ),
+                  GoRoute(
+                    path: '/order-bundles/:id',
+                    builder: (_, state) =>
+                        Scaffold(body: Text('المجموعة ${state.pathParameters['id']}')),
+                  ),
+                  GoRoute(
+                    path: '/orders/:id',
+                    builder: (_, state) =>
+                        Scaffold(body: Text('الطلبية ${state.pathParameters['id']}')),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        await tester.tap(find.text('افتح'));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('several orders open the bundle they were saved in', (tester) async {
+        // Arrange
+        when(() => bundles.create(any())).thenAnswer((_) async => const Right(bundle));
+        await routed(tester, '/new');
+        await add(tester, 'علب سادة');
+        await tapOn(tester, find.text('إضافة طلبية'));
+        await add(tester, 'أكياس سادة', card: 1);
+        await type(tester, 'علب سادة', '300');
+        await type(tester, 'أكياس سادة', '200');
+
+        // Act
+        await save(tester, 'حفظ: 2 طلبيات، مجموعة واحدة');
+        await tester.pumpAndSettle();
+
+        // Assert — the form is replaced, not gone to: the opener is still under the bundle, so
+        // back returns to it instead of leaving the app.
+        expect(find.text('المجموعة 12'), findsOneWidget);
+        expect(find.byType(NewOrderPage), findsNothing);
+        final router = GoRouter.of(tester.element(find.text('المجموعة 12')));
+        expect(router.canPop(), isTrue);
+
+        router.pop();
+        await tester.pumpAndSettle();
+        expect(find.text('افتح'), findsOneWidget);
+
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('an opener waiting on an order gets the bundle’s first, and the form closes', (
+        tester,
+      ) async {
+        // Arrange — «طلبية جديدة» on a follow-up task, which links the call to an order.
+        when(
+          () => bundles.create(any()),
+        ).thenAnswer((_) async => Right(bundle.copyWith(orders: [saved, saved.copyWith(id: 42)])));
+        Order? handed;
+        var answered = false;
+        await routed(
+          tester,
+          '/new',
+          open: (context) async {
+            handed = await context.pushForResult<Order>('/new');
+            answered = true;
+          },
+        );
+        await add(tester, 'علب سادة');
+        await tapOn(tester, find.text('إضافة طلبية'));
+        await add(tester, 'أكياس سادة', card: 1);
+        await type(tester, 'علب سادة', '300');
+        await type(tester, 'أكياس سادة', '200');
+
+        // Act
+        await save(tester, 'حفظ: 2 طلبيات، مجموعة واحدة');
+        await tester.pumpAndSettle();
+
+        // Assert — back on the opener, holding the first order; the bundle is not opened.
+        expect(answered, isTrue);
+        expect(handed?.id, 41);
+        expect(find.text('افتح'), findsOneWidget);
+        expect(find.text('المجموعة 12'), findsNothing);
+        expect(find.byType(NewOrderPage), findsNothing);
+
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('opened from a bundle, one order goes back to the bundle page', (tester) async {
+        // Arrange — the bundle page pushed this screen and is waiting on it to reload.
+        when(() => orders.create(any())).thenAnswer((_) async => const Right(saved));
+        await routed(tester, '/new?bundle=12');
+        await add(tester, 'علب سادة');
+        await type(tester, 'علب سادة', '300');
+
+        // Act
+        await save(tester, 'إنشاء الطلبية');
+        await tester.pumpAndSettle();
+
+        // Assert — back where it was opened, not on the order.
+        expect(find.text('افتح'), findsOneWidget);
+        expect(find.text('الطلبية 41'), findsNothing);
+        expect(find.byType(NewOrderPage), findsNothing);
+
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+      });
+
+      testWidgets('opened from a bundle, several orders go back to it too', (tester) async {
+        // Arrange
+        when(() => bundles.addOrders(12, any())).thenAnswer((_) async => const Right(bundle));
+        await routed(tester, '/new?bundle=12');
+        await add(tester, 'علب سادة');
+        await tapOn(tester, find.text('إضافة طلبية'));
+        await add(tester, 'أكياس سادة', card: 1);
+        await type(tester, 'علب سادة', '300');
+        await type(tester, 'أكياس سادة', '200');
+
+        // Act
+        await save(tester, 'حفظ: 2 طلبيات، مجموعة واحدة');
+        await tester.pumpAndSettle();
+
+        // Assert
+        expect(find.text('افتح'), findsOneWidget);
+        expect(find.byType(NewOrderPage), findsNothing);
+
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+      });
     });
   });
 }
