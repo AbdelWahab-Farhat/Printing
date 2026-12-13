@@ -124,6 +124,17 @@ class OrderCardDraft {
             (!line.isPricedByHand || line.unitPrice.text.trim().isNotEmpty),
       );
 
+  /// What still stands between this card and [isComplete], in the words its tab lists after
+  /// its "missing" label. Empty when the card is complete, and for an empty card, whose tab
+  /// says so in its own words.
+  List<String> get missing => [
+    if (mixesBenches) 'فصل المنتجات',
+    if (lines.any((line) => line.quantity.text.trim().isEmpty)) 'الكمية',
+    if (lines.any((line) => line.isPricedByHand && line.unitPrice.text.trim().isEmpty)) 'السعر',
+    if (vendorRequirement.isRequired && vendor == null) 'المورد',
+    if (lines.isNotEmpty && !artworkIsReady) 'التصميم',
+  ];
+
   /// Takes [line] off this card. The caller disposes it, or puts it on another card.
   void take(OrderLineDraft line) {
     lines.remove(line);
@@ -159,7 +170,7 @@ enum OrderDesignSource {
 /// **One card is today's screen, section for section.** The compensation section sits between
 /// the artwork and the discount, as it always has, through [compensation]. While it is the only
 /// card the screen spreads [sections] straight into its list, so they are built lazily as they
-/// always were; once there are more, each card is drawn whole inside an [OrderCardFrame].
+/// always were; once there are more, the open one is drawn whole under its tab.
 class OrderCardForm extends StatelessWidget {
   const OrderCardForm({
     required this.card,
@@ -797,87 +808,6 @@ final class BundleExisting extends BundleChoice {
   const BundleExisting(this.bundle);
 
   final OrderBundle bundle;
-}
-
-/// The frame around one card once the screen holds more than one: its number, its bench, and a
-/// red outline when the last save was refused over it. What was refused is said inside, under
-/// the field it is about — or under the lines, for the order as a whole.
-///
-/// **Absent while there is one card**, so a plain order is drawn exactly as it always was.
-class OrderCardFrame extends StatelessWidget {
-  const OrderCardFrame({
-    required this.number,
-    required this.bench,
-    required this.child,
-    this.hasErrors = false,
-    this.onRemove,
-    super.key,
-  });
-
-  /// From one, as the clerk counts — «الطلبية 1».
-  final int number;
-
-  final Bench? bench;
-  final Widget child;
-
-  /// Whether the last save was refused for anything on this card. The card is outlined in red.
-  final bool hasErrors;
-
-  /// Offered on an empty card only: one with lines empties itself by moving them.
-  final VoidCallback? onRemove;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final label = switch (bench) {
-      Bench.ours => 'إنتاج لدينا',
-      Bench.outside => 'مورد خارجي',
-      null => 'فارغة',
-    };
-
-    return Container(
-      padding: EdgeInsets.fromLTRB(12.w, 8.h, 12.w, 12.h),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16.r),
-        border: Border.all(
-          color: hasErrors ? scheme.error : scheme.outlineVariant,
-          width: hasErrors ? 1.5 : 1,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Text(
-                'الطلبية $number',
-                style: context.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: scheme.primary,
-                ),
-              ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: Text(
-                  label,
-                  style: context.textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ),
-              if (onRemove case final remove?)
-                IconButton(
-                  onPressed: remove,
-                  icon: Icon(AppIcons.close, size: 20.sp),
-                  color: scheme.onSurfaceVariant,
-                  tooltip: 'إزالة الطلبية',
-                ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          child,
-        ],
-      ),
-    );
-  }
 }
 
 /// Asks which bundle the orders go into. Pops with the [BundleChoice], or null when dismissed.

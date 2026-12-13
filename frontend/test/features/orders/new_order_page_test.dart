@@ -33,7 +33,6 @@ import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/orders/presentation/viewmodel/line_quote_cubit.dart';
 import 'package:dayaa/features/orders/presentation/viewmodel/take_order_cubit.dart';
 import 'package:dayaa/features/orders/presentation/views/new_order_page.dart';
-import 'package:dayaa/features/orders/presentation/widgets/order_card_form.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_line_row.dart';
 import 'package:dayaa/features/orders/repositories/order_repository.dart';
 import 'package:dayaa/features/orders/usecases/take_order.dart';
@@ -947,8 +946,25 @@ void main() {
     }
 
     /// «إضافة منتج» on card [card], then [name] from the catalogue.
-    Future<void> add(WidgetTester tester, String name, {int card = 0}) async {
-      await tapOn(tester, find.widgetWithText(TextButton, 'إضافة منتج').at(card));
+    /// Opens the tab of order [number] — only the open order's fields are drawn.
+    Future<void> openTab(WidgetTester tester, int number) =>
+        tapOn(tester, find.text('الطلبية $number'));
+
+    /// Opens tab after tab until [target] is on screen, for a field of an order that is not open.
+    Future<void> reveal(WidgetTester tester, Finder target) async {
+      for (
+        var n = 1;
+        target.evaluate().isEmpty && find.text('الطلبية $n').evaluate().isNotEmpty;
+        n++
+      ) {
+        await openTab(tester, n);
+      }
+    }
+
+    /// Taps "add product" on the open order, or on order [card] + 1 after opening its tab.
+    Future<void> add(WidgetTester tester, String name, {int? card}) async {
+      if (card != null) await openTab(tester, card + 1);
+      await tapOn(tester, find.widgetWithText(TextButton, 'إضافة منتج'));
       await tester.tap(find.descendant(of: find.byType(BottomSheet), matching: find.text(name)));
       await tester.pumpAndSettle();
     }
@@ -957,6 +973,7 @@ void main() {
         find.ancestor(of: find.text(name), matching: find.byType(OrderLineRow));
 
     Future<void> type(WidgetTester tester, String name, String quantity) async {
+      await reveal(tester, rowOf(name));
       final box = find.descendant(of: rowOf(name), matching: find.byType(TextField)).first;
       await tester.ensureVisible(box);
       await tester.enterText(box, quantity);
@@ -965,14 +982,25 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    /// [target] inside the framed card «الطلبية [number]».
+    /// [target] inside order [number], which must be the open one: its heading, then its fields.
     Finder inCard(int number, Finder target) => find.descendant(
-      of: find.ancestor(of: find.text('الطلبية $number'), matching: find.byType(OrderCardFrame)),
+      of: find
+          .ancestor(of: find.textContaining('الطلبية $number ·'), matching: find.byType(Column))
+          .first,
       matching: target,
+    );
+
+    /// Taps "add order": a text button under one order, the "+" at the end of the tabs after that.
+    Future<void> addOrder(WidgetTester tester) => tapOn(
+      tester,
+      find.text('إضافة طلبية').evaluate().isNotEmpty
+          ? find.text('إضافة طلبية')
+          : find.byTooltip('إضافة طلبية'),
     );
 
     /// Picks «مصنع الفجر» on the one card that asks for a vendor.
     Future<void> pickVendor(WidgetTester tester) async {
+      await reveal(tester, find.text('مطلوب'));
       await tapOn(tester, find.text('مطلوب'));
       await tester.tap(find.text('مصنع الفجر'));
       await tester.pumpAndSettle();
@@ -998,10 +1026,10 @@ void main() {
     /// [withEmpty], so the outsourced card is the screen's fourth and the request's third.
     Future<void> threeOrders(WidgetTester tester, {bool withEmpty = false}) async {
       await add(tester, 'علب سادة');
-      await tapOn(tester, find.text('إضافة طلبية'));
-      if (withEmpty) await tapOn(tester, find.text('إضافة طلبية'));
+      await addOrder(tester);
+      if (withEmpty) await addOrder(tester);
       await add(tester, 'أكياس سادة', card: withEmpty ? 2 : 1);
-      await tapOn(tester, find.text('إضافة طلبية'));
+      await addOrder(tester);
       await add(tester, 'أكواب', card: withEmpty ? 3 : 2);
       await type(tester, 'علب سادة', '300');
       await type(tester, 'أكياس سادة', '200');
@@ -1010,8 +1038,10 @@ void main() {
     }
 
     /// «نقل إلى…» on [name]'s line.
-    Future<void> openMove(WidgetTester tester, String name) =>
-        tapOn(tester, find.descendant(of: rowOf(name), matching: find.byTooltip('نقل إلى…')));
+    Future<void> openMove(WidgetTester tester, String name) async {
+      await reveal(tester, rowOf(name));
+      await tapOn(tester, find.descendant(of: rowOf(name), matching: find.byTooltip('نقل إلى…')));
+    }
 
     testWidgets('one card and no group is today’s screen, and sends today’s POST /orders', (
       tester,
@@ -1024,7 +1054,7 @@ void main() {
       // Assert — nothing of the cards is in the clerk's way.
       expect(find.text('بدون مجموعة'), findsOneWidget);
       expect(find.text('الطلبية 1'), findsNothing);
-      expect(find.textContaining('ستُحفظ كـ'), findsNothing);
+      expect(find.textContaining('في مجموعة واحدة'), findsNothing);
       expect(find.byTooltip('نقل إلى…'), findsNothing);
       expect(find.text('إنشاء الطلبية'), findsOneWidget);
 
@@ -1057,10 +1087,36 @@ void main() {
       // Assert
       expect(find.text('الطلبية 1'), findsOneWidget);
       expect(find.text('الطلبية 2'), findsOneWidget);
-      expect(find.text('ستُحفظ كـ 2 طلبيات في مجموعة واحدة'), findsOneWidget);
+      expect(find.text('ستُحفظ طلبيتين في مجموعة واحدة'), findsOneWidget);
       expect(find.text('مجموعة جديدة'), findsOneWidget);
-      expect(find.text('حفظ: 2 طلبيات، مجموعة واحدة'), findsOneWidget);
+      expect(find.text('حفظ طلبيتين في مجموعة واحدة'), findsOneWidget);
       expect(find.text(mixedBenchesMessage), findsNothing);
+    });
+
+    testWidgets('only the open order is drawn, and the tabs and button say what is missing', (
+      tester,
+    ) async {
+      // Arrange
+      await open(tester);
+      await add(tester, 'أكياس مطبوعة');
+
+      // Act — the mugs land on a second order, which opens.
+      await add(tester, 'أكواب');
+
+      // Assert — the second order's heading and line, not the first's.
+      expect(find.text('الطلبية 2 · مورد خارجي'), findsOneWidget);
+      expect(rowOf('أكواب'), findsOneWidget);
+      expect(rowOf('أكياس مطبوعة'), findsNothing);
+      expect(find.text('ينقصها: الكمية، المورد'), findsOneWidget);
+      expect(find.textContaining('الطلبية 2 (الكمية، المورد)'), findsOneWidget);
+
+      // Act — back to the first.
+      await openTab(tester, 1);
+
+      // Assert
+      expect(find.text('الطلبية 1 · إنتاج لدينا'), findsOneWidget);
+      expect(rowOf('أكياس مطبوعة'), findsOneWidget);
+      expect(rowOf('أكواب'), findsNothing);
     });
 
     testWidgets('«نقل إلى…» on an outsourced line offers only the cards it fits', (tester) async {
@@ -1068,7 +1124,7 @@ void main() {
       await open(tester);
       await add(tester, 'أكياس مطبوعة');
       await add(tester, 'أكواب');
-      await tapOn(tester, find.text('إضافة طلبية'));
+      await addOrder(tester);
 
       // Act
       await openMove(tester, 'أكواب');
@@ -1098,7 +1154,7 @@ void main() {
 
       // Assert
       expect(find.text('الطلبية 3'), findsNothing);
-      expect(find.text('ستُحفظ كـ 2 طلبيات في مجموعة واحدة'), findsOneWidget);
+      expect(find.text('ستُحفظ طلبيتين في مجموعة واحدة'), findsOneWidget);
     });
 
     testWidgets('with compensation on, a mixed product is refused as today, on one card', (
@@ -1157,13 +1213,13 @@ void main() {
       // Arrange — a second order of ours, split by hand.
       await open(tester);
       await add(tester, 'علب سادة');
-      await tapOn(tester, find.text('إضافة طلبية'));
+      await addOrder(tester);
       await add(tester, 'أكياس سادة', card: 1);
       await type(tester, 'علب سادة', '300');
       await type(tester, 'أكياس سادة', '200');
 
       // Act
-      await save(tester, 'حفظ: 2 طلبيات، مجموعة واحدة');
+      await save(tester, 'حفظ طلبيتين في مجموعة واحدة');
 
       // Assert
       final sent = verify(() => bundles.create(captureAny())).captured.single as NewOrderBundle;
@@ -1179,7 +1235,7 @@ void main() {
       await open(tester);
       await add(tester, 'علب سادة');
       await type(tester, 'علب سادة', '300');
-      await tapOn(tester, find.text('إضافة طلبية'));
+      await addOrder(tester);
 
       // Act
       await save(tester, 'إنشاء الطلبية');
@@ -1260,7 +1316,7 @@ void main() {
       await threeOrders(tester);
 
       // Act
-      await save(tester, 'حفظ: 3 طلبيات، مجموعة واحدة');
+      await save(tester, 'حفظ 3 طلبيات في مجموعة واحدة');
       await tester.pumpAndSettle();
 
       // Assert
@@ -1280,7 +1336,7 @@ void main() {
       await threeOrders(tester, withEmpty: true);
 
       // Act
-      await save(tester, 'حفظ: 3 طلبيات، مجموعة واحدة');
+      await save(tester, 'حفظ 3 طلبيات في مجموعة واحدة');
       await tester.pumpAndSettle();
 
       // Assert
@@ -1313,7 +1369,7 @@ void main() {
       // Arrange — the same boxes on two cards of ours.
       await open(tester);
       await add(tester, 'علب سادة');
-      await tapOn(tester, find.text('إضافة طلبية'));
+      await addOrder(tester);
       await add(tester, 'علب سادة', card: 1);
 
       // Act
@@ -1416,13 +1472,13 @@ void main() {
         when(() => bundles.create(any())).thenAnswer((_) async => const Right(bundle));
         await routed(tester, '/new');
         await add(tester, 'علب سادة');
-        await tapOn(tester, find.text('إضافة طلبية'));
+        await addOrder(tester);
         await add(tester, 'أكياس سادة', card: 1);
         await type(tester, 'علب سادة', '300');
         await type(tester, 'أكياس سادة', '200');
 
         // Act
-        await save(tester, 'حفظ: 2 طلبيات، مجموعة واحدة');
+        await save(tester, 'حفظ طلبيتين في مجموعة واحدة');
         await tester.pumpAndSettle();
 
         // Assert — the form is replaced, not gone to: the opener is still under the bundle, so
@@ -1458,13 +1514,13 @@ void main() {
           },
         );
         await add(tester, 'علب سادة');
-        await tapOn(tester, find.text('إضافة طلبية'));
+        await addOrder(tester);
         await add(tester, 'أكياس سادة', card: 1);
         await type(tester, 'علب سادة', '300');
         await type(tester, 'أكياس سادة', '200');
 
         // Act
-        await save(tester, 'حفظ: 2 طلبيات، مجموعة واحدة');
+        await save(tester, 'حفظ طلبيتين في مجموعة واحدة');
         await tester.pumpAndSettle();
 
         // Assert — back on the opener, holding the first order; the bundle is not opened.
@@ -1503,13 +1559,13 @@ void main() {
         when(() => bundles.addOrders(12, any())).thenAnswer((_) async => const Right(bundle));
         await routed(tester, '/new?bundle=12');
         await add(tester, 'علب سادة');
-        await tapOn(tester, find.text('إضافة طلبية'));
+        await addOrder(tester);
         await add(tester, 'أكياس سادة', card: 1);
         await type(tester, 'علب سادة', '300');
         await type(tester, 'أكياس سادة', '200');
 
         // Act
-        await save(tester, 'حفظ: 2 طلبيات، مجموعة واحدة');
+        await save(tester, 'حفظ طلبيتين في مجموعة واحدة');
         await tester.pumpAndSettle();
 
         // Assert

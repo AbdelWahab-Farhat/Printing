@@ -6,6 +6,7 @@ import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/router/pop_result.dart';
 import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
+import 'package:dayaa/core/utils/arabic_counts.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
@@ -22,6 +23,7 @@ import 'package:dayaa/features/orders/presentation/widgets/delivery_payer_widget
 import 'package:dayaa/features/orders/presentation/widgets/destination_picker_sheet.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_card_form.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_line_row.dart';
+import 'package:dayaa/features/orders/presentation/widgets/order_tabs.dart';
 import 'package:dayaa/features/orders/presentation/widgets/place_picker_tile.dart';
 import 'package:dayaa/features/orders/presentation/widgets/product_picker_sheet.dart';
 import 'package:dayaa/features/orders/usecases/take_order.dart';
@@ -547,6 +549,18 @@ class _NewOrderViewState extends State<_NewOrderView> {
           return;
         }
 
+        // A refused bundle opens the first order the refusal is about: the others are out of
+        // sight behind their tabs, and the clerk should land where the red text is.
+        if (state case TakeOrderFailure() when _sentAsBundle) {
+          final refused = [
+            for (final (index, card) in _sent.indexed)
+              if (state.cardHasErrors(index) && _cards.contains(card)) card,
+          ];
+          if (refused.isNotEmpty) {
+            setState(() => _active = _cards.indexOf(refused.first));
+          }
+        }
+
         // Anything with nowhere on the form to sit — a deactivated customer, a shop that
         // belongs to somebody else, a dropped connection. What is rendered inline is not
         // repeated here.
@@ -664,42 +678,56 @@ class _NewOrderViewState extends State<_NewOrderView> {
                 ),
               ),
 
-              // One card is spread into the list section by section, as the screen always was;
-              // several are drawn whole, each in its frame.
+              // One card is spread into the list section by section, as the screen always was.
+              // Several get a tab each, and only the open one's fields are drawn — straight in
+              // the list under its heading, never boxed inside a frame of their own.
               if (_cards.length == 1) ...[
                 SizedBox(height: 14.h),
                 ..._cardForm(customer, submission, 0, _cards.single).sections(context),
-              ] else
-                for (final (index, card) in _cards.indexed) ...[
-                  SizedBox(height: 14.h),
-                  _framedCard(customer, submission, index, card),
-                ],
+              ] else ...[
+                SizedBox(height: 14.h),
+                OrderSplitNotice(
+                  count: _filled.length,
+                  hasVendorOrder: _cards.any((card) => card.bench == Bench.outside),
+                ),
+                SizedBox(height: 12.h),
+                OrderTabs(
+                  tabs: [
+                    for (final card in _cards)
+                      OrderTabData(
+                        bench: card.bench,
+                        linesCount: card.lines.length,
+                        missing: card.missing,
+                        hasErrors: _hasErrors(card, submission),
+                      ),
+                  ],
+                  active: _active,
+                  onSelect: (index) => setState(() => _active = index),
+                  onAdd: _addCard,
+                ),
+                SizedBox(height: 14.h),
+                _openOrder(customer, submission),
+              ],
 
               // **Under the orders, not above them**: the group is said once for all of them, and a
               // clerk taking one plain order finds every section where it always was. Not asked of
               // a compensation, which is never taken into a bundle.
               if (!_isCompensation) ...[
-                SizedBox(height: 6.h),
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: _addCard,
-                    icon: Icon(AppIcons.add, size: 18.sp),
-                    label: const Text('إضافة طلبية'),
-                    style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                // Several orders add another from the «+» at the end of their tabs.
+                if (_cards.length == 1) ...[
+                  SizedBox(height: 6.h),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: _addCard,
+                      icon: Icon(AppIcons.add, size: 18.sp),
+                      label: const Text('إضافة طلبية'),
+                      style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                    ),
                   ),
-                ),
+                ],
                 SizedBox(height: 6.h),
                 _groupField(),
-              ],
-              if (_filled.length > 1) ...[
-                SizedBox(height: 8.h),
-                Text(
-                  'ستُحفظ كـ ${_filled.length} طلبيات في مجموعة واحدة',
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ),
               ],
             ],
           ),
@@ -708,18 +736,49 @@ class _NewOrderViewState extends State<_NewOrderView> {
           top: false,
           child: Padding(
             padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 12.h),
-            child: AppButton(
-              label: _filled.length > 1
-                  ? 'حفظ: ${_filled.length} طلبيات، مجموعة واحدة'
-                  : 'إنشاء الطلبية',
-              // Busy, not unavailable: AppButton refuses the tap itself while loading.
-              isLoading: submission.isSubmitting,
-              onPressed: _isComplete ? _submit : null,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AppButton(
+                  label: _filled.length > 1
+                      ? 'حفظ ${ordersCount(_filled.length)} في مجموعة واحدة'
+                      : 'إنشاء الطلبية',
+                  // Busy, not unavailable: AppButton refuses the tap itself while loading.
+                  isLoading: submission.isSubmitting,
+                  onPressed: _isComplete ? _submit : null,
+                ),
+                if (_blockers case final blockers?) ...[
+                  SizedBox(height: 6.h),
+                  Text(
+                    blockers,
+                    textAlign: TextAlign.center,
+                    style: context.textTheme.bodySmall?.copyWith(color: context.colorScheme.error),
+                  ),
+                ],
+              ],
             ),
           ),
         ),
       ],
     );
+  }
+
+  /// What keeps the save shut while the screen holds several orders, shown as "complete first:
+  /// order 2 (vendor)". The orders that are not open are out of sight, so the button says what
+  /// they lack rather than leaving the clerk to open each tab to find it. Null for one order,
+  /// which keeps the single-order screen, and once nothing is missing.
+  String? get _blockers {
+    if (_cards.length == 1) return null;
+
+    final parts = [
+      if (_city == null) 'المدينة',
+      for (final (index, card) in _cards.indexed)
+        if (card.missing case final missing when missing.isNotEmpty)
+          'الطلبية ${index + 1} (${missing.join('، ')})',
+    ];
+
+    return parts.isEmpty ? null : 'أكمل أولاً: ${parts.join('، ')}';
   }
 
   /// Which `orders.N` of the last save [card] was — null for a plain `POST /orders`, or for a
@@ -761,18 +820,33 @@ class _NewOrderViewState extends State<_NewOrderView> {
     );
   }
 
-  /// One card of several, in its frame — its number, its bench, and the server's word on it.
-  Widget _framedCard(Customer customer, TakeOrderState submission, int index, OrderCardDraft card) {
+  /// Whether the last save was refused for anything on [card].
+  bool _hasErrors(OrderCardDraft card, TakeOrderState submission) {
     final errorCard = _errorCardOf(card);
 
-    return OrderCardFrame(
-      // Keyed by the card, so removing one does not hand its fields to the card below it.
+    return errorCard != null && submission.cardHasErrors(errorCard);
+  }
+
+  /// The open order of several: its heading, then its fields straight under it.
+  Widget _openOrder(Customer customer, TakeOrderState submission) {
+    final card = _cards[_active];
+
+    // Keyed by the card, so switching tabs never hands one order's fields to another.
+    return KeyedSubtree(
       key: ObjectKey(card),
-      number: index + 1,
-      bench: card.bench,
-      hasErrors: errorCard != null && submission.cardHasErrors(errorCard),
-      onRemove: card.lines.isEmpty ? () => _removeCard(card) : null,
-      child: _cardForm(customer, submission, index, card),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          OpenOrderHeading(
+            number: _active + 1,
+            bench: card.bench,
+            hasErrors: _hasErrors(card, submission),
+            onRemove: card.lines.isEmpty ? () => _removeCard(card) : null,
+          ),
+          SizedBox(height: 14.h),
+          _cardForm(customer, submission, _active, card),
+        ],
+      ),
     );
   }
 
