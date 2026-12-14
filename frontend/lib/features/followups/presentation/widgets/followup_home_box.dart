@@ -202,9 +202,10 @@ class _NextCustomers extends StatelessWidget {
                     task.isLate ? '${task.reason.label} — متأخرة' : task.reason.label,
                     style: context.textTheme.bodySmall?.copyWith(
                       fontWeight: task.isLate ? FontWeight.w700 : null,
-                      color: task.isLate
-                          ? BoardPalette.late(scheme.brightness).color
-                          : scheme.onSurfaceVariant,
+                      // The theme's error red, not the board's late red: this is small text,
+                      // and the board's light red reads 4.4:1 on the inset, under the 4.5:1
+                      // small text needs (dashboard.md §8).
+                      color: task.isLate ? scheme.error : scheme.onSurfaceVariant,
                     ),
                   ),
                 ],
