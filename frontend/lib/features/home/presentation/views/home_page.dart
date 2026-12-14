@@ -107,12 +107,6 @@ class _HomeView extends StatelessWidget {
                 QuickActions(actions: actions),
                 SizedBox(height: 20.h),
               ],
-              // «متابعة العملاء» — the caller's own queue for today (CUSTOMER-FOLLOWUP-PLAN.md),
-              // above the shop-wide boards like the other one-person queues.
-              if (_showsFollowups) ...[
-                FollowupHomeBox(onOpen: () => _openFollowups(context)),
-                SizedBox(height: 20.h),
-              ],
               // The branch counter's board (INSTANT-ORDERS-PLAN.md §11): the search, then
               // «البيع الفوري» for whoever may sell, and — for counter staff only — the instant
               // counters. Whoever also runs the workshop reads those counters in the «الطلبات
@@ -140,6 +134,12 @@ class _HomeView extends StatelessWidget {
                   SizedBox(height: 24.h),
                 ],
                 if (!board.canCreate && !_isCounterOnly(summary)) SizedBox(height: 8.h),
+              ],
+              // Counter staff never get the shop boards below, so their follow-up box closes the
+              // counter layout instead of sitting above «تحتاج إلى متابعة».
+              if (_isCounterOnly(summary) && _showsFollowups) ...[
+                FollowupHomeBox(onOpen: () => _openFollowups(context)),
+                SizedBox(height: 24.h),
               ],
               // **The counter layout ends there** (§11): an employee who sells but does not run
               // the workshop has no use for the shop-wide boards below — and hiding them hides
@@ -214,6 +214,12 @@ class _HomeView extends StatelessWidget {
                 ),
               ),
               SizedBox(height: 24.h),
+              // «متابعة العملاء» — the caller's own calls for today (CUSTOMER-FOLLOWUP-PLAN.md),
+              // first among the queues to work through: the owner's choice of 2026-12-14.
+              if (_showsFollowups) ...[
+                FollowupHomeBox(onOpen: () => _openFollowups(context)),
+                SizedBox(height: alerts.hasRows ? 16.h : 24.h),
+              ],
               // «تحتاج إلى متابعة» (dashboard.md §4): the three queues somebody works through,
               // above the two boards that split every order along their axes.
               if (alerts.hasRows) ...[alerts, SizedBox(height: 24.h)],
@@ -371,9 +377,14 @@ class _OrderSearchBox extends StatelessWidget {
             children: [
               Icon(AppIcons.search, color: scheme.onSurfaceVariant),
               SizedBox(width: 10.w),
-              Text(
-                'البحث عن طلب: الكود أو الهاتف',
-                style: context.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+              // Flexible, so a large text size ends the hint in «…» instead of past the box.
+              Expanded(
+                child: Text(
+                  'البحث عن طلب: الكود أو الهاتف',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                ),
               ),
             ],
           ),
