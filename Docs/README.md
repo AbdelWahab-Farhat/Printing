@@ -112,6 +112,12 @@ A document that plans the app side of an already-built API ends in `-FRONTEND-IN
 | [EMPLOYEE-WALLET-DESIGN.md](employees/EMPLOYEE-WALLET-DESIGN.md) | محفظة الموظف — الإيداع والمستحق والسحب، متزامنةً مع الخزينة. الخادم والشاشات مبنيّان على فرع، ولم يُجرَّبا على هاتف. |
 | [SERVICE-PAY-DESIGN.md](employees/SERVICE-PAY-DESIGN.md) | خدمات الموظفين وأجر التصميم — السعر المقترح للمصمم، والأجر على التذكرة الذي يدخل محفظته عند الاعتماد. |
 
+## [home/](home/)
+
+| Document | |
+|---|---|
+| [HOME-DASHBOARD-DESIGN.md](home/HOME-DASHBOARD-DESIGN.md) | الرئيسية الجديدة — ترتيبها، ألوان الحالات وأيقوناتها، «تحتاج إلى متابعة»، وحفظ الطي. وثيقة المهمة كما وصلت، وملحق بقرارات التنفيذ. **مُنفَّذ.** |
+
 ## [internal-tickets/](internal-tickets/)
 
 | Document | |
