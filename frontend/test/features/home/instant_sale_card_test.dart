@@ -142,6 +142,32 @@ void main() {
     expect(find.text('\u206630 – 36.5\u2069 د.ل / كجم'), findsOneWidget);
   });
 
+  testWidgets('a product priced on some sizes only never shows one price as everyone\'s (QA31)', (
+    tester,
+  ) async {
+    // Arrange — one size at 36, the other still awaiting a price.
+    final partly = InstantProduct(
+      id: 9,
+      name: 'أكياس جديدة',
+      unitLabel: 'كجم',
+      variants: [size(1, 'صغير', 25, 35, '36.000'), size(2, 'كبير', 45, 50, null)],
+    );
+    await tester.pumpWidget(
+      host(InstantSaleCard(board: boardWith([partly]), onNewOrder: () {}, layout: layout)),
+    );
+
+    // Act - Assert — open: each size states its own price, the unpriced one says so.
+    expect(find.text('السعر حسب المقاس'), findsOneWidget);
+    expect(find.text('36 د.ل'), findsOneWidget);
+    expect(find.text('غير مسعّر'), findsOneWidget);
+
+    // Act - Assert — folded: no single figure, and no unit hung on words.
+    await tester.tap(find.text('البيع الفوري'));
+    await tester.pumpAndSettle();
+    expect(find.text('36 د.ل / كجم'), findsNothing);
+    expect(find.text('السعر حسب المقاس'), findsOneWidget);
+  });
+
   testWidgets('a second product appears without any change to the card (QA30)', (tester) async {
     // Arrange - Act
     final printed = bags.copyWith(id: 9, name: 'أكياس هدايا');

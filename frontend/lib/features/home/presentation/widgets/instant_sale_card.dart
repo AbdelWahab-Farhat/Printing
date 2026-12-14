@@ -81,6 +81,9 @@ class InstantSaleCard extends StatelessWidget {
               AppButton(
                 label: 'طلب فوري',
                 icon: LucideIcons.plus,
+                // Taller with the reader's text size: the button's own 54 fits its label at the
+                // ordinary size only, and cut it at the bottom on a small phone (QA34).
+                height: 54.h * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
                 // Drawn disabled rather than hidden, with the reason under it: an employee with
                 // the grant and no branch should learn why, not wonder where the button went.
                 onPressed: board.canSell ? onNewOrder : null,
@@ -207,33 +210,37 @@ class _ProductDetail extends StatelessWidget {
                     ],
                   ),
                 ),
-                SizedBox(width: 12.w),
-                _PriceBox(
-                  rowWidth: constraints.maxWidth,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        price.amount,
-                        maxLines: 1,
-                        softWrap: false,
-                        style: context.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: scheme.primary,
-                        ),
-                      ),
-                      if (product.unitLabel.isNotEmpty)
+                // Partly priced: the caption already says the price goes by size and each tile
+                // states its own, so a big «السعر حسب المقاس» would only repeat it.
+                if (price.isFigure || price.isUniform) ...[
+                  SizedBox(width: 12.w),
+                  _PriceBox(
+                    rowWidth: constraints.maxWidth,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
                         Text(
-                          'لكل ${product.unitLabel}',
+                          price.amount,
                           maxLines: 1,
                           softWrap: false,
-                          style: context.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
+                          style: context.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: scheme.primary,
                           ),
                         ),
-                    ],
+                        if (product.unitLabel.isNotEmpty)
+                          Text(
+                            'لكل ${product.unitLabel}',
+                            maxLines: 1,
+                            softWrap: false,
+                            style: context.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
+                ],
               ],
             ),
           ),
@@ -355,33 +362,43 @@ class _OneLine extends StatelessWidget {
 /// when they differ.
 @immutable
 class ProductPrice {
-  const ProductPrice._({required this.amount, required this.isUniform});
+  const ProductPrice._({required this.amount, required this.isUniform, this.isFigure = true});
 
   factory ProductPrice.of(InstantProduct product) {
     final priced = [for (final variant in product.variants) ?variant.unitPrice];
-    if (priced.isEmpty) return const ProductPrice._(amount: 'غير مسعّر', isUniform: true);
+    if (priced.isEmpty) {
+      return const ProductPrice._(amount: 'غير مسعّر', isUniform: true, isFigure: false);
+    }
+
+    // Some sizes priced and some not: no figure is true of the product, so the folded line
+    // says the price goes by size and the open card lists each one (dashboard.md §3, QA31).
+    if (priced.length != product.variants.length) {
+      return const ProductPrice._(amount: 'السعر حسب المقاس', isUniform: false, isFigure: false);
+    }
 
     // Compared as numbers, drawn as the server's own strings: «36.000» and «36» are one price.
     priced.sort((a, b) => (double.tryParse(a) ?? 0).compareTo(double.tryParse(b) ?? 0));
     final low = priced.first.grouped;
     final high = priced.last.grouped;
-    final uniform = low == high && priced.length == product.variants.length;
 
     // The range sits in an LTR isolate so «30 – 36» keeps its order inside the Arabic line.
     return ProductPrice._(
       amount: low == high ? '$low د.ل' : '\u2066$low – $high\u2069 د.ل',
-      isUniform: uniform,
+      isUniform: low == high,
     );
   }
 
-  /// «36 د.ل» or «30 – 36 د.ل».
+  /// «36 د.ل», «30 – 36 د.ل», or words when no figure is true of every size.
   final String amount;
 
   /// Whether one price is true of every size.
   final bool isUniform;
 
+  /// Whether [amount] is a figure at all, and so takes a unit.
+  final bool isFigure;
+
   /// «36 د.ل / كجم».
-  String withUnit(String unit) => unit.isEmpty ? amount : '$amount / $unit';
+  String withUnit(String unit) => unit.isEmpty || !isFigure ? amount : '$amount / $unit';
 }
 
 /// «مقاس واحد»، «مقاسان»، «3 مقاسات»، «11 مقاساً» — the count read the way Arabic counts.
