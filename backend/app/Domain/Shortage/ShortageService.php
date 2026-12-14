@@ -16,6 +16,7 @@ use App\Domain\Shortage\Actions\UpdateShortage;
 use App\Domain\Shortage\DTOs\ShortageData;
 use App\Domain\Shortage\DTOs\ShortageSupplyData;
 use App\Domain\Shortage\Enums\ShortageStatus;
+use App\Domain\Shortage\Enums\SupplyKind;
 use App\Domain\Shortage\Models\Shortage;
 use App\Domain\Shortage\Models\ShortageSupply;
 use App\Domain\Shortage\Queries\ShortageFilters;
@@ -47,6 +48,22 @@ class ShortageService
         private readonly ShortageListQuery $listQuery,
         private readonly ShortageStatusCountsQuery $statusCountsQuery,
     ) {}
+
+    /**
+     * Whether money is standing on any of this order's shortages — a purchase not reversed.
+     *
+     * Asked by the controller before «تراجع عن الحالة» takes an order back out of «نواقص»:
+     * withdrawing the shortage would leave a purchase pointing at nothing (ORDER-STATUS-UNDO.md).
+     */
+    public function hasPurchasesForOrder(int $orderId): bool
+    {
+        return ShortageSupply::query()
+            ->where('kind', SupplyKind::Purchased->value)
+            ->whereNull('reverses_supply_id')
+            ->whereDoesntHave('reversedBy')
+            ->whereHas('shortage', fn ($query) => $query->where('order_id', $orderId))
+            ->exists();
+    }
 
     /**
      * @return LengthAwarePaginator<int, Shortage>

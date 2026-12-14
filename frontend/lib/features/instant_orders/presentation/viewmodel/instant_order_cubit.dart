@@ -4,6 +4,9 @@ import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/utils/uuid.dart';
 import 'package:dayaa/features/instant_orders/models/instant_models.dart';
 import 'package:dayaa/features/instant_orders/repositories/instant_order_repository.dart';
+import 'package:dayaa/features/instant_prices/models/instant_prices.dart';
+import 'package:dayaa/features/instant_prices/usecases/acknowledge_instant_prices.dart';
+import 'package:dayaa/features/instant_prices/usecases/get_instant_prices.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,6 +28,8 @@ class InstantOrderState {
     this.submitFailure,
     this.result,
     this.updated,
+    this.priceChange,
+    this.unreadPrices = const {},
   });
 
   final bool isLoading;
@@ -46,6 +51,14 @@ class InstantOrderState {
 
   /// Set once an edit was saved.
   final Order? updated;
+
+  /// «تغير السعر أثناء إنشاء الطلب»: the server refused the order at the prices shown, and these
+  /// are the new ones. Nothing was written and everything typed is still here (spec §9).
+  final InstantPriceChange? priceChange;
+
+  /// Products whose price changed since this employee last confirmed reading it, by product id
+  /// — asked to be confirmed before an order with them is sent (spec §6).
+  final Map<int, InstantPriceProduct> unreadPrices;
 
   SellingBranch? get branch => branches.where((branch) => branch.id == branchId).firstOrNull;
 
@@ -71,6 +84,9 @@ class InstantOrderState {
     bool clearSubmitFailure = false,
     InstantOrderResult? result,
     Order? updated,
+    InstantPriceChange? priceChange,
+    bool clearPriceChange = false,
+    Map<int, InstantPriceProduct>? unreadPrices,
   }) {
     return InstantOrderState(
       isLoading: isLoading ?? this.isLoading,
@@ -86,6 +102,8 @@ class InstantOrderState {
       submitFailure: clearSubmitFailure ? null : (submitFailure ?? this.submitFailure),
       result: result ?? this.result,
       updated: updated ?? this.updated,
+      priceChange: clearPriceChange ? null : (priceChange ?? this.priceChange),
+      unreadPrices: unreadPrices ?? this.unreadPrices,
     );
   }
 }
@@ -104,11 +122,23 @@ class InstantOrderState {
 /// **On an edit** the branch and the customer are fixed (§16-4): only the lines, the discount
 /// and the notes move, and what the order already holds counts as free to it.
 class InstantOrderCubit extends Cubit<InstantOrderState> {
-  InstantOrderCubit({required InstantOrderRepository repository, this.editing})
-    : _repository = repository,
-      super(const InstantOrderState());
+  InstantOrderCubit({
+    required InstantOrderRepository repository,
+    this.editing,
+    GetInstantPrices? getPrices,
+    AcknowledgeInstantPrices? acknowledgePrices,
+  }) : _repository = repository,
+       _getPrices = getPrices,
+       _acknowledgePrices = acknowledgePrices,
+       super(const InstantOrderState());
 
   final InstantOrderRepository _repository;
+  final GetInstantPrices? _getPrices;
+  final AcknowledgeInstantPrices? _acknowledgePrices;
+
+  /// New prices the employee accepted from «تغير السعر أثناء إنشاء الطلب», by size — sent as
+  /// the expected price until the line changes again.
+  final Map<int, String> _accepted = {};
 
   /// The order being edited, or null for a new sale.
   final Order? editing;
@@ -121,6 +151,7 @@ class InstantOrderCubit extends Cubit<InstantOrderState> {
 
   Future<void> load() async {
     emit(state.copyWith(isLoading: true));
+    unawaited(_loadUnreadPrices());
 
     final result = await _repository.branches();
 
@@ -151,6 +182,68 @@ class InstantOrderCubit extends Cubit<InstantOrderState> {
       },
     );
   }
+
+  /// Which products changed price since this employee last confirmed reading them. A failure
+  /// says nothing: the server's own check at submit still guards the price.
+  Future<void> _loadUnreadPrices() async {
+    final getPrices = _getPrices;
+    if (getPrices == null) return;
+
+    final result = await getPrices();
+    if (isClosed) return;
+
+    result.fold((_) {}, (board) {
+      emit(
+        state.copyWith(
+          unreadPrices: {
+            for (final product in board.products)
+              if (product.needsAcknowledgement && !product.isNew) product.id: product,
+          },
+        ),
+      );
+    });
+  }
+
+  /// The products on this order whose new price the employee has not confirmed reading.
+  List<InstantPriceProduct> get unreadOnOrder {
+    final ids = {for (final line in state.lines) line.productId};
+
+    return [
+      for (final product in state.unreadPrices.values)
+        if (ids.contains(product.id)) product,
+    ];
+  }
+
+  /// The employee confirmed the new prices before sending the order: recorded as read, as if
+  /// pressed on the home screen. A failure there does not hold the order up.
+  void confirmUnread() {
+    final acknowledge = _acknowledgePrices;
+
+    for (final product in unreadOnOrder) {
+      if (acknowledge != null) unawaited(acknowledge(product));
+    }
+
+    emit(state.copyWith(unreadPrices: const {}));
+  }
+
+  /// «اعتماد السعر الجديد»: the new prices become the ones expected, and the catalogue is read
+  /// again so the estimate on screen shows them. The page sends the order again.
+  void acceptNewPrices() {
+    final change = state.priceChange;
+    if (change == null) return;
+
+    for (final line in change.lines) {
+      _accepted[line.variantId] = line.unitPrice;
+    }
+
+    emit(state.copyWith(clearPriceChange: true));
+
+    final branchId = state.branchId;
+    if (branchId != null) unawaited(_loadCatalogue(branchId));
+  }
+
+  /// «العودة لمراجعة الطلب»: back to the form, everything typed kept.
+  void dismissPriceChange() => emit(state.copyWith(clearPriceChange: true));
 
   Future<void> chooseBranch(int branchId) async {
     if (editing != null || branchId == state.branchId) return;
@@ -204,6 +297,8 @@ class InstantOrderCubit extends Cubit<InstantOrderState> {
     final lines = [...state.lines];
     final index = lines.indexWhere((line) => line.variantId == variant.id);
 
+    _accepted.remove(variant.id);
+
     if (index >= 0) {
       lines[index] = lines[index].withQuantity(lines[index].quantity + quantity);
     } else {
@@ -224,6 +319,7 @@ class InstantOrderCubit extends Cubit<InstantOrderState> {
 
   void setQuantity(int index, double quantity) {
     final lines = [...state.lines];
+    _accepted.remove(lines[index].variantId);
     lines[index] = lines[index].withQuantity(quantity);
 
     emit(state.copyWith(lines: lines, clearSubmitFailure: true));
@@ -276,12 +372,14 @@ class InstantOrderCubit extends Cubit<InstantOrderState> {
 
     if (state.isSubmitting || branchId == null || state.lines.isEmpty) return;
 
-    emit(state.copyWith(isSubmitting: true, clearSubmitFailure: true));
+    emit(state.copyWith(isSubmitting: true, clearSubmitFailure: true, clearPriceChange: true));
+
+    final lines = [for (final line in state.lines) line.withExpectedPrice(_shownPrice(line))];
 
     if (order != null) {
       final result = await _repository.update(
         order.id,
-        lines: state.lines,
+        lines: lines,
         discount: discount,
         notes: notes,
       );
@@ -289,7 +387,7 @@ class InstantOrderCubit extends Cubit<InstantOrderState> {
       if (isClosed) return;
 
       result.fold(
-        (failure) => emit(state.copyWith(isSubmitting: false, submitFailure: failure)),
+        _refused,
         (saved) => emit(state.copyWith(isSubmitting: false, updated: saved)),
       );
 
@@ -303,7 +401,7 @@ class InstantOrderCubit extends Cubit<InstantOrderState> {
       name: name,
       cityId: cityId,
       regionId: regionId,
-      lines: state.lines,
+      lines: lines,
       discount: discount,
       notes: notes,
     );
@@ -311,9 +409,34 @@ class InstantOrderCubit extends Cubit<InstantOrderState> {
     if (isClosed) return;
 
     result.fold(
-      (failure) => emit(state.copyWith(isSubmitting: false, submitFailure: failure)),
+      _refused,
       (taken) => emit(state.copyWith(isSubmitting: false, result: taken)),
     );
+  }
+
+  /// A refusal: the new prices when that is what it was, the server's sentence otherwise.
+  void _refused(Failure failure) {
+    final change = InstantPriceChange.from(failure);
+
+    emit(
+      change == null
+          ? state.copyWith(isSubmitting: false, submitFailure: failure)
+          : state.copyWith(isSubmitting: false, priceChange: change),
+    );
+  }
+
+  /// The unit price this line was shown at: the one accepted from a price change, else the
+  /// catalogue's at its quantity — three places, as the server writes prices. Null when the
+  /// screen showed none (a kept line whose size is no longer sold), and then nothing is checked.
+  String? _shownPrice(InstantLine line) {
+    final accepted = _accepted[line.variantId];
+    if (accepted != null) return accepted;
+
+    return state.catalogue
+        ?.find(line.variantId)
+        ?.variant
+        .unitPriceFor(line.quantity)
+        ?.toStringAsFixed(3);
   }
 
   Map<int, double> get _heldByOrder {

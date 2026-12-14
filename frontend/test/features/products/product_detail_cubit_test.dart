@@ -4,6 +4,7 @@ import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/features/products/models/product.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/product_detail_cubit.dart';
 import 'package:dayaa/features/products/repositories/product_repository.dart';
+import 'package:dayaa/features/products/usecases/archive_product.dart';
 import 'package:dayaa/features/products/usecases/get_product.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -69,6 +70,7 @@ void main() {
     cubit = ProductDetailCubit(
       productId: productId,
       getProduct: GetProduct(repository),
+      archiveProduct: ArchiveProduct(repository),
     );
   });
 
@@ -183,5 +185,55 @@ void main() {
 
     // Assert — it never left `loading`, and nothing threw.
     expect(cubit.state, const ProductDetailState.loading());
+  });
+
+  // ─────────────────────── archiving ───────────────────────
+
+  test('archiving shows the product as the server archived it, ready to hand back', () async {
+    // Arrange
+    final archived = product.copyWith(archivedAt: DateTime.utc(2026, 11, 30));
+    when(() => repository.product(any())).thenAnswer((_) async => const Right(product));
+    when(() => repository.archive(any())).thenAnswer((_) async => Right(archived));
+    await cubit.load();
+
+    // Act
+    final failure = await cubit.archive();
+
+    // Assert — the stamped row is what the catalogue behind is handed, and drops.
+    expect(failure, isNull);
+    expect(cubit.state.product?.isArchived, isTrue);
+    verify(() => repository.archive(productId)).called(1);
+  });
+
+  test("a refusal comes back as the server's sentence and leaves the product as it was", () async {
+    // Arrange
+    const refusal = Failure.server(message: 'لا يمكن حذف «كيس شحن» لارتباطه بـ: طلبيات.');
+    when(() => repository.product(any())).thenAnswer((_) async => const Right(product));
+    when(() => repository.archive(any())).thenAnswer((_) async => const Left(refusal));
+    await cubit.load();
+
+    // Act
+    final failure = await cubit.archive();
+
+    // Assert
+    expect(failure, refusal);
+    expect(cubit.state, const ProductDetailState.loaded(product));
+  });
+
+  test('a second tap while the first archive is in flight sends nothing', () async {
+    // Arrange
+    when(() => repository.product(any())).thenAnswer((_) async => const Right(product));
+    when(() => repository.archive(any())).thenAnswer((_) async {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+
+      return Right(product.copyWith(archivedAt: DateTime.utc(2026, 11, 30)));
+    });
+    await cubit.load();
+
+    // Act
+    await Future.wait([cubit.archive(), cubit.archive()]);
+
+    // Assert
+    verify(() => repository.archive(productId)).called(1);
   });
 }

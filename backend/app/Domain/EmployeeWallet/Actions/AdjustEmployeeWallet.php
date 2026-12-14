@@ -22,7 +22,11 @@ use InvalidArgumentException;
  * «تعديل الرصيد» — رصيدٌ صُحّح باليد بسبب، ممن يملك الصلاحية. وهو باب الرصيد الافتتاحي يوم الإطلاق.
  *
  * **لا مال يتحرك**، فأثره الوحيد على «أرصدة محافظ الموظفين»: الزيادة دَينٌ أكبر (`out`)، والنقص أصغر
- * (`in`). والحساب يبقى سالبَ مجموع المحافظ. ولا ينزل النقصُ بالمحفظة تحت الصفر.
+ * (`in`). والحساب يبقى سالبَ مجموع المحافظ.
+ *
+ * **A debit stops at zero** unless `$mayGoBelowZero` — the caller holds `users.wallet.below_zero`
+ * (EMPLOYEE-WALLET-DESIGN §١٥). Then the wallet may go negative: the employee owes the company,
+ * and the next salary or credit fills that first.
  */
 final class AdjustEmployeeWallet
 {
@@ -40,6 +44,7 @@ final class AdjustEmployeeWallet
         string $reason,
         ?string $clientToken,
         ?int $actorId,
+        bool $mayGoBelowZero = false,
     ): EmployeeWalletEntry {
         if (! Money::isPositive($amount)) {
             throw new InvalidArgumentException('An adjustment moves a positive amount.');
@@ -47,14 +52,14 @@ final class AdjustEmployeeWallet
 
         $type = $credit ? EmployeeWalletEntryType::AdjustmentCredit : EmployeeWalletEntryType::AdjustmentDebit;
 
-        return DB::transaction(function () use ($userId, $amount, $credit, $reason, $clientToken, $actorId, $type): EmployeeWalletEntry {
+        return DB::transaction(function () use ($userId, $amount, $credit, $reason, $clientToken, $actorId, $type, $mayGoBelowZero): EmployeeWalletEntry {
             $employee = $this->access->lockEmployee($userId);
 
             if (($sent = ($this->sent)($userId, $clientToken, $type)) !== null) {
                 return $sent;
             }
 
-            if (! $credit) {
+            if (! $credit && ! $mayGoBelowZero) {
                 $balance = $this->balances->of($userId);
 
                 if (bccomp($amount, $balance, Money::SCALE) > 0) {

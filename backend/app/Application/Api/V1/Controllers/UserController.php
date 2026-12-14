@@ -10,6 +10,7 @@ use App\Application\Api\V1\Requests\SetActivationRequest;
 use App\Application\Api\V1\Requests\User\SetEmployeeServicePriceRequest;
 use App\Application\Api\V1\Requests\User\SetUserAutoSalaryRequest;
 use App\Application\Api\V1\Requests\User\SetUserPasswordRequest;
+use App\Application\Api\V1\Requests\User\SetUserPhotoRequest;
 use App\Application\Api\V1\Requests\User\SetUserSalaryRequest;
 use App\Application\Api\V1\Requests\User\StoreUserRequest;
 use App\Application\Api\V1\Requests\User\SyncUserRolesRequest;
@@ -18,6 +19,8 @@ use App\Application\Api\V1\Resources\UserResource;
 use App\Application\Controller;
 use App\Domain\Audit\AuditService;
 use App\Domain\Identity\AccessService;
+use App\Domain\Identity\Actions\RemoveUserPhoto;
+use App\Domain\Identity\Actions\SetUserPhoto;
 use App\Domain\Identity\Enums\EmployeeServiceType;
 use App\Domain\Identity\Enums\PermissionName;
 use App\Domain\Identity\Models\User;
@@ -228,6 +231,33 @@ class UserController extends Controller
         $row = $this->access->serviceRow($user, $service) ?? throw new NotFoundHttpException;
 
         return $this->auditTrailResponse($request, $row, $audit);
+    }
+
+    /**
+     * Set an employee's profile photo
+     *
+     * Multipart, field `photo`. For a manager replacing an unsuitable photo or setting one for a
+     * colleague who rarely opens the app; employees set their own through `auth/me/photo`.
+     */
+    public function setPhoto(SetUserPhotoRequest $request, User $user, SetUserPhoto $setPhoto): JsonResponse
+    {
+        return $this->success(
+            new UserResource($setPhoto($user, $request->file('photo'))->load('roles')),
+            'تم حفظ الصورة الشخصية',
+        );
+    }
+
+    /**
+     * Remove an employee's profile photo
+     *
+     * Idempotent: an account with no photo is already in the state this asks for.
+     */
+    public function removePhoto(User $user, RemoveUserPhoto $removePhoto): JsonResponse
+    {
+        return $this->success(
+            new UserResource($removePhoto($user)->load('roles')),
+            'تم حذف الصورة الشخصية',
+        );
     }
 
     /**

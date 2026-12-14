@@ -6,6 +6,7 @@ import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
+import 'package:dayaa/core/widgets/profile_photo_sheet.dart';
 import 'package:dayaa/features/customers/presentation/widgets/customer_picker_sheet.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/my_wallet_row.dart';
@@ -16,11 +17,12 @@ import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
 import 'package:dayaa/features/home/presentation/widgets/employee_card.dart';
 import 'package:dayaa/features/home/presentation/widgets/follow_up_alerts.dart';
-import 'package:dayaa/features/home/presentation/widgets/instant_sale_card.dart';
 import 'package:dayaa/features/home/presentation/widgets/payment_board.dart';
 import 'package:dayaa/features/home/presentation/widgets/quick_actions.dart';
 import 'package:dayaa/features/home/presentation/widgets/status_board.dart';
 import 'package:dayaa/features/home/presentation/widgets/summary_tiles.dart';
+import 'package:dayaa/features/instant_prices/presentation/viewmodel/instant_prices_cubit.dart';
+import 'package:dayaa/features/instant_prices/presentation/widgets/instant_sale_section.dart';
 import 'package:dayaa/features/internal_tickets/presentation/viewmodel/internal_tickets_home_cubit.dart';
 import 'package:dayaa/features/internal_tickets/presentation/widgets/internal_tickets_card_section.dart';
 import 'package:dayaa/features/notifications/presentation/widgets/notification_bell.dart';
@@ -55,6 +57,10 @@ class HomePage extends StatelessWidget {
         // «متابعة العملاء» — only for those who get a daily list; nobody else sends the request.
         if (_HomeView.getsFollowupTasks)
           BlocProvider<FollowupTodayCubit>(create: (_) => sl<FollowupTodayCubit>()..load()),
+        // «البيع الفوري» — the prices, for everybody who sells instantly: counter staff and the
+        // managers above them (owner's call, 2026-12-02). Asked with the home, not after it.
+        if (_HomeView.seesInstantPrices)
+          BlocProvider<InstantPricesCubit>(create: (_) => sl<InstantPricesCubit>()..load()),
       ],
       // The follow-up box is today's only: read again when the app comes back on a later day.
       child: _HomeView.getsFollowupTasks
@@ -69,6 +75,11 @@ class _HomeView extends StatefulWidget {
 
   @override
   State<_HomeView> createState() => _HomeViewState();
+
+  /// Whether this reader sells instantly, and so sees «البيع الفوري»'s prices: with its
+  /// counters for counter staff, without them for whoever also runs the workshop (owner's call,
+  /// 2026-12-02).
+  static bool get seesInstantPrices => sl<Session>().can(AppPermission.createInstantOrders);
 
   /// Whether this reader is handed follow-up tasks: holds the work grant and is not an
   /// administrator — who passes every check but is never given tasks, and would only ever see
@@ -137,6 +148,7 @@ class _HomeViewState extends State<_HomeView> {
         context.read<InternalTicketsHomeCubit>().load(),
         context.read<MyWalletCubit>().load(),
         if (_HomeView.getsFollowupTasks) context.read<FollowupTodayCubit>().load(),
+        if (_HomeView.seesInstantPrices) context.read<InstantPricesCubit>().refresh(),
       ]);
     } finally {
       if (mounted) setState(() => _pulling = false);
@@ -188,6 +200,7 @@ class _HomeViewState extends State<_HomeView> {
         // ٢٠٢٦-١٠-٢٣. يُردّ من مكانه بلا فتح المحادثة، وبلا عدّادات.
         EmployeeCard(
           user: user,
+          onChangePhoto: () => _changeMyPhoto(context, hasPhoto: user.photoUrl != null),
           // الجرسُ بجانب الدور، لا في الشريط — كبطاقة بريمولا.
           action: const NotificationBell(onCard: true),
           // سطرُ «محفظتي» تحت رأس البطاقة وفوق التذاكر — الخيار «أ»، ٢٠٢٦-١١-٠٦.
@@ -212,16 +225,22 @@ class _HomeViewState extends State<_HomeView> {
           _OrderSearchBox(onTap: () => context.go(Routes.orders)),
           SizedBox(height: summary.instant == null ? 24.h : 16.h),
         ],
-        // The branch counter's board (INSTANT-ORDERS-PLAN.md §11): «البيع الفوري» for whoever
-        // may sell, and — for counter staff only — the instant counters. Whoever also runs the
-        // workshop reads those counters in the «الطلبات الفورية» tab further down. Absent for
-        // anybody without the instant grant.
+        // «البيع الفوري» (dashboard.md §2 item 5), from the instant-prices feature: the prices,
+        // confirmed by each employee, and «إنشاء طلب فوري», which waits for confirmed prices.
+        // Counter staff also get its «جديدة» and «تم الاستلام» counters (owner's decision 1,
+        // 2026-12-02); whoever also runs the workshop reads the instant counters in the «الطلبات
+        // الفورية» tab further down instead.
         if (summary.instant case final board?) ...[
-          if (board.canCreate) ...[
-            InstantSaleCard(board: board, onNewOrder: () => context.push(Routes.newInstantOrder)),
+          if (_HomeView.seesInstantPrices) ...[
+            InstantSaleSection(
+              board: board,
+              showCounters: _isCounterOnly(summary),
+              onNewOrder: () => context.push(Routes.newInstantOrder),
+              onOpenStatus: (status) => _openInstantOrders(context, status),
+            ),
             SizedBox(height: 24.h),
-          ],
-          if (_isCounterOnly(summary)) ...[
+          ] else if (_isCounterOnly(summary)) ...[
+            // Reads instant orders but may not sell: no prices to confirm, only the counters.
             OrderStatusBoard(
               statuses: const [],
               statusGroups: const [],
@@ -232,8 +251,8 @@ class _HomeViewState extends State<_HomeView> {
               onOpenLate: () => _openLateOrders(context),
             ),
             SizedBox(height: 24.h),
-          ],
-          if (!board.canCreate && !_isCounterOnly(summary)) SizedBox(height: 8.h),
+          ] else
+            SizedBox(height: 8.h),
         ],
         // Counter staff never get the shop boards below, so their follow-up box closes the
         // counter layout instead of sitting above «تحتاج إلى متابعة».
@@ -251,6 +270,24 @@ class _HomeViewState extends State<_HomeView> {
 
   /// Whether this reader gets a daily follow-up list — and so has the box and its Cubit.
   bool get _showsFollowups => _HomeView.getsFollowupTasks;
+
+  /// «الصورة الشخصية» from the card: pick or remove, then upload. Backing out says nothing.
+  Future<void> _changeMyPhoto(BuildContext context, {required bool hasPhoto}) async {
+    final cubit = context.read<HomeCubit>();
+    final change = await pickProfilePhotoChange(context, hasPhoto: hasPhoto);
+    if (change == null || !context.mounted) return;
+
+    final failure = await cubit.changePhoto(change);
+    if (!context.mounted) return;
+
+    if (failure != null) {
+      context.showFailure(failure);
+    } else {
+      context.showSuccess(
+        change is RemoveProfilePhoto ? 'تم حذف الصورة الشخصية' : 'تم حفظ الصورة الشخصية',
+      );
+    }
+  }
 
   /// Opens «مهام اليوم», and reads the box again on the way back: calls made there change it.
   Future<void> _openFollowups(BuildContext context) async {

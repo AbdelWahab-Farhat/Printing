@@ -60,6 +60,8 @@ class TreasuryOperationResource extends JsonResource
             'is_reversed' => $reversed,
             'is_reversible' => $this->type->isReversibleByHand() && ! $this->isReversal() && ! $reversed,
             'reverses_operation_id' => $this->reverses_operation_id,
+            // «تصحيح حركة مالية»: the line whose money it moved to the party (§٢٦).
+            'corrects_movement_id' => $this->corrects_movement_id,
 
             'recorder' => $this->whenLoaded('recorder', fn (): ?array => $this->recorder === null ? null : [
                 'id' => $this->recorder->id,

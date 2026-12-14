@@ -24,15 +24,11 @@ class HomeLayout extends ChangeNotifier {
   final Session _session;
   int? _owner;
 
-  bool _instantExpanded = true;
   StatusBoardMode _mode = StatusBoardMode.grouped;
   StatusBoardTab _tab = StatusBoardTab.booking;
   final Map<StatusBoardTab, Set<String>> _expanded = {
     for (final tab in StatusBoardTab.values) tab: <String>{},
   };
-
-  /// Whether «البيع الفوري» shows its sizes. Open on a new session.
-  bool get instantExpanded => _instantExpanded;
 
   StatusBoardMode get mode => _mode;
 
@@ -40,11 +36,6 @@ class HomeLayout extends ChangeNotifier {
 
   /// Whether a section of [tab] is open, by its stable key — never by its position.
   bool isExpanded(StatusBoardTab tab, String groupKey) => _expanded[tab]!.contains(groupKey);
-
-  void toggleInstant() {
-    _instantExpanded = !_instantExpanded;
-    notifyListeners();
-  }
 
   void selectTab(StatusBoardTab tab) {
     if (tab == _tab) return;
@@ -75,7 +66,6 @@ class HomeLayout extends ChangeNotifier {
   /// The defaults of a new session.
   @visibleForTesting
   void reset() {
-    _instantExpanded = true;
     _mode = StatusBoardMode.grouped;
     _tab = StatusBoardTab.booking;
     for (final open in _expanded.values) {

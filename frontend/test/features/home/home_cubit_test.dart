@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/core/widgets/profile_photo_sheet.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/auth/repositories/auth_repository.dart';
+import 'package:dayaa/features/auth/usecases/change_my_photo.dart';
 import 'package:dayaa/features/auth/usecases/get_current_user.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
@@ -42,6 +44,7 @@ void main() {
     cubit = HomeCubit(
       getCurrentUser: GetCurrentUser(authRepository),
       getHomeSummary: GetHomeSummary(homeRepository),
+      changeMyPhoto: ChangeMyPhoto(authRepository),
     );
   });
 
@@ -247,6 +250,49 @@ void main() {
       // Assert
       expect(cubit.state, const HomeState.loaded(user: user, summary: newer));
     });
+  });
+
+  group('changePhoto', () {
+    const withPhoto = AuthUser(
+      id: 2,
+      name: 'موظف',
+      phone: '0911000001',
+      employeeCode: '1002',
+      photoUrl: 'https://example.test/users/2/a.jpg',
+    );
+
+    blocTest<HomeCubit, HomeState>(
+      'redraws the card with the account the server answered, numbers untouched',
+      setUp: () {
+        // Arrange
+        when(() => authRepository.removeMyPhoto()).thenAnswer((_) async => right(user));
+      },
+      build: () => cubit,
+      seed: () => const HomeState.loaded(user: withPhoto, summary: summary),
+      // Act
+      act: (cubit) async => expect(await cubit.changePhoto(const RemoveProfilePhoto()), isNull),
+      // Assert
+      expect: () => const [HomeState.loaded(user: user, summary: summary)],
+    );
+
+    blocTest<HomeCubit, HomeState>(
+      'answers the failure and leaves the screen as it was',
+      setUp: () {
+        // Arrange
+        when(
+          () => authRepository.removeMyPhoto(),
+        ).thenAnswer((_) async => left(const Failure.server(message: 'تعذر الحذف')));
+      },
+      build: () => cubit,
+      seed: () => const HomeState.loaded(user: withPhoto, summary: summary),
+      // Act
+      act: (cubit) async => expect(
+        await cubit.changePhoto(const RemoveProfilePhoto()),
+        const Failure.server(message: 'تعذر الحذف'),
+      ),
+      // Assert
+      expect: () => const <HomeState>[],
+    );
   });
 }
 

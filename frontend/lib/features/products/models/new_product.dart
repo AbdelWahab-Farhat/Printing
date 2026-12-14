@@ -63,6 +63,12 @@ abstract class NewProduct with _$NewProduct {
     /// leaves the product's switch as it is.
     @JsonKey(name: 'is_instant_sale', includeIfNull: false) bool? isInstantSale,
 
+    /// «المنتج نشط». Omitted when null, which on an update leaves the product as it is and on a
+    /// create lets the server's default — active — stand. Turning it off is the ordinary way to
+    /// retire a product that has been sold: it leaves the catalogue and the pickers, and its
+    /// orders keep pointing at it.
+    @JsonKey(name: 'is_active', includeIfNull: false) bool? isActive,
+
     /// Sizes. Empty is allowed: a quote-only product can exist before its sizes are known.
     @Default(<NewProductVariant>[]) List<NewProductVariant> variants,
   }) = _NewProduct;

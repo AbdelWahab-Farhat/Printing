@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:dayaa/app.dart';
 import 'package:dayaa/core/config/app_config.dart';
 import 'package:dayaa/core/di/injector.dart';
+import 'package:dayaa/core/push/push_arrivals.dart';
 import 'package:dayaa/core/push/push_service.dart';
 import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/features/notifications/presentation/viewmodel/unread_badge_cubit.dart';
@@ -96,7 +97,11 @@ Future<void> main() async {
   // sends an unauthenticated user at an authenticated screen.
   final push = sl<PushService>()
     ..onOpenRoute = _openFromNotification
-    ..onForegroundMessage = () => sl<UnreadBadgeCubit>().load();
+    ..onForegroundMessage = () {
+      sl<UnreadBadgeCubit>().load();
+      // A price change arrives this way too: «البيع الفوري» reads its prices again.
+      sl<PushArrivals>().announce();
+    };
   await push.start();
 
   runApp(const DayaaApp());

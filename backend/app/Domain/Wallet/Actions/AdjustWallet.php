@@ -21,8 +21,12 @@ use InvalidArgumentException;
  * «تعديل الرصيد» — a balance corrected by hand, with a reason, by somebody holding the grant.
  *
  * **No money moves**, so the only treasury effect is on «أرصدة محافظ الزبائن»: a credit is more
- * owed (`out`), a debit less (`in`). The payable keeps equalling minus every wallet. A debit may
- * not take the wallet below zero — a wallet never holds debt.
+ * owed (`out`), a debit less (`in`). The payable keeps equalling minus every wallet.
+ *
+ * **A debit stops at zero** unless `$mayGoBelowZero` — the caller holds
+ * `customers.wallet.below_zero` (CUSTOMER-WALLET §٩). Then the wallet may go negative: the customer
+ * owes the shop, and the next top-up or refund fills that first. Every other way out of the
+ * wallet still stops at zero, so a negative wallet pays for nothing.
  */
 final class AdjustWallet
 {
@@ -31,16 +35,22 @@ final class AdjustWallet
         private readonly WalletBalances $balances,
     ) {}
 
-    public function __invoke(int $customerId, string $amount, bool $credit, string $reason, ?int $actorId): CustomerWalletEntry
-    {
+    public function __invoke(
+        int $customerId,
+        string $amount,
+        bool $credit,
+        string $reason,
+        ?int $actorId,
+        bool $mayGoBelowZero = false,
+    ): CustomerWalletEntry {
         if (! Money::isPositive($amount)) {
             throw new InvalidArgumentException('An adjustment moves a positive amount.');
         }
 
-        return DB::transaction(function () use ($customerId, $amount, $credit, $reason, $actorId): CustomerWalletEntry {
+        return DB::transaction(function () use ($customerId, $amount, $credit, $reason, $actorId, $mayGoBelowZero): CustomerWalletEntry {
             $customer = Customer::query()->whereKey($customerId)->lockForUpdate()->firstOrFail();
 
-            if (! $credit) {
+            if (! $credit && ! $mayGoBelowZero) {
                 $balance = $this->balances->of((int) $customer->getKey());
 
                 if (bccomp($amount, $balance, Money::SCALE) > 0) {

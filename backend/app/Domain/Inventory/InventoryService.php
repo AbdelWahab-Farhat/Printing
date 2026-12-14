@@ -26,6 +26,7 @@ use App\Domain\Inventory\DTOs\StockItemGroupData;
 use App\Domain\Inventory\DTOs\StockMovementData;
 use App\Domain\Inventory\DTOs\StockSummary;
 use App\Domain\Inventory\DTOs\WarehouseData;
+use App\Domain\Inventory\Enums\MovementType;
 use App\Domain\Inventory\Exceptions\BatchIsFullyConsumed;
 use App\Domain\Inventory\Exceptions\RevaluationExceedsRemaining;
 use App\Domain\Inventory\Exceptions\VariantHasNoStockItem;
@@ -403,6 +404,25 @@ class InventoryService
     public function recordMovement(StockMovementData $data): StockMovement
     {
         return ($this->recordStockMovement)($data);
+    }
+
+    /**
+     * The «تلف أثناء الإنتاج» movements an order wrote, oldest first.
+     *
+     * Each comes from `RecordScrapLoss`, which writes one movement and one cost entry per scrap,
+     * in the same order — so the n-th movement here is the n-th scrap entry on the order.
+     *
+     * @return list<int>
+     */
+    public function scrapMovementIdsForOrder(int $orderId): array
+    {
+        return StockMovement::query()
+            ->where('movement_type', MovementType::ScrapLoss->value)
+            ->where('reference_id', $orderId)
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
     }
 
     // ── cost layers ─────────────────────────────────────────────────────────────────────

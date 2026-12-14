@@ -6,6 +6,7 @@ namespace App\Application\Api\V1\Controllers;
 
 use App\Application\Api\V1\Controllers\Concerns\ReadsAuditTrail;
 use App\Application\Api\V1\Requests\Audit\ActivityLogFilterRequest;
+use App\Application\Api\V1\Requests\Treasury\ReorderTreasuryAccountsRequest;
 use App\Application\Api\V1\Requests\Treasury\StoreTreasuryAccountRequest;
 use App\Application\Api\V1\Requests\Treasury\UpdateTreasuryAccountRequest;
 use App\Application\Api\V1\Resources\TreasuryAccountResource;
@@ -21,6 +22,7 @@ use App\Domain\Treasury\Enums\Currency;
 use App\Domain\Treasury\Enums\MovementKind;
 use App\Domain\Treasury\Models\TreasuryAccount;
 use App\Domain\Treasury\Models\TreasuryMovement;
+use App\Domain\Treasury\Support\AccountSummary;
 use App\Domain\Treasury\Support\Money;
 use App\Domain\Treasury\TreasuryService;
 use App\Support\ResponseTrait;
@@ -88,7 +90,17 @@ class TreasuryAccountController extends Controller
             'usd_payables_total' => $owedDollars,
             'usd_payables_total_in_lyd' => $owedDollarsInDinars,
             'can_view_all' => $this->treasury->canViewAll($user),
+            // «التفاصيل المالية»: liquidity, custody, owed to us, we owe and the net (§٢٦).
+            'summary' => AccountSummary::of($accounts, $rate === null ? null : (string) $rate),
         ]);
+    }
+
+    /** «ترتيب الحسابات» — the accounts in the order they are sent (§٢٦). */
+    public function reorder(ReorderTreasuryAccountsRequest $request): JsonResponse
+    {
+        $this->treasury->reorderAccounts(array_map('intval', $request->validated('account_ids')));
+
+        return $this->successMessage('تم حفظ الترتيب');
     }
 
     /**

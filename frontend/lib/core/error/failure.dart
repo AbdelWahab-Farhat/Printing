@@ -19,6 +19,10 @@ sealed class Failure with _$Failure {
     /// Laravel's `errors` map, keyed by field — render these under the inputs rather than
     /// as one toast, which is the whole reason the API bothers to send them separately.
     Map<String, List<String>>? fieldErrors,
+
+    /// The envelope's `data`, for the few refusals that hand back what the screen needs to
+    /// recover — the new prices of «تغيّر السعر أثناء إنشاء الطلب» (409). Null on most.
+    Map<String, dynamic>? data,
   }) = ServerFailure;
 
   /// Timed out or the connection dropped — the request may or may not have been applied.

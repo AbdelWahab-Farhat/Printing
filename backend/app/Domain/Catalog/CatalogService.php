@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Catalog;
 
+use App\Domain\Catalog\Actions\ArchiveProduct;
 use App\Domain\Catalog\Actions\CreateProduct;
 use App\Domain\Catalog\Actions\CreateProductCategory;
 use App\Domain\Catalog\Actions\DeleteProductCategory;
@@ -11,14 +12,17 @@ use App\Domain\Catalog\Actions\PointVariantsAtStockItem;
 use App\Domain\Catalog\Actions\QuoteProductPrice;
 use App\Domain\Catalog\Actions\RemoveProductCategoryImage;
 use App\Domain\Catalog\Actions\ReorderProductCategories;
+use App\Domain\Catalog\Actions\RestoreProduct;
 use App\Domain\Catalog\Actions\SetProductCategoryImage;
 use App\Domain\Catalog\Actions\UpdateProduct;
 use App\Domain\Catalog\Actions\UpdateProductCategory;
 use App\Domain\Catalog\DTOs\PriceQuote;
 use App\Domain\Catalog\DTOs\ProductCategoryData;
 use App\Domain\Catalog\DTOs\ProductData;
+use App\Domain\Catalog\Events\CatalogueChanged;
 use App\Domain\Catalog\Models\Product;
 use App\Domain\Catalog\Models\ProductCategory;
+use App\Domain\Catalog\Models\ProductPriceTier;
 use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Catalog\Queries\FindProductVariant;
 use App\Domain\Catalog\Queries\ProductCategoryFilters;
@@ -27,7 +31,9 @@ use App\Domain\Catalog\Queries\ProductFilters;
 use App\Domain\Catalog\Queries\ProductListQuery;
 use App\Domain\Inventory\Models\StockItem;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 
 /**
  * The Catalog module's public front door.
@@ -63,6 +69,8 @@ class CatalogService
         private readonly ReorderProductCategories $reorderCategories,
         private readonly SetProductCategoryImage $setCategoryImage,
         private readonly RemoveProductCategoryImage $removeCategoryImage,
+        private readonly ArchiveProduct $archiveProduct,
+        private readonly RestoreProduct $restoreProduct,
     ) {}
 
     // ── التصنيفات ────────────────────────────────────────────────────────────────
@@ -87,7 +95,7 @@ class CatalogService
 
     public function updateCategory(ProductCategory $category, ProductCategoryData $data): ProductCategory
     {
-        return ($this->updateCategory)($category, $data);
+        return $this->announcing(($this->updateCategory)($category, $data));
     }
 
     /**
@@ -100,12 +108,14 @@ class CatalogService
     {
         $category->update(['is_active' => $isActive]);
 
-        return $category->loadCount('products');
+        return $this->announcing($category->loadCount('products'));
     }
 
     public function deleteCategory(ProductCategory $category): void
     {
         ($this->deleteCategory)($category);
+
+        $this->announcing(null);
     }
 
     /**
@@ -137,6 +147,29 @@ class CatalogService
     }
 
     /**
+     * The archive — archived products only, through the same filters as the catalogue.
+     *
+     * @return LengthAwarePaginator<int, Product>
+     */
+    public function paginateArchived(ProductFilters $filters, int $perPage = 15): LengthAwarePaginator
+    {
+        return ($this->listQuery)($filters, $perPage, archived: true);
+    }
+
+    /**
+     * Archives a product nothing refers to — see {@see ArchiveProduct} for what holds one back.
+     */
+    public function archive(Product $product): Product
+    {
+        return $this->loadForDisplay(($this->archiveProduct)($product));
+    }
+
+    public function restore(Product $product): Product
+    {
+        return $this->loadForDisplay(($this->restoreProduct)($product));
+    }
+
+    /**
      * One product with everything pricing needs already loaded.
      *
      * Eager-loads the tiers because the caller is about to quote against them, and strict mode
@@ -148,16 +181,35 @@ class CatalogService
     }
 
     /**
+     * Every price tier these sizes have ever had, deleted ones included, oldest first.
+     *
+     * A product save deletes and recreates its tiers, so the deleted rows are the price history
+     * with its real times — what the instant-sale price history is rebuilt from on its first run
+     * (INSTANT-PRICES-HANDOVER.md §4.3).
+     *
+     * @param  list<int>  $variantIds
+     * @return EloquentCollection<int, ProductPriceTier>
+     */
+    public function priceTierHistory(array $variantIds): EloquentCollection
+    {
+        return ProductPriceTier::withTrashed()
+            ->whereIn('product_variant_id', $variantIds)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
+    }
+
+    /**
      * A product and its first photo, which is required — see PRODUCT-IMAGE-REQUIRED-DESIGN.md.
      */
     public function create(ProductData $data, UploadedFile $image, ?string $altText = null): Product
     {
-        return ($this->createProduct)($data, $image, $altText);
+        return $this->announcing(($this->createProduct)($data, $image, $altText));
     }
 
     public function update(Product $product, ProductData $data): Product
     {
-        return ($this->updateProduct)($product, $data);
+        return $this->announcing(($this->updateProduct)($product, $data));
     }
 
     /**
@@ -167,7 +219,16 @@ class CatalogService
     public function setActive(Product $product, bool $isActive): Product
     {
         $product->update(['is_active' => $isActive]);
+        $this->announcing(null);
 
+        return $this->loadForDisplay($product);
+    }
+
+    /**
+     * Everything ProductResource renders for one product.
+     */
+    private function loadForDisplay(Product $product): Product
+    {
         return $product->load(['variants.priceTiers', 'variants.stockItem', 'images', 'productCategory.parent', 'stockItemGroup']);
     }
 
@@ -193,7 +254,7 @@ class CatalogService
      */
     public function pointVariantsAtStockItem(StockItem $item, array $variantIds): StockItem
     {
-        return ($this->pointVariantsAtStockItem)($item, $variantIds);
+        return $this->announcing(($this->pointVariantsAtStockItem)($item, $variantIds));
     }
 
     public function findVariant(int $variantId): ProductVariant
@@ -234,5 +295,24 @@ class CatalogService
         }
 
         return ['investable' => true, 'offending_product' => null];
+    }
+
+    /**
+     * Says that what can be sold, or its price, may have changed — after the write commits, in
+     * the name of whoever is signed in. Catalog never calls Order; the instant sale's price
+     * history listens (INSTANT-PRICES-HANDOVER.md §4.3).
+     *
+     * @template T
+     *
+     * @param  T  $result
+     * @return T
+     */
+    private function announcing(mixed $result): mixed
+    {
+        $actorId = Auth::id();
+
+        CatalogueChanged::dispatch($actorId === null ? null : (int) $actorId);
+
+        return $result;
     }
 }

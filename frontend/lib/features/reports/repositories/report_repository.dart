@@ -1,12 +1,14 @@
 import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/core/network/paginated.dart';
+import 'package:dayaa/features/reports/models/discounted_order.dart';
 import 'package:dayaa/features/reports/models/profit_and_loss_summary.dart';
 import 'package:dayaa/features/reports/models/sales_statistics.dart';
 
 /// The figures the business is read by, stated without saying where they come from.
 ///
-/// Two methods, and neither is paginated: a report is a single object about a whole period, so
-/// there is no page to ask for and no `Paginated` to unwrap.
+/// The reports themselves are not paginated: a report is a single object about a whole period,
+/// so there is no page to ask for. The one list beside them, [discountedOrders], is.
 ///
 /// **They answer to two different permissions**, which is why they are two methods rather than
 /// one call with a mode: `reports.pnl.view` opens the first, `reports.sales.view` the second, and
@@ -19,6 +21,14 @@ abstract interface class ReportRepository {
   Future<Either<Failure, ProfitAndLossSummary>> profitAndLoss({
     required String from,
     required String to,
+  });
+
+  /// The orders behind the profit report's discount line between the same two days, largest
+  /// discount first, one [page] at a time. The same grant as [profitAndLoss].
+  Future<Either<Failure, Paginated<DiscountedOrder>>> discountedOrders({
+    required String from,
+    required String to,
+    required int page,
   });
 
   /// حجم المبيعات وحركة الأكياس between the same two days, on the same terms.

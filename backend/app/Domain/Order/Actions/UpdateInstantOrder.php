@@ -12,9 +12,11 @@ use App\Domain\Order\DTOs\OrderItemData;
 use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Exceptions\DiscountRequiresPermission;
 use App\Domain\Order\Exceptions\InstantOrderRefused;
+use App\Domain\Order\Exceptions\InstantPriceChanged;
 use App\Domain\Order\Exceptions\OrderNeedsAtLeastOneItem;
 use App\Domain\Order\Models\Order;
 use App\Domain\Order\Models\OrderItem;
+use App\Domain\Order\Support\InstantOrderPriceCheck;
 use App\Domain\Order\Support\InstantOrderStock;
 use App\Domain\Order\Support\InstantSaleEligibility;
 use App\Domain\Order\Support\Money;
@@ -44,14 +46,17 @@ final class UpdateInstantOrder
         private readonly BranchAccess $branches,
         private readonly InstantOrderStock $stock,
         private readonly InstantSaleEligibility $eligibility,
+        private readonly InstantOrderPriceCheck $prices,
     ) {}
 
     /**
      * @param  list<OrderItemData>  $items
+     * @param  array<int, ?string>  $expectedPrices  the price each line was shown at, by index
      *
      * @throws InstantOrderRefused
+     * @throws InstantPriceChanged
      */
-    public function __invoke(Order $order, array $items, string $discount, ?string $notes, User $actor): Order
+    public function __invoke(Order $order, array $items, string $discount, ?string $notes, User $actor, array $expectedPrices = []): Order
     {
         if (! $order->isInstant()) {
             throw InstantOrderRefused::notInstant();
@@ -65,7 +70,7 @@ final class UpdateInstantOrder
             throw InstantOrderRefused::notYourBranch((string) $order->city_name);
         }
 
-        return DB::transaction(function () use ($order, $items, $discount, $notes, $actor): Order {
+        return DB::transaction(function () use ($order, $items, $discount, $notes, $actor, $expectedPrices): Order {
             $locked = Order::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
 
             if ($locked->status !== OrderStatus::New) {
@@ -81,6 +86,14 @@ final class UpdateInstantOrder
             $products = $this->products($items, $existing);
 
             $this->guardNewLines($items, $products);
+
+            // New lines, and kept lines whose quantity moved, are priced again — at today's
+            // price, which must be the one the employee was shown. The rest keep theirs.
+            $this->prices->assertUnchanged(
+                $this->withKeptProducts($items, $existing),
+                $expectedPrices,
+                $this->keptPrices($items, $existing),
+            );
 
             $this->stock->assertAvailable(
                 $this->withKeptProducts($items, $existing),
@@ -187,6 +200,29 @@ final class UpdateInstantOrder
                 id: $item->id,
             );
         }, $items);
+    }
+
+    /**
+     * The price of every kept line whose quantity did not move, by index — it is not priced
+     * again, so it cannot have changed.
+     *
+     * @param  list<OrderItemData>  $items
+     * @param  Collection<int, OrderItem>  $existing
+     * @return array<int, string>
+     */
+    private function keptPrices(array $items, $existing): array
+    {
+        $kept = [];
+
+        foreach ($items as $index => $item) {
+            $line = $item->id === null ? null : $existing->get($item->id);
+
+            if ($line !== null && $line->unit_price !== null && bccomp((string) $line->quantity, $item->quantity, 3) === 0) {
+                $kept[$index] = (string) $line->unit_price;
+            }
+        }
+
+        return $kept;
     }
 
     /**

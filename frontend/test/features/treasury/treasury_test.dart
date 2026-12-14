@@ -536,6 +536,7 @@ void main() {
                       rate,
                       occurredAt,
                       confirmBeforeCount,
+                      owedToUs,
                     }) async => null,
               ),
               child: const Text('افتح'),
@@ -590,6 +591,7 @@ void main() {
                       rate,
                       occurredAt,
                       confirmBeforeCount,
+                      owedToUs,
                     }) async {
                       sentFrom = fromAccountId;
                       sentTo = toAccountId;

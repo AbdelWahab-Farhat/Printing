@@ -100,6 +100,8 @@ class TreasuryCubit extends Cubit<TreasuryState> {
     String? occurredAt,
     // Records an expense dated before the account's latest count, after the warning.
     bool confirmBeforeCount = false,
+    // A receivable's opening or count, owed to us or by us (§٢٦).
+    bool? owedToUs,
   }) async {
     final result = await _recordOperation(
       kind: kind,
@@ -114,6 +116,7 @@ class TreasuryCubit extends Cubit<TreasuryState> {
       rate: rate,
       occurredAt: occurredAt,
       confirmBeforeCount: confirmBeforeCount,
+      owedToUs: owedToUs,
     );
 
     return result.fold((failure) => failure, (_) {

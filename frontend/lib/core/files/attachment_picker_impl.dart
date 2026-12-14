@@ -1,6 +1,7 @@
 import 'package:dayaa/core/files/attachment_picker.dart';
 import 'package:dayaa/core/files/local_files.dart';
 import 'package:dayaa/core/files/picked_file.dart';
+import 'package:dayaa/core/files/profile_photo_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 // `image_picker` still exports a deprecated class of its own called `PickedFile`. Hidden rather
@@ -93,5 +94,33 @@ class AttachmentPickerImpl implements AttachmentPicker {
     LocalFiles.rememberName(file.path, file.name);
 
     return PickedFile(path: file.path, name: file.name, sizeBytes: await file.length());
+  }
+}
+
+/// Fulfils [ProfilePhotoPicker] with `image_picker`, in this file because it is the only one
+/// that imports the picking packages.
+///
+/// `imageQuality` re-encodes the photo as JPEG; with the 512 px cap a phone photo of several MB
+/// uploads at roughly 50 KB.
+class ProfilePhotoPickerImpl implements ProfilePhotoPicker {
+  ProfilePhotoPickerImpl({ImagePicker? images}) : _images = images ?? ImagePicker();
+
+  final ImagePicker _images;
+
+  @override
+  Future<PickedFile?> pick(ProfilePhotoSource source) async {
+    final file = await _images.pickImage(
+      source: switch (source) {
+        ProfilePhotoSource.gallery => ImageSource.gallery,
+        ProfilePhotoSource.camera => ImageSource.camera,
+      },
+      maxWidth: ProfilePhotoPicker.maxSide.toDouble(),
+      maxHeight: ProfilePhotoPicker.maxSide.toDouble(),
+      imageQuality: 85,
+      // Most people take a selfie for this.
+      preferredCameraDevice: CameraDevice.front,
+    );
+
+    return file == null ? null : AttachmentPickerImpl._fromXFile(file);
   }
 }

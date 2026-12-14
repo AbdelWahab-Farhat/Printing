@@ -178,6 +178,10 @@ class _ProductFormViewState extends State<_ProductFormView> {
   /// listed price, sold in its stock unit.
   late bool _isInstantSale = _editing?.isInstantSale ?? false;
 
+  /// «المنتج نشط» — offered on an edit only. A new product starts active, and a switch on the
+  /// add form would be a way to create something nobody can order.
+  late bool _isActive = _editing?.isActive ?? true;
+
   /// The product being corrected, or null while one is being added.
   Product? get _editing => widget.product;
 
@@ -485,6 +489,8 @@ class _ProductFormViewState extends State<_ProductFormView> {
       pricingMode: _isQuoteOnly ? 'quote_on_request' : 'tiered',
       minOrderQuantity: _minimum.text,
       isInstantSale: _isInstantSale,
+      // Null on an add, which leaves the server's default — active — to stand.
+      isActive: _editing == null ? null : _isActive,
       variants: [
         for (final size in _sizes)
           DraftVariant(
@@ -695,6 +701,16 @@ class _ProductFormViewState extends State<_ProductFormView> {
                         ),
                         contentPadding: EdgeInsets.zero,
                       ),
+                      if (_editing != null)
+                        SwitchListTile.adaptive(
+                          value: _isActive,
+                          onChanged: (value) => setState(() => _isActive = value),
+                          title: const Text('المنتج نشط'),
+                          subtitle: const Text(
+                            'إيقافه يُخفيه من الكتالوج وقوائم الاختيار، وتبقى طلبياته كما هي',
+                          ),
+                          contentPadding: EdgeInsets.zero,
+                        ),
                       SizedBox(height: 12.h),
 
                       const _SectionTitle('المقاسات والأسعار'),

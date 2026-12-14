@@ -24,10 +24,12 @@ class TreasuryAccountCubit extends Cubit<TreasuryAccountState> {
     required GetTreasuryAccounts getAccounts,
     required RecordTreasuryOperation recordOperation,
     required SaveTreasuryAccount saveAccount,
+    GetExpenseCategories? getCategories,
   }) : _getAccount = getAccount,
        _getAccounts = getAccounts,
        _recordOperation = recordOperation,
        _saveAccount = saveAccount,
+       _getCategories = getCategories,
        super(const TreasuryAccountLoading());
 
   final int accountId;
@@ -35,6 +37,9 @@ class TreasuryAccountCubit extends Cubit<TreasuryAccountState> {
   final GetTreasuryAccounts _getAccounts;
   final RecordTreasuryOperation _recordOperation;
   final SaveTreasuryAccount _saveAccount;
+
+  /// The debts' categories — income for «تسجيل دين لنا», expense for «علينا» (§٢٦).
+  final GetExpenseCategories? _getCategories;
 
   bool _moneyMoved = false;
   TreasuryAccount? _edited;
@@ -92,6 +97,10 @@ class TreasuryAccountCubit extends Cubit<TreasuryAccountState> {
     String? occurredAt,
     // Records an expense dated before the account's latest count, after the warning.
     bool confirmBeforeCount = false,
+    // «تصحيح حركة مالية»: the line whose money reached a party (§٢٦).
+    int? correctsMovementId,
+    // A receivable's opening or count, owed to us or by us (§٢٦).
+    bool? owedToUs,
   }) async {
     final result = await _recordOperation(
       kind: kind,
@@ -106,11 +115,54 @@ class TreasuryAccountCubit extends Cubit<TreasuryAccountState> {
       rate: rate,
       occurredAt: occurredAt,
       confirmBeforeCount: confirmBeforeCount,
+      correctsMovementId: correctsMovementId,
+      owedToUs: owedToUs,
     );
 
     if (result.isRight()) await moneyMoved();
 
     return result;
+  }
+
+  /// What a receivable sheet offers on its other side — TREASURY-DESIGN §٢٦:
+  ///
+  /// - «استلام منهم» / «تحويل إليهم»: the active money accounts (cash, bank, wallet) in the
+  ///   party's currency.
+  /// - The two debts: the other parties, and the income or expense categories.
+  /// - «تصحيح حركة مالية», opened from a money account: the parties in its currency.
+  ///
+  /// A failure comes back as one, so no sheet opens on an empty list.
+  Future<Either<Failure, ReceivableChoices>> receivableChoices(
+    OperationKind kind,
+    TreasuryAccount account,
+  ) async {
+    final accounts = await _getAccounts(activeOnly: true);
+
+    return accounts.fold((failure) async => Left(failure), (list) async {
+      final sameCurrency = [
+        for (final a in list.accounts)
+          if (a.id != account.id && a.currency == account.currency) a,
+      ];
+      final parties = [for (final a in sameCurrency) if (a.isReceivable) a];
+      final money = [
+        for (final a in sameCurrency)
+          if (a.isSpendable && !a.isPayable && a.kind != AccountKind.custody) a,
+      ];
+
+      if (kind.movesMoney) {
+        return Right(
+          ReceivableChoices(accounts: kind == OperationKind.reclassification ? parties : money),
+        );
+      }
+
+      final getCategories = _getCategories;
+
+      if (getCategories == null) return Right(ReceivableChoices(accounts: parties));
+
+      final categories = await getCategories(income: kind == OperationKind.receivableCharge);
+
+      return categories.map((found) => ReceivableChoices(accounts: parties, categories: found));
+    });
   }
 
   /// مالٌ تحرّك على هذا الحساب من غير [record] — عكسٌ من السجل: يُقرأ الرأس ويُذكر للّوحة.
@@ -187,6 +239,14 @@ class TreasuryAccountCubit extends Cubit<TreasuryAccountState> {
   }
 }
 
+/// The other side a receivable sheet offers — see [TreasuryAccountCubit.receivableChoices].
+class ReceivableChoices {
+  const ReceivableChoices({required this.accounts, this.categories = const []});
+
+  final List<TreasuryAccount> accounts;
+  final List<ExpenseCategory> categories;
+}
+
 sealed class TreasuryAccountState {
   const TreasuryAccountState();
 }
@@ -229,6 +289,30 @@ class AccountMovementsCubit extends PagedCubit<TreasuryMovement> {
   final ReverseTreasuryOperation _reverseOperation;
 
   MovementFilter filter = MovementFilter.all;
+
+  /// «الفترة» — the statement narrowed to these days, both included; null ends are open (§٢٦).
+  DateTime? from;
+  DateTime? to;
+
+  /// Another period — the filter and the search stay with it.
+  Future<void> narrowToPeriod(DateTime? from, DateTime? to) {
+    this.from = from;
+    this.to = to;
+
+    return load(search: currentSearch);
+  }
+
+  /// A correction moved this line's money to a party: it is marked in place, and not offered
+  /// again. The correction's own line is on the party's statement, not here — but this account
+  /// lost the money, so its newest line is read like any operation's.
+  Future<void> markCorrected(
+    TreasuryMovement original,
+    TreasuryOperation correction, {
+    String? partyName,
+  }) async {
+    replace(original.markedCorrected(partyName: partyName));
+    await _addNewest(operationId: correction.id);
+  }
 
   /// فلترٌ آخر — والبحثُ المكتوب يبقى معه.
   Future<void> narrowTo(MovementFilter value) {
@@ -289,6 +373,13 @@ class AccountMovementsCubit extends PagedCubit<TreasuryMovement> {
 
     if (!fits) return false;
 
+    final at = item.occurredAt;
+
+    if (at != null && from != null && at.isBefore(from!)) return false;
+    if (at != null && to != null && !at.isBefore(DateTime(to!.year, to!.month, to!.day + 1))) {
+      return false;
+    }
+
     // البحثُ رقمُ طلبيةٍ كاملاً، كما يطابقه الخادم — بالأرقام العربية أيضاً.
     final term = currentSearch?.trim();
 
@@ -301,7 +392,7 @@ class AccountMovementsCubit extends PagedCubit<TreasuryMovement> {
   Future<Either<Failure, Paginated<TreasuryMovement>>> fetchPage({
     String? search,
     required int page,
-  }) => _getMovements(accountId, page: page, filter: filter, search: search);
+  }) => _getMovements(accountId, page: page, filter: filter, search: search, from: from, to: to);
 }
 
 typedef AccountMovementsState = PagedState<TreasuryMovement>;

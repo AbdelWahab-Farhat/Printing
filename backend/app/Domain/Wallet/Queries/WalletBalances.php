@@ -64,7 +64,8 @@ final class WalletBalances
     }
 
     /**
-     * The customers whose wallet is below zero — which no path may produce. For `wallets:check`.
+     * The customers whose wallet is below zero — only `customers.wallet.below_zero` makes one. For
+     * `wallets:check`, which lists them.
      *
      * @return array<int, string> customer id => balance
      */

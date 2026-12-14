@@ -44,6 +44,8 @@ class PayableAccountTest extends TestCase
             PermissionName::RecordTreasuryOperations,
             PermissionName::AdjustTreasuryBalances,
             PermissionName::ManageTreasury,
+            // A hand-kept payable is a receivable now, behind its own grant — §٢٦.
+            PermissionName::ManageReceivables,
         ]));
 
         return ['Authorization' => 'Bearer '.$user->createToken('test')->plainTextToken];
@@ -98,29 +100,31 @@ class PayableAccountTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('to_account_id');
     }
 
-    public function test_borrowing_brings_cash_in_and_repaying_more_than_is_owed_is_refused(): void
+    public function test_borrowing_brings_cash_in_and_repaying_more_than_is_owed_crosses_zero(): void
     {
         // Arrange
         $headers = $this->owner();
         $loan = $this->payable($headers);
+        $this->operation($headers, ['type' => 'deposit', 'to_account_id' => $this->cashBox()->id, 'amount' => '200'])
+            ->assertCreated();
 
-        // Act — borrow 1,000 into the cash box, then repay 400, then try 700
+        // Act — borrow 1,000 into the cash box, then repay 400, then 700
         $borrow = $this->operation($headers, [
             'type' => 'transfer', 'from_account_id' => $loan->id, 'to_account_id' => $this->cashBox()->id, 'amount' => '1000',
         ]);
         $repay = $this->operation($headers, [
             'type' => 'transfer', 'from_account_id' => $this->cashBox()->id, 'to_account_id' => $loan->id, 'amount' => '400',
         ]);
-        $tooMuch = $this->operation($headers, [
+        $pastZero = $this->operation($headers, [
             'type' => 'transfer', 'from_account_id' => $this->cashBox()->id, 'to_account_id' => $loan->id, 'amount' => '700',
         ]);
 
-        // Assert
+        // Assert — a receivable runs both ways (§٢٦): the lender owes us 100 now
         $borrow->assertCreated();
         $repay->assertCreated();
-        $tooMuch->assertUnprocessable()->assertJsonValidationErrors('amount');
-        $this->assertSame('-600.00', $this->balance($loan));
-        $this->assertSame('600.00', $this->balance($this->cashBox()));
+        $pastZero->assertCreated();
+        $this->assertSame('100.00', $this->balance($loan));
+        $this->assertSame('100.00', $this->balance($this->cashBox()));
     }
 
     public function test_an_expense_bought_on_credit_deepens_the_debt_without_any_money(): void

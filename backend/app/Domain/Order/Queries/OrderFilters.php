@@ -93,6 +93,8 @@ final readonly class OrderFilters
          * `false` is every other order. Null is «كلاهما». See {@see FiltersOrders::applyShortage()}.
          */
         public ?bool $hasShortage = null,
+        /** The orders of one bundle. */
+        public ?int $bundleId = null,
     ) {}
 
     /**
@@ -127,6 +129,7 @@ final readonly class OrderFilters
             paymentMethod: PaymentMethod::tryFrom((string) ($query['payment_method'] ?? '')),
             isLate: self::boolOrNull($query['late'] ?? null),
             hasShortage: self::boolOrNull($query['has_shortage'] ?? null),
+            bundleId: self::intOrNull($query['bundle_id'] ?? null),
         );
     }
 
@@ -167,6 +170,7 @@ final readonly class OrderFilters
             isLate: $this->isLate,
             cityIds: $this->cityIds,
             hasShortage: $this->hasShortage,
+            bundleId: $this->bundleId,
         );
     }
 

@@ -2179,7 +2179,9 @@ as String,
 /// @nodoc
 mixin _$PrintedPieces {
 
- int get count;@JsonKey(name: 'weight_kg') String get weightKg;
+ int get count;@JsonKey(name: 'weight_kg') String get weightKg;/// Defaults to zero so the screen still opens against a server that predates it.
+ CompensationPieces get compensation;/// Null from a server that predates it; read through [totalCountOrRegular].
+@JsonKey(name: 'total_count') int? get totalCount;@JsonKey(name: 'total_weight_kg') String? get totalWeightKg;
 /// Create a copy of PrintedPieces
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2193,20 +2195,20 @@ $PrintedPiecesCopyWith<PrintedPieces> get copyWith => _$PrintedPiecesCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as PrintedPieces;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PrintedPieces&&(identical(other.count, _this.count) || other.count == _this.count)&&(identical(other.weightKg, _this.weightKg) || other.weightKg == _this.weightKg));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PrintedPieces&&(identical(other.count, _this.count) || other.count == _this.count)&&(identical(other.weightKg, _this.weightKg) || other.weightKg == _this.weightKg)&&(identical(other.compensation, _this.compensation) || other.compensation == _this.compensation)&&(identical(other.totalCount, _this.totalCount) || other.totalCount == _this.totalCount)&&(identical(other.totalWeightKg, _this.totalWeightKg) || other.totalWeightKg == _this.totalWeightKg));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PrintedPieces;
-  return Object.hash(runtimeType,_this.count,_this.weightKg);
+  return Object.hash(runtimeType,_this.count,_this.weightKg,_this.compensation,_this.totalCount,_this.totalWeightKg);
 }
 
 @override
 String toString() {
   final _this = this as PrintedPieces;
-  return 'PrintedPieces(count: ${_this.count}, weightKg: ${_this.weightKg})';
+  return 'PrintedPieces(count: ${_this.count}, weightKg: ${_this.weightKg}, compensation: ${_this.compensation}, totalCount: ${_this.totalCount}, totalWeightKg: ${_this.totalWeightKg})';
 }
 
 
@@ -2217,11 +2219,11 @@ abstract mixin class $PrintedPiecesCopyWith<$Res>  {
   factory $PrintedPiecesCopyWith(PrintedPieces value, $Res Function(PrintedPieces) _then) = _$PrintedPiecesCopyWithImpl;
 @useResult
 $Res call({
- int count,@JsonKey(name: 'weight_kg') String weightKg
+ int count,@JsonKey(name: 'weight_kg') String weightKg, CompensationPieces compensation,@JsonKey(name: 'total_count') int? totalCount,@JsonKey(name: 'total_weight_kg') String? totalWeightKg
 });
 
 
-
+$CompensationPiecesCopyWith<$Res> get compensation;
 
 }
 /// @nodoc
@@ -2234,14 +2236,26 @@ class _$PrintedPiecesCopyWithImpl<$Res>
 
 /// Create a copy of PrintedPieces
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? count = null,Object? weightKg = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? count = null,Object? weightKg = null,Object? compensation = null,Object? totalCount = freezed,Object? totalWeightKg = freezed,}) {
   return _then(PrintedPieces(
 count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
 as int,weightKg: null == weightKg ? _self.weightKg : weightKg // ignore: cast_nullable_to_non_nullable
-as String,
+as String,compensation: null == compensation ? _self.compensation : compensation // ignore: cast_nullable_to_non_nullable
+as CompensationPieces,totalCount: freezed == totalCount ? _self.totalCount : totalCount // ignore: cast_nullable_to_non_nullable
+as int?,totalWeightKg: freezed == totalWeightKg ? _self.totalWeightKg : totalWeightKg // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
-
+/// Create a copy of PrintedPieces
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CompensationPiecesCopyWith<$Res> get compensation {
+  
+  return $CompensationPiecesCopyWith<$Res>(_self.compensation, (value) {
+    return _then(_self.copyWith(compensation: value));
+  });
+}
 }
 
 
@@ -2323,10 +2337,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int count, @JsonKey(name: 'weight_kg')  String weightKg)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int count, @JsonKey(name: 'weight_kg')  String weightKg,  CompensationPieces compensation, @JsonKey(name: 'total_count')  int? totalCount, @JsonKey(name: 'total_weight_kg')  String? totalWeightKg)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PrintedPieces() when $default != null:
-return $default(_that.count,_that.weightKg);case _:
+return $default(_that.count,_that.weightKg,_that.compensation,_that.totalCount,_that.totalWeightKg);case _:
   return orElse();
 
 }
@@ -2344,10 +2358,10 @@ return $default(_that.count,_that.weightKg);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int count, @JsonKey(name: 'weight_kg')  String weightKg)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int count, @JsonKey(name: 'weight_kg')  String weightKg,  CompensationPieces compensation, @JsonKey(name: 'total_count')  int? totalCount, @JsonKey(name: 'total_weight_kg')  String? totalWeightKg)  $default,) {final _that = this;
 switch (_that) {
 case _PrintedPieces():
-return $default(_that.count,_that.weightKg);case _:
+return $default(_that.count,_that.weightKg,_that.compensation,_that.totalCount,_that.totalWeightKg);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2364,10 +2378,10 @@ return $default(_that.count,_that.weightKg);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int count, @JsonKey(name: 'weight_kg')  String weightKg)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int count, @JsonKey(name: 'weight_kg')  String weightKg,  CompensationPieces compensation, @JsonKey(name: 'total_count')  int? totalCount, @JsonKey(name: 'total_weight_kg')  String? totalWeightKg)?  $default,) {final _that = this;
 switch (_that) {
 case _PrintedPieces() when $default != null:
-return $default(_that.count,_that.weightKg);case _:
+return $default(_that.count,_that.weightKg,_that.compensation,_that.totalCount,_that.totalWeightKg);case _:
   return null;
 
 }
@@ -2379,11 +2393,16 @@ return $default(_that.count,_that.weightKg);case _:
 @JsonSerializable()
 
 class _PrintedPieces extends PrintedPieces {
-  const _PrintedPieces({required this.count, @JsonKey(name: 'weight_kg') required this.weightKg}): super._();
+  const _PrintedPieces({required this.count, @JsonKey(name: 'weight_kg') required this.weightKg, this.compensation = const CompensationPieces(), @JsonKey(name: 'total_count') this.totalCount, @JsonKey(name: 'total_weight_kg') this.totalWeightKg}): super._();
   factory _PrintedPieces.fromJson(Map<String, dynamic> json) => _$PrintedPiecesFromJson(json);
 
 @override final  int count;
 @override@JsonKey(name: 'weight_kg') final  String weightKg;
+/// Defaults to zero so the screen still opens against a server that predates it.
+@override@JsonKey() final  CompensationPieces compensation;
+/// Null from a server that predates it; read through [totalCountOrRegular].
+@override@JsonKey(name: 'total_count') final  int? totalCount;
+@override@JsonKey(name: 'total_weight_kg') final  String? totalWeightKg;
 
 /// Create a copy of PrintedPieces
 /// with the given fields replaced by the non-null parameter values.
@@ -2398,18 +2417,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PrintedPieces&&(identical(other.count, count) || other.count == count)&&(identical(other.weightKg, weightKg) || other.weightKg == weightKg));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PrintedPieces&&(identical(other.count, count) || other.count == count)&&(identical(other.weightKg, weightKg) || other.weightKg == weightKg)&&(identical(other.compensation, compensation) || other.compensation == compensation)&&(identical(other.totalCount, totalCount) || other.totalCount == totalCount)&&(identical(other.totalWeightKg, totalWeightKg) || other.totalWeightKg == totalWeightKg));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,count,weightKg);
+    return Object.hash(runtimeType,count,weightKg,compensation,totalCount,totalWeightKg);
 }
 
 @override
 String toString() {
-    return 'PrintedPieces(count: $count, weightKg: $weightKg)';
+    return 'PrintedPieces(count: $count, weightKg: $weightKg, compensation: $compensation, totalCount: $totalCount, totalWeightKg: $totalWeightKg)';
 }
 
 
@@ -2420,11 +2439,11 @@ abstract mixin class _$PrintedPiecesCopyWith<$Res> implements $PrintedPiecesCopy
   factory _$PrintedPiecesCopyWith(_PrintedPieces value, $Res Function(_PrintedPieces) _then) = __$PrintedPiecesCopyWithImpl;
 @override @useResult
 $Res call({
- int count,@JsonKey(name: 'weight_kg') String weightKg
+ int count,@JsonKey(name: 'weight_kg') String weightKg, CompensationPieces compensation,@JsonKey(name: 'total_count') int? totalCount,@JsonKey(name: 'total_weight_kg') String? totalWeightKg
 });
 
 
-
+@override $CompensationPiecesCopyWith<$Res> get compensation;
 
 }
 /// @nodoc
@@ -2437,11 +2456,301 @@ class __$PrintedPiecesCopyWithImpl<$Res>
 
 /// Create a copy of PrintedPieces
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? count = null,Object? weightKg = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? count = null,Object? weightKg = null,Object? compensation = null,Object? totalCount = freezed,Object? totalWeightKg = freezed,}) {
   return _then(_PrintedPieces(
 count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
 as int,weightKg: null == weightKg ? _self.weightKg : weightKg // ignore: cast_nullable_to_non_nullable
-as String,
+as String,compensation: null == compensation ? _self.compensation : compensation // ignore: cast_nullable_to_non_nullable
+as CompensationPieces,totalCount: freezed == totalCount ? _self.totalCount : totalCount // ignore: cast_nullable_to_non_nullable
+as int?,totalWeightKg: freezed == totalWeightKg ? _self.totalWeightKg : totalWeightKg // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+/// Create a copy of PrintedPieces
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$CompensationPiecesCopyWith<$Res> get compensation {
+  
+  return $CompensationPiecesCopyWith<$Res>(_self.compensation, (value) {
+    return _then(_self.copyWith(compensation: value));
+  });
+}
+}
+
+
+/// @nodoc
+mixin _$CompensationPieces {
+
+ int get count;@JsonKey(name: 'weight_kg') String get weightKg;/// How many compensation orders had printed bags in the period.
+ int get orders;
+/// Create a copy of CompensationPieces
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$CompensationPiecesCopyWith<CompensationPieces> get copyWith => _$CompensationPiecesCopyWithImpl<CompensationPieces>(this as CompensationPieces, _$identity);
+
+  /// Serializes this CompensationPieces to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as CompensationPieces;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CompensationPieces&&(identical(other.count, _this.count) || other.count == _this.count)&&(identical(other.weightKg, _this.weightKg) || other.weightKg == _this.weightKg)&&(identical(other.orders, _this.orders) || other.orders == _this.orders));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as CompensationPieces;
+  return Object.hash(runtimeType,_this.count,_this.weightKg,_this.orders);
+}
+
+@override
+String toString() {
+  final _this = this as CompensationPieces;
+  return 'CompensationPieces(count: ${_this.count}, weightKg: ${_this.weightKg}, orders: ${_this.orders})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $CompensationPiecesCopyWith<$Res>  {
+  factory $CompensationPiecesCopyWith(CompensationPieces value, $Res Function(CompensationPieces) _then) = _$CompensationPiecesCopyWithImpl;
+@useResult
+$Res call({
+ int count,@JsonKey(name: 'weight_kg') String weightKg, int orders
+});
+
+
+
+
+}
+/// @nodoc
+class _$CompensationPiecesCopyWithImpl<$Res>
+    implements $CompensationPiecesCopyWith<$Res> {
+  _$CompensationPiecesCopyWithImpl(this._self, this._then);
+
+  final CompensationPieces _self;
+  final $Res Function(CompensationPieces) _then;
+
+/// Create a copy of CompensationPieces
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? count = null,Object? weightKg = null,Object? orders = null,}) {
+  return _then(CompensationPieces(
+count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
+as int,weightKg: null == weightKg ? _self.weightKg : weightKg // ignore: cast_nullable_to_non_nullable
+as String,orders: null == orders ? _self.orders : orders // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [CompensationPieces].
+extension CompensationPiecesPatterns on CompensationPieces {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _CompensationPieces value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _CompensationPieces() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _CompensationPieces value)  $default,){
+final _that = this;
+switch (_that) {
+case _CompensationPieces():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _CompensationPieces value)?  $default,){
+final _that = this;
+switch (_that) {
+case _CompensationPieces() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int count, @JsonKey(name: 'weight_kg')  String weightKg,  int orders)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _CompensationPieces() when $default != null:
+return $default(_that.count,_that.weightKg,_that.orders);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int count, @JsonKey(name: 'weight_kg')  String weightKg,  int orders)  $default,) {final _that = this;
+switch (_that) {
+case _CompensationPieces():
+return $default(_that.count,_that.weightKg,_that.orders);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int count, @JsonKey(name: 'weight_kg')  String weightKg,  int orders)?  $default,) {final _that = this;
+switch (_that) {
+case _CompensationPieces() when $default != null:
+return $default(_that.count,_that.weightKg,_that.orders);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _CompensationPieces extends CompensationPieces {
+  const _CompensationPieces({this.count = 0, @JsonKey(name: 'weight_kg') this.weightKg = '0.000', this.orders = 0}): super._();
+  factory _CompensationPieces.fromJson(Map<String, dynamic> json) => _$CompensationPiecesFromJson(json);
+
+@override@JsonKey() final  int count;
+@override@JsonKey(name: 'weight_kg') final  String weightKg;
+/// How many compensation orders had printed bags in the period.
+@override@JsonKey() final  int orders;
+
+/// Create a copy of CompensationPieces
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$CompensationPiecesCopyWith<_CompensationPieces> get copyWith => __$CompensationPiecesCopyWithImpl<_CompensationPieces>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$CompensationPiecesToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CompensationPieces&&(identical(other.count, count) || other.count == count)&&(identical(other.weightKg, weightKg) || other.weightKg == weightKg)&&(identical(other.orders, orders) || other.orders == orders));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,count,weightKg,orders);
+}
+
+@override
+String toString() {
+    return 'CompensationPieces(count: $count, weightKg: $weightKg, orders: $orders)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$CompensationPiecesCopyWith<$Res> implements $CompensationPiecesCopyWith<$Res> {
+  factory _$CompensationPiecesCopyWith(_CompensationPieces value, $Res Function(_CompensationPieces) _then) = __$CompensationPiecesCopyWithImpl;
+@override @useResult
+$Res call({
+ int count,@JsonKey(name: 'weight_kg') String weightKg, int orders
+});
+
+
+
+
+}
+/// @nodoc
+class __$CompensationPiecesCopyWithImpl<$Res>
+    implements _$CompensationPiecesCopyWith<$Res> {
+  __$CompensationPiecesCopyWithImpl(this._self, this._then);
+
+  final _CompensationPieces _self;
+  final $Res Function(_CompensationPieces) _then;
+
+/// Create a copy of CompensationPieces
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? count = null,Object? weightKg = null,Object? orders = null,}) {
+  return _then(_CompensationPieces(
+count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
+as int,weightKg: null == weightKg ? _self.weightKg : weightKg // ignore: cast_nullable_to_non_nullable
+as String,orders: null == orders ? _self.orders : orders // ignore: cast_nullable_to_non_nullable
+as int,
   ));
 }
 

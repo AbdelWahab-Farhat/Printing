@@ -156,7 +156,7 @@ class ChatThreadMessage extends StatelessWidget {
       text: body,
       // الاسمُ على كلام الآخرين وحده — ومَن ليس طرفاً يرى الاسمين.
       author: mine ? null : message.author?.name,
-      avatar: ChatAvatar.desk(name: message.author?.name),
+      avatar: ChatAvatar.desk(name: message.author?.name, photoUrl: message.author?.photoUrl),
       imageOnly: images.isNotEmpty && body.trim().isEmpty,
       isEdited: message.isEdited,
       isDeleted: deleted,

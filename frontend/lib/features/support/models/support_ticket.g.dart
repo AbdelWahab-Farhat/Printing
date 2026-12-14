@@ -85,6 +85,7 @@ _TicketMessage _$TicketMessageFromJson(Map<String, dynamic> json) =>
           ) ??
           MessageAuthor.unknown,
       authorName: json['author_name'] as String?,
+      authorPhotoUrl: json['author_photo_url'] as String?,
       body: json['body'] as String?,
       attachment: json['attachment'] == null
           ? null
@@ -102,6 +103,7 @@ Map<String, dynamic> _$TicketMessageToJson(_TicketMessage instance) =>
       'id': instance.id,
       'from': _$MessageAuthorEnumMap[instance.from]!,
       'author_name': instance.authorName,
+      'author_photo_url': instance.authorPhotoUrl,
       'body': instance.body,
       'attachment': instance.attachment?.toJson(),
       'client_token': instance.clientToken,

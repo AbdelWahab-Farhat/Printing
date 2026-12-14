@@ -25,6 +25,7 @@ use App\Application\Api\V1\Controllers\FundBreakdownController;
 use App\Application\Api\V1\Controllers\HealthController;
 use App\Application\Api\V1\Controllers\HomeController;
 use App\Application\Api\V1\Controllers\InstantOrderController;
+use App\Application\Api\V1\Controllers\InstantPriceController;
 use App\Application\Api\V1\Controllers\InternalTicketController;
 use App\Application\Api\V1\Controllers\InvestmentFundController;
 use App\Application\Api\V1\Controllers\InvestorController;
@@ -32,16 +33,19 @@ use App\Application\Api\V1\Controllers\InvestorDealController;
 use App\Application\Api\V1\Controllers\InvestorPortalController;
 use App\Application\Api\V1\Controllers\ManufacturingCostRateController;
 use App\Application\Api\V1\Controllers\MyWalletController;
+use App\Application\Api\V1\Controllers\NawrisGeographyController;
 use App\Application\Api\V1\Controllers\NawrisSettlementImportController;
 use App\Application\Api\V1\Controllers\NawrisWebhookController;
 use App\Application\Api\V1\Controllers\NotificationController;
 use App\Application\Api\V1\Controllers\NotificationPreferenceController;
 use App\Application\Api\V1\Controllers\OnlinePaymentController;
+use App\Application\Api\V1\Controllers\OrderBundleController;
 use App\Application\Api\V1\Controllers\OrderController;
 use App\Application\Api\V1\Controllers\OrderPaymentController;
 use App\Application\Api\V1\Controllers\OrderPaymentFilterController;
 use App\Application\Api\V1\Controllers\OrderPaymentReviewController;
 use App\Application\Api\V1\Controllers\OrderPaymentSettlementController;
+use App\Application\Api\V1\Controllers\OrderStatusUndoController;
 use App\Application\Api\V1\Controllers\OrderTicketController;
 use App\Application\Api\V1\Controllers\PermissionController;
 use App\Application\Api\V1\Controllers\ProductCategoryController;
@@ -138,6 +142,10 @@ Route::prefix('v1')->group(function (): void {
 
         Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('me', [AuthController::class, 'me'])->name('me');
+
+            // Your own profile photo. No `can:` — every employee may change their own face.
+            Route::post('me/photo', [AuthController::class, 'setPhoto'])->name('me.photo.set');
+            Route::delete('me/photo', [AuthController::class, 'removePhoto'])->name('me.photo.remove');
             Route::post('logout', [AuthController::class, 'logout'])->name('logout');
             Route::post('logout-all', [AuthController::class, 'logoutAll'])->name('logout-all');
         });
@@ -215,6 +223,12 @@ Route::prefix('v1')->group(function (): void {
         // stopped, never deleted, so everything it recorded keeps naming somebody who exists.
         Route::patch('users/{user}/activation', [UserController::class, 'setActivation'])
             ->middleware('can:users.manage')->name('users.activation');
+
+        // A colleague's profile photo. Multipart, so POST rather than PUT, as the category image.
+        Route::post('users/{user}/photo', [UserController::class, 'setPhoto'])
+            ->middleware('can:users.manage')->name('users.photo.set');
+        Route::delete('users/{user}/photo', [UserController::class, 'removePhoto'])
+            ->middleware('can:users.manage')->name('users.photo.remove');
 
         // Which group notifications wake this employee's phone — the administrator decides, not
         // the employee. Docs/notifications/PUSH-PREFERENCES.md.
@@ -481,6 +495,13 @@ Route::prefix('v1')->group(function (): void {
 
         // Reading the catalogue and pricing a quantity are everyday work; changing what things
         // cost is not. Hence two permissions rather than one.
+        // The archive. **Declared before the resource routes**, for the reason the order archive
+        // is: `products/{product}` would read the word «archive» as a product id and 404. Behind
+        // `products.view` as well as its own grant, so the archive is never a back door into a
+        // catalogue the reader may not see. See Docs/products/PRODUCT-ARCHIVE.md.
+        Route::get('products/archive', [ProductController::class, 'archive'])
+            ->middleware(['can:products.view', 'can:products.archive'])->name('products.archive');
+
         Route::apiResource('products', ProductController::class)
             ->only(['index', 'show'])
             ->middleware('can:products.view');
@@ -490,11 +511,28 @@ Route::prefix('v1')->group(function (): void {
         Route::post('products/{product}/quote', [ProductController::class, 'quote'])
             ->middleware('can:products.view')->name('products.quote');
 
-        // Same rule as customers: a product is deactivated, never deleted, so past orders keep
-        // pointing at a row that still exists.
+        // «الاطلاع على الأسعار» — who has read the product's latest instant-sale price change
+        // (INSTANT-PRICES-HANDOVER.md §4.9).
+        Route::get('products/{product}/instant-price-acknowledgements', [InstantPriceController::class, 'acknowledgements'])
+            ->middleware('can:products.view')->name('products.instant-price-acknowledgements');
+
+        // A product that has been used is deactivated, never deleted, so past orders keep
+        // pointing at a row that still exists. The destroy route below does not contradict
+        // that: it archives (soft deletes) only a product nothing refers to, and refuses any
+        // other — see ArchiveProduct.
         Route::apiResource('products', ProductController::class)
             ->only(['store', 'update'])
             ->middleware('can:products.manage');
+
+        Route::delete('products/{product}', [ProductController::class, 'destroy'])
+            ->middleware('can:products.archive')->name('products.destroy');
+
+        // `withTrashed()` so the binding finds an archived product at all; without it every
+        // restore would be a 404. Only this route opens archived products — every other one
+        // keeps the ordinary binding, so an archived product cannot be edited or priced.
+        Route::post('products/{product}/restore', [ProductController::class, 'restore'])
+            ->withTrashed()
+            ->middleware('can:products.archive')->name('products.restore');
 
         Route::patch('products/{product}/activation', [ProductController::class, 'setActivation'])
             ->middleware('can:products.manage')->name('products.activation');
@@ -541,6 +579,13 @@ Route::prefix('v1')->group(function (): void {
                 ->name('instant-orders.products');
             Route::post('instant-orders', [InstantOrderController::class, 'store'])
                 ->name('instant-orders.store');
+
+            // «البيع الفوري» on the home screen — the prices and «تم الاطلاع على السعر الجديد»
+            // (INSTANT-PRICES-HANDOVER.md). Whoever may sell instantly may read what to sell at.
+            Route::get('instant-sale/prices', [InstantPriceController::class, 'board'])
+                ->name('instant-sale.prices');
+            Route::post('instant-sale/prices/{product}/acknowledge', [InstantPriceController::class, 'acknowledge'])
+                ->name('instant-sale.prices.acknowledge');
         });
 
         Route::put('instant-orders/{order}', [InstantOrderController::class, 'update'])
@@ -597,6 +642,25 @@ Route::prefix('v1')->group(function (): void {
             ->only(['store', 'update'])
             ->middleware('can:orders.manage');
 
+        // A bundle and its orders created together, or new orders into one that exists. The
+        // parameter is named so implicit binding finds `OrderBundle`; a deleted bundle is a 404.
+        Route::get('order-bundles', [OrderBundleController::class, 'index'])
+            ->middleware('can:orders.view')->name('order-bundles.index');
+        Route::get('order-bundles/{orderBundle}', [OrderBundleController::class, 'show'])
+            ->middleware('can:orders.view')->name('order-bundles.show');
+        Route::patch('order-bundles/{orderBundle}', [OrderBundleController::class, 'update'])
+            ->middleware('can:orders.manage')->name('order-bundles.update');
+        Route::post('order-bundles', [OrderBundleController::class, 'store'])
+            ->middleware('can:orders.manage')->name('order-bundles.store');
+        Route::post('order-bundles/{orderBundle}/orders', [OrderBundleController::class, 'storeOrders'])
+            ->middleware('can:orders.manage')->name('order-bundles.orders.store');
+        Route::post('order-bundles/{orderBundle}/attach', [OrderBundleController::class, 'attach'])
+            ->middleware('can:orders.manage')->name('order-bundles.attach');
+        Route::delete('order-bundles/{orderBundle}/orders/{order}', [OrderBundleController::class, 'detach'])
+            ->scopeBindings()->middleware('can:orders.manage')->name('order-bundles.orders.detach');
+        Route::delete('order-bundles/{orderBundle}', [OrderBundleController::class, 'destroy'])
+            ->middleware('can:orders.manage')->name('order-bundles.destroy');
+
         // **There is a destroy route now, and it does not contradict the reason there was none.**
         // That reason still stands for ending an order: «إلغاء تام» is how the business finishes
         // one, with a reason attached, and it stays in the list wearing it. This deletes the row
@@ -635,6 +699,14 @@ Route::prefix('v1')->group(function (): void {
         // And out of «تم الاستلام», back to wherever the order was delivered from.
         Route::post('orders/{order}/undo-delivery', [OrderController::class, 'undoDelivery'])
             ->middleware('can:orders.status.undo_delivery')->name('orders.undo_delivery');
+
+        // «تراجع عن الحالة» — one step back from any status (ORDER-STATUS-UNDO.md). The preview
+        // writes nothing and the undo re-plans under the lock; both cost the one grant, which
+        // nobody holds until the owner hands it out.
+        Route::get('orders/{order}/undo-status', [OrderStatusUndoController::class, 'show'])
+            ->middleware('can:orders.status.undo')->name('orders.undo_status.show');
+        Route::post('orders/{order}/undo-status', [OrderStatusUndoController::class, 'store'])
+            ->middleware('can:orders.status.undo')->name('orders.undo_status');
 
         // What is missing from each line — and therefore what the customer is charged, since a
         // line is billed for what is left of it. `can:` sits here rather than in the request
@@ -796,6 +868,33 @@ Route::prefix('v1')->group(function (): void {
         // Sends the order's money to Nawris again, for a parcel whose last edit they refused.
         Route::post('carrier/orders/{order}/sync-money', [CarrierController::class, 'syncMoney'])
             ->middleware('can:carrier.manage')->name('carrier.sync-money');
+
+        // Keeping our cities and regions in step with Nawris's governments and areas. Reading is
+        // `carrier.view`; starting a run and deciding what it raised change which Nawris area one
+        // of ours points at, so they are `cities.manage`.
+        Route::get('carrier/geography/runs', [NawrisGeographyController::class, 'runs'])
+            ->middleware('can:carrier.view')->name('carrier.geography.runs');
+
+        Route::get('carrier/geography/runs/{run}', [NawrisGeographyController::class, 'showRun'])
+            ->middleware('can:carrier.view')->name('carrier.geography.runs.show');
+
+        Route::post('carrier/geography/sync', [NawrisGeographyController::class, 'sync'])
+            ->middleware('can:cities.manage')->name('carrier.geography.sync');
+
+        Route::get('carrier/geography/changes', [NawrisGeographyController::class, 'changes'])
+            ->middleware('can:carrier.view')->name('carrier.geography.changes');
+
+        Route::get('carrier/geography/changes/{change}/orders', [NawrisGeographyController::class, 'changeOrders'])
+            ->middleware('can:carrier.view')->name('carrier.geography.changes.orders');
+
+        Route::post('carrier/geography/changes/{change}/approve', [NawrisGeographyController::class, 'approve'])
+            ->middleware('can:cities.manage')->name('carrier.geography.changes.approve');
+
+        Route::post('carrier/geography/changes/{change}/reject', [NawrisGeographyController::class, 'reject'])
+            ->middleware('can:cities.manage')->name('carrier.geography.changes.reject');
+
+        Route::post('carrier/geography/cities/{city}/reject-new-areas', [NawrisGeographyController::class, 'rejectNewAreas'])
+            ->middleware('can:cities.manage')->name('carrier.geography.cities.reject-new-areas');
 
         // ── an order's money ────────────────────────────────────────────────────────────
         // A ledger, not a balance. There is deliberately no PUT and no DELETE: an entry is
@@ -1570,6 +1669,9 @@ Route::prefix('v1')->group(function (): void {
                 ->name('treasury.accounts.store');
             Route::put('treasury/accounts/{account}', [TreasuryAccountController::class, 'update'])
                 ->name('treasury.accounts.update');
+            // «ترتيب الحسابات» — TREASURY-DESIGN §٢٦.
+            Route::put('treasury/account-order', [TreasuryAccountController::class, 'reorder'])
+                ->name('treasury.accounts.reorder');
 
             Route::put('treasury/settings', [TreasurySettingsController::class, 'update'])
                 ->name('treasury.settings.update');
@@ -1621,6 +1723,8 @@ Route::prefix('v1')->group(function (): void {
         // order's cost side by side, which is a different sensitivity from either alone.
         Route::get('reports/profit-loss', [ProfitAndLossController::class, 'summary'])
             ->middleware('can:reports.pnl.view')->name('reports.profit-loss');
+        Route::get('reports/profit-loss/discounts', [ProfitAndLossController::class, 'discounts'])
+            ->middleware('can:reports.pnl.view')->name('reports.profit-loss.discounts');
 
         // حجم المبيعات وحركة الأكياس over a period. Its own permission rather than a ride on the
         // one above: this board puts no cost or margin on the screen, so the press and the
@@ -1662,6 +1766,8 @@ Route::prefix('v1')->group(function (): void {
                 ->withTrashed()
                 ->middleware(ArchivedOrdersNeedTheArchiveGrant::class)
                 ->name('orders.logs');
+            Route::get('order-bundles/{orderBundle}/logs', [OrderBundleController::class, 'logs'])
+                ->name('order-bundles.logs');
             Route::get('shipping-companies/{shippingCompany}/logs', [ShippingCompanyController::class, 'logs'])
                 ->name('shipping-companies.logs');
 

@@ -14,13 +14,16 @@ use App\Domain\Order\Models\OrderItem;
 use App\Domain\Order\Models\OrderPayment;
 use App\Domain\Order\Models\ProductionCostEntry;
 use App\Domain\Order\Support\Money;
+use App\Domain\Reporting\Support\Percent;
+use App\Domain\Treasury\TreasuryService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * [Total Revenue (product + service)] − [Total COGS (material + manufacturing)] = Gross Profit,
- * over a date range — plus cash actually collected in the same window, reported alongside rather
- * than netted against COGS.
+ * [Gross sales (product + service + additional charge)] − [Discounts] = Net revenue,
+ * − [Total COGS (material + manufacturing)] − [Delivery on us] = Gross Profit, over a date range —
+ * plus cash actually collected in the same window, reported alongside rather than netted against
+ * COGS.
  *
  * **Reads across `Order` directly rather than through `OrderService`** — a deliberate, documented
  * exception to RULES.md §3. This context's entire purpose is cross-cutting read aggregation over
@@ -47,13 +50,24 @@ use Illuminate\Support\Facades\DB;
  * never subtracted from anything — pairing it against COGS would imply a cash-basis margin this
  * model does not have.
  *
- * **`additional_cost` is deliberately absent from revenue here, as `delivery_price` and
- * `discount` already are.** All three sit inside `grand_total` and none of them is a product or
- * a service this statement recognises: they are charges and reliefs on the way to what the
- * customer pays. Folding the packaging charge into `revenue.service` would make this report
- * disagree with its own delivery line, which is the inconsistency the omission avoids. A
- * business that later wants «كم حصّلنا مقابل التغليف؟» answered has the column and its reason
- * code waiting — that is a new figure on this statement, not a redefinition of an existing one.
+ * **Revenue is what the customer owes for the order, `grand_total`, split into its parts.** The
+ * additional charge is money the customer pays us, so it is revenue; the discount is money that
+ * never comes in, so it comes off. Leaving the discount out, as this statement once did, counted
+ * every discount as profit. `delivery_price` stays out because it is not in `grand_total` at all:
+ * the courier collects it for himself (see {@see RecalculateOrderTotals}).
+ *
+ * **The result agrees with the orders' own profits, up to one deliberate difference.** Gross
+ * profit here equals the sum of `Order::grossProfit()` over every recognised order (a
+ * compensation order's is its cost, negative), plus the internal سعر السادة margin netted out of
+ * COGS below. `OrderDealSlices` splits the same `grand_total`, so the investors' shares carry the
+ * discount too.
+ *
+ * **Net profit is gross profit less the period's running costs** from the treasury: the expense
+ * categories marked `counts_in_profit`. Courier fees, employee advances, owner drawings and
+ * shipping & customs are not marked, because they are already in gross profit, are a loan, take
+ * profit out, or are part of the goods' cost. Labour and overhead rates are not set up on the
+ * live system (owner, 2026-12-03), so salaries and rent appear only here and are not counted
+ * twice; if those rates are ever turned on, salaries and rent would need taking out of this.
  *
  * **The `losses` section is reported, never subtracted** — see the query that builds it. Both
  * kinds of loss are already inside gross profit by construction, so the section names money the
@@ -66,14 +80,64 @@ use Illuminate\Support\Facades\DB;
  */
 final class ProfitAndLossSummaryQuery
 {
+    public function __construct(private readonly TreasuryService $treasury) {}
+
     /**
+     * The period's statement, with the period before it beside it for comparison.
+     *
+     * `previous` carries the headline figures of {@see ProfitAndLossFilters::previous()};
+     * `changes` says how far each moved, as a percentage of the old figure's size, so a loss
+     * that shrinks reads as a rise. A change from zero is null: no percentage describes it.
+     *
      * @return array<string, mixed>
      */
     public function __invoke(ProfitAndLossFilters $filters): array
     {
-        $recognized = Order::query()
+        $current = $this->statement($filters);
+        $previous = $this->statement($filters->previous());
+
+        return $current + [
+            'previous' => [
+                'period' => $previous['period'],
+                'revenue_total' => $previous['revenue']['total'],
+                'cost_total' => $previous['cost_of_goods_sold']['total'],
+                'gross_profit' => $previous['gross_profit'],
+                'operating_expenses_total' => $previous['operating_expenses']['total'],
+                'net_profit' => $previous['net_profit'],
+                'orders_recognized' => $previous['orders_recognized'],
+            ],
+            'changes' => [
+                'revenue' => Percent::change($current['revenue']['total'], $previous['revenue']['total']),
+                'cost' => Percent::change(
+                    $current['cost_of_goods_sold']['total'],
+                    $previous['cost_of_goods_sold']['total'],
+                ),
+                'gross_profit' => Percent::change($current['gross_profit'], $previous['gross_profit']),
+                'net_profit' => Percent::change($current['net_profit'], $previous['net_profit']),
+            ],
+        ];
+    }
+
+    /**
+     * The orders a period's statement is about: delivered or settled inside it.
+     *
+     * Public so the discounted-orders list reads exactly the orders behind the discount line.
+     *
+     * @return Builder<Order>
+     */
+    public static function recognized(ProfitAndLossFilters $filters): Builder
+    {
+        return Order::query()
             ->whereIn('status', [OrderStatus::Delivered->value, OrderStatus::Settled->value])
             ->whereBetween(DB::raw('COALESCE(delivered_at, settled_at)'), [$filters->from, $filters->to]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function statement(ProfitAndLossFilters $filters): array
+    {
+        $recognized = self::recognized($filters);
 
         // **A compensation order sold nothing**, so its price is not revenue — its lines keep a
         // price only to say what the goods were worth. Its cost stays in COGS below, where every
@@ -83,12 +147,20 @@ final class ProfitAndLossSummaryQuery
 
         $productRevenue = (string) (clone $sold)->sum('items_total');
 
-        $serviceRevenue = (string) (clone $sold)
+        // Design fee, the additional charge and the discount in one pass: all three are
+        // order-level columns over the same sold orders.
+        $orderLevel = (clone $sold)
             ->selectRaw(
-                'COALESCE(SUM(CASE WHEN design_source = ? THEN design_fee ELSE 0 END), 0) as total',
+                'COALESCE(SUM(CASE WHEN design_source = ? THEN design_fee ELSE 0 END), 0) as service, '.
+                'COALESCE(SUM(additional_cost), 0) as additional, '.
+                'COALESCE(SUM(discount), 0) as discount',
                 [DesignSource::InHouse->value],
             )
-            ->value('total');
+            ->first();
+
+        $serviceRevenue = (string) $orderLevel->service;
+        $additionalRevenue = (string) $orderLevel->additional;
+        $discounts = (string) $orderLevel->discount;
 
         $cogs = (string) (clone $recognized)->sum('total_cogs');
 
@@ -201,7 +273,18 @@ final class ProfitAndLossSummaryQuery
 
         $compensation = $this->compensationCost($recognized);
 
-        $revenueTotal = Money::sum($productRevenue, $serviceRevenue);
+        $grossSales = Money::sum($productRevenue, $serviceRevenue, $additionalRevenue);
+        $netRevenue = Money::round(bcsub($grossSales, $discounts, 8));
+        $grossProfit = Money::round(bcsub(bcsub($netRevenue, $cogs, 8), $deliveryCosts, 8));
+
+        // **Running costs, spent in the period** — rent, salaries and the rest of what the owner
+        // marks `counts_in_profit` (owner's decision, 2026-12-03). By the day the money went out,
+        // while revenue is by the day of delivery: a business this size pays its costs the month
+        // it incurs them, and the treasury has no accrual of them to read instead. Read through
+        // the treasury's own service, since nothing here owns that ledger.
+        $expenseLines = $this->treasury->runningCostsByCategory($filters->from, $filters->to);
+        $expensesTotal = Money::sum(...array_column($expenseLines, 'amount'));
+        $netProfit = Money::round(bcsub($grossProfit, $expensesTotal, 8));
 
         return [
             'period' => [
@@ -211,7 +294,12 @@ final class ProfitAndLossSummaryQuery
             'revenue' => [
                 'product' => Money::round($productRevenue),
                 'service' => Money::round($serviceRevenue),
-                'total' => $revenueTotal,
+                'additional' => Money::round($additionalRevenue),
+                'gross' => $grossSales,
+                'discount' => Money::round($discounts),
+                // **Net of the discount.** The key predates `gross` and `discount`, and an app that
+                // reads only `total` still sees revenue − cost = profit in its three tiles.
+                'total' => $netRevenue,
             ],
             'cost_of_goods_sold' => [
                 'material' => Money::round((string) $costBreakdown->material),
@@ -220,7 +308,18 @@ final class ProfitAndLossSummaryQuery
                 'total' => Money::round($cogs),
             ],
             'delivery_costs' => Money::round($deliveryCosts),
-            'gross_profit' => Money::round(bcsub(bcsub($revenueTotal, $cogs, 8), $deliveryCosts, 8)),
+            'gross_profit' => $grossProfit,
+            'operating_expenses' => [
+                'lines' => $expenseLines,
+                'total' => $expensesTotal,
+            ],
+            'net_profit' => $netProfit,
+            // Percentages to one decimal, as strings; null when the figure they divide by is 0.
+            'ratios' => [
+                'gross_margin' => Percent::of($grossProfit, $netRevenue),
+                'net_margin' => Percent::of($netProfit, $netRevenue),
+                'discount_share' => Percent::of($discounts, $grossSales),
+            ],
             'cash_collected' => Money::round($cashCollected),
             'write_offs' => Money::round($writeOffs),
 

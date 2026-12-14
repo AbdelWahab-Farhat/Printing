@@ -14,7 +14,6 @@ import 'package:dayaa/features/products/presentation/viewmodel/product_categorie
 import 'package:dayaa/features/products/presentation/viewmodel/products_cubit.dart';
 import 'package:dayaa/features/products/presentation/widgets/product_card.dart';
 import 'package:dayaa/features/products/presentation/widgets/product_category_filter_button.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -68,8 +67,20 @@ class _ProductsViewState extends State<_ProductsView> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: AppFrame.menuButtonFor(context),
         title: const Text('المنتجات'),
+        actions: [
+          // «أرشيف المنتجات», behind its own grant. The catalogue re-reads only when something
+          // was restored there: where a restored product sits is the server's `sort_order`.
+          if (sl<Session>().can(AppPermission.archiveProducts))
+            IconButton(
+              tooltip: 'أرشيف المنتجات',
+              icon: Icon(AppIcons.archive),
+              onPressed: () async {
+                final restored = await context.pushForResult<bool>(Routes.archivedProducts);
+                if (restored == true) await cubit.refresh();
+              },
+            ),
+        ],
       ),
       floatingActionButton: sl<Session>().can(AppPermission.manageProducts)
           // A ternary rather than `PermissionGate`, and deliberately: a `SizedBox.shrink()` in

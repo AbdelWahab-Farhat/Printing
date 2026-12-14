@@ -1,11 +1,13 @@
 import 'dart:typed_data';
 
-import 'package:dartz/dartz.dart';
+import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/features/carrier/models/carrier_money_sync.dart';
+import 'package:dayaa/features/carrier/models/nawris_geography.dart';
 import 'package:dayaa/features/carrier/models/nawris_parcel.dart';
 import 'package:dayaa/features/carrier/models/nawris_settlement.dart';
+import 'package:dayaa/features/orders/models/order.dart';
 
 /// Handing an order to the carrier, and the two ways of taking it back.
 ///
@@ -77,4 +79,34 @@ abstract interface class CarrierRepository {
 
   /// قالب الإدخال اليدوي.
   Future<Either<Failure, Uint8List>> settlementTemplate();
+
+  /// Past runs of the geography sync, newest first. No report in the list.
+  Future<Either<Failure, Paginated<NawrisGeographyRun>>> geographyRuns({required int page});
+
+  /// One run with its report (null while it is still running).
+  Future<Either<Failure, NawrisGeographyRun>> geographyRun(int id);
+
+  /// `POST /carrier/geography/sync` starts a run and answers it, still running.
+  ///
+  /// A [dryRun] reports what it would change and writes nothing.
+  Future<Either<Failure, NawrisGeographyRun>> syncGeography({required bool dryRun});
+
+  /// Changes by [status]: `pending`, `applied` or `decided`. [perPage] is capped at 100 by the
+  /// server; null leaves its default.
+  Future<Either<Failure, Paginated<NawrisGeographyChange>>> geographyChanges({
+    required String status,
+    required int page,
+    int? perPage,
+  });
+
+  /// Approves a change. [name] is the region name to create, for a new area only.
+  Future<Either<Failure, NawrisGeographyChange>> approveGeographyChange(int id, {String? name});
+
+  Future<Either<Failure, NawrisGeographyChange>> rejectGeographyChange(int id);
+
+  /// Rejects every pending new-area suggestion of the city. Answers how many.
+  Future<Either<Failure, int>> rejectNewAreas(int cityId);
+
+  /// The orders not yet sent that use the city or region the change is about.
+  Future<Either<Failure, Paginated<Order>>> geographyChangeOrders(int id, {required int page});
 }

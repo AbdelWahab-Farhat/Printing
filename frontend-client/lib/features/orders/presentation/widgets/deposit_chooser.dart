@@ -8,6 +8,7 @@ import 'package:dayaa_client/features/orders/models/basket_quote.dart';
 import 'package:dayaa_client/features/orders/models/customer_order.dart';
 import 'package:dayaa_client/features/wallet/models/online_top_up_models.dart';
 import 'package:dayaa_client/features/wallet/models/top_up_catalog.dart';
+import 'package:dayaa_client/features/wallet/models/wallet_debt.dart';
 import 'package:dayaa_client/features/wallet/presentation/views/top_up_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -332,7 +333,7 @@ class _InlineBalance extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final color = balance == null ? scheme.error : scheme.primary;
+    final color = balance == null || balance!.isWalletDebt ? scheme.error : scheme.primary;
 
     return Padding(
       padding: EdgeInsets.only(top: 4.h, bottom: 1.h),
@@ -343,7 +344,11 @@ class _InlineBalance extends StatelessWidget {
           SizedBox(width: 5.w),
           Flexible(
             child: Text(
-              balance == null ? 'تعذّر تحميل الرصيد' : 'الرصيد: ${balance!.asMoney} د.ل',
+              switch (balance) {
+                null => 'تعذّر تحميل الرصيد',
+                final owing when owing.isWalletDebt => owing.asWalletBalance,
+                final held => 'الرصيد: ${held.asMoney} د.ل',
+              },
               overflow: TextOverflow.ellipsis,
               style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800, color: color),
             ),

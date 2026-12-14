@@ -29,6 +29,24 @@ abstract interface class ProductRepository {
   /// One product with everything on it — every variant, every price break, every photo.
   Future<Either<Failure, Product>> product(int productId);
 
+  /// One page of «أرشيف المنتجات» — archived products only.
+  Future<Either<Failure, Paginated<Product>>> archivedProducts({
+    String? search,
+    int page = 1,
+    int perPage = 20,
+  });
+
+  /// Moves a product to the archive, and answers with it as archived.
+  ///
+  /// **Refused by the server while anything points at the product** — an order line, a
+  /// shortage, an investor deal, a billboard or a cost rate. The refusal is the server's own
+  /// sentence, naming what holds the product back and saying to deactivate it instead, and it
+  /// is shown as sent: this app does not hold those records and cannot judge the rule itself.
+  Future<Either<Failure, Product>> archive(int productId);
+
+  /// Brings an archived product back into the catalogue, exactly as it left.
+  Future<Either<Failure, Product>> restore(int productId);
+
   /// "What does this many of this size cost?"
   ///
   /// **The price is never worked out in the app**, even though the tiers are right there on

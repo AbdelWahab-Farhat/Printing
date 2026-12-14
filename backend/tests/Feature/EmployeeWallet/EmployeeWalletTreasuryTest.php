@@ -267,9 +267,10 @@ class EmployeeWalletTreasuryTest extends EmployeeWalletTestCase
         $check->assertFailed();
     }
 
-    public function test_the_check_finds_a_wallet_below_zero(): void
+    public function test_the_check_lists_a_wallet_below_zero_without_failing(): void
     {
-        // Arrange — لا طريق يصنع هذا، والأمر موجودٌ ليكتشفه إن صُنع.
+        // Arrange — since `users.wallet.below_zero` (§١٥) a negative wallet is a recorded debt,
+        // not a broken book: the check names it and passes while the payable agrees.
         $employee = User::factory()->create();
         EmployeeWalletEntry::factory()->for($employee, 'employee')->debit()->create(['amount' => '5.00']);
         app(TreasuryService::class)->post(new MovementData(
@@ -286,7 +287,7 @@ class EmployeeWalletTreasuryTest extends EmployeeWalletTestCase
         $check = $this->artisan('wallets:check');
 
         // Assert
-        $check->assertFailed();
+        $check->expectsOutputToContain("محفظة الموظف #{$employee->id} تحت الصفر: -5.00")->assertSuccessful();
     }
 
     public function test_the_check_still_watches_the_customer_wallets_on_its_own(): void

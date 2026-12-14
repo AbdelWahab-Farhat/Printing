@@ -115,6 +115,18 @@ class TreasuryMovement extends Model
     }
 
     /**
+     * The «تصحيح حركة مالية» that moved this line's money to a party, while it stands — a reversed
+     * correction no longer counts, so the line can be corrected again. TREASURY-DESIGN §٢٦.
+     *
+     * @return HasOne<TreasuryOperation, $this>
+     */
+    public function correctedBy(): HasOne
+    {
+        return $this->hasOne(TreasuryOperation::class, 'corrects_movement_id')
+            ->whereDoesntHave('reversedBy');
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function recorder(): BelongsTo

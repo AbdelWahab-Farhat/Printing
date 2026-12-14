@@ -2,7 +2,7 @@ import 'package:dayaa_client/core/di/injector.dart';
 import 'package:dayaa_client/core/router/app_router.dart';
 import 'package:dayaa_client/core/utils/app_icons.dart';
 import 'package:dayaa_client/core/utils/context_extensions.dart';
-import 'package:dayaa_client/core/utils/fixed_point.dart';
+import 'package:dayaa_client/features/wallet/models/wallet_debt.dart';
 import 'package:dayaa_client/features/wallet/presentation/viewmodel/wallet_balance_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -75,10 +75,10 @@ class _WalletBalanceChipState extends State<WalletBalanceChip> with WidgetsBindi
                   Icon(AppIcons.wallet, size: 18.sp, color: scheme.primary),
                   SizedBox(width: 6.w),
                   Text(
-                    '${balance?.asMoney ?? '…'} د.ل',
+                    balance?.asWalletBalance ?? '… د.ل',
                     style: context.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: scheme.onSurface,
+                      color: (balance?.isWalletDebt ?? false) ? scheme.error : scheme.onSurface,
                       height: 1.2,
                     ),
                   ),

@@ -4,6 +4,7 @@ import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/auth/repositories/auth_repository.dart';
+import 'package:dayaa/features/auth/usecases/change_my_photo.dart';
 import 'package:dayaa/features/auth/usecases/get_current_user.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
@@ -17,10 +18,12 @@ import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_layout.dart';
 import 'package:dayaa/features/home/presentation/views/home_page.dart';
 import 'package:dayaa/features/home/presentation/widgets/follow_up_alerts.dart';
-import 'package:dayaa/features/home/presentation/widgets/instant_sale_card.dart';
 import 'package:dayaa/features/home/presentation/widgets/summary_tiles.dart';
 import 'package:dayaa/features/home/repositories/home_repository.dart';
 import 'package:dayaa/features/home/usecases/get_home_summary.dart';
+import 'package:dayaa/features/instant_prices/models/instant_prices.dart';
+import 'package:dayaa/features/instant_prices/presentation/viewmodel/instant_prices_cubit.dart';
+import 'package:dayaa/features/instant_prices/presentation/widgets/instant_sale_section.dart';
 import 'package:dayaa/features/internal_tickets/models/internal_ticket.dart';
 import 'package:dayaa/features/internal_tickets/presentation/viewmodel/internal_tickets_home_cubit.dart';
 import 'package:dayaa/features/notifications/models/unread_count.dart';
@@ -40,6 +43,8 @@ class _MockAuth extends Mock implements AuthRepository {}
 class _MockHome extends Mock implements HomeRepository {}
 
 class _MockGetUnreadCount extends Mock implements GetUnreadCount {}
+
+class _MockInstantPrices extends MockCubit<InstantPricesState> implements InstantPricesCubit {}
 
 class _MockTickets extends MockCubit<InternalTicketsHomeState>
     implements InternalTicketsHomeCubit {}
@@ -94,15 +99,30 @@ void main() {
     );
     when(followups.load).thenAnswer((_) async {});
 
+    // «البيع الفوري»'s prices: loaded, nothing to confirm.
+    final prices = _MockInstantPrices();
+    whenListen(
+      prices,
+      const Stream<InstantPricesState>.empty(),
+      initialState: const InstantPricesState.loaded(board: InstantPriceBoard()),
+    );
+    when(prices.load).thenAnswer((_) async {});
+    when(prices.refresh).thenAnswer((_) async {});
+
     final unread = _MockGetUnreadCount();
     when(unread.call).thenAnswer((_) async => const Right(UnreadCount(count: 0)));
 
     sl
       ..registerSingleton<Session>(Session()..adopt(user))
       ..registerFactory<HomeCubit>(
-        () => HomeCubit(getCurrentUser: GetCurrentUser(auth), getHomeSummary: GetHomeSummary(home)),
+        () => HomeCubit(
+          getCurrentUser: GetCurrentUser(auth),
+          getHomeSummary: GetHomeSummary(home),
+          changeMyPhoto: ChangeMyPhoto(auth),
+        ),
       )
       ..registerFactory<InternalTicketsHomeCubit>(() => tickets)
+      ..registerFactory<InstantPricesCubit>(() => prices)
       ..registerFactory<FollowupTodayCubit>(() => followups)
       ..registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: GetMyWallet(wallet)))
       ..registerLazySingleton<HomeLayout>(
@@ -164,7 +184,7 @@ void main() {
     expect(find.byType(FollowUpAlerts, skipOffstage: false), findsNothing);
     expect(
       topOf(tester, box),
-      greaterThan(topOf(tester, find.byType(InstantSaleCard, skipOffstage: false))),
+      greaterThan(topOf(tester, find.byType(InstantSaleSection, skipOffstage: false))),
     );
   });
 

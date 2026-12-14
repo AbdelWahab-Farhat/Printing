@@ -16,7 +16,7 @@ import 'package:flutter/foundation.dart';
 /// about the token itself: a ViewModel that has to remember produces the one screen that forgets.
 ///
 /// ```dart
-/// grep -rn "\.adopt(" lib/    // must stay at exactly two lines
+/// grep -rn "\.adopt" lib/    // every hit must be in auth_repository_impl.dart
 /// ```
 ///
 /// **Why a plain object and not a Cubit or a provider.** [can] has to answer *synchronously*,

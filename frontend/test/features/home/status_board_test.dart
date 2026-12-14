@@ -382,7 +382,6 @@ void main() {
     test('a different account starts over; the same account re-read does not', () {
       // Arrange
       layout
-        ..toggleInstant()
         ..selectTab(StatusBoardTab.instant)
         ..toggleGroup(StatusBoardTab.booking, 'review');
 
@@ -390,14 +389,13 @@ void main() {
       session.adopt(const AuthUser(id: 1, name: 'أ', phone: '1', permissions: []));
 
       // Assert
-      expect(layout.instantExpanded, isFalse);
+      expect(layout.tab, StatusBoardTab.instant);
       expect(layout.isExpanded(StatusBoardTab.booking, 'review'), isTrue);
 
       // Act — signed out (QA39).
       session.clear();
 
       // Assert
-      expect(layout.instantExpanded, isTrue);
       expect(layout.tab, StatusBoardTab.booking);
       expect(layout.mode, StatusBoardMode.grouped);
       expect(layout.isExpanded(StatusBoardTab.booking, 'review'), isFalse);

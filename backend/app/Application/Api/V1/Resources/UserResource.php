@@ -30,6 +30,9 @@ class UserResource extends JsonResource
             // What the app puts on the employee's card, next to their name.
             'employee_code' => $this->employee_code,
 
+            // The profile photo, or null — the app then draws the first letter of the name.
+            'photo_url' => $this->resource->photoUrl(),
+
             // Whether this account can still sign in. Stopped accounts stay in the list — the
             // screen that puts them back is the one that lists them.
             'is_active' => $this->is_active,

@@ -252,6 +252,25 @@ to someone else, the price check that froze orders, codes 6 and 12 falling throu
    **Partly answered 2026-10-22, from their own webhooks:** `1` the customer pays their fee, `2` we
    do — the payment on delivery is built on that reading. Still to be confirmed by them; see
    NAWRIS-INTEGRATION.md §5.3.
+7. **Keep the scheduler running** — a `* * * * * php artisan schedule:run` cron. Without it the
+   nightly geography sync (03:00 business time, only when the auth key is set) never happens.
+8. **The queue worker must also serve the geography sync, with a long enough timeout.** "Sync now"
+   in the app and the nightly run both queue `SyncNawrisGeographyJob`, so with no worker the run
+   stays at "running" (and a new one is refused for 15 minutes; after that the next start marks
+   it failed with «توقفت المزامنة دون أن تكتمل»). One run makes an area call per linked city
+   (~90, each with a 15-second HTTP timeout), far past `queue:work`'s default 60 seconds:
+   - start the worker with **`--timeout=600`** or more (the job's own `$timeout` is 600);
+   - set the queue connection's **`retry_after` above that** — `DB_QUEUE_RETRY_AFTER` defaults to
+     90, so set it to e.g. `660` — or the job is handed out again while the first copy still runs.
+9. **Run `php artisan nawris:sync-geography --dry-run` once after deploying** and read the output.
+   Expect many «new area» suggestions — one per Nawris area we have no region for. Every linked
+   city's Nawris number is also filled in silently, **without being listed** in the output: a
+   first number is not a change. Reject a city's whole batch at once with
+   `POST carrier/geography/cities/{city}/reject-new-areas`. Details:
+   [NAWRIS-GEOGRAPHY-SYNC-PLAN.md](NAWRIS-GEOGRAPHY-SYNC-PLAN.md).
+10. **Give `carrier.view` to every role that manages locations.** The "Nawris areas need review"
+    notification goes to holders of `cities.manage`, but the screen it opens needs `carrier.view`;
+    a role with only the first gets a notification it cannot follow.
 
 ---
 

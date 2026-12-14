@@ -8,6 +8,7 @@ import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/auth/repositories/auth_repository.dart';
+import 'package:dayaa/features/auth/usecases/change_my_photo.dart';
 import 'package:dayaa/features/auth/usecases/get_current_user.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
@@ -19,6 +20,8 @@ import 'package:dayaa/features/home/presentation/viewmodel/home_layout.dart';
 import 'package:dayaa/features/home/presentation/views/home_page.dart';
 import 'package:dayaa/features/home/repositories/home_repository.dart';
 import 'package:dayaa/features/home/usecases/get_home_summary.dart';
+import 'package:dayaa/features/instant_prices/models/instant_prices.dart';
+import 'package:dayaa/features/instant_prices/presentation/viewmodel/instant_prices_cubit.dart';
 import 'package:dayaa/features/internal_tickets/models/internal_ticket.dart';
 import 'package:dayaa/features/internal_tickets/presentation/viewmodel/internal_tickets_home_cubit.dart';
 import 'package:dayaa/features/notifications/models/unread_count.dart';
@@ -40,6 +43,8 @@ class _MockAuth extends Mock implements AuthRepository {}
 class _MockHome extends Mock implements HomeRepository {}
 
 class _MockGetUnreadCount extends Mock implements GetUnreadCount {}
+
+class _MockInstantPrices extends MockCubit<InstantPricesState> implements InstantPricesCubit {}
 
 class _MockTickets extends MockCubit<InternalTicketsHomeState>
     implements InternalTicketsHomeCubit {}
@@ -133,15 +138,30 @@ void main() {
     );
     when(tickets.load).thenAnswer((_) async {});
 
+    // «البيع الفوري»'s prices: loaded, nothing to confirm.
+    final prices = _MockInstantPrices();
+    whenListen(
+      prices,
+      const Stream<InstantPricesState>.empty(),
+      initialState: const InstantPricesState.loaded(board: InstantPriceBoard()),
+    );
+    when(prices.load).thenAnswer((_) async {});
+    when(prices.refresh).thenAnswer((_) async {});
+
     final unread = _MockGetUnreadCount();
     when(unread.call).thenAnswer((_) async => const Right(UnreadCount(count: 0)));
 
     sl
       ..registerSingleton<Session>(Session()..adopt(user))
       ..registerFactory<HomeCubit>(
-        () => HomeCubit(getCurrentUser: GetCurrentUser(auth), getHomeSummary: GetHomeSummary(home)),
+        () => HomeCubit(
+          getCurrentUser: GetCurrentUser(auth),
+          getHomeSummary: GetHomeSummary(home),
+          changeMyPhoto: ChangeMyPhoto(auth),
+        ),
       )
       ..registerFactory<InternalTicketsHomeCubit>(() => tickets)
+      ..registerFactory<InstantPricesCubit>(() => prices)
       ..registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: GetMyWallet(wallet)))
       ..registerLazySingleton<HomeLayout>(
         () => HomeLayout(sl<Session>()),
@@ -236,9 +256,7 @@ void main() {
     ) async {
       // Arrange — a section opened and the instant card folded, then the network drops.
       await openHome(tester);
-      layout()
-        ..toggleInstant()
-        ..toggleGroup(StatusBoardTab.booking, 'production');
+      layout().toggleGroup(StatusBoardTab.booking, 'production');
       await tester.pump();
       when(
         home.summary,
@@ -251,7 +269,6 @@ void main() {
       expect(text('تعذّر تحديث الأرقام، المعروض هو آخر تحديث'), findsOneWidget);
       expect(text('تعذّر الاتصال بالإنترنت'), findsOneWidget);
       expect(text('1,234'), findsOneWidget);
-      expect(layout().instantExpanded, isFalse);
       expect(layout().isExpanded(StatusBoardTab.booking, 'production'), isTrue);
 
       // Act — the network is back; the reader taps «إعادة المحاولة».
@@ -268,9 +285,7 @@ void main() {
     testWidgets('a refresh updates the counts and keeps both folds (QA04)', (tester) async {
       // Arrange
       await openHome(tester);
-      layout()
-        ..toggleInstant()
-        ..toggleGroup(StatusBoardTab.booking, 'production');
+      layout().toggleGroup(StatusBoardTab.booking, 'production');
       await tester.pump();
       when(home.summary).thenAnswer((_) async => Right(summaryWith(printing: 77)));
 
@@ -280,7 +295,6 @@ void main() {
       // Assert
       await scrollTo(tester, find.text('77'));
       expect(find.text('77'), findsOneWidget);
-      expect(layout().instantExpanded, isFalse);
       expect(layout().isExpanded(StatusBoardTab.booking, 'production'), isTrue);
     });
 
@@ -327,11 +341,10 @@ void main() {
       // Arrange
       await openHome(tester);
       layout()
-        ..toggleInstant()
         ..selectTab(StatusBoardTab.instant)
         ..selectMode(StatusBoardMode.grid);
       await tester.pump();
-      final before = (instant: layout().instantExpanded, tab: layout().tab, mode: layout().mode);
+      final before = (tab: layout().tab, mode: layout().mode);
 
       // Act — an order changes status on the list's screen, then the reader goes back.
       unawaited(router.push(Routes.ordersFiltered));
@@ -343,7 +356,7 @@ void main() {
 
       // Assert
       expect(text('1,235'), findsOneWidget);
-      expect((instant: layout().instantExpanded, tab: layout().tab, mode: layout().mode), before);
+      expect((tab: layout().tab, mode: layout().mode), before);
     });
 
     testWidgets('back from the orders tab reads the numbers again without a skeleton', (
@@ -388,9 +401,7 @@ void main() {
   testWidgets('switching the theme keeps every fold and fetches nothing (QA17)', (tester) async {
     // Arrange
     await openHome(tester);
-    layout()
-      ..toggleInstant()
-      ..toggleGroup(StatusBoardTab.booking, 'delivery');
+    layout().toggleGroup(StatusBoardTab.booking, 'delivery');
     await tester.pump();
     clearInteractions(home);
 
@@ -399,7 +410,6 @@ void main() {
     await settle(tester);
 
     // Assert
-    expect(layout().instantExpanded, isFalse);
     expect(layout().isExpanded(StatusBoardTab.booking, 'delivery'), isTrue);
     verifyNever(home.summary);
   });

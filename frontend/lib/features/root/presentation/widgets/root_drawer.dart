@@ -5,7 +5,6 @@ import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/storage/quick_access_store.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
@@ -170,6 +169,14 @@ class _RootDrawerState extends State<RootDrawer> {
           permission: AppPermission.viewShippingCompanies,
         ),
         _Link(icon: _LinkIcon.city, label: 'مدن التوصيل', route: Routes.cities),
+        // How Nawris's governments and areas map onto the cities above: delivery setup, not
+        // finance, so it sits here rather than beside the Nawris settlement link.
+        _Link(
+          icon: _LinkIcon.city,
+          label: 'مناطق نورس',
+          route: Routes.nawrisGeography,
+          permission: AppPermission.viewCarrierParcels,
+        ),
         // The office-pickup cities as branches: warehouse, accounts, employees, active switch.
         // INSTANT-ORDERS-PLAN.md §8.
         _Link(
@@ -897,10 +904,9 @@ class _LinkTile extends StatelessWidget {
           ? onTap
           : () {
               // Closed first: leaving the drawer open behind the screen it opened means finding
-              // it still there on the way back. Opened through the frame so a page from the
-              // menu replaces the one before it instead of piling up above the tabs.
+              // it still there on the way back.
               Navigator.of(context).pop();
-              AppFrame.openFromMenu(context, route);
+              context.push(route);
             },
     );
   }

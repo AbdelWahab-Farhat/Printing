@@ -12,6 +12,9 @@ abstract final class AuthEndpoints {
   static const String register = '/auth/register';
   static const String login = '/auth/login';
   static const String me = '/auth/me';
+
+  /// My own profile photo — multipart `POST` with `photo` to set it, `DELETE` to remove it.
+  static const String mePhoto = '/auth/me/photo';
   static const String logout = '/auth/logout';
   static const String logoutAll = '/auth/logout-all';
 }
@@ -120,6 +123,9 @@ abstract final class OnlinePaymentEndpoints {
 /// الحسابات والكاش — TREASURY-DESIGN §١٠.
 abstract final class TreasuryEndpoints {
   static const String accounts = '/treasury/accounts';
+
+  /// «ترتيب الحسابات» — TREASURY-DESIGN §٢٦.
+  static const String accountOrder = '/treasury/account-order';
   static String account(int id) => '/treasury/accounts/$id';
   static String movements(int id) => '/treasury/accounts/$id/movements';
 
@@ -274,6 +280,9 @@ abstract final class AccessEndpoints {
   /// every power to the weakest guard. See EMPLOYEE-DETAIL-DESIGN.md §٢.
   static String userPassword(int userId) => '/users/$userId/password';
 
+  /// A colleague's profile photo, behind `users.manage` — `POST` multipart `photo`, or `DELETE`.
+  static String userPhoto(int userId) => '/users/$userId/photo';
+
   static String userSalary(int userId) => '/users/$userId/salary';
 
   /// «راتب تلقائي» — behind `users.salary`, like the wage. EMPLOYEE-WALLET-DESIGN §١٤.
@@ -357,6 +366,18 @@ abstract final class InstantOrderEndpoints {
   static const String products = '/instant-orders/products';
 
   static String update(int orderId) => '/instant-orders/$orderId';
+}
+
+/// «البيع الفوري» on the home screen — INSTANT-PRICES-HANDOVER.md.
+abstract final class InstantPriceEndpoints {
+  /// The prices now, compared with what this employee last saw.
+  static const String board = '/instant-sale/prices';
+
+  /// «تم الاطلاع على السعر الجديد» for one product.
+  static String acknowledge(int productId) => '/instant-sale/prices/$productId/acknowledge';
+
+  /// Who read a product's latest change — the product page.
+  static String readers(int productId) => '/products/$productId/instant-price-acknowledgements';
 }
 
 /// «إعدادات الفروع» — the office-pickup cities as branches.
@@ -649,6 +670,16 @@ abstract final class ProductEndpoints {
 
   static String quote(int productId) => '/products/$productId/quote';
 
+  /// «أرشيف المنتجات» — archived products only, under the same filters as [index].
+  ///
+  /// **Declared on the server before `/products/{product}`**, or the binding would read the word
+  /// «archive» as a product id and answer 404 — the same trap `OrderEndpoints.archive` sits
+  /// beside.
+  static const String archive = '/products/archive';
+
+  /// Brings an archived product back. Archiving itself is `DELETE` on [show].
+  static String restore(int productId) => '/products/$productId/restore';
+
   /// A product's photographs — where one is added.
   ///
   /// **There is deliberately no listing endpoint here, and that shapes the screen.** The server
@@ -695,10 +726,10 @@ abstract final class OrderEndpoints {
   /// «التذاكر المرتبطة» — تذاكرُ الموظفين والتصميم والعملاء التي تحمل هذه الطلبية، كلٌّ بنوعه.
   static String tickets(int orderId) => '/orders/$orderId/tickets';
 
-  /// Putting an archived order back in the shop. A POST for the reason [status] and [reinstate]
+  /// Putting an archived order back in the shop. A POST for the reason [status] and [undoStatus]
   /// are: the order's history gains a row.
   ///
-  /// **And it is not [reinstate].** «تراجع عن الإلغاء» undoes a recorded business event and
+  /// **And it is not [undoStatus].** «تراجع عن الإلغاء» undoes a recorded business event and
   /// deliberately leaves the warehouse alone; this undoes a *record that should never have
   /// existed*, so the stock is drawn again — at today's cost, which is what the confirmation
   /// says out loud. See §١ of ORDER-DELETE-AND-ARCHIVE.md.
@@ -708,21 +739,16 @@ abstract final class OrderEndpoints {
   /// well as changing the field, so it is an event rather than an edit to a value.
   static String status(int orderId) => '/orders/$orderId/status';
 
-  /// Undoing a cancellation made by mistake. A POST for the same reason [status] is one: the
-  /// order's timeline gains a row.
+  /// «تراجع عن الحالة» — one step back from wherever the order stands. ORDER-STATUS-UNDO.md.
   ///
-  /// **It carries no destination, and there is none to send.** The server puts the order back
-  /// in the status its own timeline says it was cancelled from — read `reinstateTo` off the
-  /// order to name that status on the button. An optional `reason` is a note on the row.
-  static String reinstate(int orderId) => '/orders/$orderId/reinstate';
-
-  /// Taking an order back out of «تم التسوية» to «تم الاستلام», so money on it can be corrected —
-  /// the server refuses a reversal that would leave a settled order owing. `reason` is required.
-  static String unsettle(int orderId) => '/orders/$orderId/unsettle';
-
-  /// Taking back a delivery recorded by mistake. Like [reinstate], no destination: the server
-  /// reads where the order was delivered from — see `undoDeliveryTo`. `reason` is required.
-  static String undoDelivery(int orderId) => '/orders/$orderId/undo-delivery';
+  /// A GET returns the plan (where it goes, what is reversed, what must be answered, or why it
+  /// is refused) and writes nothing; a POST with `from_status`, `reason` and `answers` runs it.
+  /// **It carries no destination**: the server reads it off the order's timeline, and
+  /// `undoStatusTo` on the order names it beforehand for the button.
+  ///
+  /// It replaces the app's use of `/reinstate`, `/unsettle` and `/undo-delivery` (decision ١١).
+  /// Those stay on the server for older app versions.
+  static String undoStatus(int orderId) => '/orders/$orderId/undo-status';
 
   /// What is missing from each line — and so what the customer is charged, since a line is
   /// billed for what is left of it. A PATCH rather than a POST: nothing is recorded on the
@@ -855,6 +881,25 @@ abstract final class OrderEndpoints {
       '/orders/$orderId/payments/$paymentId/unsettle';
 }
 
+/// Bundles of orders — several orders for one customer that travel together.
+abstract final class OrderBundleEndpoints {
+  static const String index = '/order-bundles';
+
+  static String show(int id) => '/order-bundles/$id';
+
+  /// Takes new orders into the bundle.
+  static String orders(int id) => '/order-bundles/$id/orders';
+
+  /// Moves existing orders into the bundle.
+  static String attach(int id) => '/order-bundles/$id/attach';
+
+  /// Takes one order out of the bundle.
+  static String detach(int bundleId, int orderId) => '/order-bundles/$bundleId/orders/$orderId';
+
+  /// The history, identical in shape to every other `logs` endpoint.
+  static String logs(int id) => '/order-bundles/$id/logs';
+}
+
 abstract final class CustomerEndpoints {
   static const String index = '/customers';
 
@@ -879,13 +924,17 @@ abstract final class CustomerEndpoints {
 
 /// What the business is read by, rather than what it is made of.
 ///
-/// **Read-only, and never paginated.** Each of these answers one object about a whole period, so
-/// there is no page to ask for and no `meta` beside the data.
+/// **Read-only.** Each report answers one object about a whole period, so there is no page to ask
+/// for and no `meta` beside the data. The one list, [discountedOrders], is paged.
 abstract final class ReportEndpoints {
   /// الأرباح والخسائر. `from` and `to` are both **required** — unlike every list in this app,
   /// this call has no unfiltered form: a report without a period is not a smaller report, it is
   /// a question nobody asked.
   static const String profitAndLoss = '/reports/profit-loss';
+
+  /// The orders behind the profit report's «الخصومات» line, largest discount first. The same
+  /// required days and the same grant as [profitAndLoss]; paged.
+  static const String discountedOrders = '/reports/profit-loss/discounts';
 
   /// إحصائيات المبيعات وحركة الأكياس. The same two required days, behind a different grant:
   /// this board carries no cost and no margin, so the press and the warehouse can be shown
@@ -938,6 +987,31 @@ abstract final class CarrierEndpoints {
 
   /// دفعة نُفّذت بأسطرها.
   static String settlementImport(int id) => '/carrier/settlement-imports/$id';
+
+  /// Past runs of the geography sync, newest first.
+  static const String geographyRuns = '/carrier/geography/runs';
+
+  /// One run with its report.
+  static String geographyRun(int id) => '/carrier/geography/runs/$id';
+
+  /// `POST` starts a sync (answers 202 with the run). Needs `cities.manage`.
+  static const String geographySync = '/carrier/geography/sync';
+
+  /// Differences between Nawris's lists and ours: `status=pending|applied|decided`.
+  static const String geographyChanges = '/carrier/geography/changes';
+
+  /// The unsent orders a change affects.
+  static String geographyChangeOrders(int id) => '/carrier/geography/changes/$id/orders';
+
+  /// Accepts a pending change. Needs `cities.manage`.
+  static String approveGeographyChange(int id) => '/carrier/geography/changes/$id/approve';
+
+  /// Declines a pending change. Needs `cities.manage`.
+  static String rejectGeographyChange(int id) => '/carrier/geography/changes/$id/reject';
+
+  /// Declines every pending new-area suggestion of one city; answers `{rejected: n}`.
+  static String rejectNewAreas(int cityId) =>
+      '/carrier/geography/cities/$cityId/reject-new-areas';
 }
 
 /// الإشعارات — every account's own mailbox, plus the device registry push needs.

@@ -203,6 +203,113 @@ void main() {
     );
   });
 
+  group('receivable choices (§٢٦)', () {
+    const party = TreasuryAccount(
+      id: 60,
+      name: 'بريمولا',
+      kind: AccountKind.payable,
+      kindLabel: 'ذمة مالية',
+      isDefault: false,
+      isActive: true,
+      isSystem: false,
+      isSpendable: false,
+      isPayable: true,
+      isReceivable: true,
+    );
+    const partner = TreasuryAccount(
+      id: 61,
+      name: 'مطبعة الشريك',
+      kind: AccountKind.payable,
+      kindLabel: 'ذمة مالية',
+      isDefault: false,
+      isActive: true,
+      isSystem: false,
+      isSpendable: false,
+      isPayable: true,
+      isReceivable: true,
+    );
+    const vendor = TreasuryAccount(
+      id: 62,
+      name: 'مطبعة النور',
+      kind: AccountKind.payable,
+      kindLabel: 'ذمة مالية',
+      isDefault: false,
+      isActive: true,
+      isSystem: false,
+      isSpendable: false,
+      isPayable: true,
+      vendorId: 3,
+    );
+    const nawris = TreasuryAccount(
+      id: 63,
+      name: 'النورس',
+      kind: AccountKind.custody,
+      kindLabel: 'عهدة',
+      isDefault: false,
+      isActive: true,
+      isSystem: true,
+      isSpendable: false,
+    );
+    const income = ExpenseCategory(
+      id: 30,
+      name: 'إيرادات وتعويضات أخرى',
+      requiresEmployee: false,
+      isActive: true,
+      isSystem: true,
+      isIncome: true,
+    );
+
+    TreasuryAccountCubit build() => TreasuryAccountCubit(
+      accountId: party.id,
+      getAccount: GetTreasuryAccount(repository),
+      getAccounts: GetTreasuryAccounts(repository),
+      recordOperation: RecordTreasuryOperation(repository),
+      saveAccount: SaveTreasuryAccount(repository),
+      getCategories: GetExpenseCategories(repository),
+    );
+
+    setUp(() {
+      when(() => repository.accounts(activeOnly: true)).thenAnswer(
+        (_) async => const Right(
+          TreasuryAccounts(
+            accounts: [alisBank, party, partner, vendor, nawris],
+            total: '0.00',
+            canViewAll: true,
+          ),
+        ),
+      );
+      when(
+        () => repository.expenseCategories(income: true),
+      ).thenAnswer((_) async => const Right([income]));
+    });
+
+    test('money moves through a cash box, a bank or a wallet — never custody or a party', () async {
+      // Arrange
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      // Act
+      final result = await cubit.receivableChoices(OperationKind.receivablePayment, party);
+
+      // Assert
+      expect(result.fold((_) => null, (found) => found.accounts), [alisBank]);
+    });
+
+    test('a debt owed to us is set against another party or an income category', () async {
+      // Arrange
+      final cubit = build();
+      addTearDown(cubit.close);
+
+      // Act
+      final result = await cubit.receivableChoices(OperationKind.receivableCharge, party);
+
+      // Assert — never itself, and never a vendor's payable
+      final found = result.fold((_) => null, (found) => found);
+      expect(found?.accounts, [partner]);
+      expect(found?.categories, [income]);
+    });
+  });
+
   group('السجل', () {
     AccountMovementsCubit build() => AccountMovementsCubit(
       accountId: alisBank.id,

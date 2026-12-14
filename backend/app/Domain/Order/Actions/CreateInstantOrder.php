@@ -19,6 +19,7 @@ use App\Domain\Order\Exceptions\InstantOrderRefused;
 use App\Domain\Order\Exceptions\OrderNeedsAtLeastOneItem;
 use App\Domain\Order\Models\Order;
 use App\Domain\Order\Support\InstantOrderBranch;
+use App\Domain\Order\Support\InstantOrderPriceCheck;
 use App\Domain\Order\Support\InstantOrderStock;
 use App\Domain\Order\Support\InstantSaleEligibility;
 use Illuminate\Database\Eloquent\Collection;
@@ -39,6 +40,9 @@ use Illuminate\Support\Facades\DB;
  * 3. The production cost a plain order is given at «جاهزة» is given now, because an instant
  *    order never passes through «جاهزة».
  *
+ * **At the price the employee was shown.** A line sent with `expected_unit_price` that is no
+ * longer the price refuses the whole sale with the new prices ({@see InstantOrderPriceCheck}).
+ *
  * **Asked twice, written once.** A retried request with the same `client_token` from the same
  * employee returns the order the first one made.
  */
@@ -53,6 +57,7 @@ final class CreateInstantOrder
         private readonly InstantOrderBranch $branches,
         private readonly InstantOrderStock $stock,
         private readonly InstantSaleEligibility $eligibility,
+        private readonly InstantOrderPriceCheck $prices,
     ) {}
 
     /**
@@ -93,6 +98,9 @@ final class CreateInstantOrder
                     return ['order' => $placed, 'customer_notice' => null];
                 }
             }
+
+            // Before anything is written, so a refused sale leaves no new customer behind.
+            $this->prices->assertUnchanged($data->items, $data->expectedPrices);
 
             [$customer, $notice] = $this->customer($data);
 

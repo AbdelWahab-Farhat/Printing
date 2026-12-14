@@ -14,7 +14,6 @@ import 'package:dayaa/core/widgets/filter_option_chip.dart';
 import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_board_cubit.dart';
 import 'package:dayaa/features/followups/presentation/widgets/followup_ui.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -77,10 +76,7 @@ class _BoardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: AppFrame.menuButtonFor(context),
-        title: const Text('لوحة المتابعة'),
-      ),
+      appBar: AppBar(title: const Text('لوحة المتابعة')),
       // A refresh that fails keeps the figures it had (they are still this period's), so say so
       // rather than let them pass for fresh ones.
       body: BlocConsumer<FollowupBoardCubit, FollowupBoardState>(
@@ -660,8 +656,8 @@ class _OutcomesCard extends StatelessWidget {
   }
 }
 
-/// One employee: her name opens her list; her done share as a bar; and «منجزة», «محاولات» and
-/// «تواصل فعلي» each open their attempts.
+/// One employee: a tap anywhere on her row opens her list; her done share as a bar; and
+/// «منجزة», «محاولات» and «تواصل فعلي» each open their attempts instead.
 class _EmployeeRow extends StatelessWidget {
   const _EmployeeRow({
     required this.figures,
@@ -683,15 +679,14 @@ class _EmployeeRow extends StatelessWidget {
       color: scheme.onSurfaceVariant,
     );
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(14.w, 8.h, 14.w, 12.h),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          InkWell(
-            onTap: onOpenList,
-            borderRadius: BorderRadius.circular(10.r),
-            child: Padding(
+    return InkWell(
+      onTap: onOpenList,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(14.w, 8.h, 14.w, 12.h),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 4.h),
               child: Row(
                 children: [
@@ -730,64 +725,65 @@ class _EmployeeRow extends StatelessWidget {
                 ],
               ),
             ),
-          ),
-          SizedBox(height: 6.h),
-          Row(
-            children: [
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(999),
-                  child: LinearProgressIndicator(
-                    value: figures.due == 0
-                        ? 0
-                        : (figures.done / figures.due).clamp(0.0, 1.0),
-                    minHeight: 8.h,
-                    backgroundColor: scheme.secondaryContainer,
-                    color: scheme.primary,
+            SizedBox(height: 6.h),
+            Row(
+              children: [
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(999),
+                    child: LinearProgressIndicator(
+                      value: figures.due == 0
+                          ? 0
+                          : (figures.done / figures.due).clamp(0.0, 1.0),
+                      minHeight: 8.h,
+                      backgroundColor: scheme.secondaryContainer,
+                      color: scheme.primary,
+                    ),
                   ),
                 ),
-              ),
-              SizedBox(width: 8.w),
-              Text(
-                '${figures.done} من ${figures.due}',
-                style: muted?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ],
-          ),
-          SizedBox(height: 8.h),
-          Wrap(
-            spacing: 6.w,
-            runSpacing: 6.h,
-            children: [
-              _StatLink(
-                label: 'منجزة',
-                value: figures.done,
-                onTap: () => onOpen('المنجزة', FollowupAttemptScope.done),
-              ),
-              _StatLink(
-                label: 'محاولات',
-                value: figures.attempts,
-                onTap: () => onOpen('المحاولات', FollowupAttemptScope.attempts),
-              ),
-              _StatLink(
-                label: 'تواصل فعلي',
-                value: figures.contacts,
-                onTap: () =>
-                    onOpen('التواصل الفعلي', FollowupAttemptScope.contacts),
-              ),
-            ],
-          ),
-          if (orders > 0) ...[
-            SizedBox(height: 8.h),
-            Text(
-              '${ordersCount(orders)} · ${groupedDecimal(value)} د.ل',
-              style: muted?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w700,
-              ),
+                SizedBox(width: 8.w),
+                Text(
+                  '${figures.done} من ${figures.due}',
+                  style: muted?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ],
             ),
+            SizedBox(height: 8.h),
+            Wrap(
+              spacing: 6.w,
+              runSpacing: 6.h,
+              children: [
+                _StatLink(
+                  label: 'منجزة',
+                  value: figures.done,
+                  onTap: () => onOpen('المنجزة', FollowupAttemptScope.done),
+                ),
+                _StatLink(
+                  label: 'محاولات',
+                  value: figures.attempts,
+                  onTap: () =>
+                      onOpen('المحاولات', FollowupAttemptScope.attempts),
+                ),
+                _StatLink(
+                  label: 'تواصل فعلي',
+                  value: figures.contacts,
+                  onTap: () =>
+                      onOpen('التواصل الفعلي', FollowupAttemptScope.contacts),
+                ),
+              ],
+            ),
+            if (orders > 0) ...[
+              SizedBox(height: 8.h),
+              Text(
+                '${ordersCount(orders)} · ${groupedDecimal(value)} د.ل',
+                style: muted?.copyWith(
+                  color: scheme.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

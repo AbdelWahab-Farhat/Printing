@@ -71,6 +71,9 @@ enum AppPermission {
   // nothing else, so the server omits the key entirely for anybody without this — the same
   // arrangement `inventory.view_cost` has with the ledger.
   viewProductCost('products.view_cost', 'عرض سعر تكلفة المنتجات الوسيطة'),
+  // Archiving a product nothing refers to, reading «أرشيف المنتجات» and restoring from it — one
+  // grant for the three, as on the server. See Docs/products/PRODUCT-ARCHIVE.md.
+  archiveProducts('products.archive', 'أرشفة المنتجات واستعادتها'),
 
   // Delivery map — cities and regions share one pair; a region is never administered by
   // somebody who is not also administering its city.
@@ -219,6 +222,10 @@ enum AppPermission {
   /// العقد مع الخادم حالةً بحالة — `permission_contract_test`.
   unsettleOrders('orders.status.unsettle', 'التراجع عن تسوية الطلبية'),
   undoOrderDelivery('orders.status.undo_delivery', 'التراجع عن تسليم الطلبية'),
+
+  /// «تراجع إلى «X»» on any status (ORDER-STATUS-UNDO.md). Granted to nobody; the owner hands it
+  /// out. The app does not ask it either: the server sends `undo_status_to` only to its holders.
+  undoOrderStatus('orders.status.undo', 'التراجع عن حالة الطلبية خطوةً إلى الوراء'),
   recordCourierReturn(
     'orders.status.returned_courier',
     'تسجيل راجع لدى المندوب',
@@ -367,6 +374,9 @@ enum AppPermission {
   adjustTreasuryBalances('treasury.adjust', 'جرد الحسابات'),
   reverseTreasuryOperations('treasury.reverse', 'عكس عملية على الحسابات'),
   manageTreasury('treasury.manage', 'إدارة الحسابات والتصنيفات'),
+  // Receivables («الذمم المالية») and correcting money entered in the wrong account —
+  // TREASURY-DESIGN §٢٦.
+  manageReceivables('treasury.receivables', 'إدارة الذمم المالية وتصحيح الحركات'),
 
   // «محفظة الزبون» — Docs/payments/CUSTOMER-WALLET.md. الرؤية والشحن والتعديل والعكس أربعُ ثقات؛
   // والدفعُ من المحفظة على طلبيةٍ تحت `orders.payments.record`.
@@ -374,6 +384,8 @@ enum AppPermission {
   topUpCustomerWallets('customers.wallet.topup', 'شحن محفظة عميل'),
   adjustCustomerWallets('customers.wallet.adjust', 'تعديل رصيد محفظة عميل'),
   reverseCustomerWalletEntries('customers.wallet.reverse', 'عكس حركة على محفظة عميل'),
+  // On top of the adjust grant: a debit may leave the wallet negative — CUSTOMER-WALLET §٩.
+  takeCustomerWalletsBelowZero('customers.wallet.below_zero', 'خصم من محفظة عميل تحت الصفر'),
 
   // «محفظة الموظف» — Docs/employees/EMPLOYEE-WALLET-DESIGN.md §٦. ستُّ ثقات: استلامُ مالٍ من موظف،
   // ووعدُه بمال، وصرفُه له ثلاثُ درجاتٍ مختلفة. وقراءةُ الموظف محفظتَه هو بلا صلاحية.
@@ -386,6 +398,9 @@ enum AppPermission {
   withdrawFromEmployeeWallets('users.wallet.withdraw', 'سحب من محفظة موظف'),
   adjustEmployeeWallets('users.wallet.adjust', 'تعديل رصيد محفظة موظف'),
   reverseEmployeeWalletEntries('users.wallet.reverse', 'عكس حركة على محفظة موظف'),
+  // On top of the adjust or withdraw grant: a debit or an advance may leave the wallet negative —
+  // EMPLOYEE-WALLET-DESIGN §١٥.
+  takeEmployeeWalletsBelowZero('users.wallet.below_zero', 'خصم وسحب من محفظة موظف تحت الصفر'),
 
   // الدفع الإلكتروني عبر EzonePay — CUSTOMER-WALLET §٥. تحويلُ Ezone إلى المصرف تحت
   // `treasury.record` كأيّ تحويل.

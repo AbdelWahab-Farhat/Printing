@@ -227,6 +227,7 @@ final class AuditAttributeLabels
             'name' => 'اسم المدينة',
             'is_region_required' => 'المنطقة إلزامية',
             'nawris_government_id' => 'محافظة نورس',
+            'nawris_government_remote_id' => 'رقم محافظة نورس',
             // Branch settings — INSTANT-ORDERS-PLAN.md §8.
             'is_branch_active' => 'الفرع نشط',
             'default_warehouse_id' => 'المخزن الافتراضي للفرع',
@@ -237,6 +238,7 @@ final class AuditAttributeLabels
             'city_id' => 'المدينة',
             'name' => 'اسم المنطقة',
             'nawris_area_id' => 'منطقة نورس',
+            'nawris_area_remote_id' => 'رقم منطقة نورس',
         ],
         'shipping_company' => [
             'name' => 'اسم شركة التوصيل',
@@ -311,12 +313,34 @@ final class AuditAttributeLabels
             'dispatched_at' => 'تاريخ التسليم للناقل',
             'closed_at' => 'تاريخ إغلاق الطرد',
         ],
+        'nawris_geography_change' => [
+            'run_id' => 'جولة المزامنة',
+            'kind' => 'نوع التغيير',
+            'status' => 'الحالة',
+            'city_id' => 'المدينة',
+            'region_id' => 'المنطقة',
+            'old_name' => 'الاسم السابق',
+            'new_name' => 'الاسم الجديد',
+            'old_remote_id' => 'الرقم السابق',
+            'new_remote_id' => 'الرقم الجديد',
+            'affected_orders' => 'الطلبيات المتأثرة',
+            'fingerprint' => 'البصمة',
+            'decided_by' => 'من قرّر',
+            'decided_at' => 'تاريخ القرار',
+        ],
         'nawris_parcel_order' => [
             'nawris_parcel_id' => 'الطرد',
             'amount_to_collect' => 'حصة الطلبية من التحصيل',
         ],
 
+        'order_bundle' => [
+            'customer_id' => 'العميل',
+            'client_token' => 'رمز الإرسال',
+            'created_by' => 'أنشأها',
+        ],
+
         'order' => [
+            'order_bundle_id' => 'المجموعة',
             'order_type' => 'نوع الطلبية',
             'customer_id' => 'العميل',
             'customer_shop_id' => 'المحل',
@@ -480,6 +504,19 @@ final class AuditAttributeLabels
             'product_id' => 'المنتج',
             'rate_per_unit' => 'التكلفة للوحدة',
         ],
+        // INSTANT-PRICES-HANDOVER.md §4.1.
+        'instant_price_revision' => [
+            'product_id' => 'المنتج',
+            'snapshot' => 'الأسعار',
+            'is_initial' => 'أول سعر مسجّل',
+            'changed_by' => 'عدّلها',
+        ],
+        'instant_price_acknowledgement' => [
+            'user_id' => 'الموظف',
+            'product_id' => 'المنتج',
+            'instant_price_revision_id' => 'تحديث السعر',
+            'acknowledged_at' => 'وقت الاطلاع',
+        ],
         'production_cost_entry' => [
             'order_item_id' => 'بند الطلبية',
             'rate' => 'المعدّل',
@@ -504,6 +541,8 @@ final class AuditAttributeLabels
             'to_status' => 'إلى حالة',
             'reason' => 'السبب',
             'user_id' => 'المستخدم',
+            'undoes_transition_id' => 'تتراجع عن الحركة',
+            'effects' => 'أثر الحركة',
         ],
         // "Manage order lines" — one row per changed line, written once. See OrderLineEdit.
         'order_line_edit' => [
@@ -1038,6 +1077,8 @@ final class AuditAttributeLabels
             'client_token' => 'رمز الإرسال',
             // «تسوية دفعة» — TREASURY-DESIGN §٢٣.
             'order_payment_id' => 'الدفعة',
+            // «تصحيح حركة مالية» — TREASURY-DESIGN §٢٦.
+            'corrects_movement_id' => 'تصحّح حركة',
         ],
         'treasury_movement' => [
             'account_id' => 'الحساب',
@@ -1072,6 +1113,8 @@ final class AuditAttributeLabels
         'treasury_expense_category' => [
             'name' => 'اسم التصنيف',
             'requires_employee' => 'يتطلب موظفاً',
+            // Expense or income — TREASURY-DESIGN §٢٦.
+            'kind' => 'نوع التصنيف',
         ],
 
         // The home screen's banners. `sort_order` and `is_active` are absent because SHARED

@@ -9,7 +9,6 @@ import 'package:dayaa/features/orders/presentation/viewmodel/orders_cubit.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_card.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_filter_button.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_sort_button.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -56,10 +55,7 @@ class _ArchivedOrdersView extends StatelessWidget {
     final cubit = context.read<ArchivedOrdersCubit>();
 
     return Scaffold(
-      appBar: AppBar(
-        leading: AppFrame.menuButtonFor(context),
-        title: const Text('أرشيف الطلبيات'),
-      ),
+      appBar: AppBar(title: const Text('أرشيف الطلبيات')),
       body: Column(
         children: [
           Padding(

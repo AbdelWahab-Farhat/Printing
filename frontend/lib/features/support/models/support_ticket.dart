@@ -159,6 +159,9 @@ abstract class TicketMessage with _$TicketMessage {
     /// business made.
     @JsonKey(name: 'author_name') String? authorName,
 
+    /// The replying colleague's photo — staff side only, null on the customer's messages.
+    @JsonKey(name: 'author_photo_url') String? authorPhotoUrl,
+
     /// **فارغٌ حين تكون الرسالةُ ملفاً بلا تعليق** — والخادم يضمن ألّا يجتمع الفراغان.
     String? body,
 

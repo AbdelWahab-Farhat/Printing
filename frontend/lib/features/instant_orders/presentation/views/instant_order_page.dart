@@ -10,11 +10,14 @@ import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/core/utils/validators.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
+import 'package:dayaa/core/widgets/app_dialog.dart';
 import 'package:dayaa/core/widgets/app_text_field.dart';
 import 'package:dayaa/features/cities/models/city.dart';
 import 'package:dayaa/features/instant_orders/models/instant_models.dart';
 import 'package:dayaa/features/instant_orders/presentation/viewmodel/instant_order_cubit.dart';
 import 'package:dayaa/features/instant_orders/presentation/widgets/instant_product_sheet.dart';
+import 'package:dayaa/features/instant_orders/presentation/widgets/price_changed_sheet.dart';
+import 'package:dayaa/features/instant_prices/models/instant_prices.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/presentation/widgets/destination_picker_sheet.dart';
 import 'package:dayaa/features/orders/presentation/widgets/place_picker_tile.dart';
@@ -162,6 +165,35 @@ class _InstantOrderViewState extends State<_InstantOrderView> {
   /// while their record has no address — the stored one is never replaced.
   bool _asksAddress(FoundCustomer? customer) => customer == null || customer.cityId == null;
 
+  /// «إنشاء الطلب»: a product whose new price the employee has not confirmed reading is shown
+  /// first and confirmed (spec §6); then the order goes.
+  Future<void> _send(InstantOrderCubit cubit) async {
+    final unread = cubit.unreadOnOrder;
+
+    if (unread.isNotEmpty) {
+      final confirmed = await showCustomDialog(
+        context: context,
+        title: 'تغيّر سعر صنف في الطلب',
+        description: [
+          for (final product in unread)
+            '${product.name}: ${_priceLine(product.previous)}${product.price.min.grouped} د.ل',
+        ].join('\n'),
+        confirmLabel: 'اعتماد السعر الجديد',
+        cancelLabel: 'العودة لمراجعة الطلب',
+      );
+
+      if (confirmed != true || !mounted) return;
+
+      cubit.confirmUnread();
+    }
+
+    _submit(cubit);
+  }
+
+  /// «32 ← » when there is an old price to show, nothing otherwise.
+  static String _priceLine(PriceRange? previous) =>
+      previous == null ? '' : '${previous.min.grouped} ← ';
+
   void _submit(InstantOrderCubit cubit) {
     final notes = _notes.text.trim();
     final customer = cubit.state.customer;
@@ -184,8 +216,26 @@ class _InstantOrderViewState extends State<_InstantOrderView> {
       listenWhen: (before, after) =>
           before.result != after.result ||
           before.updated != after.updated ||
-          before.submitFailure != after.submitFailure,
-      listener: (context, state) {
+          before.submitFailure != after.submitFailure ||
+          before.priceChange != after.priceChange,
+      listener: (context, state) async {
+        // «تغير السعر أثناء إنشاء الطلب»: nothing was written; accept and send again, or go back
+        // to the form with everything still typed (spec §9).
+        if (state.priceChange case final change?) {
+          final cubit = context.read<InstantOrderCubit>();
+          final accepted = await showPriceChangedSheet(context, change);
+          if (!context.mounted) return;
+
+          if (accepted ?? false) {
+            cubit.acceptNewPrices();
+            _submit(cubit);
+          } else {
+            cubit.dismissPriceChange();
+          }
+
+          return;
+        }
+
         if (state.result case final result?) {
           if (result.customerNotice case final notice?) context.showSuccess(notice);
           context.pushReplacement(Routes.order(result.order.id));
@@ -290,7 +340,7 @@ class _InstantOrderViewState extends State<_InstantOrderView> {
             child: AppButton(
               label: _isEdit ? 'حفظ التعديل' : 'إنشاء الطلب',
               isLoading: state.isSubmitting,
-              onPressed: _isComplete(state, cubit) ? () => _submit(cubit) : null,
+              onPressed: _isComplete(state, cubit) ? () => _send(cubit) : null,
             ),
           ),
         ),

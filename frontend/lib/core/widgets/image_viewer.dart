@@ -33,8 +33,7 @@ Future<void> openImageViewer(
 }) {
   if (urls.isEmpty) return Future<void>.value();
 
-  // The root navigator, so the photo covers the frame's bottom bar too.
-  return Navigator.of(context, rootNavigator: true).push<void>(
+  return Navigator.of(context).push<void>(
     MaterialPageRoute<void>(
       fullscreenDialog: true,
       builder: (_) => ImageViewerPage(

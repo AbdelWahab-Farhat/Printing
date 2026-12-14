@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Audit\Enums;
 
+use App\Domain\Carrier\Models\NawrisGeographyChange;
 use App\Domain\Carrier\Models\NawrisParcel;
 use App\Domain\Carrier\Models\NawrisParcelOrder;
 use App\Domain\Carrier\Models\NawrisSettlementImport;
@@ -62,8 +63,11 @@ use App\Domain\Notification\Models\Notification;
 use App\Domain\Notification\Models\NotificationPreference;
 use App\Domain\OnlinePayment\Models\OnlinePaymentMethod;
 use App\Domain\OnlinePayment\Models\PaymentIntent;
+use App\Domain\Order\Models\InstantPriceAcknowledgement;
+use App\Domain\Order\Models\InstantPriceRevision;
 use App\Domain\Order\Models\ManufacturingCostRate;
 use App\Domain\Order\Models\Order;
+use App\Domain\Order\Models\OrderBundle;
 use App\Domain\Order\Models\OrderDesign;
 use App\Domain\Order\Models\OrderItem;
 use App\Domain\Order\Models\OrderLineEdit;
@@ -134,6 +138,7 @@ enum AuditSubject: string
 
     // Orders
     case Order = 'order';
+    case OrderBundle = 'order_bundle';
     case OrderItem = 'order_item';
     case OrderDesign = 'order_design';
     case OrderStatusTransition = 'order_status_transition';
@@ -141,6 +146,8 @@ enum AuditSubject: string
     case OrderPayment = 'order_payment';
     case ManufacturingCostRate = 'manufacturing_cost_rate';
     case ProductionCostEntry = 'production_cost_entry';
+    case InstantPriceRevision = 'instant_price_revision';
+    case InstantPriceAcknowledgement = 'instant_price_acknowledgement';
 
     // Delivery map
     case City = 'city';
@@ -153,6 +160,7 @@ enum AuditSubject: string
     case NawrisParcelOrder = 'nawris_parcel_order';
     case NawrisSettlementImport = 'nawris_settlement_import';
     case NawrisSettlementImportItem = 'nawris_settlement_import_item';
+    case NawrisGeographyChange = 'nawris_geography_change';
 
     // Inventory
     case StockItemGroup = 'stock_item_group';
@@ -278,6 +286,7 @@ enum AuditSubject: string
             self::ProductPriceTier => ProductPriceTier::class,
             self::ProductImage => ProductImage::class,
             self::Order => Order::class,
+            self::OrderBundle => OrderBundle::class,
             self::OrderItem => OrderItem::class,
             self::OrderDesign => OrderDesign::class,
             self::OrderStatusTransition => OrderStatusTransition::class,
@@ -285,6 +294,8 @@ enum AuditSubject: string
             self::OrderPayment => OrderPayment::class,
             self::ManufacturingCostRate => ManufacturingCostRate::class,
             self::ProductionCostEntry => ProductionCostEntry::class,
+            self::InstantPriceRevision => InstantPriceRevision::class,
+            self::InstantPriceAcknowledgement => InstantPriceAcknowledgement::class,
             self::City => City::class,
             self::Region => Region::class,
             self::ShippingCompany => ShippingCompany::class,
@@ -292,6 +303,7 @@ enum AuditSubject: string
             self::NawrisParcelOrder => NawrisParcelOrder::class,
             self::NawrisSettlementImport => NawrisSettlementImport::class,
             self::NawrisSettlementImportItem => NawrisSettlementImportItem::class,
+            self::NawrisGeographyChange => NawrisGeographyChange::class,
             self::StockItemGroup => StockItemGroup::class,
             self::StockItem => StockItem::class,
             self::Warehouse => Warehouse::class,
@@ -372,6 +384,7 @@ enum AuditSubject: string
             self::ProductPriceTier => 'شريحة سعر',
             self::ProductImage => 'صورة منتج',
             self::Order => 'طلبية',
+            self::OrderBundle => 'مجموعة طلبيات',
             self::OrderItem => 'بند طلبية',
             self::OrderDesign => 'تصميم طلبية',
             self::OrderStatusTransition => 'انتقال حالة طلبية',
@@ -379,6 +392,8 @@ enum AuditSubject: string
             self::OrderPayment => 'دفعة طلبية',
             self::ManufacturingCostRate => 'معدل تكلفة تصنيع',
             self::ProductionCostEntry => 'قيد تكلفة إنتاج',
+            self::InstantPriceRevision => 'تحديث سعر بيع فوري',
+            self::InstantPriceAcknowledgement => 'اطلاع على سعر بيع فوري',
             self::City => 'مدينة',
             self::Region => 'منطقة',
             self::ShippingCompany => 'شركة توصيل',
@@ -386,6 +401,7 @@ enum AuditSubject: string
             self::NawrisParcelOrder => 'طلبية في طرد نورس',
             self::NawrisSettlementImport => 'دفعة تسوية نورس',
             self::NawrisSettlementImportItem => 'سطر في دفعة تسوية نورس',
+            self::NawrisGeographyChange => 'تغيير في جغرافيا نورس',
             self::StockItemGroup => 'تصنيف',
             self::StockItem => 'مادة',
             self::Warehouse => 'مخزن',

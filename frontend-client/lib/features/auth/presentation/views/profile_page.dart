@@ -5,12 +5,12 @@ import 'package:dayaa_client/core/router/app_router.dart';
 import 'package:dayaa_client/core/theme/app_tones.dart';
 import 'package:dayaa_client/core/utils/app_icons.dart';
 import 'package:dayaa_client/core/utils/context_extensions.dart';
-import 'package:dayaa_client/core/utils/fixed_point.dart';
 import 'package:dayaa_client/core/widgets/menu_card.dart';
 import 'package:dayaa_client/features/auth/models/customer_account.dart';
 import 'package:dayaa_client/features/auth/presentation/widgets/sign_out_sheet.dart';
 import 'package:dayaa_client/features/auth/usecases/get_current_customer.dart';
 import 'package:dayaa_client/features/auth/usecases/logout.dart';
+import 'package:dayaa_client/features/wallet/models/wallet_debt.dart';
 import 'package:dayaa_client/features/wallet/usecases/wallet_usecases.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -122,7 +122,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   MenuRow(
                     icon: AppIcons.wallet,
                     label: 'محفظتي',
-                    value: _walletBalance == null ? null : '${_walletBalance!.asMoney} د.ل',
+                    value: _walletBalance?.asWalletBalance,
                     onTap: () async {
                       await context.push(Routes.wallet);
                       await _readWallet();

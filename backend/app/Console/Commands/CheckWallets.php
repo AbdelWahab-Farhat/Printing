@@ -14,21 +14,22 @@ use Illuminate\Console\Command;
  * Proves the wallets and the treasury agree — Docs/payments/CUSTOMER-WALLET.md §٣ and
  * Docs/employees/EMPLOYEE-WALLET-DESIGN.md §٤.
  *
- * Two facts, for the customers' wallets and for the employees', each of which every path is built
- * to keep:
+ * One fact, for the customers' wallets and for the employees', which every path is built to keep:
+ * the payable equals minus the sum of its wallets — what the books say is owed is what the
+ * wallets say they hold.
  *
- * 1. The payable equals minus the sum of its wallets — what the books say is owed is what the
- *    wallets say they hold.
- * 2. No wallet is below zero — a wallet never holds debt.
- *
- * Read-only. Fails (exit 1) and names the gap when either is broken, so a scheduler or a person
+ * Read-only. Fails (exit 1) and names the gap when it is broken, so a scheduler or a person
  * notices the day it happens rather than the day a customer asks.
+ *
+ * **Wallets below zero are listed, not failed.** Since `*.wallet.below_zero` (CUSTOMER-WALLET §٩,
+ * EMPLOYEE-WALLET-DESIGN §١٥) a negative wallet is a debt somebody chose to record, so the command
+ * names each one as a warning for whoever reads it.
  */
 class CheckWallets extends Command
 {
     protected $signature = 'wallets:check';
 
-    protected $description = 'Check that customer and employee wallets agree with their payables, and no wallet is negative';
+    protected $description = 'Check that customer and employee wallets agree with their payables, and list wallets below zero';
 
     public function handle(WalletBalances $customers, EmployeeWalletBalances $employees, TreasuryService $treasury): int
     {
@@ -76,8 +77,7 @@ class CheckWallets extends Command
         }
 
         foreach ($negative as $ownerId => $balance) {
-            $ok = false;
-            $this->error("{$walletName} #{$ownerId} تحت الصفر: {$balance}");
+            $this->warn("{$walletName} #{$ownerId} تحت الصفر: {$balance}");
         }
 
         if ($ok) {

@@ -1,5 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/core/widgets/profile_photo_sheet.dart';
+import 'package:dayaa/features/access/usecases/change_user_photo.dart';
 import 'package:dayaa/features/access/usecases/get_user.dart';
 import 'package:dayaa/features/access/usecases/set_employee_service_price.dart';
 import 'package:dayaa/features/access/usecases/set_user_activation.dart';
@@ -32,12 +34,14 @@ class EmployeeDetailCubit extends Cubit<EmployeeDetailState> {
     required SetEmployeeServicePrice setServicePrice,
     required SetUserActivation setActivation,
     required SetUserAutoSalary setAutoSalary,
+    required ChangeUserPhoto changePhoto,
   }) : _userId = userId,
        _getUser = getUser,
        _setPassword = setPassword,
        _setServicePrice = setServicePrice,
        _setActivation = setActivation,
        _setAutoSalary = setAutoSalary,
+       _changePhoto = changePhoto,
        super(const EmployeeDetailState.loading());
 
   final int _userId;
@@ -46,6 +50,7 @@ class EmployeeDetailCubit extends Cubit<EmployeeDetailState> {
   final SetEmployeeServicePrice _setServicePrice;
   final SetUserActivation _setActivation;
   final SetUserAutoSalary _setAutoSalary;
+  final ChangeUserPhoto _changePhoto;
 
   Future<void> load() async {
     // Only from nothing: a reload after an edit must not blank the screen being read.
@@ -89,6 +94,11 @@ class EmployeeDetailCubit extends Cubit<EmployeeDetailState> {
 
   Future<bool> setActive({required bool isActive}) {
     return _change(() => _setActivation(_userId, isActive: isActive));
+  }
+
+  /// A colleague's profile photo, set or removed — `users.manage`.
+  Future<bool> changePhoto(ProfilePhotoChange change) {
+    return _change(() => _changePhoto(_userId, change));
   }
 
   /// The shape both share: keep the employee visible, run the request, put back whichever

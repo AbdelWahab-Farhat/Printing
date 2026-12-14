@@ -6,6 +6,7 @@ import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/employee_money_fields.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/employee_wallet_sheet_frame.dart';
+import 'package:dayaa/features/wallet/presentation/widgets/confirm_below_zero.dart';
 import 'package:dayaa/features/wallet/presentation/widgets/wallet_balance_after.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -16,25 +17,38 @@ typedef EmployeeWithdrawSubmit = Future<Failure?> Function(EmployeeMoneyDraft dr
 ///
 /// **وما في الحساب لا يُقال هنا**: يرفضه الخادم والورقة تبقى مفتوحة، فمن يسحب قد لا يملك رؤية
 /// الرصيد. والرصيدُ بعد السحب يتبع كلَّ حرف. تعود `true` حين سُحب.
+///
+/// [mayGoBelowZero]: the person holds `users.wallet.below_zero`, so the withdrawal may exceed
+/// the wallet — an advance. One that leaves the wallet negative is confirmed first.
 Future<bool?> showEmployeeWithdrawSheet({
   required BuildContext context,
   required String balance,
   required EmployeeWithdrawSubmit onSubmit,
+  bool mayGoBelowZero = false,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (_) => _WithdrawSheet(balance: balance, onSubmit: onSubmit),
+    builder: (_) => _WithdrawSheet(
+      balance: balance,
+      onSubmit: onSubmit,
+      mayGoBelowZero: mayGoBelowZero,
+    ),
   );
 }
 
 class _WithdrawSheet extends StatefulWidget {
-  const _WithdrawSheet({required this.balance, required this.onSubmit});
+  const _WithdrawSheet({
+    required this.balance,
+    required this.onSubmit,
+    required this.mayGoBelowZero,
+  });
 
   /// الرصيدُ كما قرأته الصفحة. والخادمُ هو الحَكَم إن تغيّر في الأثناء.
   final String balance;
   final EmployeeWithdrawSubmit onSubmit;
+  final bool mayGoBelowZero;
 
   @override
   State<_WithdrawSheet> createState() => _WithdrawSheetState();
@@ -67,6 +81,9 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
 
     if (!(_formKey.currentState?.validate() ?? false) || needsReceipt) return;
 
+    if (!await confirmBelowZero(context, _after)) return;
+    if (!mounted) return;
+
     setState(() => _isSaving = true);
 
     final failure = await widget.onSubmit(_money.draft());
@@ -89,7 +106,11 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
       title: 'سحب',
       formKey: _formKey,
       children: [
-        EmployeeMoneyFields(form: _money, incoming: false, ceiling: widget.balance),
+        EmployeeMoneyFields(
+          form: _money,
+          incoming: false,
+          ceiling: widget.mayGoBelowZero ? null : widget.balance,
+        ),
         SizedBox(height: 16.h),
         ListenableBuilder(
           listenable: _money.amount,

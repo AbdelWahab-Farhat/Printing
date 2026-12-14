@@ -32,4 +32,10 @@ enum ShortageRevision: string
 
     /** Somebody fixing the figure on the order screen, with the order parked where it was. */
     case Corrected = 'corrected';
+
+    /**
+     * «تراجع عن الحالة» took back the move out of «نواقص»: what was typed as arrived did not
+     * arrive, so the figures before it come back (ORDER-STATUS-UNDO.md, decision ٨).
+     */
+    case Undone = 'undone';
 }

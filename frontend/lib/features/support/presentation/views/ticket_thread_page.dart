@@ -380,7 +380,9 @@ class _Message extends StatelessWidget {
           : null,
       text: body,
       author: fromDesk ? message.authorName : null,
-      avatar: fromDesk ? ChatAvatar.desk(name: message.authorName) : const ChatAvatar.customer(),
+      avatar: fromDesk
+          ? ChatAvatar.desk(name: message.authorName, photoUrl: message.authorPhotoUrl)
+          : const ChatAvatar.customer(),
       imageOnly: isImage && body.trim().isEmpty,
       attachment: switch (attachment) {
         null => null,

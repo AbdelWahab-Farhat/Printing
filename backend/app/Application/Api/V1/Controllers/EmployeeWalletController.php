@@ -131,13 +131,19 @@ class EmployeeWalletController extends Controller
      *
      * مالٌ قبضه الموظف. لا يتجاوز الرصيد، ويخرج من الحساب الذي تختاره الخزينة أو الذي اختير، ويُرفض
      * إن لم يكن فيه ما يكفي ما دام «منع الرصيد السالب» مفعّلاً. والحوالة تتطلب واصلها.
+     *
+     * With `users.wallet.below_zero` as well, the withdrawal may exceed the wallet's balance — an
+     * advance that leaves the wallet negative.
      */
     public function withdraw(MoveEmployeeMoneyRequest $request, User $user): JsonResponse
     {
+        $actor = $this->actor($request);
+
         $entry = $this->wallet->withdraw(
             (int) $user->id,
             EmployeeMoneyData::fromArray($request->validated()),
-            $this->actor($request),
+            $actor,
+            mayGoBelowZero: $actor->can(PermissionName::TakeEmployeeWalletsBelowZero->value),
         );
 
         return $this->written($entry, 'تم السحب');
@@ -146,11 +152,13 @@ class EmployeeWalletController extends Controller
     /**
      * تعديل الرصيد
      *
-     * تصحيحٌ باليد بسبب، أو رصيدٌ افتتاحي. لا مال يتحرك، والنقص لا ينزل بالمحفظة تحت الصفر.
+     * تصحيحٌ باليد بسبب، أو رصيدٌ افتتاحي. لا مال يتحرك، والنقص لا ينزل بالمحفظة تحت الصفر إلا لمن
+     * يملك `users.wallet.below_zero` أيضاً.
      */
     public function adjust(AdjustEmployeeWalletRequest $request, User $user): JsonResponse
     {
         $token = trim((string) $request->validated('client_token'));
+        $actor = $this->actor($request);
 
         $entry = $this->wallet->adjust(
             (int) $user->id,
@@ -158,7 +166,8 @@ class EmployeeWalletController extends Controller
             $request->validated('direction') === 'credit',
             (string) $request->validated('reason'),
             $token !== '' ? $token : null,
-            $this->actor($request),
+            $actor,
+            mayGoBelowZero: $actor->can(PermissionName::TakeEmployeeWalletsBelowZero->value),
         );
 
         return $this->written($entry, 'تم تعديل الرصيد');

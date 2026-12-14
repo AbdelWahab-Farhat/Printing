@@ -44,6 +44,11 @@ class TreasuryAccountResource extends JsonResource
             // «علينا»: the balance is a debt below zero (§٢٠). A vendor's is moved by its purchase
             // orders and payments alone, so the app offers no hand operation on it.
             'is_payable' => $this->kind === AccountKind::Payable,
+            // «ذمة مالية» kept by hand for a party: the four receivable operations and «تصحيح حركة
+            // مالية» reach it. A vendor's or a system payable is a payable but not this (§٢٦).
+            'is_receivable' => $this->isReceivable(),
+            // The hand order inside its kind; the default of the kind still comes first.
+            'sort_order' => (int) ($this->sort_order ?? 0),
             'vendor_id' => $this->vendor_id,
 
             // Custody only: where its money goes at settlement when nobody picks.

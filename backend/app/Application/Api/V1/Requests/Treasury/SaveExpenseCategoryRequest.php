@@ -23,6 +23,7 @@ class SaveExpenseCategoryRequest extends FormRequest
             'requires_employee' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:65535'],
+            'counts_in_profit' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -30,13 +31,13 @@ class SaveExpenseCategoryRequest extends FormRequest
      * المدخلاتُ بأنواعها: قاعدةُ `boolean` تقبل `0` و`"0"` و`false` معاً وتُبقي كلّاً كما جاء،
      * فيُصبّ هنا مرّةً على الحدّ — ولا يقارن الفعلُ بعدها قيمةً بغير نوعها.
      *
-     * @return array{name?: string, requires_employee?: bool, is_active?: bool, sort_order?: int}
+     * @return array{name?: string, requires_employee?: bool, is_active?: bool, sort_order?: int, counts_in_profit?: bool}
      */
     public function values(): array
     {
         $values = $this->validated();
 
-        foreach (['requires_employee', 'is_active'] as $flag) {
+        foreach (['requires_employee', 'is_active', 'counts_in_profit'] as $flag) {
             if (array_key_exists($flag, $values)) {
                 $values[$flag] = (bool) $values[$flag];
             }
@@ -51,7 +52,8 @@ class SaveExpenseCategoryRequest extends FormRequest
          *     name?: string,
          *     requires_employee?: bool,
          *     is_active?: bool,
-         *     sort_order?: int
+         *     sort_order?: int,
+         *     counts_in_profit?: bool
          * } $values
          */
         return $values;
@@ -72,6 +74,7 @@ class SaveExpenseCategoryRequest extends FormRequest
             'requires_employee' => 'يتطلب موظفاً',
             'is_active' => 'مفعّل',
             'sort_order' => 'الترتيب',
+            'counts_in_profit' => 'يُخصم من صافي الربح',
         ];
     }
 }

@@ -162,6 +162,9 @@ class _Actions extends StatelessWidget {
 
   static bool get _mayAdjust => _can(AppPermission.adjustEmployeeWallets);
 
+  /// A debit or a withdrawal may leave the wallet negative. The server decides the same way.
+  static bool get _mayGoBelowZero => _can(AppPermission.takeEmployeeWalletsBelowZero);
+
   /// هل في البطاقة زرٌّ أصلاً — فلا تُترك فيها فسحةٌ لصفٍّ فارغ.
   static bool showFor(EmployeeWallet wallet) =>
       wallet.canMove && (_mayReceiveMoney || _mayCredit || _mayWithdraw || _mayAdjust);
@@ -233,6 +236,7 @@ class _Actions extends StatelessWidget {
     final saved = await showEmployeeWithdrawSheet(
       context: context,
       balance: wallet.balance,
+      mayGoBelowZero: _mayGoBelowZero,
       onSubmit: (draft) => _written(entries, header.withdraw(draft, clientToken: token)),
     );
 
@@ -247,6 +251,7 @@ class _Actions extends StatelessWidget {
     final saved = await showAdjustWalletSheet(
       context: context,
       balance: wallet.balance,
+      mayGoBelowZero: _mayGoBelowZero,
       onSubmit: ({required amount, required credit, required reason}) => _written(
         entries,
         header.adjust(amount: amount, credit: credit, reason: reason, clientToken: token),

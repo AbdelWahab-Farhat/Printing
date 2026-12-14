@@ -8,7 +8,6 @@ import 'package:dayaa/core/widgets/app_text_field.dart';
 import 'package:dayaa/core/widgets/dismiss_keyboard.dart';
 import 'package:dayaa/features/customer_messages/models/customer_messages.dart';
 import 'package:dayaa/features/customer_messages/presentation/viewmodel/customer_messages_cubit.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -39,10 +38,7 @@ class _CustomerMessagesView extends StatelessWidget {
   Widget build(BuildContext context) {
     return DismissKeyboard(
       child: Scaffold(
-        appBar: AppBar(
-          leading: AppFrame.menuButtonFor(context),
-          title: const Text('نصوص الرسائل'),
-        ),
+        appBar: AppBar(title: const Text('نصوص الرسائل')),
         body: BlocBuilder<CustomerMessagesCubit, CustomerMessagesState>(
           builder: (context, state) => switch (state) {
             CustomerMessagesLoading() => const Center(child: CircularProgressIndicator()),

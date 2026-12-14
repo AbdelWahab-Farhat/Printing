@@ -169,6 +169,15 @@ final class SyncShortagesFromOrder
             return;
         }
 
+        // **An undone «what arrived».** «تراجع عن الحالة» put back the figure from before the
+        // order left «نواقص» (ORDER-STATUS-UNDO.md, decision ٨), so what was typed as arrived did
+        // not arrive. Those rows are system-written and quantity-only, so they are withdrawn
+        // (soft-deleted, newest first) rather than reversed — purchases are never touched here.
+        if ($reason === ShortageRevision::Undone) {
+            $this->withdrawUndoneArrivals($shortage, $missing);
+            $shortage = $shortage->refresh();
+        }
+
         // **What arrived through the order screen, if anything did.** The requirement has not
         // moved, the line's missing quantity fell, and no purchase was recorded here — so the gap
         // between the two is goods that turned up by the other road. See SupplyKind.
@@ -225,6 +234,40 @@ final class SyncShortagesFromOrder
      * against it. Any one of them being false means a person has had their hands on it — see the
      * block in {@see reconcile()} that asks.
      */
+    /**
+     * Drops «وصلت من الطلبية» rows until what is supplied plus what is missing again fits the
+     * requirement. A row larger than what is left to drop stays: rows are never edited, and the
+     * requirement then grows by the difference, which the shortage screen shows.
+     */
+    private function withdrawUndoneArrivals(Shortage $shortage, string $missing): void
+    {
+        $excess = bcsub(
+            bcadd($missing, $shortage->liveSuppliedQuantity(), 3),
+            (string) $shortage->required_quantity,
+            3,
+        );
+
+        $arrivals = $shortage->supplies()
+            ->where('kind', SupplyKind::ResolvedExternally->value)
+            ->orderByDesc('id')
+            ->get();
+
+        foreach ($arrivals as $arrival) {
+            if (bccomp($excess, '0', 3) <= 0) {
+                break;
+            }
+
+            if (bccomp((string) $arrival->quantity, $excess, 3) > 0) {
+                break;
+            }
+
+            $arrival->delete();
+            $excess = bcsub($excess, (string) $arrival->quantity, 3);
+        }
+
+        ($this->recalculate)($shortage->refresh());
+    }
+
     private function wasNeverChased(Shortage $shortage): bool
     {
         return $shortage->status === ShortageStatus::New

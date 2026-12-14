@@ -84,7 +84,14 @@ final class UnsettleOrder
                 'collected_amount' => null,
             ])->save();
 
-            ($this->record)($locked, OrderStatus::Settled, OrderStatus::Delivered, trim($reason), $actor);
+            ($this->record)(
+                $locked,
+                OrderStatus::Settled,
+                OrderStatus::Delivered,
+                trim($reason),
+                $actor,
+                undoes: $locked->liveMoveInto(OrderStatus::Settled),
+            );
 
             // What the carrier kept went back with the settlement, so an order whose courier we
             // pay falls back to the city's rate as its delivery cost until it is settled again —

@@ -256,6 +256,28 @@ class TreasuryAccountTile extends StatelessWidget {
   }
 }
 
+/// «مرجع التصحيح» on a statement line — TREASURY-DESIGN §٢٦. On a correction: the line it moved
+/// money off («يصحّح: 630.00 د.ل · مصرف دعاية · 28/11»). On a corrected line: the party its money
+/// went to. Null on every other line.
+String? correctionReference(TreasuryMovement movement, {Currency currency = Currency.lyd}) {
+  if (movement.correctsLine case final line?) {
+    return [
+      'يصحّح: ${treasuryMoney(line.amount, currency: currency)}',
+      ?line.accountName,
+      if (line.occurredAt case final at?) at.shortDayLabel,
+    ].join(' · ');
+  }
+
+  if (movement.isCorrected) {
+    return switch (movement.correctedIntoParty) {
+      final party? => 'نُقل مالها إلى ذمة $party',
+      null => 'نُقل مالها إلى ذمة طرف',
+    };
+  }
+
+  return null;
+}
+
 /// سطرٌ من سجلّ الحساب — ما حدث، ومن فعله، والرصيد الذي تركه.
 ///
 /// على شكل سطر نقد الصندوق، وهو شكل كل سطر دفترٍ في التطبيق: الحدث وقصّته على جهة القراءة،
@@ -267,10 +289,15 @@ class TreasuryMovementRow extends StatelessWidget {
     this.onTap,
     this.onOptions,
     this.currency = Currency.lyd,
+    this.asReceivable = false,
     super.key,
   });
 
   final TreasuryMovement movement;
+
+  /// A receivable's statement (§٢٦): the balance before and after the line, said as «لنا /
+  /// علينا» rather than with a sign.
+  final bool asReceivable;
 
   /// The ledger's account's currency — every line on it is in it.
   final Currency currency;
@@ -328,6 +355,12 @@ class TreasuryMovementRow extends StatelessWidget {
                   SizedBox(height: 4.h),
                   Text(notes, style: quiet?.copyWith(fontStyle: FontStyle.italic)),
                 ],
+                // «مرجع التصحيح» — which line a correction fixed, and where a corrected line's
+                // money went (§٢٦).
+                if (correctionReference(movement, currency: lineCurrency) case final reference?) ...[
+                  SizedBox(height: 4.h),
+                  Text(reference, key: const ValueKey('movement-correction'), style: quiet),
+                ],
                 if (movement.occurredAt case final at?) ...[
                   SizedBox(height: 4.h),
                   Text(at.timeLabel, style: quiet),
@@ -364,7 +397,20 @@ class TreasuryMovementRow extends StatelessWidget {
                   style: quiet,
                 ),
               ],
-              if (movement.balanceAfter case final after?) ...[
+              if (movement.balanceAfter case final after? when asReceivable) ...[
+                SizedBox(height: 2.h),
+                Text(
+                  _partyBalance(after, currency),
+                  key: const ValueKey('movement-balance-after'),
+                  style: quiet,
+                ),
+                if (movement.balanceBefore case final before?)
+                  Text(
+                    'قبل: ${_partyBalance(before, currency)}',
+                    key: const ValueKey('movement-balance-before'),
+                    style: quiet,
+                  ),
+              ] else if (movement.balanceAfter case final after?) ...[
                 SizedBox(height: 2.h),
                 Text('الرصيد ${treasuryMoney(after, currency: currency)}', style: quiet),
               ],
@@ -378,6 +424,15 @@ class TreasuryMovementRow extends StatelessWidget {
 
     return onTap == null ? row : InkWell(onTap: onTap, child: row);
   }
+}
+
+/// A receivable's balance on a statement line: «لنا 630 د.ل», «علينا 4,370 د.ل», or «0 د.ل».
+String _partyBalance(String balance, Currency currency) {
+  if (RegExp(r'^-?0*(\.0*)?$').hasMatch(balance)) return treasuryMoney('0', currency: currency);
+
+  return balance.startsWith('-')
+      ? 'علينا ${treasuryMoney(balance.substring(1), currency: currency)}'
+      : 'لنا ${treasuryMoney(balance, currency: currency)}';
 }
 
 /// «غير مراجَعة» أو «تمت المراجعة — فلان · التاريخ» تحت سطرٍ حرّكته دفعةُ زبون — بالكلمات والألوان

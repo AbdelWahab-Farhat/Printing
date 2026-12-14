@@ -22,6 +22,7 @@ import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/auth/presentation/views/login_page.dart';
 import 'package:dayaa/features/branches/branches_page.dart';
 import 'package:dayaa/features/business_fields/presentation/views/business_fields_page.dart';
+import 'package:dayaa/features/carrier/presentation/views/nawris_geography_page.dart';
 import 'package:dayaa/features/carrier/presentation/views/nawris_settlement_imports_page.dart';
 import 'package:dayaa/features/carrier/presentation/views/nawris_settlement_page.dart';
 import 'package:dayaa/features/cities/models/city.dart';
@@ -87,6 +88,8 @@ import 'package:dayaa/features/notifications/presentation/views/compose_announce
 import 'package:dayaa/features/notifications/presentation/views/notifications_page.dart';
 import 'package:dayaa/features/notifications/presentation/views/push_preferences_page.dart';
 import 'package:dayaa/features/online_payments/presentation/views/online_payment_methods_page.dart';
+import 'package:dayaa/features/order_bundles/presentation/views/order_bundle_page.dart';
+import 'package:dayaa/features/order_bundles/presentation/views/order_bundles_page.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/orders_filter.dart';
 import 'package:dayaa/features/orders/presentation/views/archived_orders_page.dart';
@@ -101,6 +104,7 @@ import 'package:dayaa/features/orders/presentation/views/order_status_page.dart'
 import 'package:dayaa/features/orders/presentation/views/orders_page.dart';
 import 'package:dayaa/features/orders/presentation/views/payment_settlement_page.dart';
 import 'package:dayaa/features/products/models/product.dart';
+import 'package:dayaa/features/products/presentation/views/archived_products_page.dart';
 import 'package:dayaa/features/products/presentation/views/product_categories_page.dart';
 import 'package:dayaa/features/products/presentation/views/product_detail_page.dart';
 import 'package:dayaa/features/products/presentation/views/product_form_page.dart';
@@ -112,12 +116,12 @@ import 'package:dayaa/features/purchase_orders/presentation/views/filtered_purch
 import 'package:dayaa/features/purchase_orders/presentation/views/purchase_order_detail_page.dart';
 import 'package:dayaa/features/purchase_orders/presentation/views/purchase_order_form_page.dart';
 import 'package:dayaa/features/purchase_orders/presentation/views/purchase_orders_page.dart';
+import 'package:dayaa/features/reports/presentation/views/discounted_orders_page.dart';
 import 'package:dayaa/features/reports/presentation/views/profit_and_loss_page.dart';
 import 'package:dayaa/features/reports/presentation/views/sales_statistics_page.dart';
 import 'package:dayaa/features/root/presentation/views/inventory_tab_page.dart';
 import 'package:dayaa/features/root/presentation/views/parties_page.dart';
 import 'package:dayaa/features/root/presentation/views/root_page.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:dayaa/features/settings/presentation/views/settings_page.dart';
 import 'package:dayaa/features/shipping_companies/models/shipping_company.dart';
 import 'package:dayaa/features/shipping_companies/presentation/views/shipping_companies_page.dart';
@@ -139,6 +143,7 @@ import 'package:dayaa/features/tools/presentation/views/bag_preview_page.dart';
 import 'package:dayaa/features/tools/presentation/views/price_calculator_page.dart';
 import 'package:dayaa/features/tools/presentation/views/qr_tool_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/expense_categories_page.dart';
+import 'package:dayaa/features/treasury/presentation/views/treasury_account_order_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/treasury_account_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/treasury_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/treasury_settings_page.dart';
@@ -276,6 +281,9 @@ abstract final class Routes {
   /// «إعدادات المالية» — خلف `treasury.manage`.
   static const String treasurySettings = '/treasury/settings';
 
+  /// «ترتيب الحسابات» — behind `treasury.manage`. TREASURY-DESIGN §٢٦.
+  static const String treasuryAccountOrder = '/treasury/account-order';
+
   /// «تصنيفات المصروفات» — كانت قسماً في «إعدادات المالية».
   static const String expenseCategories = '/treasury/expense-categories';
 
@@ -295,6 +303,9 @@ abstract final class Routes {
 
   /// «تسوية ملف النورس» — خلف `orders.status.settled`. NAWRIS-SETTLEMENT-IMPORT.md.
   static const String nawrisSettlement = '/nawris-settlement';
+
+  /// The Nawris geography screen, behind `carrier.view`. The notification deep-links here.
+  static const String nawrisGeography = '/nawris-geography';
 
   static const String nawrisSettlementImports = '/nawris-settlement/imports';
 
@@ -384,6 +395,13 @@ abstract final class Routes {
   /// الأرباح والخسائر. A flat route with no id: the report is about a period the screen itself
   /// chooses, so there is nothing to put in the path.
   static const String profitAndLoss = '/reports/profit-loss';
+
+  /// «الطلبيات المخصومة» — the orders behind the report's discount line. The period rides in
+  /// the query, `?from=…&to=…`, because it is the report's and not this screen's to choose.
+  static const String profitAndLossDiscounts = '/reports/profit-loss/discounts';
+
+  static String profitAndLossDiscountsFor({required String from, required String to}) =>
+      Uri(path: profitAndLossDiscounts, queryParameters: {'from': from, 'to': to}).toString();
 
   /// إحصائيات المبيعات. A flat route with no id, for the same reason as the one above — and a
   /// sibling of it rather than a tab inside it, because the two answer to different permissions.
@@ -681,6 +699,10 @@ abstract final class Routes {
 
   static const String addProduct = '/products/new';
 
+  /// «أرشيف المنتجات». **Declared before [productDetailPath]**, for the reason
+  /// [archivedOrders] is: `:id` would capture the literal word «archive».
+  static const String archivedProducts = '/products/archive';
+
   /// The same form, opened on a product that exists. A child of the detail route, because that
   /// is what it is: correcting *this* product.
   static const String editProductPath = 'edit';
@@ -707,6 +729,14 @@ abstract final class Routes {
   static const String orderDetailPath = '/orders/:id';
 
   static String order(int id) => '/orders/$id';
+
+  /// Every bundle — the list the orders area opens onto. Outside the shell, like one bundle.
+  static const String orderBundles = '/order-bundles';
+
+  /// One order bundle — the orders taken together for one customer.
+  static const String orderBundlePath = '/order-bundles/:id';
+
+  static String orderBundle(int id) => '/order-bundles/$id';
 
   /// Moving one order. A screen of its own rather than a sheet, because a destination may ask
   /// for artwork — a picker, an upload, a library — and it pops with the updated order.
@@ -793,37 +823,13 @@ abstract final class AppRouter {
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(instance.push<void>(target)));
   }
 
-  /// The routes that stand outside [AppFrame]: no bottom bar and no side menu, because no
-  /// signed-in staff member is on them.
-  static const Set<String> _unframed = {Routes.splash, Routes.login, Routes.investorPortal};
-
-  /// Puts every staff route inside [AppFrame], so the bottom bar and the side menu stay on
-  /// screen above the tabs too. The routes keep their order; only the three in [_unframed]
-  /// stay at the top level.
-  ///
-  /// A helper rather than a nested list, so the routes above keep their place in this file.
-  static List<RouteBase> _framed(List<RouteBase> routes) {
-    bool outside(RouteBase route) => route is GoRoute && _unframed.contains(route.path);
-
-    return [
-      ...routes.where(outside),
-      ShellRoute(
-        navigatorKey: AppFrame.navigatorKey,
-        // Around the frame rather than one tab: built once and kept, so the App Store is asked
-        // on entering the app and not on every switch.
-        builder: (context, state, child) => StoreUpdatePrompt(child: AppFrame(child: child)),
-        routes: [...routes.where((route) => !outside(route))],
-      ),
-    ];
-  }
-
   static final GoRouter instance = GoRouter(
     // Always the splash: it is the one place that decides whether there is a usable session,
     // so no other screen has to guess.
     initialLocation: Routes.splash,
     // على الويب وحده: `extra` يبقى عبر زرَّي المتصفّح — انظر [SessionExtraCodec].
     extraCodec: kIsWeb ? SessionExtraCodec() : null,
-    routes: _framed([
+    routes: [
       GoRoute(
         path: Routes.splash,
         builder: (context, state) => const SplashPage(),
@@ -1066,6 +1072,12 @@ abstract final class AppRouter {
         builder: (context, state) => const NawrisSettlementPage(),
       ),
       GoRoute(
+        path: Routes.nawrisGeography,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.viewCarrierParcels) ? null : Routes.home,
+        builder: (context, state) => const NawrisGeographyPage(),
+      ),
+      GoRoute(
         path: Routes.nawrisSettlementImports,
         redirect: (context, state) =>
             sl<Session>().can(AppPermission.settleOrders) ? null : Routes.home,
@@ -1084,6 +1096,12 @@ abstract final class AppRouter {
         redirect: (context, state) =>
             sl<Session>().can(AppPermission.manageTreasury) ? null : Routes.treasury,
         builder: (context, state) => const TreasurySettingsPage(),
+      ),
+      GoRoute(
+        path: Routes.treasuryAccountOrder,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.manageTreasury) ? null : Routes.treasury,
+        builder: (context, state) => const TreasuryAccountOrderPage(),
       ),
       GoRoute(
         path: Routes.expenseCategories,
@@ -1136,11 +1154,13 @@ abstract final class AppRouter {
         path: Routes.login,
         builder: (context, state) => const LoginPage(),
       ),
-      // The tabs live inside one shell: a single app bar and a branch per tab (the bottom bar
-      // belongs to [AppFrame] around it). Each branch keeps its own stack, so switching tabs and
-      // coming back lands where the user left off instead of rebuilding from the top.
+      // The signed-in app lives inside one shell: a single app bar, a single bottom bar, and a
+      // branch per tab. Each branch keeps its own stack, so switching tabs and coming back
+      // lands where the user left off instead of rebuilding from the top.
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigationShell) => RootPage(navigationShell: navigationShell),
+        // حول الإطار لا حول تبويب: يُبنى مرّةً ويبقى، فيُسأل App Store عند الدخول لا عند كل تبويب.
+        builder: (context, state, navigationShell) =>
+            StoreUpdatePrompt(child: RootPage(navigationShell: navigationShell)),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -1282,6 +1302,17 @@ abstract final class AppRouter {
             : Routes.home,
         builder: (context, state) => const ProfitAndLossPage(),
       ),
+      GoRoute(
+        path: Routes.profitAndLossDiscounts,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.viewProfitAndLossReport)
+            ? null
+            : Routes.home,
+        builder: (context, state) => DiscountedOrdersPage(
+          from: state.uri.queryParameters['from'] ?? '',
+          to: state.uri.queryParameters['to'] ?? '',
+        ),
+      ),
       // **Guarded by its own grant, never by the one above.** The whole point of a separate
       // permission is that the press and the warehouse can be shown their own output without
       // being shown the shop's margin; reusing `reports.pnl.view` here would quietly undo it.
@@ -1317,6 +1348,20 @@ abstract final class AppRouter {
             ? null
             : Routes.home,
         builder: (context, state) => const ArchivedOrdersPage(),
+      ),
+      // Declared before `/order-bundles/:id`, so the list is not read as a bundle id.
+      GoRoute(
+        path: Routes.orderBundles,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.viewOrders) ? null : Routes.home,
+        builder: (context, state) => const OrderBundlesPage(),
+      ),
+      GoRoute(
+        path: Routes.orderBundlePath,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.viewOrders) ? null : Routes.home,
+        builder: (context, state) =>
+            OrderBundlePage(bundleId: int.parse(state.pathParameters['id']!)),
       ),
       // Declared outside the shell and *after* the tab, so `/orders` still selects the tab
       // while `/orders/7` covers it.
@@ -1983,6 +2028,8 @@ abstract final class AppRouter {
               // The customer the caller was looking at, so the form opens with their name in
               // place. Null on a cold deep link, where the screen fetches them.
               customer: state.payload as Customer?,
+              // Opened from a bundle's «إضافة طلبية جديدة»: the orders are taken into it.
+              bundleId: int.tryParse(state.uri.queryParameters['bundle'] ?? ''),
             ),
           ),
         ],
@@ -2030,6 +2077,14 @@ abstract final class AppRouter {
             ? null
             : Routes.products,
         builder: (context, state) => const ProductFormPage(),
+      ),
+      // Before `/products/:id` as well, so `:id` never captures «archive». Guarded on its own
+      // grant, exactly as the button that opens it is.
+      GoRoute(
+        path: Routes.archivedProducts,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.archiveProducts) ? null : Routes.products,
+        builder: (context, state) => const ArchivedProductsPage(),
       ),
       // After `/products/new`, and that ordering is load-bearing: go_router matches in
       // declaration order, so `:id` declared first would capture the literal `new` and
@@ -2083,7 +2138,7 @@ abstract final class AppRouter {
           ),
         ],
       ),
-    ]),
+    ],
     // A cold deep link bypasses `initialLocation`, so it can reach a gated route before the
     // splash has filled the session — and an empty session refuses everything, which would
     // bounce the user to a shell with no name on it. Send them through the splash instead,

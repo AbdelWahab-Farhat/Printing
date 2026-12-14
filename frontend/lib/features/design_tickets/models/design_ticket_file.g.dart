@@ -115,7 +115,12 @@ _DesignTicketActor _$DesignTicketActorFromJson(Map<String, dynamic> json) =>
     _DesignTicketActor(
       id: (json['id'] as num).toInt(),
       name: json['name'] as String,
+      photoUrl: json['photo_url'] as String?,
     );
 
 Map<String, dynamic> _$DesignTicketActorToJson(_DesignTicketActor instance) =>
-    <String, dynamic>{'id': instance.id, 'name': instance.name};
+    <String, dynamic>{
+      'id': instance.id,
+      'name': instance.name,
+      'photo_url': instance.photoUrl,
+    };

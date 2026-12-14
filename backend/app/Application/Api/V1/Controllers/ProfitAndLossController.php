@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Api\V1\Controllers;
 
 use App\Application\Api\V1\Requests\Reporting\ProfitAndLossReportRequest;
+use App\Application\Api\V1\Resources\DiscountedOrderResource;
 use App\Application\Controller;
 use App\Domain\Reporting\Queries\ProfitAndLossFilters;
 use App\Domain\Reporting\ReportingService;
@@ -37,5 +38,23 @@ class ProfitAndLossController extends Controller
         );
 
         return $this->success($summary);
+    }
+
+    /**
+     * The orders behind the discount line
+     *
+     * The period's delivered or settled orders that carried a discount, largest discount first —
+     * the same orders the summary's `revenue.discount` adds up. Paged; `per_page` is 1 to 100.
+     */
+    public function discounts(ProfitAndLossReportRequest $request): JsonResponse
+    {
+        $perPage = min(max((int) $request->integer('per_page', 20), 1), 100);
+
+        $orders = $this->reporting->discountedOrders(
+            ProfitAndLossFilters::fromArray($request->validated()),
+            $perPage,
+        );
+
+        return $this->successWithPagination(DiscountedOrderResource::collection($orders));
     }
 }

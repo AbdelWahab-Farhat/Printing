@@ -1,5 +1,6 @@
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
+import 'package:dayaa/core/widgets/employee_avatar.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -157,7 +158,7 @@ class _Avatar extends StatelessWidget {
     // badge beside the name rather than announcing a power it can no longer use.
     final isAdmin = user.isAdmin && user.isActive;
 
-    return Container(
+    final letter = Container(
       height: side,
       width: side,
       alignment: Alignment.center,
@@ -174,6 +175,13 @@ class _Avatar extends StatelessWidget {
           color: isAdmin ? scheme.onPrimary : scheme.onSecondaryContainer,
         ),
       ),
+    );
+
+    return EmployeeAvatar(
+      photoUrl: user.photoUrl,
+      size: side,
+      borderRadius: BorderRadius.circular(12.r),
+      fallback: letter,
     );
   }
 }

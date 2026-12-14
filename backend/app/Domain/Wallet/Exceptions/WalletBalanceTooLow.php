@@ -7,8 +7,9 @@ namespace App\Domain\Wallet\Exceptions;
 use App\Support\Exceptions\DomainException;
 
 /**
- * More asked of a wallet than it holds. A wallet never goes below zero — no path writes debt into
- * it — so this is the refusal every debit meets, read under the lock on the customer.
+ * More asked of a wallet than it holds — the refusal every debit meets, read under the lock on
+ * the customer. Only a debit adjustment by someone holding `customers.wallet.below_zero` passes
+ * it; such a wallet then owes, and this refusal says so rather than quoting a negative balance.
  */
 final class WalletBalanceTooLow extends DomainException
 {
@@ -16,7 +17,9 @@ final class WalletBalanceTooLow extends DomainException
 
     public static function make(string $amount, string $balance, string $field = 'amount'): self
     {
-        $exception = new self("رصيد المحفظة ({$balance}) أقل من المبلغ المطلوب ({$amount})");
+        $exception = new self(bccomp($balance, '0', 2) < 0
+            ? 'على المحفظة دَين ('.ltrim($balance, '-').')، فلا يُخصم منها شيء'
+            : "رصيد المحفظة ({$balance}) أقل من المبلغ المطلوب ({$amount})");
         $exception->field = $field;
 
         return $exception;

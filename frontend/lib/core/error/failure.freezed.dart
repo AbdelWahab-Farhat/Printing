@@ -165,10 +165,10 @@ return unexpected(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String message,  int? statusCode,  Map<String, List<String>>? fieldErrors)?  server,TResult Function( String message)?  network,TResult Function( String message)?  unauthorized,TResult Function( String message)?  forbidden,TResult Function( String message,  String? cause)?  unexpected,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String message,  int? statusCode,  Map<String, List<String>>? fieldErrors,  Map<String, dynamic>? data)?  server,TResult Function( String message)?  network,TResult Function( String message)?  unauthorized,TResult Function( String message)?  forbidden,TResult Function( String message,  String? cause)?  unexpected,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case ServerFailure() when server != null:
-return server(_that.message,_that.statusCode,_that.fieldErrors);case NetworkFailure() when network != null:
+return server(_that.message,_that.statusCode,_that.fieldErrors,_that.data);case NetworkFailure() when network != null:
 return network(_that.message);case UnauthorizedFailure() when unauthorized != null:
 return unauthorized(_that.message);case ForbiddenFailure() when forbidden != null:
 return forbidden(_that.message);case UnexpectedFailure() when unexpected != null:
@@ -190,10 +190,10 @@ return unexpected(_that.message,_that.cause);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String message,  int? statusCode,  Map<String, List<String>>? fieldErrors)  server,required TResult Function( String message)  network,required TResult Function( String message)  unauthorized,required TResult Function( String message)  forbidden,required TResult Function( String message,  String? cause)  unexpected,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String message,  int? statusCode,  Map<String, List<String>>? fieldErrors,  Map<String, dynamic>? data)  server,required TResult Function( String message)  network,required TResult Function( String message)  unauthorized,required TResult Function( String message)  forbidden,required TResult Function( String message,  String? cause)  unexpected,}) {final _that = this;
 switch (_that) {
 case ServerFailure():
-return server(_that.message,_that.statusCode,_that.fieldErrors);case NetworkFailure():
+return server(_that.message,_that.statusCode,_that.fieldErrors,_that.data);case NetworkFailure():
 return network(_that.message);case UnauthorizedFailure():
 return unauthorized(_that.message);case ForbiddenFailure():
 return forbidden(_that.message);case UnexpectedFailure():
@@ -211,10 +211,10 @@ return unexpected(_that.message,_that.cause);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String message,  int? statusCode,  Map<String, List<String>>? fieldErrors)?  server,TResult? Function( String message)?  network,TResult? Function( String message)?  unauthorized,TResult? Function( String message)?  forbidden,TResult? Function( String message,  String? cause)?  unexpected,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String message,  int? statusCode,  Map<String, List<String>>? fieldErrors,  Map<String, dynamic>? data)?  server,TResult? Function( String message)?  network,TResult? Function( String message)?  unauthorized,TResult? Function( String message)?  forbidden,TResult? Function( String message,  String? cause)?  unexpected,}) {final _that = this;
 switch (_that) {
 case ServerFailure() when server != null:
-return server(_that.message,_that.statusCode,_that.fieldErrors);case NetworkFailure() when network != null:
+return server(_that.message,_that.statusCode,_that.fieldErrors,_that.data);case NetworkFailure() when network != null:
 return network(_that.message);case UnauthorizedFailure() when unauthorized != null:
 return unauthorized(_that.message);case ForbiddenFailure() when forbidden != null:
 return forbidden(_that.message);case UnexpectedFailure() when unexpected != null:
@@ -230,7 +230,7 @@ return unexpected(_that.message,_that.cause);case _:
 
 
 class ServerFailure implements Failure {
-  const ServerFailure({required this.message, this.statusCode,  Map<String, List<String>>? fieldErrors}): _fieldErrors = fieldErrors;
+  const ServerFailure({required this.message, this.statusCode,  Map<String, List<String>>? fieldErrors,  Map<String, dynamic>? data}): _fieldErrors = fieldErrors,_data = data;
   
 
 @override final  String message;
@@ -248,6 +248,19 @@ class ServerFailure implements Failure {
   return EqualUnmodifiableMapView(value);
 }
 
+/// The envelope's `data`, for the few refusals that hand back what the screen needs to
+/// recover — the new prices of «تغيّر السعر أثناء إنشاء الطلب» (409). Null on most.
+ final  Map<String, dynamic>? _data;
+/// The envelope's `data`, for the few refusals that hand back what the screen needs to
+/// recover — the new prices of «تغيّر السعر أثناء إنشاء الطلب» (409). Null on most.
+ Map<String, dynamic>? get data {
+  final value = _data;
+  if (value == null) return null;
+  if (_data is EqualUnmodifiableMapView) return _data;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableMapView(value);
+}
+
 
 /// Create a copy of Failure
 /// with the given fields replaced by the non-null parameter values.
@@ -259,18 +272,18 @@ $ServerFailureCopyWith<ServerFailure> get copyWith => _$ServerFailureCopyWithImp
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is ServerFailure&&(identical(other.message, message) || other.message == message)&&(identical(other.statusCode, statusCode) || other.statusCode == statusCode)&&const DeepCollectionEquality().equals(other.fieldErrors, _fieldErrors));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is ServerFailure&&(identical(other.message, message) || other.message == message)&&(identical(other.statusCode, statusCode) || other.statusCode == statusCode)&&const DeepCollectionEquality().equals(other.fieldErrors, _fieldErrors)&&const DeepCollectionEquality().equals(other.data, _data));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,message,statusCode,const DeepCollectionEquality().hash(_fieldErrors));
+    return Object.hash(runtimeType,message,statusCode,const DeepCollectionEquality().hash(_fieldErrors),const DeepCollectionEquality().hash(_data));
 }
 
 @override
 String toString() {
-    return 'Failure.server(message: $message, statusCode: $statusCode, fieldErrors: $fieldErrors)';
+    return 'Failure.server(message: $message, statusCode: $statusCode, fieldErrors: $fieldErrors, data: $data)';
 }
 
 
@@ -281,7 +294,7 @@ abstract mixin class $ServerFailureCopyWith<$Res> implements $FailureCopyWith<$R
   factory $ServerFailureCopyWith(ServerFailure value, $Res Function(ServerFailure) _then) = _$ServerFailureCopyWithImpl;
 @override @useResult
 $Res call({
- String message, int? statusCode, Map<String, List<String>>? fieldErrors
+ String message, int? statusCode, Map<String, List<String>>? fieldErrors, Map<String, dynamic>? data
 });
 
 
@@ -298,12 +311,13 @@ class _$ServerFailureCopyWithImpl<$Res>
 
 /// Create a copy of Failure
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? message = null,Object? statusCode = freezed,Object? fieldErrors = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? message = null,Object? statusCode = freezed,Object? fieldErrors = freezed,Object? data = freezed,}) {
   return _then(ServerFailure(
 message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String,statusCode: freezed == statusCode ? _self.statusCode : statusCode // ignore: cast_nullable_to_non_nullable
 as int?,fieldErrors: freezed == fieldErrors ? _self._fieldErrors : fieldErrors // ignore: cast_nullable_to_non_nullable
-as Map<String, List<String>>?,
+as Map<String, List<String>>?,data: freezed == data ? _self._data : data // ignore: cast_nullable_to_non_nullable
+as Map<String, dynamic>?,
   ));
 }
 

@@ -74,10 +74,7 @@ abstract class HomeSummary with _$HomeSummary {
 /// does on every other card of this screen — this app holds no table of its own words.
 @freezed
 abstract class ReadyMessageQueue with _$ReadyMessageQueue {
-  const factory ReadyMessageQueue({
-    required int count,
-    required String label,
-  }) = _ReadyMessageQueue;
+  const factory ReadyMessageQueue({required int count, required String label}) = _ReadyMessageQueue;
 
   factory ReadyMessageQueue.fromJson(Map<String, dynamic> json) =>
       _$ReadyMessageQueueFromJson(json);
@@ -103,10 +100,6 @@ abstract class InstantBoard with _$InstantBoard {
 
     /// «استلام مكتب» orders waiting at the employee's own branches.
     @JsonKey(name: 'pickup_count') @Default(0) int pickupCount,
-
-    /// What may be sold at the counter, with each size's list price — the «البيع الفوري» card.
-    /// Empty for a reader who may not sell.
-    @Default(<InstantProduct>[]) List<InstantProduct> products,
   }) = _InstantBoard;
 
   const InstantBoard._();
@@ -115,39 +108,6 @@ abstract class InstantBoard with _$InstantBoard {
 
   /// Whether the «طلب فوري» button can be pressed at all.
   bool get canSell => canCreate && branches.isNotEmpty;
-}
-
-/// A product the counter may sell, as the home card lists it.
-@freezed
-abstract class InstantProduct with _$InstantProduct {
-  const factory InstantProduct({
-    required int id,
-    required String name,
-
-    /// «كجم» or «قطعة» — the unit every price of this product is per.
-    @JsonKey(name: 'unit_label') @Default('') String unitLabel,
-    @Default(<InstantProductVariant>[]) List<InstantProductVariant> variants,
-  }) = _InstantProduct;
-
-  factory InstantProduct.fromJson(Map<String, dynamic> json) => _$InstantProductFromJson(json);
-}
-
-/// One size of an [InstantProduct] and its list price.
-@freezed
-abstract class InstantProductVariant with _$InstantProductVariant {
-  const factory InstantProductVariant({
-    required int id,
-    required String label,
-    @JsonKey(name: 'width_cm') int? widthCm,
-    @JsonKey(name: 'height_cm') int? heightCm,
-
-    /// The price at the smallest quantity, as the server's decimal string. Null while the size
-    /// has no price yet.
-    @JsonKey(name: 'unit_price') String? unitPrice,
-  }) = _InstantProductVariant;
-
-  factory InstantProductVariant.fromJson(Map<String, dynamic> json) =>
-      _$InstantProductVariantFromJson(json);
 }
 
 /// One section of the status board: its key and its Arabic.

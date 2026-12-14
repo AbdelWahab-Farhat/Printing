@@ -119,6 +119,62 @@ void main() {
     expect(today.body, isNot(contains('confirm_before_count')));
   });
 
+  test('a receivable opening sends its side, and nothing when no side was asked (§٢٦)', () async {
+    // Arrange
+    final owedToUs = _CapturingAdapter(operation);
+    final weOwe = _CapturingAdapter(operation);
+    final cash = _CapturingAdapter(operation);
+
+    // Act
+    await repositoryOver(owedToUs).recordOperation(kind: OperationKind.opening, amount: '1500', toAccountId: 44, owedToUs: true);
+    await repositoryOver(weOwe).recordOperation(kind: OperationKind.opening, amount: '1500', toAccountId: 44, owedToUs: false);
+    await repositoryOver(cash).recordOperation(kind: OperationKind.opening, amount: '100', toAccountId: 1);
+
+    // Assert
+    expect(owedToUs.body, containsPair('balance_side', 'owed_to_us'));
+    expect(weOwe.body, containsPair('balance_side', 'we_owe'));
+    expect(cash.body, isNot(contains('balance_side')));
+  });
+
+  test('a statement line reads the line it corrects and the party a corrected line went to', () {
+    // Arrange
+    final correction = {
+      'id': 7,
+      'direction': 'in',
+      'kind': 'reclassification',
+      'kind_label': 'تصحيح حركة مالية',
+      'signed_amount': '630.00',
+      'corrects_movement_id': 3,
+      'corrects_movement': {
+        'id': 3,
+        'amount': '630.00',
+        'occurred_at': '2026-11-28T10:00:00+02:00',
+        'account_name': 'مصرف دعاية',
+      },
+    };
+    final corrected = {
+      'id': 3,
+      'direction': 'in',
+      'kind': 'deposit',
+      'kind_label': 'إيداع',
+      'signed_amount': '630.00',
+      'is_corrected': true,
+      'corrected_by': {'operation_id': 9, 'party_name': 'بريمولا'},
+    };
+
+    // Act
+    final line = TreasuryMovement.fromJson(correction);
+    final original = TreasuryMovement.fromJson(corrected);
+
+    // Assert
+    expect(line.correctsLine?.id, 3);
+    expect(line.correctsLine?.amount, '630.00');
+    expect(line.correctsLine?.accountName, 'مصرف دعاية');
+    expect(original.isCorrected, isTrue);
+    expect(original.correctedIntoParty, 'بريمولا');
+    expect(original.isCorrectable, isFalse);
+  });
+
   test('دفعة المورد تحمل مفتاح الطلب، وتعود بالصف الذي كتبه الخادم', () async {
     // Arrange
     final adapter = _CapturingAdapter(payment);

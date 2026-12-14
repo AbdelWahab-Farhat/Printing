@@ -779,9 +779,7 @@ mixin _$InstantBoard {
  List<BranchRef> get branches;/// جديدة، تم الاستلام، إلغاء تام، تم التسوية — the instant orders by status.
  List<OrderStatusCount> get statuses;/// Instant orders still «جديدة» past [lateAfterHours].
 @JsonKey(name: 'late_count') int get lateCount;@JsonKey(name: 'late_after_hours') int get lateAfterHours;/// «استلام مكتب» orders waiting at the employee's own branches.
-@JsonKey(name: 'pickup_count') int get pickupCount;/// What may be sold at the counter, with each size's list price — the «البيع الفوري» card.
-/// Empty for a reader who may not sell.
- List<InstantProduct> get products;
+@JsonKey(name: 'pickup_count') int get pickupCount;
 /// Create a copy of InstantBoard
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -795,20 +793,20 @@ $InstantBoardCopyWith<InstantBoard> get copyWith => _$InstantBoardCopyWithImpl<I
 @override
 bool operator ==(Object other) {
   final _this = this as InstantBoard;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is InstantBoard&&(identical(other.canCreate, _this.canCreate) || other.canCreate == _this.canCreate)&&const DeepCollectionEquality().equals(other.branches, _this.branches)&&const DeepCollectionEquality().equals(other.statuses, _this.statuses)&&(identical(other.lateCount, _this.lateCount) || other.lateCount == _this.lateCount)&&(identical(other.lateAfterHours, _this.lateAfterHours) || other.lateAfterHours == _this.lateAfterHours)&&(identical(other.pickupCount, _this.pickupCount) || other.pickupCount == _this.pickupCount)&&const DeepCollectionEquality().equals(other.products, _this.products));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InstantBoard&&(identical(other.canCreate, _this.canCreate) || other.canCreate == _this.canCreate)&&const DeepCollectionEquality().equals(other.branches, _this.branches)&&const DeepCollectionEquality().equals(other.statuses, _this.statuses)&&(identical(other.lateCount, _this.lateCount) || other.lateCount == _this.lateCount)&&(identical(other.lateAfterHours, _this.lateAfterHours) || other.lateAfterHours == _this.lateAfterHours)&&(identical(other.pickupCount, _this.pickupCount) || other.pickupCount == _this.pickupCount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as InstantBoard;
-  return Object.hash(runtimeType,_this.canCreate,const DeepCollectionEquality().hash(_this.branches),const DeepCollectionEquality().hash(_this.statuses),_this.lateCount,_this.lateAfterHours,_this.pickupCount,const DeepCollectionEquality().hash(_this.products));
+  return Object.hash(runtimeType,_this.canCreate,const DeepCollectionEquality().hash(_this.branches),const DeepCollectionEquality().hash(_this.statuses),_this.lateCount,_this.lateAfterHours,_this.pickupCount);
 }
 
 @override
 String toString() {
   final _this = this as InstantBoard;
-  return 'InstantBoard(canCreate: ${_this.canCreate}, branches: ${_this.branches}, statuses: ${_this.statuses}, lateCount: ${_this.lateCount}, lateAfterHours: ${_this.lateAfterHours}, pickupCount: ${_this.pickupCount}, products: ${_this.products})';
+  return 'InstantBoard(canCreate: ${_this.canCreate}, branches: ${_this.branches}, statuses: ${_this.statuses}, lateCount: ${_this.lateCount}, lateAfterHours: ${_this.lateAfterHours}, pickupCount: ${_this.pickupCount})';
 }
 
 
@@ -819,7 +817,7 @@ abstract mixin class $InstantBoardCopyWith<$Res>  {
   factory $InstantBoardCopyWith(InstantBoard value, $Res Function(InstantBoard) _then) = _$InstantBoardCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'can_create') bool canCreate, List<BranchRef> branches, List<OrderStatusCount> statuses,@JsonKey(name: 'late_count') int lateCount,@JsonKey(name: 'late_after_hours') int lateAfterHours,@JsonKey(name: 'pickup_count') int pickupCount, List<InstantProduct> products
+@JsonKey(name: 'can_create') bool canCreate, List<BranchRef> branches, List<OrderStatusCount> statuses,@JsonKey(name: 'late_count') int lateCount,@JsonKey(name: 'late_after_hours') int lateAfterHours,@JsonKey(name: 'pickup_count') int pickupCount
 });
 
 
@@ -836,7 +834,7 @@ class _$InstantBoardCopyWithImpl<$Res>
 
 /// Create a copy of InstantBoard
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? canCreate = null,Object? branches = null,Object? statuses = null,Object? lateCount = null,Object? lateAfterHours = null,Object? pickupCount = null,Object? products = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? canCreate = null,Object? branches = null,Object? statuses = null,Object? lateCount = null,Object? lateAfterHours = null,Object? pickupCount = null,}) {
   return _then(InstantBoard(
 canCreate: null == canCreate ? _self.canCreate : canCreate // ignore: cast_nullable_to_non_nullable
 as bool,branches: null == branches ? _self.branches : branches // ignore: cast_nullable_to_non_nullable
@@ -844,8 +842,7 @@ as List<BranchRef>,statuses: null == statuses ? _self.statuses : statuses // ign
 as List<OrderStatusCount>,lateCount: null == lateCount ? _self.lateCount : lateCount // ignore: cast_nullable_to_non_nullable
 as int,lateAfterHours: null == lateAfterHours ? _self.lateAfterHours : lateAfterHours // ignore: cast_nullable_to_non_nullable
 as int,pickupCount: null == pickupCount ? _self.pickupCount : pickupCount // ignore: cast_nullable_to_non_nullable
-as int,products: null == products ? _self.products : products // ignore: cast_nullable_to_non_nullable
-as List<InstantProduct>,
+as int,
   ));
 }
 
@@ -930,10 +927,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'can_create')  bool canCreate,  List<BranchRef> branches,  List<OrderStatusCount> statuses, @JsonKey(name: 'late_count')  int lateCount, @JsonKey(name: 'late_after_hours')  int lateAfterHours, @JsonKey(name: 'pickup_count')  int pickupCount,  List<InstantProduct> products)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'can_create')  bool canCreate,  List<BranchRef> branches,  List<OrderStatusCount> statuses, @JsonKey(name: 'late_count')  int lateCount, @JsonKey(name: 'late_after_hours')  int lateAfterHours, @JsonKey(name: 'pickup_count')  int pickupCount)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _InstantBoard() when $default != null:
-return $default(_that.canCreate,_that.branches,_that.statuses,_that.lateCount,_that.lateAfterHours,_that.pickupCount,_that.products);case _:
+return $default(_that.canCreate,_that.branches,_that.statuses,_that.lateCount,_that.lateAfterHours,_that.pickupCount);case _:
   return orElse();
 
 }
@@ -951,10 +948,10 @@ return $default(_that.canCreate,_that.branches,_that.statuses,_that.lateCount,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'can_create')  bool canCreate,  List<BranchRef> branches,  List<OrderStatusCount> statuses, @JsonKey(name: 'late_count')  int lateCount, @JsonKey(name: 'late_after_hours')  int lateAfterHours, @JsonKey(name: 'pickup_count')  int pickupCount,  List<InstantProduct> products)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'can_create')  bool canCreate,  List<BranchRef> branches,  List<OrderStatusCount> statuses, @JsonKey(name: 'late_count')  int lateCount, @JsonKey(name: 'late_after_hours')  int lateAfterHours, @JsonKey(name: 'pickup_count')  int pickupCount)  $default,) {final _that = this;
 switch (_that) {
 case _InstantBoard():
-return $default(_that.canCreate,_that.branches,_that.statuses,_that.lateCount,_that.lateAfterHours,_that.pickupCount,_that.products);case _:
+return $default(_that.canCreate,_that.branches,_that.statuses,_that.lateCount,_that.lateAfterHours,_that.pickupCount);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -971,10 +968,10 @@ return $default(_that.canCreate,_that.branches,_that.statuses,_that.lateCount,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'can_create')  bool canCreate,  List<BranchRef> branches,  List<OrderStatusCount> statuses, @JsonKey(name: 'late_count')  int lateCount, @JsonKey(name: 'late_after_hours')  int lateAfterHours, @JsonKey(name: 'pickup_count')  int pickupCount,  List<InstantProduct> products)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'can_create')  bool canCreate,  List<BranchRef> branches,  List<OrderStatusCount> statuses, @JsonKey(name: 'late_count')  int lateCount, @JsonKey(name: 'late_after_hours')  int lateAfterHours, @JsonKey(name: 'pickup_count')  int pickupCount)?  $default,) {final _that = this;
 switch (_that) {
 case _InstantBoard() when $default != null:
-return $default(_that.canCreate,_that.branches,_that.statuses,_that.lateCount,_that.lateAfterHours,_that.pickupCount,_that.products);case _:
+return $default(_that.canCreate,_that.branches,_that.statuses,_that.lateCount,_that.lateAfterHours,_that.pickupCount);case _:
   return null;
 
 }
@@ -986,7 +983,7 @@ return $default(_that.canCreate,_that.branches,_that.statuses,_that.lateCount,_t
 @JsonSerializable()
 
 class _InstantBoard extends InstantBoard {
-  const _InstantBoard({@JsonKey(name: 'can_create') this.canCreate = false,  List<BranchRef> branches = const <BranchRef>[],  List<OrderStatusCount> statuses = const <OrderStatusCount>[], @JsonKey(name: 'late_count') this.lateCount = 0, @JsonKey(name: 'late_after_hours') this.lateAfterHours = 24, @JsonKey(name: 'pickup_count') this.pickupCount = 0,  List<InstantProduct> products = const <InstantProduct>[]}): _branches = branches,_statuses = statuses,_products = products,super._();
+  const _InstantBoard({@JsonKey(name: 'can_create') this.canCreate = false,  List<BranchRef> branches = const <BranchRef>[],  List<OrderStatusCount> statuses = const <OrderStatusCount>[], @JsonKey(name: 'late_count') this.lateCount = 0, @JsonKey(name: 'late_after_hours') this.lateAfterHours = 24, @JsonKey(name: 'pickup_count') this.pickupCount = 0}): _branches = branches,_statuses = statuses,super._();
   factory _InstantBoard.fromJson(Map<String, dynamic> json) => _$InstantBoardFromJson(json);
 
 @override@JsonKey(name: 'can_create') final  bool canCreate;
@@ -1013,17 +1010,6 @@ class _InstantBoard extends InstantBoard {
 @override@JsonKey(name: 'late_after_hours') final  int lateAfterHours;
 /// «استلام مكتب» orders waiting at the employee's own branches.
 @override@JsonKey(name: 'pickup_count') final  int pickupCount;
-/// What may be sold at the counter, with each size's list price — the «البيع الفوري» card.
-/// Empty for a reader who may not sell.
- final  List<InstantProduct> _products;
-/// What may be sold at the counter, with each size's list price — the «البيع الفوري» card.
-/// Empty for a reader who may not sell.
-@override@JsonKey() List<InstantProduct> get products {
-  if (_products is EqualUnmodifiableListView) return _products;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_products);
-}
-
 
 /// Create a copy of InstantBoard
 /// with the given fields replaced by the non-null parameter values.
@@ -1038,18 +1024,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _InstantBoard&&(identical(other.canCreate, canCreate) || other.canCreate == canCreate)&&const DeepCollectionEquality().equals(other.branches, _branches)&&const DeepCollectionEquality().equals(other.statuses, _statuses)&&(identical(other.lateCount, lateCount) || other.lateCount == lateCount)&&(identical(other.lateAfterHours, lateAfterHours) || other.lateAfterHours == lateAfterHours)&&(identical(other.pickupCount, pickupCount) || other.pickupCount == pickupCount)&&const DeepCollectionEquality().equals(other.products, _products));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _InstantBoard&&(identical(other.canCreate, canCreate) || other.canCreate == canCreate)&&const DeepCollectionEquality().equals(other.branches, _branches)&&const DeepCollectionEquality().equals(other.statuses, _statuses)&&(identical(other.lateCount, lateCount) || other.lateCount == lateCount)&&(identical(other.lateAfterHours, lateAfterHours) || other.lateAfterHours == lateAfterHours)&&(identical(other.pickupCount, pickupCount) || other.pickupCount == pickupCount));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,canCreate,const DeepCollectionEquality().hash(_branches),const DeepCollectionEquality().hash(_statuses),lateCount,lateAfterHours,pickupCount,const DeepCollectionEquality().hash(_products));
+    return Object.hash(runtimeType,canCreate,const DeepCollectionEquality().hash(_branches),const DeepCollectionEquality().hash(_statuses),lateCount,lateAfterHours,pickupCount);
 }
 
 @override
 String toString() {
-    return 'InstantBoard(canCreate: $canCreate, branches: $branches, statuses: $statuses, lateCount: $lateCount, lateAfterHours: $lateAfterHours, pickupCount: $pickupCount, products: $products)';
+    return 'InstantBoard(canCreate: $canCreate, branches: $branches, statuses: $statuses, lateCount: $lateCount, lateAfterHours: $lateAfterHours, pickupCount: $pickupCount)';
 }
 
 
@@ -1060,7 +1046,7 @@ abstract mixin class _$InstantBoardCopyWith<$Res> implements $InstantBoardCopyWi
   factory _$InstantBoardCopyWith(_InstantBoard value, $Res Function(_InstantBoard) _then) = __$InstantBoardCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'can_create') bool canCreate, List<BranchRef> branches, List<OrderStatusCount> statuses,@JsonKey(name: 'late_count') int lateCount,@JsonKey(name: 'late_after_hours') int lateAfterHours,@JsonKey(name: 'pickup_count') int pickupCount, List<InstantProduct> products
+@JsonKey(name: 'can_create') bool canCreate, List<BranchRef> branches, List<OrderStatusCount> statuses,@JsonKey(name: 'late_count') int lateCount,@JsonKey(name: 'late_after_hours') int lateAfterHours,@JsonKey(name: 'pickup_count') int pickupCount
 });
 
 
@@ -1077,7 +1063,7 @@ class __$InstantBoardCopyWithImpl<$Res>
 
 /// Create a copy of InstantBoard
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? canCreate = null,Object? branches = null,Object? statuses = null,Object? lateCount = null,Object? lateAfterHours = null,Object? pickupCount = null,Object? products = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? canCreate = null,Object? branches = null,Object? statuses = null,Object? lateCount = null,Object? lateAfterHours = null,Object? pickupCount = null,}) {
   return _then(_InstantBoard(
 canCreate: null == canCreate ? _self.canCreate : canCreate // ignore: cast_nullable_to_non_nullable
 as bool,branches: null == branches ? _self._branches : branches // ignore: cast_nullable_to_non_nullable
@@ -1085,581 +1071,7 @@ as List<BranchRef>,statuses: null == statuses ? _self._statuses : statuses // ig
 as List<OrderStatusCount>,lateCount: null == lateCount ? _self.lateCount : lateCount // ignore: cast_nullable_to_non_nullable
 as int,lateAfterHours: null == lateAfterHours ? _self.lateAfterHours : lateAfterHours // ignore: cast_nullable_to_non_nullable
 as int,pickupCount: null == pickupCount ? _self.pickupCount : pickupCount // ignore: cast_nullable_to_non_nullable
-as int,products: null == products ? _self._products : products // ignore: cast_nullable_to_non_nullable
-as List<InstantProduct>,
-  ));
-}
-
-
-}
-
-
-/// @nodoc
-mixin _$InstantProduct {
-
- int get id; String get name;/// «كجم» or «قطعة» — the unit every price of this product is per.
-@JsonKey(name: 'unit_label') String get unitLabel; List<InstantProductVariant> get variants;
-/// Create a copy of InstantProduct
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$InstantProductCopyWith<InstantProduct> get copyWith => _$InstantProductCopyWithImpl<InstantProduct>(this as InstantProduct, _$identity);
-
-  /// Serializes this InstantProduct to a JSON map.
-  Map<String, dynamic> toJson();
-
-
-@override
-bool operator ==(Object other) {
-  final _this = this as InstantProduct;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is InstantProduct&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.unitLabel, _this.unitLabel) || other.unitLabel == _this.unitLabel)&&const DeepCollectionEquality().equals(other.variants, _this.variants));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode {
-  final _this = this as InstantProduct;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.unitLabel,const DeepCollectionEquality().hash(_this.variants));
-}
-
-@override
-String toString() {
-  final _this = this as InstantProduct;
-  return 'InstantProduct(id: ${_this.id}, name: ${_this.name}, unitLabel: ${_this.unitLabel}, variants: ${_this.variants})';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $InstantProductCopyWith<$Res>  {
-  factory $InstantProductCopyWith(InstantProduct value, $Res Function(InstantProduct) _then) = _$InstantProductCopyWithImpl;
-@useResult
-$Res call({
- int id, String name,@JsonKey(name: 'unit_label') String unitLabel, List<InstantProductVariant> variants
-});
-
-
-
-
-}
-/// @nodoc
-class _$InstantProductCopyWithImpl<$Res>
-    implements $InstantProductCopyWith<$Res> {
-  _$InstantProductCopyWithImpl(this._self, this._then);
-
-  final InstantProduct _self;
-  final $Res Function(InstantProduct) _then;
-
-/// Create a copy of InstantProduct
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? unitLabel = null,Object? variants = null,}) {
-  return _then(InstantProduct(
-id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,unitLabel: null == unitLabel ? _self.unitLabel : unitLabel // ignore: cast_nullable_to_non_nullable
-as String,variants: null == variants ? _self.variants : variants // ignore: cast_nullable_to_non_nullable
-as List<InstantProductVariant>,
-  ));
-}
-
-}
-
-
-/// Adds pattern-matching-related methods to [InstantProduct].
-extension InstantProductPatterns on InstantProduct {
-/// A variant of `map` that fallback to returning `orElse`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _InstantProduct value)?  $default,{required TResult orElse(),}){
-final _that = this;
-switch (_that) {
-case _InstantProduct() when $default != null:
-return $default(_that);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// Callbacks receives the raw object, upcasted.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case final Subclass2 value:
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _InstantProduct value)  $default,){
-final _that = this;
-switch (_that) {
-case _InstantProduct():
-return $default(_that);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `map` that fallback to returning `null`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _InstantProduct value)?  $default,){
-final _that = this;
-switch (_that) {
-case _InstantProduct() when $default != null:
-return $default(_that);case _:
-  return null;
-
-}
-}
-/// A variant of `when` that fallback to an `orElse` callback.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name, @JsonKey(name: 'unit_label')  String unitLabel,  List<InstantProductVariant> variants)?  $default,{required TResult orElse(),}) {final _that = this;
-switch (_that) {
-case _InstantProduct() when $default != null:
-return $default(_that.id,_that.name,_that.unitLabel,_that.variants);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// As opposed to `map`, this offers destructuring.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case Subclass2(:final field2):
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name, @JsonKey(name: 'unit_label')  String unitLabel,  List<InstantProductVariant> variants)  $default,) {final _that = this;
-switch (_that) {
-case _InstantProduct():
-return $default(_that.id,_that.name,_that.unitLabel,_that.variants);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `when` that fallback to returning `null`
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name, @JsonKey(name: 'unit_label')  String unitLabel,  List<InstantProductVariant> variants)?  $default,) {final _that = this;
-switch (_that) {
-case _InstantProduct() when $default != null:
-return $default(_that.id,_that.name,_that.unitLabel,_that.variants);case _:
-  return null;
-
-}
-}
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class _InstantProduct implements InstantProduct {
-  const _InstantProduct({required this.id, required this.name, @JsonKey(name: 'unit_label') this.unitLabel = '',  List<InstantProductVariant> variants = const <InstantProductVariant>[]}): _variants = variants;
-  factory _InstantProduct.fromJson(Map<String, dynamic> json) => _$InstantProductFromJson(json);
-
-@override final  int id;
-@override final  String name;
-/// «كجم» or «قطعة» — the unit every price of this product is per.
-@override@JsonKey(name: 'unit_label') final  String unitLabel;
- final  List<InstantProductVariant> _variants;
-@override@JsonKey() List<InstantProductVariant> get variants {
-  if (_variants is EqualUnmodifiableListView) return _variants;
-  // ignore: implicit_dynamic_type
-  return EqualUnmodifiableListView(_variants);
-}
-
-
-/// Create a copy of InstantProduct
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-_$InstantProductCopyWith<_InstantProduct> get copyWith => __$InstantProductCopyWithImpl<_InstantProduct>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$InstantProductToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _InstantProduct&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.unitLabel, unitLabel) || other.unitLabel == unitLabel)&&const DeepCollectionEquality().equals(other.variants, _variants));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode {
-    return Object.hash(runtimeType,id,name,unitLabel,const DeepCollectionEquality().hash(_variants));
-}
-
-@override
-String toString() {
-    return 'InstantProduct(id: $id, name: $name, unitLabel: $unitLabel, variants: $variants)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class _$InstantProductCopyWith<$Res> implements $InstantProductCopyWith<$Res> {
-  factory _$InstantProductCopyWith(_InstantProduct value, $Res Function(_InstantProduct) _then) = __$InstantProductCopyWithImpl;
-@override @useResult
-$Res call({
- int id, String name,@JsonKey(name: 'unit_label') String unitLabel, List<InstantProductVariant> variants
-});
-
-
-
-
-}
-/// @nodoc
-class __$InstantProductCopyWithImpl<$Res>
-    implements _$InstantProductCopyWith<$Res> {
-  __$InstantProductCopyWithImpl(this._self, this._then);
-
-  final _InstantProduct _self;
-  final $Res Function(_InstantProduct) _then;
-
-/// Create a copy of InstantProduct
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? unitLabel = null,Object? variants = null,}) {
-  return _then(_InstantProduct(
-id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,unitLabel: null == unitLabel ? _self.unitLabel : unitLabel // ignore: cast_nullable_to_non_nullable
-as String,variants: null == variants ? _self._variants : variants // ignore: cast_nullable_to_non_nullable
-as List<InstantProductVariant>,
-  ));
-}
-
-
-}
-
-
-/// @nodoc
-mixin _$InstantProductVariant {
-
- int get id; String get label;@JsonKey(name: 'width_cm') int? get widthCm;@JsonKey(name: 'height_cm') int? get heightCm;/// The price at the smallest quantity, as the server's decimal string. Null while the size
-/// has no price yet.
-@JsonKey(name: 'unit_price') String? get unitPrice;
-/// Create a copy of InstantProductVariant
-/// with the given fields replaced by the non-null parameter values.
-@JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-$InstantProductVariantCopyWith<InstantProductVariant> get copyWith => _$InstantProductVariantCopyWithImpl<InstantProductVariant>(this as InstantProductVariant, _$identity);
-
-  /// Serializes this InstantProductVariant to a JSON map.
-  Map<String, dynamic> toJson();
-
-
-@override
-bool operator ==(Object other) {
-  final _this = this as InstantProductVariant;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is InstantProductVariant&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.widthCm, _this.widthCm) || other.widthCm == _this.widthCm)&&(identical(other.heightCm, _this.heightCm) || other.heightCm == _this.heightCm)&&(identical(other.unitPrice, _this.unitPrice) || other.unitPrice == _this.unitPrice));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode {
-  final _this = this as InstantProductVariant;
-  return Object.hash(runtimeType,_this.id,_this.label,_this.widthCm,_this.heightCm,_this.unitPrice);
-}
-
-@override
-String toString() {
-  final _this = this as InstantProductVariant;
-  return 'InstantProductVariant(id: ${_this.id}, label: ${_this.label}, widthCm: ${_this.widthCm}, heightCm: ${_this.heightCm}, unitPrice: ${_this.unitPrice})';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class $InstantProductVariantCopyWith<$Res>  {
-  factory $InstantProductVariantCopyWith(InstantProductVariant value, $Res Function(InstantProductVariant) _then) = _$InstantProductVariantCopyWithImpl;
-@useResult
-$Res call({
- int id, String label,@JsonKey(name: 'width_cm') int? widthCm,@JsonKey(name: 'height_cm') int? heightCm,@JsonKey(name: 'unit_price') String? unitPrice
-});
-
-
-
-
-}
-/// @nodoc
-class _$InstantProductVariantCopyWithImpl<$Res>
-    implements $InstantProductVariantCopyWith<$Res> {
-  _$InstantProductVariantCopyWithImpl(this._self, this._then);
-
-  final InstantProductVariant _self;
-  final $Res Function(InstantProductVariant) _then;
-
-/// Create a copy of InstantProductVariant
-/// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? label = null,Object? widthCm = freezed,Object? heightCm = freezed,Object? unitPrice = freezed,}) {
-  return _then(InstantProductVariant(
-id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
-as String,widthCm: freezed == widthCm ? _self.widthCm : widthCm // ignore: cast_nullable_to_non_nullable
-as int?,heightCm: freezed == heightCm ? _self.heightCm : heightCm // ignore: cast_nullable_to_non_nullable
-as int?,unitPrice: freezed == unitPrice ? _self.unitPrice : unitPrice // ignore: cast_nullable_to_non_nullable
-as String?,
-  ));
-}
-
-}
-
-
-/// Adds pattern-matching-related methods to [InstantProductVariant].
-extension InstantProductVariantPatterns on InstantProductVariant {
-/// A variant of `map` that fallback to returning `orElse`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _InstantProductVariant value)?  $default,{required TResult orElse(),}){
-final _that = this;
-switch (_that) {
-case _InstantProductVariant() when $default != null:
-return $default(_that);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// Callbacks receives the raw object, upcasted.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case final Subclass2 value:
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _InstantProductVariant value)  $default,){
-final _that = this;
-switch (_that) {
-case _InstantProductVariant():
-return $default(_that);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `map` that fallback to returning `null`.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case final Subclass value:
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _InstantProductVariant value)?  $default,){
-final _that = this;
-switch (_that) {
-case _InstantProductVariant() when $default != null:
-return $default(_that);case _:
-  return null;
-
-}
-}
-/// A variant of `when` that fallback to an `orElse` callback.
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return orElse();
-/// }
-/// ```
-
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String label, @JsonKey(name: 'width_cm')  int? widthCm, @JsonKey(name: 'height_cm')  int? heightCm, @JsonKey(name: 'unit_price')  String? unitPrice)?  $default,{required TResult orElse(),}) {final _that = this;
-switch (_that) {
-case _InstantProductVariant() when $default != null:
-return $default(_that.id,_that.label,_that.widthCm,_that.heightCm,_that.unitPrice);case _:
-  return orElse();
-
-}
-}
-/// A `switch`-like method, using callbacks.
-///
-/// As opposed to `map`, this offers destructuring.
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case Subclass2(:final field2):
-///     return ...;
-/// }
-/// ```
-
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String label, @JsonKey(name: 'width_cm')  int? widthCm, @JsonKey(name: 'height_cm')  int? heightCm, @JsonKey(name: 'unit_price')  String? unitPrice)  $default,) {final _that = this;
-switch (_that) {
-case _InstantProductVariant():
-return $default(_that.id,_that.label,_that.widthCm,_that.heightCm,_that.unitPrice);case _:
-  throw StateError('Unexpected subclass');
-
-}
-}
-/// A variant of `when` that fallback to returning `null`
-///
-/// It is equivalent to doing:
-/// ```dart
-/// switch (sealedClass) {
-///   case Subclass(:final field):
-///     return ...;
-///   case _:
-///     return null;
-/// }
-/// ```
-
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String label, @JsonKey(name: 'width_cm')  int? widthCm, @JsonKey(name: 'height_cm')  int? heightCm, @JsonKey(name: 'unit_price')  String? unitPrice)?  $default,) {final _that = this;
-switch (_that) {
-case _InstantProductVariant() when $default != null:
-return $default(_that.id,_that.label,_that.widthCm,_that.heightCm,_that.unitPrice);case _:
-  return null;
-
-}
-}
-
-}
-
-/// @nodoc
-@JsonSerializable()
-
-class _InstantProductVariant implements InstantProductVariant {
-  const _InstantProductVariant({required this.id, required this.label, @JsonKey(name: 'width_cm') this.widthCm, @JsonKey(name: 'height_cm') this.heightCm, @JsonKey(name: 'unit_price') this.unitPrice});
-  factory _InstantProductVariant.fromJson(Map<String, dynamic> json) => _$InstantProductVariantFromJson(json);
-
-@override final  int id;
-@override final  String label;
-@override@JsonKey(name: 'width_cm') final  int? widthCm;
-@override@JsonKey(name: 'height_cm') final  int? heightCm;
-/// The price at the smallest quantity, as the server's decimal string. Null while the size
-/// has no price yet.
-@override@JsonKey(name: 'unit_price') final  String? unitPrice;
-
-/// Create a copy of InstantProductVariant
-/// with the given fields replaced by the non-null parameter values.
-@override @JsonKey(includeFromJson: false, includeToJson: false)
-@pragma('vm:prefer-inline')
-_$InstantProductVariantCopyWith<_InstantProductVariant> get copyWith => __$InstantProductVariantCopyWithImpl<_InstantProductVariant>(this, _$identity);
-
-@override
-Map<String, dynamic> toJson() {
-  return _$InstantProductVariantToJson(this, );
-}
-
-@override
-bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _InstantProductVariant&&(identical(other.id, id) || other.id == id)&&(identical(other.label, label) || other.label == label)&&(identical(other.widthCm, widthCm) || other.widthCm == widthCm)&&(identical(other.heightCm, heightCm) || other.heightCm == heightCm)&&(identical(other.unitPrice, unitPrice) || other.unitPrice == unitPrice));
-}
-
-@JsonKey(includeFromJson: false, includeToJson: false)
-@override
-int get hashCode {
-    return Object.hash(runtimeType,id,label,widthCm,heightCm,unitPrice);
-}
-
-@override
-String toString() {
-    return 'InstantProductVariant(id: $id, label: $label, widthCm: $widthCm, heightCm: $heightCm, unitPrice: $unitPrice)';
-}
-
-
-}
-
-/// @nodoc
-abstract mixin class _$InstantProductVariantCopyWith<$Res> implements $InstantProductVariantCopyWith<$Res> {
-  factory _$InstantProductVariantCopyWith(_InstantProductVariant value, $Res Function(_InstantProductVariant) _then) = __$InstantProductVariantCopyWithImpl;
-@override @useResult
-$Res call({
- int id, String label,@JsonKey(name: 'width_cm') int? widthCm,@JsonKey(name: 'height_cm') int? heightCm,@JsonKey(name: 'unit_price') String? unitPrice
-});
-
-
-
-
-}
-/// @nodoc
-class __$InstantProductVariantCopyWithImpl<$Res>
-    implements _$InstantProductVariantCopyWith<$Res> {
-  __$InstantProductVariantCopyWithImpl(this._self, this._then);
-
-  final _InstantProductVariant _self;
-  final $Res Function(_InstantProductVariant) _then;
-
-/// Create a copy of InstantProductVariant
-/// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? label = null,Object? widthCm = freezed,Object? heightCm = freezed,Object? unitPrice = freezed,}) {
-  return _then(_InstantProductVariant(
-id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
-as String,widthCm: freezed == widthCm ? _self.widthCm : widthCm // ignore: cast_nullable_to_non_nullable
-as int?,heightCm: freezed == heightCm ? _self.heightCm : heightCm // ignore: cast_nullable_to_non_nullable
-as int?,unitPrice: freezed == unitPrice ? _self.unitPrice : unitPrice // ignore: cast_nullable_to_non_nullable
-as String?,
+as int,
   ));
 }
 

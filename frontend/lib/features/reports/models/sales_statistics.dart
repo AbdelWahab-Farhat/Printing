@@ -267,11 +267,22 @@ abstract class WeightComparison with _$WeightComparison {
 /// **Two units on one small block, deliberately.** [count] is the figure the press's own share
 /// will be computed from; [weightKg] is the same bags on the scale, repeated from
 /// [WeightComparison.printedKg] so the count is never read as a weight.
+///
+/// [count] and [weightKg] are regular sales only. Bags printed for compensation orders sold
+/// nothing, so they arrive apart in [compensation], and [totalCount] / [totalWeightKg] are what
+/// the press printed altogether. All of them are the server's own figures, never added up here.
 @freezed
 abstract class PrintedPieces with _$PrintedPieces {
   const factory PrintedPieces({
     required int count,
     @JsonKey(name: 'weight_kg') required String weightKg,
+
+    /// Defaults to zero so the screen still opens against a server that predates it.
+    @Default(CompensationPieces()) CompensationPieces compensation,
+
+    /// Null from a server that predates it; read through [totalCountOrRegular].
+    @JsonKey(name: 'total_count') int? totalCount,
+    @JsonKey(name: 'total_weight_kg') String? totalWeightKg,
   }) = _PrintedPieces;
 
   const PrintedPieces._();
@@ -279,5 +290,32 @@ abstract class PrintedPieces with _$PrintedPieces {
   factory PrintedPieces.fromJson(Map<String, dynamic> json) => _$PrintedPiecesFromJson(json);
 
   /// `5270` → `'5,270'` — a piece count is read at arm's length like every other figure.
+  String get countLabel => count.grouped;
+
+  /// Everything the press printed. An older server sends no total and no compensation, so the
+  /// regular figure is the whole of it there.
+  int get totalCountOrRegular => totalCount ?? count;
+
+  String get totalWeightKgOrRegular => totalWeightKg ?? weightKg;
+
+  String get totalCountLabel => totalCountOrRegular.grouped;
+}
+
+/// The bags printed for compensation orders in the period, dated on the day each was ready.
+@freezed
+abstract class CompensationPieces with _$CompensationPieces {
+  const factory CompensationPieces({
+    @Default(0) int count,
+    @JsonKey(name: 'weight_kg') @Default('0.000') String weightKg,
+
+    /// How many compensation orders had printed bags in the period.
+    @Default(0) int orders,
+  }) = _CompensationPieces;
+
+  const CompensationPieces._();
+
+  factory CompensationPieces.fromJson(Map<String, dynamic> json) =>
+      _$CompensationPiecesFromJson(json);
+
   String get countLabel => count.grouped;
 }

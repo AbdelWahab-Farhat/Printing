@@ -209,6 +209,7 @@ abstract class Colleague with _$Colleague {
     required int id,
     required String name,
     @JsonKey(name: 'employee_code') String? employeeCode,
+    @JsonKey(name: 'photo_url') String? photoUrl,
     @Default(<String>[]) List<String> roles,
     @JsonKey(name: 'open_tickets_with_me') @Default(0) int openTicketsWithMe,
   }) = _Colleague;

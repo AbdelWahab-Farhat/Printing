@@ -33,6 +33,9 @@ class SupportTicketMessageResource extends JsonResource
             'from' => $this->isFromCustomer() ? 'customer' : 'staff',
             // مسمّى في هذا الطرف بخلاف طرف العميل: «من ردّ عليه؟» سؤالٌ يحقّ للمحل أن يسأله نفسه.
             'author_name' => $this->isFromCustomer() ? null : $this->author?->name,
+            // The replying colleague's face, for the staff app only — the customer's resource
+            // never carries it (an employee's photo is not shown to customers).
+            'author_photo_url' => $this->isFromCustomer() ? null : $this->author?->photoUrl(),
             'body' => $this->body,
             'attachment' => TicketAttachmentResource::for($this->resource),
             'client_token' => $this->client_token,

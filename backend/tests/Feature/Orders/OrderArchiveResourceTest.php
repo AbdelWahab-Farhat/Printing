@@ -66,6 +66,9 @@ class OrderArchiveResourceTest extends TestCase
         'reinstate_to_label',
         'undo_delivery_to',
         'undo_delivery_to_label',
+        // «تراجع عن الحالة» (ORDER-STATUS-UNDO.md) — an archived order is restored first.
+        'undo_status_to',
+        'undo_status_to_label',
     ];
 
     protected function setUp(): void

@@ -2,11 +2,9 @@ part of 'product_detail_cubit.dart';
 
 /// Everything the product detail screen can be, and nothing it cannot.
 ///
-/// Three cases, not four: there is no `changing`, because this screen no longer writes anything.
-/// The one write it used to have — declaring what the warehouse counted this product in — went
-/// with its endpoint when the unit moved onto the «صنف مخزني» it belongs to. When stopping a
-/// product lands, a `changing` case may arrive with it — carrying the product, so nothing is
-/// blanked while a request is in flight.
+/// Three cases, not four: there is no `changing`. The one write this screen has — archiving —
+/// keeps the product on screen while it is in flight and guards against a second tap inside the
+/// Cubit, and stopping a product is done from the form.
 @freezed
 sealed class ProductDetailState with _$ProductDetailState {
   const factory ProductDetailState.loading() = ProductDetailLoading;

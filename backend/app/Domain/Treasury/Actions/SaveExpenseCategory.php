@@ -17,11 +17,22 @@ use App\Domain\Treasury\Models\ExpenseCategory;
 final class SaveExpenseCategory
 {
     /**
-     * @param  array{name?: string, requires_employee?: bool, is_active?: bool, sort_order?: int}  $values
+     * @param  array{name?: string, requires_employee?: bool, is_active?: bool, sort_order?: int, counts_in_profit?: bool}  $values
      */
     public function __invoke(?ExpenseCategory $category, array $values): ExpenseCategory
     {
         $category ??= new ExpenseCategory(['is_active' => true, 'requires_employee' => false]);
+
+        // Courier fees are already in gross profit and an advance is a loan: counting either
+        // again in net profit would subtract it twice, or subtract money that comes back.
+        if ($category->isNeverInProfit()
+            && array_key_exists('counts_in_profit', $values) && (bool) $values['counts_in_profit']) {
+            $why = $category->code === ExpenseCategory::CARRIER_FEE
+                ? 'أجرة التوصيل مخصومة من الربح الإجمالي أصلاً'
+                : 'السلفة دينٌ على الموظف يُسترد';
+
+            throw new AccountChangeRefused("«{$category->name}» لا يُخصم من صافي الربح — {$why}", 'counts_in_profit');
+        }
 
         if ($category->isSystem()) {
             // بالقيمة لا بالهوية: `0` و`"0"` إطفاءٌ كما `false`، وقد يصل أيٌّ منها من غير الطلب.

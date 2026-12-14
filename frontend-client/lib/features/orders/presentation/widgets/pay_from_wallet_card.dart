@@ -6,6 +6,7 @@ import 'package:dayaa_client/core/utils/uuid.dart';
 import 'package:dayaa_client/core/widgets/app_button.dart';
 import 'package:dayaa_client/core/widgets/app_card.dart';
 import 'package:dayaa_client/features/orders/models/customer_order.dart';
+import 'package:dayaa_client/features/wallet/models/wallet_debt.dart';
 import 'package:dayaa_client/features/wallet/presentation/viewmodel/wallet_balance_cubit.dart';
 import 'package:dayaa_client/features/wallet/presentation/views/top_up_sheet.dart';
 import 'package:dayaa_client/features/wallet/usecases/top_up_usecases.dart';
@@ -208,7 +209,14 @@ class _PayFromWalletCardState extends State<PayFromWalletCard> {
                 SizedBox(width: 10.w),
                 Expanded(
                   child: Text(
-                    hasMoney ? 'في محفظتك ${balance.asMoney} د.ل' : 'اشحن محفظتك وادفع هذه الطلبية منها',
+                    switch (balance) {
+                      _ when hasMoney => 'في محفظتك ${balance.asMoney} د.ل',
+                      // The top-up pays the debt first, so «اشحن» asks for more than the order —
+                      // say why.
+                      _ when balance.isWalletDebt =>
+                        'على محفظتك ${balance.walletDebt.asMoney} د.ل، يُخصم من الشحن أولاً',
+                      _ => 'اشحن محفظتك وادفع هذه الطلبية منها',
+                    },
                     style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),

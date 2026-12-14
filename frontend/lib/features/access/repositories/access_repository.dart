@@ -88,6 +88,15 @@ abstract interface class AccessRepository {
   /// employee's phone number can never silently let them back in.
   Future<Either<Failure, AuthUser>> setUserActivation(int userId, {required bool isActive});
 
+  /// A colleague's profile photo — `users.manage` on the server.
+  Future<Either<Failure, AuthUser>> setUserPhoto(
+    int userId, {
+    required String path,
+    required String filename,
+  });
+
+  Future<Either<Failure, AuthUser>> removeUserPhoto(int userId);
+
   /// Replaces a user's **whole** set of roles. An empty list takes them all away.
   ///
   /// Replace rather than add/remove, because that is what the endpoint is: sending the set the

@@ -29,7 +29,7 @@ void main() {
   late _QueuedPicker picker;
 
   /// What the sheet handed back, and whether it has closed at all.
-  List<PickedFile>? result;
+  DesignVersionUpload? result;
   var closed = false;
 
   PickedFile image(String name, {int size = 1024}) =>
@@ -102,7 +102,7 @@ void main() {
 
     // Assert
     expect(closed, isTrue);
-    expect([for (final file in result!) file.name], ['front.jpg', 'back.jpg', 'logo.png']);
+    expect([for (final file in result!.images) file.name], ['front.jpg', 'back.jpg', 'logo.png']);
   });
 
   testWidgets('a pick of several still adds them all, after what is already there', (
@@ -117,7 +117,7 @@ void main() {
     await next(tester);
 
     // Assert
-    expect([for (final file in result!) file.name], ['front.jpg', 'back.jpg', 'side.webp']);
+    expect([for (final file in result!.images) file.name], ['front.jpg', 'back.jpg', 'side.webp']);
   });
 
   testWidgets('«التالي» does nothing below two images', (tester) async {
@@ -188,6 +188,35 @@ void main() {
     // Assert
     expect(find.text('صور التصميم (1 من 6)'), findsOneWidget);
     expect(find.text(DesignVersionRules.notAnImage), findsOneWidget);
+  });
+
+  testWidgets('the note for the reviewer goes back with the images, line breaks kept', (
+    tester,
+  ) async {
+    // Arrange
+    await openTheSheet(tester);
+    await add(tester, [image('front.jpg'), image('back.jpg')]);
+
+    // Act
+    await tester.enterText(find.byType(TextField), '  غيّرت الخط\nهل اللون صحيح؟  ');
+    await next(tester);
+
+    // Assert — trimmed at the ends, the line break inside left alone.
+    expect(result!.note, 'غيّرت الخط\nهل اللون صحيح؟');
+  });
+
+  testWidgets('an empty note is no note', (tester) async {
+    // Arrange
+    await openTheSheet(tester);
+    await add(tester, [image('front.jpg'), image('back.jpg')]);
+
+    // Act
+    await tester.enterText(find.byType(TextField), '   ');
+    await next(tester);
+
+    // Assert
+    expect(closed, isTrue);
+    expect(result!.note, isNull);
   });
 
   testWidgets('dismissing the sheet hands back nothing', (tester) async {

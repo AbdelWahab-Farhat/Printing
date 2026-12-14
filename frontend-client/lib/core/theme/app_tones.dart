@@ -123,6 +123,10 @@ extension HeaderTone on ColorScheme {
   Color get onHeader => const Color(0xffffffff);
 
   Color get onHeaderVariant => const Color(0xffb8b0e8);
+
+  /// A wallet in debt on the wallet card — «عليك». A soft red: the scheme's `error` is too dark
+  /// to read on the indigo by day.
+  Color get onHeaderDebt => const Color(0xffffb4ab);
 }
 
 /// The support chat's colours: my bubble, the support bubble, and what is behind them.

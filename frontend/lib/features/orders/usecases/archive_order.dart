@@ -36,7 +36,7 @@ class DeleteOrder {
 
 /// Puts an archived order back in the shop — **with its stock drawn again.**
 ///
-/// That second half is the reason this is not `ReinstateOrder` and the reason the confirmation
+/// That second half is the reason this is not `UndoOrderStatus` and the reason the confirmation
 /// exists at all. Restoring claims the order was always real, so it has to come back the way it
 /// left: goods off the shelf. And the new deduction eats today's cost layers rather than the
 /// ones it originally consumed, so the same order returns having cost something else. The

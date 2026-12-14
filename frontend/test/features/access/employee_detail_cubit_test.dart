@@ -3,6 +3,7 @@ import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/features/access/presentation/viewmodel/employee_detail_cubit.dart';
 import 'package:dayaa/features/access/repositories/access_repository.dart';
+import 'package:dayaa/features/access/usecases/change_user_photo.dart';
 import 'package:dayaa/features/access/usecases/get_user.dart';
 import 'package:dayaa/features/access/usecases/set_employee_service_price.dart';
 import 'package:dayaa/features/access/usecases/set_user_activation.dart';
@@ -43,6 +44,7 @@ void main() {
     setServicePrice: SetEmployeeServicePrice(repository),
     setActivation: SetUserActivation(repository),
     setAutoSalary: SetUserAutoSalary(repository),
+    changePhoto: ChangeUserPhoto(repository),
   );
 
   setUp(() {

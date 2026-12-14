@@ -3,7 +3,6 @@ import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
-import 'package:dayaa/features/root/presentation/widgets/app_frame.dart';
 import 'package:dayaa/features/treasury/presentation/viewmodel/expense_categories_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,10 +25,7 @@ class ExpenseCategoriesPage extends StatelessWidget {
         includeInactive: true,
       )..load(),
       child: Scaffold(
-        appBar: AppBar(
-          leading: AppFrame.menuButtonFor(context),
-          title: const Text('تصنيفات المصروفات'),
-        ),
+        appBar: AppBar(title: const Text('تصنيفات المصروفات')),
         body: BlocBuilder<ExpenseCategoriesCubit, ExpenseCategoriesState>(
           builder: (context, state) => switch (state) {
             ExpenseCategoriesLoading() => const Center(child: CircularProgressIndicator()),
@@ -86,11 +82,34 @@ class _Loaded extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               value: category.isActive,
               title: Text(category.name),
-              subtitle: Text(
-                [
-                  if (category.isSystem) 'يعتمد عليه النظام',
-                  if (category.requiresEmployee) 'يتطلب موظفاً',
-                ].join(' · '),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    [
+                      if (category.isSystem) 'يعتمد عليه النظام',
+                      if (category.requiresEmployee) 'يتطلب موظفاً',
+                    ].join(' · '),
+                  ),
+                  // Whether the profit report takes it off net profit. Off, and locked, on
+                  // courier fees (already in gross profit) and advances (a loan).
+                  FilterChip(
+                    key: ValueKey('counts-in-profit-${category.id}'),
+                    label: const Text('يُخصم من صافي الربح'),
+                    selected: category.countsInProfit,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: category.canCountInProfit
+                        ? (v) => _run(
+                            context,
+                            () => cubit.save(
+                              id: category.id,
+                              name: category.name,
+                              countsInProfit: v,
+                            ),
+                          )
+                        : null,
+                  ),
+                ],
               ),
               secondary: IconButton(
                 tooltip: 'إعادة التسمية',

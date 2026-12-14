@@ -5,8 +5,10 @@ import 'package:dayaa/core/files/attachment_picker.dart';
 import 'package:dayaa/core/files/attachment_picker_impl.dart';
 import 'package:dayaa/core/files/device_saver.dart';
 import 'package:dayaa/core/files/device_saver_impl.dart';
+import 'package:dayaa/core/files/profile_photo_picker.dart';
 import 'package:dayaa/core/network/api_endpoints.dart';
 import 'package:dayaa/core/network/dio_client.dart';
+import 'package:dayaa/core/push/push_arrivals.dart';
 import 'package:dayaa/core/push/push_service.dart';
 import 'package:dayaa/core/realtime/channel_signer.dart';
 import 'package:dayaa/core/realtime/pusher_realtime_client.dart';
@@ -27,6 +29,7 @@ import 'package:dayaa/features/access/presentation/viewmodel/user_roles_cubit.da
 import 'package:dayaa/features/access/presentation/viewmodel/users_cubit.dart';
 import 'package:dayaa/features/access/repositories/access_repository.dart';
 import 'package:dayaa/features/access/repositories/access_repository_impl.dart';
+import 'package:dayaa/features/access/usecases/change_user_photo.dart';
 import 'package:dayaa/features/access/usecases/create_role.dart';
 import 'package:dayaa/features/access/usecases/create_user.dart';
 import 'package:dayaa/features/access/usecases/delete_role.dart';
@@ -50,6 +53,7 @@ import 'package:dayaa/features/auth/presentation/viewmodel/login_cubit.dart';
 import 'package:dayaa/features/auth/presentation/viewmodel/logout_cubit.dart';
 import 'package:dayaa/features/auth/repositories/auth_repository.dart';
 import 'package:dayaa/features/auth/repositories/auth_repository_impl.dart';
+import 'package:dayaa/features/auth/usecases/change_my_photo.dart';
 import 'package:dayaa/features/auth/usecases/get_current_user.dart';
 import 'package:dayaa/features/auth/usecases/has_stored_session.dart';
 import 'package:dayaa/features/auth/usecases/login.dart';
@@ -64,11 +68,13 @@ import 'package:dayaa/features/business_fields/usecases/delete_business_field.da
 import 'package:dayaa/features/business_fields/usecases/get_business_fields.dart';
 import 'package:dayaa/features/business_fields/usecases/save_business_field.dart';
 import 'package:dayaa/features/business_fields/usecases/set_business_field_activation.dart';
+import 'package:dayaa/features/carrier/presentation/viewmodel/nawris_geography_cubit.dart';
 import 'package:dayaa/features/carrier/presentation/viewmodel/nawris_settlement_cubit.dart';
 import 'package:dayaa/features/carrier/presentation/viewmodel/nawris_settlement_imports_cubit.dart';
 import 'package:dayaa/features/carrier/repositories/carrier_repository.dart';
 import 'package:dayaa/features/carrier/repositories/carrier_repository_impl.dart';
 import 'package:dayaa/features/carrier/usecases/lodge_order.dart';
+import 'package:dayaa/features/carrier/usecases/nawris_geography.dart';
 import 'package:dayaa/features/carrier/usecases/nawris_settlement.dart';
 import 'package:dayaa/features/carrier/usecases/release_shipment.dart';
 import 'package:dayaa/features/carrier/usecases/sync_carrier_money.dart';
@@ -143,6 +149,14 @@ import 'package:dayaa/features/home/repositories/home_repository_impl.dart';
 import 'package:dayaa/features/home/usecases/get_home_summary.dart';
 import 'package:dayaa/features/instant_orders/presentation/viewmodel/instant_order_cubit.dart';
 import 'package:dayaa/features/instant_orders/repositories/instant_order_repository.dart';
+import 'package:dayaa/features/instant_prices/presentation/viewmodel/instant_price_readers_cubit.dart';
+import 'package:dayaa/features/instant_prices/presentation/viewmodel/instant_prices_cubit.dart';
+import 'package:dayaa/features/instant_prices/repositories/instant_price_repository.dart';
+import 'package:dayaa/features/instant_prices/repositories/instant_price_repository_impl.dart';
+import 'package:dayaa/features/instant_prices/repositories/instant_price_store.dart';
+import 'package:dayaa/features/instant_prices/usecases/acknowledge_instant_prices.dart';
+import 'package:dayaa/features/instant_prices/usecases/get_instant_price_readers.dart';
+import 'package:dayaa/features/instant_prices/usecases/get_instant_prices.dart';
 import 'package:dayaa/features/internal_tickets/models/internal_ticket_query.dart';
 import 'package:dayaa/features/internal_tickets/presentation/viewmodel/internal_thread_cubit.dart';
 import 'package:dayaa/features/internal_tickets/presentation/viewmodel/internal_tickets_cubit.dart';
@@ -206,6 +220,11 @@ import 'package:dayaa/features/online_payments/presentation/viewmodel/online_pay
 import 'package:dayaa/features/online_payments/repositories/online_payment_repository.dart';
 import 'package:dayaa/features/online_payments/repositories/online_payment_repository_impl.dart';
 import 'package:dayaa/features/online_payments/usecases/online_payment_usecases.dart';
+import 'package:dayaa/features/order_bundles/presentation/viewmodel/order_bundle_cubit.dart';
+import 'package:dayaa/features/order_bundles/presentation/viewmodel/order_bundles_cubit.dart';
+import 'package:dayaa/features/order_bundles/repositories/order_bundle_repository.dart';
+import 'package:dayaa/features/order_bundles/repositories/order_bundle_repository_impl.dart';
+import 'package:dayaa/features/order_bundles/usecases/order_bundles.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/orders_filter.dart';
 import 'package:dayaa/features/orders/models/payment_settlement.dart';
@@ -241,13 +260,13 @@ import 'package:dayaa/features/orders/usecases/manage_order_designs.dart';
 import 'package:dayaa/features/orders/usecases/manage_order_payments.dart';
 import 'package:dayaa/features/orders/usecases/record_scrap_loss.dart';
 import 'package:dayaa/features/orders/usecases/record_vendor_cost.dart';
-import 'package:dayaa/features/orders/usecases/reinstate_order.dart';
 import 'package:dayaa/features/orders/usecases/save_order_invoice_pdf.dart';
 import 'package:dayaa/features/orders/usecases/set_order_design_fee.dart';
 import 'package:dayaa/features/orders/usecases/set_order_shortages.dart';
 import 'package:dayaa/features/orders/usecases/take_order.dart';
-import 'package:dayaa/features/orders/usecases/undo_order_step.dart';
+import 'package:dayaa/features/orders/usecases/undo_order_status.dart';
 import 'package:dayaa/features/orders/usecases/update_order_invoice.dart';
+import 'package:dayaa/features/products/presentation/viewmodel/archived_products_cubit.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/product_categories_cubit.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/product_detail_cubit.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/product_images_cubit.dart';
@@ -258,6 +277,7 @@ import 'package:dayaa/features/products/repositories/product_category_repository
 import 'package:dayaa/features/products/repositories/product_category_repository_impl.dart';
 import 'package:dayaa/features/products/repositories/product_repository.dart';
 import 'package:dayaa/features/products/repositories/product_repository_impl.dart';
+import 'package:dayaa/features/products/usecases/archive_product.dart';
 import 'package:dayaa/features/products/usecases/delete_product_category.dart';
 import 'package:dayaa/features/products/usecases/delete_product_image.dart';
 import 'package:dayaa/features/products/usecases/get_price_quote.dart';
@@ -283,6 +303,7 @@ import 'package:dayaa/features/reports/presentation/viewmodel/profit_and_loss_cu
 import 'package:dayaa/features/reports/presentation/viewmodel/sales_statistics_cubit.dart';
 import 'package:dayaa/features/reports/repositories/report_repository.dart';
 import 'package:dayaa/features/reports/repositories/report_repository_impl.dart';
+import 'package:dayaa/features/reports/usecases/get_discounted_orders.dart';
 import 'package:dayaa/features/reports/usecases/get_profit_and_loss.dart';
 import 'package:dayaa/features/reports/usecases/get_sales_statistics.dart';
 import 'package:dayaa/features/settings/presentation/viewmodel/settings_cubit.dart';
@@ -338,6 +359,7 @@ import 'package:dayaa/features/tools/usecases/save_bag_preview_image.dart';
 import 'package:dayaa/features/tools/usecases/save_qr_code_image.dart';
 import 'package:dayaa/features/treasury/repositories/treasury_repository.dart';
 import 'package:dayaa/features/treasury/repositories/treasury_repository_impl.dart';
+import 'package:dayaa/features/treasury/usecases/save_account_statement_pdf.dart';
 import 'package:dayaa/features/treasury/usecases/treasury_usecases.dart';
 import 'package:dayaa/features/vendors/models/vendor.dart';
 import 'package:dayaa/features/vendors/presentation/viewmodel/save_vendor_cubit.dart';
@@ -454,6 +476,8 @@ abstract final class Injector {
       // — both packages answer through a platform channel that does not exist under
       // `flutter_test`, so the real one would hang there.
       ..registerLazySingleton<AttachmentPicker>(AttachmentPickerImpl.new)
+      // An employee's face, shrunk on the phone before it uploads — see ProfilePhotoPicker.
+      ..registerLazySingleton<ProfilePhotoPicker>(ProfilePhotoPickerImpl.new)
       // والعكس: وضعُ ملفٍّ على الهاتف حيث يجده صاحبه — «الصور» أو «التنزيلات» أو «الملفات».
       ..registerLazySingleton<DeviceSaver>(DeviceSaverImpl.new)
       // «تحديث جديد» على آيفون. **بـDio غير المشترك** كمحرّك الخرائط: السؤال إلى Apple، وتوكن
@@ -516,6 +540,7 @@ abstract final class Injector {
     _registerCustomers();
     _registerSettings();
     _registerOrders();
+    _registerOrderBundles();
     _registerReports();
     _registerNotifications();
     _registerTools();
@@ -569,6 +594,8 @@ abstract final class Injector {
       ..registerLazySingleton<UnreadBadgeCubit>(
         () => UnreadBadgeCubit(sl<GetUnreadCount>()),
       )
+      // Pushes that arrive while the app is open, for screens that show what one may change.
+      ..registerLazySingleton<PushArrivals>(PushArrivals.new)
       ..registerFactory<NotificationsCubit>(
         () => NotificationsCubit(
           sl<GetNotifications>(),
@@ -625,6 +652,9 @@ abstract final class Injector {
       ..registerLazySingleton<SetUserActivation>(
         () => SetUserActivation(sl<AccessRepository>()),
       )
+      ..registerLazySingleton<ChangeUserPhoto>(
+        () => ChangeUserPhoto(sl<AccessRepository>()),
+      )
       ..registerLazySingleton<SyncUserRoles>(
         () => SyncUserRoles(sl<AccessRepository>()),
       )
@@ -680,6 +710,7 @@ abstract final class Injector {
           setServicePrice: sl<SetEmployeeServicePrice>(),
           setActivation: sl<SetUserActivation>(),
           setAutoSalary: sl<SetUserAutoSalary>(),
+          changePhoto: sl<ChangeUserPhoto>(),
         ),
       )
       ..registerFactory<EmployeeFormCubit>(
@@ -735,6 +766,9 @@ abstract final class Injector {
         () => GetCurrentUser(sl<AuthRepository>()),
       )
       ..registerLazySingleton<Logout>(() => Logout(sl<AuthRepository>()))
+      ..registerLazySingleton<ChangeMyPhoto>(
+        () => ChangeMyPhoto(sl<AuthRepository>()),
+      )
       ..registerLazySingleton<HasStoredSession>(
         () => HasStoredSession(sl<AuthRepository>()),
       )
@@ -808,6 +842,7 @@ abstract final class Injector {
         () => HomeCubit(
           getCurrentUser: sl<GetCurrentUser>(),
           getHomeSummary: sl<GetHomeSummary>(),
+          changeMyPhoto: sl<ChangeMyPhoto>(),
         ),
       )
       // A singleton, unlike the Cubit: the layout outlives the screen for the whole session and
@@ -946,6 +981,10 @@ abstract final class Injector {
       ..registerLazySingleton<GetTreasuryAccounts>(() => GetTreasuryAccounts(sl<TreasuryRepository>()))
       ..registerLazySingleton<GetTreasuryAccount>(() => GetTreasuryAccount(sl<TreasuryRepository>()))
       ..registerLazySingleton<GetAccountMovements>(() => GetAccountMovements(sl<TreasuryRepository>()))
+      // One object per app: it caches the parsed PDF fonts, like the order invoice.
+      ..registerLazySingleton<SaveAccountStatementPdf>(
+        () => SaveAccountStatementPdf(sl<GetAccountMovements>()),
+      )
       ..registerLazySingleton<GetTreasuryExpenses>(() => GetTreasuryExpenses(sl<TreasuryRepository>()))
       ..registerLazySingleton<SaveTreasuryAccount>(() => SaveTreasuryAccount(sl<TreasuryRepository>()))
       ..registerLazySingleton<GetAccountOptions>(() => GetAccountOptions(sl<TreasuryRepository>()))
@@ -969,7 +1008,10 @@ abstract final class Injector {
       ..registerLazySingleton<ReverseVendorPayment>(() => ReverseVendorPayment(sl<TreasuryRepository>()))
       ..registerLazySingleton<GetVendorAccount>(() => GetVendorAccount(sl<TreasuryRepository>()))
       ..registerLazySingleton<CreditVendor>(() => CreditVendor(sl<TreasuryRepository>()))
-      ..registerLazySingleton<CountOldOrderAsDebt>(() => CountOldOrderAsDebt(sl<TreasuryRepository>()));
+      ..registerLazySingleton<CountOldOrderAsDebt>(() => CountOldOrderAsDebt(sl<TreasuryRepository>()))
+      ..registerLazySingleton<ReorderTreasuryAccounts>(
+        () => ReorderTreasuryAccounts(sl<TreasuryRepository>()),
+      );
   }
 
   /// The staff side: the people whose money finances stock, and the deals it finances.
@@ -1164,6 +1206,23 @@ abstract final class Injector {
         (productId, _) => ProductDetailCubit(
           productId: productId,
           getProduct: sl<GetProduct>(),
+          archiveProduct: sl<ArchiveProduct>(),
+        ),
+      )
+      // «أرشيف المنتجات» — see Docs/products/PRODUCT-ARCHIVE.md.
+      ..registerLazySingleton<ArchiveProduct>(
+        () => ArchiveProduct(sl<ProductRepository>()),
+      )
+      ..registerLazySingleton<RestoreProduct>(
+        () => RestoreProduct(sl<ProductRepository>()),
+      )
+      ..registerLazySingleton<GetArchivedProducts>(
+        () => GetArchivedProducts(sl<ProductRepository>()),
+      )
+      ..registerFactory<ArchivedProductsCubit>(
+        () => ArchivedProductsCubit(
+          getArchivedProducts: sl<GetArchivedProducts>(),
+          restoreProduct: sl<RestoreProduct>(),
         ),
       )
       ..registerLazySingleton<UploadProductImage>(
@@ -1189,6 +1248,52 @@ abstract final class Injector {
       )
       ..registerFactory<SaveProductCubit>(
         () => SaveProductCubit(saveProduct: sl<SaveProduct>()),
+      );
+  }
+
+  /// Order bundles — the data layer and the bundle page's Cubit.
+  static void _registerOrderBundles() {
+    sl
+      ..registerLazySingleton<OrderBundleRepository>(
+        () => OrderBundleRepositoryImpl(sl<Dio>()),
+      )
+      ..registerLazySingleton<GetOrderBundles>(
+        () => GetOrderBundles(sl<OrderBundleRepository>()),
+      )
+      ..registerLazySingleton<GetOrderBundle>(() => GetOrderBundle(sl<OrderBundleRepository>()))
+      ..registerLazySingleton<CreateOrderBundle>(
+        () => CreateOrderBundle(sl<OrderBundleRepository>()),
+      )
+      ..registerLazySingleton<AddOrdersToBundle>(
+        () => AddOrdersToBundle(sl<OrderBundleRepository>()),
+      )
+      ..registerLazySingleton<AttachOrdersToBundle>(
+        () => AttachOrdersToBundle(sl<OrderBundleRepository>()),
+      )
+      ..registerLazySingleton<DetachOrderFromBundle>(
+        () => DetachOrderFromBundle(sl<OrderBundleRepository>()),
+      )
+      ..registerLazySingleton<UpdateOrderBundleNotes>(
+        () => UpdateOrderBundleNotes(sl<OrderBundleRepository>()),
+      )
+      ..registerLazySingleton<DeleteOrderBundle>(
+        () => DeleteOrderBundle(sl<OrderBundleRepository>()),
+      )
+      ..registerFactoryParam<OrderBundlesCubit, int?, void>(
+        (customerId, _) =>
+            OrderBundlesCubit(getBundles: sl<GetOrderBundles>(), customerId: customerId),
+      )
+      ..registerFactoryParam<OrderBundleCubit, int, void>(
+        (bundleId, _) => OrderBundleCubit(
+          bundleId: bundleId,
+          getBundle: sl<GetOrderBundle>(),
+          attachOrders: sl<AttachOrdersToBundle>(),
+          detachOrder: sl<DetachOrderFromBundle>(),
+          updateNotes: sl<UpdateOrderBundleNotes>(),
+          deleteBundle: sl<DeleteOrderBundle>(),
+          lodgeTogether: sl<LodgeOrdersTogether>(),
+          getOrders: sl<GetOrders>(),
+        ),
       );
   }
 
@@ -1230,24 +1335,26 @@ abstract final class Injector {
       // embeds, and parsing those per invoice is what makes a share sheet feel slow.
       ..registerLazySingleton<SaveOrderInvoicePdf>(SaveOrderInvoicePdf.new)
       ..registerLazySingleton<TakeOrder>(() => TakeOrder(sl<OrderRepository>()))
+      ..registerLazySingleton<TakeOrderBundle>(
+        () => TakeOrderBundle(
+          createBundle: sl<CreateOrderBundle>(),
+          addOrders: sl<AddOrdersToBundle>(),
+        ),
+      )
       ..registerLazySingleton<UpdateOrderInvoice>(
         () => UpdateOrderInvoice(sl<OrderRepository>()),
       )
       ..registerLazySingleton<ChangeOrderStatus>(
         () => ChangeOrderStatus(sl<OrderRepository>()),
       )
-      // Undoing a cancellation. Its own use case rather than an arm of ChangeOrderStatus: the
+      // «تراجع عن الحالة». Its own use cases rather than an arm of ChangeOrderStatus: the
       // server treats it as the undo of a recorded move rather than a move on the map, and it
-      // takes no destination — see [ReinstateOrder].
-      ..registerLazySingleton<ReinstateOrder>(
-        () => ReinstateOrder(sl<OrderRepository>()),
+      // takes no destination — see [UndoOrderStatus].
+      ..registerLazySingleton<PreviewStatusUndo>(
+        () => PreviewStatusUndo(sl<OrderRepository>()),
       )
-      // The same kind of undo, out of «تم التسوية» and out of «تم الاستلام».
-      ..registerLazySingleton<UnsettleOrder>(
-        () => UnsettleOrder(sl<OrderRepository>()),
-      )
-      ..registerLazySingleton<UndoOrderDelivery>(
-        () => UndoOrderDelivery(sl<OrderRepository>()),
+      ..registerLazySingleton<UndoOrderStatus>(
+        () => UndoOrderStatus(sl<OrderRepository>()),
       )
       ..registerLazySingleton<SetOrderShortages>(
         () => SetOrderShortages(sl<OrderRepository>()),
@@ -1339,6 +1446,25 @@ abstract final class Injector {
       )
       ..registerLazySingleton<DownloadNawrisSettlementTemplate>(
         () => DownloadNawrisSettlementTemplate(sl<CarrierRepository>()),
+      )
+      ..registerLazySingleton<GetNawrisGeographyRuns>(() => GetNawrisGeographyRuns(sl<CarrierRepository>()))
+      ..registerLazySingleton<GetNawrisGeographyRun>(() => GetNawrisGeographyRun(sl<CarrierRepository>()))
+      ..registerLazySingleton<SyncNawrisGeography>(() => SyncNawrisGeography(sl<CarrierRepository>()))
+      ..registerLazySingleton<GetNawrisGeographyChanges>(() => GetNawrisGeographyChanges(sl<CarrierRepository>()))
+      ..registerLazySingleton<ApproveNawrisGeographyChange>(() => ApproveNawrisGeographyChange(sl<CarrierRepository>()))
+      ..registerLazySingleton<RejectNawrisGeographyChange>(() => RejectNawrisGeographyChange(sl<CarrierRepository>()))
+      ..registerLazySingleton<RejectNawrisNewAreas>(() => RejectNawrisNewAreas(sl<CarrierRepository>()))
+      ..registerLazySingleton<GetNawrisGeographyChangeOrders>(() => GetNawrisGeographyChangeOrders(sl<CarrierRepository>()))
+      ..registerFactory<NawrisGeographyCubit>(
+        () => NawrisGeographyCubit(
+          getRuns: sl<GetNawrisGeographyRuns>(),
+          getRun: sl<GetNawrisGeographyRun>(),
+          sync: sl<SyncNawrisGeography>(),
+          getChanges: sl<GetNawrisGeographyChanges>(),
+          approve: sl<ApproveNawrisGeographyChange>(),
+          reject: sl<RejectNawrisGeographyChange>(),
+          rejectNewAreas: sl<RejectNawrisNewAreas>(),
+        ),
       )
       ..registerFactory<NawrisSettlementCubit>(
         () => NawrisSettlementCubit(
@@ -1476,12 +1602,11 @@ abstract final class Injector {
           getOrder: sl<GetOrder>(),
           addDesign: sl<AddOrderDesign>(),
           reviewDesign: sl<ReviewOrderDesign>(),
-          reinstateOrder: sl<ReinstateOrder>(),
-          unsettleOrder: sl<UnsettleOrder>(),
-          undoOrderDelivery: sl<UndoOrderDelivery>(),
-          // Both here rather than on a Cubit of the archive's own, for the reason the reinstate
-          // is: the answer to either *is* the order, so the screen that has to redraw it is the
-          // one that should hold the call.
+          previewStatusUndo: sl<PreviewStatusUndo>(),
+          undoOrderStatus: sl<UndoOrderStatus>(),
+          // Both here rather than on a Cubit of the archive's own, for the reason the undo is:
+          // the answer to either *is* the order, so the screen that has to redraw it is the one
+          // that should hold the call.
           deleteOrder: sl<DeleteOrder>(),
           restoreOrder: sl<RestoreOrder>(),
           confirmReadyMessage: sl<ConfirmReadyMessage>(),
@@ -1491,6 +1616,10 @@ abstract final class Injector {
           changeDeliveryPayer: sl<ChangeDeliveryPayer>(),
           changeCompensation: sl<ChangeOrderCompensation>(),
           setDesignFee: sl<SetOrderDesignFee>(),
+          getBundles: sl<GetOrderBundles>(),
+          createBundle: sl<CreateOrderBundle>(),
+          attachToBundle: sl<AttachOrdersToBundle>(),
+          detachFromBundle: sl<DetachOrderFromBundle>(),
         ),
       )
       ..registerFactory<OrderTicketsCubit>(
@@ -1513,8 +1642,13 @@ abstract final class Injector {
       // Parameterised by the *customer*, not by an order — there is no order yet, and the
       // customer is the one thing the form must not be able to change.
       ..registerFactoryParam<TakeOrderCubit, int, void>(
-        (customerId, _) =>
-            TakeOrderCubit(takeOrder: sl<TakeOrder>(), customerId: customerId),
+        (customerId, _) => TakeOrderCubit(
+          takeOrder: sl<TakeOrder>(),
+          customerId: customerId,
+          takeOrderBundle: sl<TakeOrderBundle>(),
+          getBundles: sl<GetOrderBundles>(),
+          getBundle: sl<GetOrderBundle>(),
+        ),
       )
       // One per line being edited, not one per screen — hence a factory.
       ..registerFactory<LineQuoteCubit>(
@@ -1526,7 +1660,42 @@ abstract final class Injector {
         () => InstantOrderRepositoryImpl(sl<Dio>()),
       )
       ..registerFactoryParam<InstantOrderCubit, Order?, void>(
-        (editing, _) => InstantOrderCubit(repository: sl<InstantOrderRepository>(), editing: editing),
+        (editing, _) => InstantOrderCubit(
+          repository: sl<InstantOrderRepository>(),
+          editing: editing,
+          getPrices: sl<GetInstantPrices>(),
+          acknowledgePrices: sl<AcknowledgeInstantPrices>(),
+        ),
+      )
+      // «البيع الفوري» on the home screen — INSTANT-PRICES-HANDOVER.md. The last prices are saved
+      // per employee, for when the server cannot be reached.
+      ..registerLazySingleton<InstantPriceRepository>(
+        () => InstantPriceRepositoryImpl(
+          sl<Dio>(),
+          InstantPriceStore(sl<SharedPreferences>()),
+          () => sl<Session>().user?.id,
+        ),
+      )
+      ..registerLazySingleton<GetInstantPrices>(() => GetInstantPrices(sl<InstantPriceRepository>()))
+      ..registerLazySingleton<AcknowledgeInstantPrices>(
+        () => AcknowledgeInstantPrices(sl<InstantPriceRepository>()),
+      )
+      ..registerLazySingleton<GetInstantPriceReaders>(
+        () => GetInstantPriceReaders(sl<InstantPriceRepository>()),
+      )
+      // «الاطلاع على الأسعار» on the product page, one per product shown.
+      ..registerFactoryParam<InstantPriceReadersCubit, int, void>(
+        (productId, _) => InstantPriceReadersCubit(
+          getReaders: sl<GetInstantPriceReaders>(),
+          productId: productId,
+        ),
+      )
+      ..registerFactory<InstantPricesCubit>(
+        () => InstantPricesCubit(
+          getPrices: sl<GetInstantPrices>(),
+          acknowledge: sl<AcknowledgeInstantPrices>(),
+          pushes: sl<PushArrivals>().stream,
+        ),
       )
       // «إعدادات الفروع».
       ..registerLazySingleton<BranchRepository>(() => BranchRepositoryImpl(sl<Dio>()))
@@ -1614,6 +1783,10 @@ abstract final class Injector {
       // dispose.
       ..registerFactory<ProfitAndLossCubit>(
         () => ProfitAndLossCubit(getSummary: sl<GetProfitAndLoss>()),
+      )
+      // Its Cubit takes the report's period, so the screen builds it with this use case.
+      ..registerLazySingleton<GetDiscountedOrders>(
+        () => GetDiscountedOrders(sl<ReportRepository>()),
       )
       ..registerLazySingleton<GetSalesStatistics>(
         () => GetSalesStatistics(sl<ReportRepository>()),

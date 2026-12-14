@@ -295,7 +295,8 @@ mixin _$AuthUser {
  int get id; String get name; String get phone; String? get email;/// The short number this employee is known by — what the home screen shows under their
 /// name. Nullable because the column was added after the first accounts existed; a server
 /// that predates it simply omits the key.
-@JsonKey(name: 'employee_code') String? get employeeCode;/// The jobs this account holds. Empty is meaningful — a brand-new employee has none yet.
+@JsonKey(name: 'employee_code') String? get employeeCode;/// The profile photo, or null — every face then falls back to the first letter of [name].
+@JsonKey(name: 'photo_url') String? get photoUrl;/// The jobs this account holds. Empty is meaningful — a brand-new employee has none yet.
  List<UserRole> get roles;/// What the server says this account may do — the raw permission names, already expanded
 /// for an administrator.
 ///
@@ -355,20 +356,20 @@ $AuthUserCopyWith<AuthUser> get copyWith => _$AuthUserCopyWithImpl<AuthUser>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as AuthUser;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthUser&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.employeeCode, _this.employeeCode) || other.employeeCode == _this.employeeCode)&&const DeepCollectionEquality().equals(other.roles, _this.roles)&&const DeepCollectionEquality().equals(other.permissions, _this.permissions)&&(identical(other.isActive, _this.isActive) || other.isActive == _this.isActive)&&(identical(other.salary, _this.salary) || other.salary == _this.salary)&&(identical(other.autoSalary, _this.autoSalary) || other.autoSalary == _this.autoSalary)&&const DeepCollectionEquality().equals(other.services, _this.services)&&(identical(other.isAdmin, _this.isAdmin) || other.isAdmin == _this.isAdmin)&&(identical(other.isInvestor, _this.isInvestor) || other.isInvestor == _this.isInvestor));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthUser&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.name, _this.name) || other.name == _this.name)&&(identical(other.phone, _this.phone) || other.phone == _this.phone)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.employeeCode, _this.employeeCode) || other.employeeCode == _this.employeeCode)&&(identical(other.photoUrl, _this.photoUrl) || other.photoUrl == _this.photoUrl)&&const DeepCollectionEquality().equals(other.roles, _this.roles)&&const DeepCollectionEquality().equals(other.permissions, _this.permissions)&&(identical(other.isActive, _this.isActive) || other.isActive == _this.isActive)&&(identical(other.salary, _this.salary) || other.salary == _this.salary)&&(identical(other.autoSalary, _this.autoSalary) || other.autoSalary == _this.autoSalary)&&const DeepCollectionEquality().equals(other.services, _this.services)&&(identical(other.isAdmin, _this.isAdmin) || other.isAdmin == _this.isAdmin)&&(identical(other.isInvestor, _this.isInvestor) || other.isInvestor == _this.isInvestor));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AuthUser;
-  return Object.hash(runtimeType,_this.id,_this.name,_this.phone,_this.email,_this.employeeCode,const DeepCollectionEquality().hash(_this.roles),const DeepCollectionEquality().hash(_this.permissions),_this.isActive,_this.salary,_this.autoSalary,const DeepCollectionEquality().hash(_this.services),_this.isAdmin,_this.isInvestor);
+  return Object.hash(runtimeType,_this.id,_this.name,_this.phone,_this.email,_this.employeeCode,_this.photoUrl,const DeepCollectionEquality().hash(_this.roles),const DeepCollectionEquality().hash(_this.permissions),_this.isActive,_this.salary,_this.autoSalary,const DeepCollectionEquality().hash(_this.services),_this.isAdmin,_this.isInvestor);
 }
 
 @override
 String toString() {
   final _this = this as AuthUser;
-  return 'AuthUser(id: ${_this.id}, name: ${_this.name}, phone: ${_this.phone}, email: ${_this.email}, employeeCode: ${_this.employeeCode}, roles: ${_this.roles}, permissions: ${_this.permissions}, isActive: ${_this.isActive}, salary: ${_this.salary}, autoSalary: ${_this.autoSalary}, services: ${_this.services}, isAdmin: ${_this.isAdmin}, isInvestor: ${_this.isInvestor})';
+  return 'AuthUser(id: ${_this.id}, name: ${_this.name}, phone: ${_this.phone}, email: ${_this.email}, employeeCode: ${_this.employeeCode}, photoUrl: ${_this.photoUrl}, roles: ${_this.roles}, permissions: ${_this.permissions}, isActive: ${_this.isActive}, salary: ${_this.salary}, autoSalary: ${_this.autoSalary}, services: ${_this.services}, isAdmin: ${_this.isAdmin}, isInvestor: ${_this.isInvestor})';
 }
 
 
@@ -379,7 +380,7 @@ abstract mixin class $AuthUserCopyWith<$Res>  {
   factory $AuthUserCopyWith(AuthUser value, $Res Function(AuthUser) _then) = _$AuthUserCopyWithImpl;
 @useResult
 $Res call({
- int id, String name, String phone, String? email,@JsonKey(name: 'employee_code') String? employeeCode, List<UserRole> roles, List<String>? permissions,@JsonKey(name: 'is_active') bool isActive, String? salary,@JsonKey(name: 'auto_salary') bool autoSalary, List<EmployeeServicePrice> services,@JsonKey(name: 'is_admin') bool isAdmin,@JsonKey(name: 'is_investor') bool isInvestor
+ int id, String name, String phone, String? email,@JsonKey(name: 'employee_code') String? employeeCode,@JsonKey(name: 'photo_url') String? photoUrl, List<UserRole> roles, List<String>? permissions,@JsonKey(name: 'is_active') bool isActive, String? salary,@JsonKey(name: 'auto_salary') bool autoSalary, List<EmployeeServicePrice> services,@JsonKey(name: 'is_admin') bool isAdmin,@JsonKey(name: 'is_investor') bool isInvestor
 });
 
 
@@ -396,13 +397,14 @@ class _$AuthUserCopyWithImpl<$Res>
 
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? phone = null,Object? email = freezed,Object? employeeCode = freezed,Object? roles = null,Object? permissions = freezed,Object? isActive = null,Object? salary = freezed,Object? autoSalary = null,Object? services = null,Object? isAdmin = null,Object? isInvestor = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? phone = null,Object? email = freezed,Object? employeeCode = freezed,Object? photoUrl = freezed,Object? roles = null,Object? permissions = freezed,Object? isActive = null,Object? salary = freezed,Object? autoSalary = null,Object? services = null,Object? isAdmin = null,Object? isInvestor = null,}) {
   return _then(AuthUser(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
 as String,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String?,employeeCode: freezed == employeeCode ? _self.employeeCode : employeeCode // ignore: cast_nullable_to_non_nullable
+as String?,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
 as String?,roles: null == roles ? _self.roles : roles // ignore: cast_nullable_to_non_nullable
 as List<UserRole>,permissions: freezed == permissions ? _self.permissions : permissions // ignore: cast_nullable_to_non_nullable
 as List<String>?,isActive: null == isActive ? _self.isActive : isActive // ignore: cast_nullable_to_non_nullable
@@ -496,10 +498,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String phone,  String? email, @JsonKey(name: 'employee_code')  String? employeeCode,  List<UserRole> roles,  List<String>? permissions, @JsonKey(name: 'is_active')  bool isActive,  String? salary, @JsonKey(name: 'auto_salary')  bool autoSalary,  List<EmployeeServicePrice> services, @JsonKey(name: 'is_admin')  bool isAdmin, @JsonKey(name: 'is_investor')  bool isInvestor)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String name,  String phone,  String? email, @JsonKey(name: 'employee_code')  String? employeeCode, @JsonKey(name: 'photo_url')  String? photoUrl,  List<UserRole> roles,  List<String>? permissions, @JsonKey(name: 'is_active')  bool isActive,  String? salary, @JsonKey(name: 'auto_salary')  bool autoSalary,  List<EmployeeServicePrice> services, @JsonKey(name: 'is_admin')  bool isAdmin, @JsonKey(name: 'is_investor')  bool isInvestor)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AuthUser() when $default != null:
-return $default(_that.id,_that.name,_that.phone,_that.email,_that.employeeCode,_that.roles,_that.permissions,_that.isActive,_that.salary,_that.autoSalary,_that.services,_that.isAdmin,_that.isInvestor);case _:
+return $default(_that.id,_that.name,_that.phone,_that.email,_that.employeeCode,_that.photoUrl,_that.roles,_that.permissions,_that.isActive,_that.salary,_that.autoSalary,_that.services,_that.isAdmin,_that.isInvestor);case _:
   return orElse();
 
 }
@@ -517,10 +519,10 @@ return $default(_that.id,_that.name,_that.phone,_that.email,_that.employeeCode,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String phone,  String? email, @JsonKey(name: 'employee_code')  String? employeeCode,  List<UserRole> roles,  List<String>? permissions, @JsonKey(name: 'is_active')  bool isActive,  String? salary, @JsonKey(name: 'auto_salary')  bool autoSalary,  List<EmployeeServicePrice> services, @JsonKey(name: 'is_admin')  bool isAdmin, @JsonKey(name: 'is_investor')  bool isInvestor)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String name,  String phone,  String? email, @JsonKey(name: 'employee_code')  String? employeeCode, @JsonKey(name: 'photo_url')  String? photoUrl,  List<UserRole> roles,  List<String>? permissions, @JsonKey(name: 'is_active')  bool isActive,  String? salary, @JsonKey(name: 'auto_salary')  bool autoSalary,  List<EmployeeServicePrice> services, @JsonKey(name: 'is_admin')  bool isAdmin, @JsonKey(name: 'is_investor')  bool isInvestor)  $default,) {final _that = this;
 switch (_that) {
 case _AuthUser():
-return $default(_that.id,_that.name,_that.phone,_that.email,_that.employeeCode,_that.roles,_that.permissions,_that.isActive,_that.salary,_that.autoSalary,_that.services,_that.isAdmin,_that.isInvestor);case _:
+return $default(_that.id,_that.name,_that.phone,_that.email,_that.employeeCode,_that.photoUrl,_that.roles,_that.permissions,_that.isActive,_that.salary,_that.autoSalary,_that.services,_that.isAdmin,_that.isInvestor);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -537,10 +539,10 @@ return $default(_that.id,_that.name,_that.phone,_that.email,_that.employeeCode,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String phone,  String? email, @JsonKey(name: 'employee_code')  String? employeeCode,  List<UserRole> roles,  List<String>? permissions, @JsonKey(name: 'is_active')  bool isActive,  String? salary, @JsonKey(name: 'auto_salary')  bool autoSalary,  List<EmployeeServicePrice> services, @JsonKey(name: 'is_admin')  bool isAdmin, @JsonKey(name: 'is_investor')  bool isInvestor)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String name,  String phone,  String? email, @JsonKey(name: 'employee_code')  String? employeeCode, @JsonKey(name: 'photo_url')  String? photoUrl,  List<UserRole> roles,  List<String>? permissions, @JsonKey(name: 'is_active')  bool isActive,  String? salary, @JsonKey(name: 'auto_salary')  bool autoSalary,  List<EmployeeServicePrice> services, @JsonKey(name: 'is_admin')  bool isAdmin, @JsonKey(name: 'is_investor')  bool isInvestor)?  $default,) {final _that = this;
 switch (_that) {
 case _AuthUser() when $default != null:
-return $default(_that.id,_that.name,_that.phone,_that.email,_that.employeeCode,_that.roles,_that.permissions,_that.isActive,_that.salary,_that.autoSalary,_that.services,_that.isAdmin,_that.isInvestor);case _:
+return $default(_that.id,_that.name,_that.phone,_that.email,_that.employeeCode,_that.photoUrl,_that.roles,_that.permissions,_that.isActive,_that.salary,_that.autoSalary,_that.services,_that.isAdmin,_that.isInvestor);case _:
   return null;
 
 }
@@ -552,7 +554,7 @@ return $default(_that.id,_that.name,_that.phone,_that.email,_that.employeeCode,_
 @JsonSerializable()
 
 class _AuthUser extends AuthUser {
-  const _AuthUser({required this.id, required this.name, required this.phone, this.email, @JsonKey(name: 'employee_code') this.employeeCode,  List<UserRole> roles = const <UserRole>[],  List<String>? permissions, @JsonKey(name: 'is_active') this.isActive = true, this.salary, @JsonKey(name: 'auto_salary') this.autoSalary = true,  List<EmployeeServicePrice> services = const <EmployeeServicePrice>[], @JsonKey(name: 'is_admin') this.isAdmin = false, @JsonKey(name: 'is_investor') this.isInvestor = false}): _roles = roles,_permissions = permissions,_services = services,super._();
+  const _AuthUser({required this.id, required this.name, required this.phone, this.email, @JsonKey(name: 'employee_code') this.employeeCode, @JsonKey(name: 'photo_url') this.photoUrl,  List<UserRole> roles = const <UserRole>[],  List<String>? permissions, @JsonKey(name: 'is_active') this.isActive = true, this.salary, @JsonKey(name: 'auto_salary') this.autoSalary = true,  List<EmployeeServicePrice> services = const <EmployeeServicePrice>[], @JsonKey(name: 'is_admin') this.isAdmin = false, @JsonKey(name: 'is_investor') this.isInvestor = false}): _roles = roles,_permissions = permissions,_services = services,super._();
   factory _AuthUser.fromJson(Map<String, dynamic> json) => _$AuthUserFromJson(json);
 
 @override final  int id;
@@ -563,6 +565,8 @@ class _AuthUser extends AuthUser {
 /// name. Nullable because the column was added after the first accounts existed; a server
 /// that predates it simply omits the key.
 @override@JsonKey(name: 'employee_code') final  String? employeeCode;
+/// The profile photo, or null — every face then falls back to the first letter of [name].
+@override@JsonKey(name: 'photo_url') final  String? photoUrl;
 /// The jobs this account holds. Empty is meaningful — a brand-new employee has none yet.
  final  List<UserRole> _roles;
 /// The jobs this account holds. Empty is meaningful — a brand-new employee has none yet.
@@ -665,18 +669,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthUser&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.email, email) || other.email == email)&&(identical(other.employeeCode, employeeCode) || other.employeeCode == employeeCode)&&const DeepCollectionEquality().equals(other.roles, _roles)&&const DeepCollectionEquality().equals(other.permissions, _permissions)&&(identical(other.isActive, isActive) || other.isActive == isActive)&&(identical(other.salary, salary) || other.salary == salary)&&(identical(other.autoSalary, autoSalary) || other.autoSalary == autoSalary)&&const DeepCollectionEquality().equals(other.services, _services)&&(identical(other.isAdmin, isAdmin) || other.isAdmin == isAdmin)&&(identical(other.isInvestor, isInvestor) || other.isInvestor == isInvestor));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthUser&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.phone, phone) || other.phone == phone)&&(identical(other.email, email) || other.email == email)&&(identical(other.employeeCode, employeeCode) || other.employeeCode == employeeCode)&&(identical(other.photoUrl, photoUrl) || other.photoUrl == photoUrl)&&const DeepCollectionEquality().equals(other.roles, _roles)&&const DeepCollectionEquality().equals(other.permissions, _permissions)&&(identical(other.isActive, isActive) || other.isActive == isActive)&&(identical(other.salary, salary) || other.salary == salary)&&(identical(other.autoSalary, autoSalary) || other.autoSalary == autoSalary)&&const DeepCollectionEquality().equals(other.services, _services)&&(identical(other.isAdmin, isAdmin) || other.isAdmin == isAdmin)&&(identical(other.isInvestor, isInvestor) || other.isInvestor == isInvestor));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,name,phone,email,employeeCode,const DeepCollectionEquality().hash(_roles),const DeepCollectionEquality().hash(_permissions),isActive,salary,autoSalary,const DeepCollectionEquality().hash(_services),isAdmin,isInvestor);
+    return Object.hash(runtimeType,id,name,phone,email,employeeCode,photoUrl,const DeepCollectionEquality().hash(_roles),const DeepCollectionEquality().hash(_permissions),isActive,salary,autoSalary,const DeepCollectionEquality().hash(_services),isAdmin,isInvestor);
 }
 
 @override
 String toString() {
-    return 'AuthUser(id: $id, name: $name, phone: $phone, email: $email, employeeCode: $employeeCode, roles: $roles, permissions: $permissions, isActive: $isActive, salary: $salary, autoSalary: $autoSalary, services: $services, isAdmin: $isAdmin, isInvestor: $isInvestor)';
+    return 'AuthUser(id: $id, name: $name, phone: $phone, email: $email, employeeCode: $employeeCode, photoUrl: $photoUrl, roles: $roles, permissions: $permissions, isActive: $isActive, salary: $salary, autoSalary: $autoSalary, services: $services, isAdmin: $isAdmin, isInvestor: $isInvestor)';
 }
 
 
@@ -687,7 +691,7 @@ abstract mixin class _$AuthUserCopyWith<$Res> implements $AuthUserCopyWith<$Res>
   factory _$AuthUserCopyWith(_AuthUser value, $Res Function(_AuthUser) _then) = __$AuthUserCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String name, String phone, String? email,@JsonKey(name: 'employee_code') String? employeeCode, List<UserRole> roles, List<String>? permissions,@JsonKey(name: 'is_active') bool isActive, String? salary,@JsonKey(name: 'auto_salary') bool autoSalary, List<EmployeeServicePrice> services,@JsonKey(name: 'is_admin') bool isAdmin,@JsonKey(name: 'is_investor') bool isInvestor
+ int id, String name, String phone, String? email,@JsonKey(name: 'employee_code') String? employeeCode,@JsonKey(name: 'photo_url') String? photoUrl, List<UserRole> roles, List<String>? permissions,@JsonKey(name: 'is_active') bool isActive, String? salary,@JsonKey(name: 'auto_salary') bool autoSalary, List<EmployeeServicePrice> services,@JsonKey(name: 'is_admin') bool isAdmin,@JsonKey(name: 'is_investor') bool isInvestor
 });
 
 
@@ -704,13 +708,14 @@ class __$AuthUserCopyWithImpl<$Res>
 
 /// Create a copy of AuthUser
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? phone = null,Object? email = freezed,Object? employeeCode = freezed,Object? roles = null,Object? permissions = freezed,Object? isActive = null,Object? salary = freezed,Object? autoSalary = null,Object? services = null,Object? isAdmin = null,Object? isInvestor = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? phone = null,Object? email = freezed,Object? employeeCode = freezed,Object? photoUrl = freezed,Object? roles = null,Object? permissions = freezed,Object? isActive = null,Object? salary = freezed,Object? autoSalary = null,Object? services = null,Object? isAdmin = null,Object? isInvestor = null,}) {
   return _then(_AuthUser(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
 as String,phone: null == phone ? _self.phone : phone // ignore: cast_nullable_to_non_nullable
 as String,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String?,employeeCode: freezed == employeeCode ? _self.employeeCode : employeeCode // ignore: cast_nullable_to_non_nullable
+as String?,photoUrl: freezed == photoUrl ? _self.photoUrl : photoUrl // ignore: cast_nullable_to_non_nullable
 as String?,roles: null == roles ? _self._roles : roles // ignore: cast_nullable_to_non_nullable
 as List<UserRole>,permissions: freezed == permissions ? _self._permissions : permissions // ignore: cast_nullable_to_non_nullable
 as List<String>?,isActive: null == isActive ? _self.isActive : isActive // ignore: cast_nullable_to_non_nullable

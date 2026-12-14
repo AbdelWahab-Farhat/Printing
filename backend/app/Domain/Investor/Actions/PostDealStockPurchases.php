@@ -147,6 +147,20 @@ final class PostDealStockPurchases
     }
 
     /**
+     * Takes back what a scrap draw paid, once the spoiled bags are back on their layers — a scrap
+     * entered by mistake and reversed (ORDER-STATUS-UNDO.md, decision ١٤).
+     *
+     * Posted with no draws, which reverses every payment standing on the movement and writes
+     * nothing new — the same move `__invoke()` makes for a line that no longer draws.
+     *
+     * @return list<InvestorWalletEntry>
+     */
+    public function reverseForMovement(int $stockMovementId): array
+    {
+        return $this->post([], AuditSubject::StockMovement->value, $stockMovementId, 'إلغاء هالكٍ أُدخل خطأً');
+    }
+
+    /**
      * One line's purchase, deal by deal.
      *
      * A transaction per line rather than one around the whole order: each line is its own source

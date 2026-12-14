@@ -80,6 +80,7 @@ trait FiltersOrders
             )
             ->when($filters->customerId !== null, fn (Builder $q) => $q->where('customer_id', $filters->customerId))
             ->when($filters->cityId !== null, fn (Builder $q) => $q->where('city_id', $filters->cityId))
+            ->when($filters->bundleId !== null, fn (Builder $q) => $q->where('order_bundle_id', $filters->bundleId))
             ->when($filters->cityIds !== null, fn (Builder $q) => $q->whereIn('city_id', $filters->cityIds))
             // INSTANT-ORDERS-PLAN.md §13 — the instant order's own axes, open to every order.
             ->when($filters->orderType !== null, fn (Builder $q) => $q->where('order_type', $filters->orderType->value))

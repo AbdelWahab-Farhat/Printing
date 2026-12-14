@@ -34,6 +34,11 @@ use InvalidArgumentException;
  *
  * **مالُ يدٍ، فقواعدُ اليد عليه**: لا تاريخ في فترةٍ مقفلة ولا قبل آخر جرد للحساب. والإيداع لا يُرفض
  * لرصيد — مالٌ وصل فعلاً — والسحب يُرفض إن لم يكن في الحساب ما يكفي، ما دام «منع الرصيد السالب» مفعّلاً.
+ *
+ * **A withdrawal stops at the wallet's balance** unless `$mayGoBelowZero` — the caller holds
+ * `users.wallet.below_zero` (EMPLOYEE-WALLET-DESIGN §١٥). Then it is an advance: the wallet goes
+ * negative and the employee owes the company. The paying account's own guard still applies — the
+ * cash has to be there.
  */
 final class RecordEmployeeMoney
 {
@@ -50,6 +55,7 @@ final class RecordEmployeeMoney
         EmployeeWalletEntryType $type,
         EmployeeMoneyData $data,
         ?int $actorId,
+        bool $mayGoBelowZero = false,
     ): EmployeeWalletEntry {
         if ($type !== EmployeeWalletEntryType::Deposit && $type !== EmployeeWalletEntryType::Withdrawal) {
             throw new InvalidArgumentException('Only a deposit or a withdrawal moves money through an account.');
@@ -59,7 +65,7 @@ final class RecordEmployeeMoney
             throw new InvalidArgumentException('A wallet row moves a positive amount.');
         }
 
-        return DB::transaction(function () use ($userId, $type, $data, $actorId): EmployeeWalletEntry {
+        return DB::transaction(function () use ($userId, $type, $data, $actorId, $mayGoBelowZero): EmployeeWalletEntry {
             $employee = $this->access->lockEmployee($userId);
 
             // قبل حارس الواصل والرصيد: الإعادةُ هي الطلب الأول نفسه، ولو تغيّر الرصيد بعده.
@@ -73,7 +79,7 @@ final class RecordEmployeeMoney
 
             $incoming = $type === EmployeeWalletEntryType::Deposit;
 
-            if (! $incoming) {
+            if (! $incoming && ! $mayGoBelowZero) {
                 $this->guardBalance($userId, $data->amount);
             }
 

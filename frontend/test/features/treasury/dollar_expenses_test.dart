@@ -106,6 +106,7 @@ void main() {
                 rate,
                 occurredAt,
                 confirmBeforeCount,
+                owedToUs,
               }) async {
                 sent
                   ..add(amount)

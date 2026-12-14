@@ -99,6 +99,7 @@ class DesignTicketResource extends JsonResource
             'requester' => $this->whenLoaded('requester', fn (): ?array => $this->requester === null ? null : [
                 'id' => $this->requester->id,
                 'name' => $this->requester->name,
+                'photo_url' => $this->requester->photoUrl(),
             ]),
 
             // **Two people, deliberately.** The first is who it was addressed to, the second is
@@ -107,10 +108,12 @@ class DesignTicketResource extends JsonResource
             'designer' => $this->whenLoaded('designer', fn (): ?array => $this->designer === null ? null : [
                 'id' => $this->designer->id,
                 'name' => $this->designer->name,
+                'photo_url' => $this->designer->photoUrl(),
             ]),
             'accepted_by' => $this->whenLoaded('acceptedBy', fn (): ?array => $this->acceptedBy === null ? null : [
                 'id' => $this->acceptedBy->id,
                 'name' => $this->acceptedBy->name,
+                'photo_url' => $this->acceptedBy->photoUrl(),
             ]),
             'accepted_at' => $this->accepted_at?->toIso8601String(),
 
@@ -121,6 +124,7 @@ class DesignTicketResource extends JsonResource
             'approved_by' => $this->whenLoaded('approvedBy', fn (): ?array => $this->approvedBy === null ? null : [
                 'id' => $this->approvedBy->id,
                 'name' => $this->approvedBy->name,
+                'photo_url' => $this->approvedBy->photoUrl(),
             ]),
             'completed_at' => $this->completed_at?->toIso8601String(),
 

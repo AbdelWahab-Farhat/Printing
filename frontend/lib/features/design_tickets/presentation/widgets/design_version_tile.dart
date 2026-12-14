@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dayaa/core/print_colors/print_colors_view.dart';
+import 'package:dayaa/core/theme/app_tones.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/widgets/image_viewer.dart';
@@ -195,10 +196,6 @@ class DesignVersionTile extends StatelessWidget {
                             style: text.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                           ),
                         ],
-                        if (version.note != null && version.note!.isNotEmpty) ...[
-                          SizedBox(height: 6.h),
-                          Text(version.note!, style: text.bodySmall),
-                        ],
                       ],
                     ),
                   ),
@@ -228,6 +225,11 @@ class DesignVersionTile extends StatelessWidget {
                 SizedBox(height: 10.h),
                 PrintColorsView(colors: version.printColors),
               ],
+              // The designer's words first, then the reviewer's answer under them.
+              if (version.note case final note? when note.isNotEmpty) ...[
+                SizedBox(height: 10.h),
+                DesignerNoteBox(note: note),
+              ],
               // The reviewer's words, headed and coloured by **the verdict they came with**.
               //
               // This box was red and headed «المطلوب تعديله» on any note at all, so a version
@@ -236,49 +238,86 @@ class DesignVersionTile extends StatelessWidget {
               // opposite. The note does not know what it is; the status does.
               if (version.reviewNote case final note? when note.isNotEmpty) ...[
                 SizedBox(height: 10.h),
-                Builder(
-                  builder: (context) {
-                    final (heading, background, foreground) = version.needsChanges
-                        ? (
-                            'المطلوب تعديله',
-                            scheme.errorContainer.withValues(alpha: 0.5),
-                            scheme.onErrorContainer,
-                          )
-                        : (
-                            'ملاحظة المُراجِع',
-                            scheme.surfaceContainerHighest,
-                            scheme.onSurface,
-                          );
-
-                    return Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.all(10.w),
-                      decoration: BoxDecoration(
-                        color: background,
-                        borderRadius: BorderRadius.circular(8.r),
+                version.needsChanges
+                    ? VersionNoteBox(
+                        heading: 'المطلوب تعديله',
+                        note: note,
+                        background: scheme.errorContainer.withValues(alpha: 0.5),
+                        foreground: scheme.onErrorContainer,
+                      )
+                    : VersionNoteBox(
+                        heading: 'ملاحظة المُراجِع',
+                        note: note,
+                        background: scheme.surfaceContainerHighest,
+                        foreground: scheme.onSurface,
                       ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            heading,
-                            style: text.labelSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              color: foreground,
-                            ),
-                          ),
-                          SizedBox(height: 4.h),
-                          Text(note, style: text.bodySmall?.copyWith(color: foreground)),
-                        ],
-                      ),
-                    );
-                  },
-                ),
               ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A note on a version in a box of its own colour, under a bold heading.
+///
+/// **Body size, not small print.** These are the words a revision round is about. They used to
+/// be drawn in `bodySmall`, and a note people have to squint at goes unread. Line breaks stay as
+/// typed.
+class VersionNoteBox extends StatelessWidget {
+  const VersionNoteBox({
+    required this.heading,
+    required this.note,
+    required this.background,
+    required this.foreground,
+    super.key,
+  });
+
+  final String heading;
+  final String note;
+  final Color background;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = context.textTheme;
+
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(12.w),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(8.r)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            heading,
+            style: text.labelMedium?.copyWith(fontWeight: FontWeight.w800, color: foreground),
+          ),
+          SizedBox(height: 4.h),
+          Text(note, style: text.bodyMedium?.copyWith(color: foreground, height: 1.5)),
+        ],
+      ),
+    );
+  }
+}
+
+/// «ملاحظة المصمم»: what the designer sent with a version. Green, so it never reads as the
+/// reviewer's red change request that may sit under it.
+class DesignerNoteBox extends StatelessWidget {
+  const DesignerNoteBox({required this.note, super.key});
+
+  final String note;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+
+    return VersionNoteBox(
+      heading: 'ملاحظة المصمم',
+      note: note,
+      background: scheme.paidContainer,
+      foreground: scheme.onPaidContainer,
     );
   }
 }
