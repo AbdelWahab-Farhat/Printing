@@ -1,15 +1,21 @@
-import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/digits.dart';
+import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_today_cubit.dart';
+import 'package:dayaa/features/home/presentation/widgets/board_palette.dart';
+import 'package:dayaa/features/home/presentation/widgets/board_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// «متابعة العملاء» on the home screen — how many calls are left today, how many are late, how
 /// many are done, and the next three customers. Tapping it opens the list.
 ///
-/// Shaped like «بانتظار رسالة الجاهزية»: one wide box, a work queue that belongs to one person.
+/// Drawn like the «تحتاج إلى متابعة» rows it sits above (dashboard.md §4): a neutral card, the
+/// tone on the border and the tile, the count and the way in on the left — a work queue that
+/// belongs to one person.
+///
 /// Drawn only for holders of `customer_followups.work` — the home page does not even provide its
 /// Cubit to anybody else. Reading it also runs the morning's generation if the scheduler missed
 /// it, so the list is there the first time the app is opened.
@@ -24,129 +30,189 @@ class FollowupHomeBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-
     return BlocBuilder<FollowupTodayCubit, FollowupTodayState>(
       builder: (context, state) {
+        final scheme = context.colorScheme;
         final today = state is FollowupTodayLoaded ? state.today : null;
         final remaining = today?.tasks.length ?? 0;
         final waiting = remaining > 0;
-        final ink = waiting
-            ? scheme.onTertiaryContainer
-            : scheme.onSurfaceVariant;
+        // The caller's own work wears the app's colour, apart from the green, orange and red of
+        // «تحتاج إلى متابعة» under it. An empty day steps back to the neutral border.
+        final tone = BoardTone(scheme.primary, LucideIcons.phoneOutgoing);
+        final radius = BorderRadius.circular(20.r);
 
-        return Material(
-          color: waiting
-              ? scheme.tertiaryContainer
-              : scheme.surfaceContainerLowest,
-          borderRadius: BorderRadius.circular(20.r),
-          child: InkWell(
-            onTap: onOpen,
-            borderRadius: BorderRadius.circular(20.r),
-            child: Container(
-              width: double.infinity,
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20.r),
-                border: Border.all(
-                  color: waiting
-                      ? scheme.tertiary.withValues(alpha: 0.35)
-                      : scheme.outlineVariant.withValues(alpha: 0.6),
-                ),
+        return Semantics(
+          button: true,
+          label: 'متابعة العملاء اليوم: $remaining',
+          child: Material(
+            color: boardCardColor(context),
+            shape: RoundedRectangleBorder(
+              borderRadius: radius,
+              side: BorderSide(
+                color: waiting ? tone.color.withValues(alpha: 0.45) : scheme.outlineVariant,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(
-                        AppIcons.phone,
-                        size: 24.sp,
-                        color: waiting ? ink : scheme.outline,
-                      ),
-                      SizedBox(width: 12.w),
-                      Expanded(
-                        child: Text(
-                          'متابعة العملاء اليوم',
-                          style: context.textTheme.bodyLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: ink,
-                          ),
-                        ),
-                      ),
-                      if (state is FollowupTodayLoading)
-                        SizedBox(
-                          width: 18.w,
-                          height: 18.w,
-                          child: const CircularProgressIndicator(
-                            strokeWidth: 2,
-                          ),
-                        )
-                      else
-                        Text(
-                          remaining.grouped,
-                          style: context.textTheme.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: waiting ? ink : scheme.onSurface,
-                          ),
-                        ),
-                      SizedBox(width: 4.w),
-                      Icon(AppIcons.forward, size: 18.sp, color: ink),
-                    ],
-                  ),
-                  if (state is FollowupTodayFailure)
-                    Padding(
-                      padding: EdgeInsets.only(top: 8.h),
-                      child: Text(
-                        state.failure.message,
-                        style: context.textTheme.bodySmall?.copyWith(
-                          color: scheme.error,
-                        ),
-                      ),
-                    ),
-                  if (today != null) ...[
-                    SizedBox(height: 6.h),
-                    Text(
-                      [
-                        if (today.lateCount > 0) 'متأخرة: ${today.lateCount}',
-                        'المنجز اليوم: ${today.doneToday}',
-                        if (!waiting) 'لا مهام متبقية',
-                      ].join(' · '),
-                      style: context.textTheme.bodySmall?.copyWith(color: ink),
-                    ),
-                    for (final task in today.tasks.take(previewRows))
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onOpen,
+              child: Padding(
+                padding: EdgeInsetsDirectional.fromSTEB(12.w, 12.h, 14.w, 14.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Header(state: state, tone: tone, remaining: remaining, waiting: waiting),
+                    if (state is FollowupTodayFailure)
                       Padding(
-                        padding: EdgeInsets.only(top: 6.h),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                task.customerName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: context.textTheme.bodyMedium?.copyWith(
-                                  color: ink,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              task.isLate
-                                  ? '${task.reason.label} — متأخرة'
-                                  : task.reason.label,
-                              style: context.textTheme.bodySmall?.copyWith(
-                                color: task.isLate ? scheme.error : ink,
-                              ),
-                            ),
-                          ],
+                        padding: EdgeInsetsDirectional.only(top: 8.h, start: 4.w),
+                        child: Text(
+                          state.failure.message,
+                          style: context.textTheme.bodySmall?.copyWith(color: scheme.error),
                         ),
                       ),
+                    if (today != null && today.tasks.isNotEmpty) ...[
+                      SizedBox(height: 12.h),
+                      _NextCustomers(tasks: today.tasks.take(previewRows).toList()),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// The tile, the title with the day's figures under it, and the count with the way in.
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.state,
+    required this.tone,
+    required this.remaining,
+    required this.waiting,
+  });
+
+  final FollowupTodayState state;
+  final BoardTone tone;
+  final int remaining;
+  final bool waiting;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final today = state is FollowupTodayLoaded ? (state as FollowupTodayLoaded).today : null;
+    final ink = waiting ? tone.color : scheme.onSurfaceVariant;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        ToneIconTile(
+          tone: waiting ? tone : BoardTone(scheme.onSurfaceVariant, tone.icon),
+          size: 46.r,
+        ),
+        SizedBox(width: 12.w),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'متابعة العملاء اليوم',
+                style: context.textTheme.bodyLarge?.copyWith(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w600,
+                  color: scheme.onSurface,
+                ),
+              ),
+              if (today != null) ...[
+                SizedBox(height: 2.h),
+                Text(
+                  [
+                    if (today.lateCount > 0) 'متأخرة: ${today.lateCount}',
+                    'المنجز اليوم: ${today.doneToday}',
+                    if (!waiting) 'لا مهام متبقية',
+                  ].join(' · '),
+                  style: context.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ],
+          ),
+        ),
+        SizedBox(width: 12.w),
+        if (state is FollowupTodayLoading)
+          SizedBox(
+            width: 20.r,
+            height: 20.r,
+            child: CircularProgressIndicator(strokeWidth: 2, color: tone.color),
+          )
+        else
+          Text(
+            remaining.grouped,
+            textDirection: TextDirection.ltr,
+            style: context.textTheme.headlineSmall?.copyWith(
+              fontSize: 26.sp,
+              fontWeight: FontWeight.w800,
+              color: ink,
+            ),
+          ),
+        SizedBox(width: 8.w),
+        Icon(LucideIcons.chevronLeft, size: 20.r, color: ink),
+      ],
+    );
+  }
+}
+
+/// The next customers to call, one line each, with the reason on the left and a late one in red.
+class _NextCustomers extends StatelessWidget {
+  const _NextCustomers({required this.tasks});
+
+  final List<FollowupTask> tasks;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: boardInsetColor(context),
+        borderRadius: BorderRadius.circular(14.r),
+      ),
+      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 4.h),
+      child: Column(
+        children: [
+          for (final (index, task) in tasks.indexed) ...[
+            if (index > 0) Divider(height: 1, thickness: 1, color: scheme.outlineVariant),
+            Padding(
+              padding: EdgeInsets.symmetric(vertical: 9.h),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      task.customerName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                  ),
+                  SizedBox(width: 12.w),
+                  Text(
+                    task.isLate ? '${task.reason.label} — متأخرة' : task.reason.label,
+                    style: context.textTheme.bodySmall?.copyWith(
+                      fontWeight: task.isLate ? FontWeight.w700 : null,
+                      color: task.isLate
+                          ? BoardPalette.late(scheme.brightness).color
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
