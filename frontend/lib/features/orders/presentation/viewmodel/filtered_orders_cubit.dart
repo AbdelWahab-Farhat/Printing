@@ -59,6 +59,7 @@ class FilteredOrdersCubit extends PagedCubit<Order> {
       to: _filter.to,
       orderType: _filter.orderType,
       isLate: _filter.isLate,
+      hasShortage: _filter.hasShortage,
       // And so does the sort, for the same reason: page two of «الأقدم أولاً» fetched the other
       // way round is a page of orders the reader has just read, appended under the ones they
       // have.

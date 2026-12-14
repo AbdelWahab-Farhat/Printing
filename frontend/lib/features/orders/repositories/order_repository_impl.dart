@@ -49,6 +49,7 @@ class OrderRepositoryImpl implements OrderRepository {
     int perPage = 20,
     String? orderType,
     bool? isLate,
+    bool? hasShortage,
   }) {
     return _pageFrom(
       OrderEndpoints.index,
@@ -67,6 +68,7 @@ class OrderRepositoryImpl implements OrderRepository {
       perPage: perPage,
       orderType: orderType,
       isLate: isLate,
+      hasShortage: hasShortage,
     );
   }
 
@@ -132,6 +134,7 @@ class OrderRepositoryImpl implements OrderRepository {
     required int perPage,
     String? orderType,
     bool? isLate,
+    bool? hasShortage,
   }) {
     return safePaginatedRequest<Order>(
       () => _dio.get(
@@ -176,6 +179,8 @@ class OrderRepositoryImpl implements OrderRepository {
           // sales waiting past the late threshold.
           'order_type': ?orderType,
           if (isLate != null) 'late': isLate ? 1 : 0,
+          // «طلبيات بها نواقص» — the home row's own filter, sent the same way.
+          if (hasShortage != null) 'has_shortage': hasShortage ? 1 : 0,
         },
       ),
       parseItem: Order.fromJson,
