@@ -13,11 +13,11 @@ import 'package:dayaa/features/followups/presentation/widgets/followup_home_box.
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
 import 'package:dayaa/features/home/presentation/widgets/employee_card.dart';
-import 'package:dayaa/features/home/presentation/widgets/instant_board_section.dart';
-import 'package:dayaa/features/home/presentation/widgets/order_status_tabs.dart';
+import 'package:dayaa/features/home/presentation/widgets/follow_up_alerts.dart';
+import 'package:dayaa/features/home/presentation/widgets/instant_sale_card.dart';
 import 'package:dayaa/features/home/presentation/widgets/payment_board.dart';
 import 'package:dayaa/features/home/presentation/widgets/quick_actions.dart';
-import 'package:dayaa/features/home/presentation/widgets/ready_message_box.dart';
+import 'package:dayaa/features/home/presentation/widgets/status_board.dart';
 import 'package:dayaa/features/home/presentation/widgets/summary_tiles.dart';
 import 'package:dayaa/features/internal_tickets/presentation/viewmodel/internal_tickets_home_cubit.dart';
 import 'package:dayaa/features/internal_tickets/presentation/widgets/internal_tickets_card_section.dart';
@@ -113,24 +113,33 @@ class _HomeView extends StatelessWidget {
                 FollowupHomeBox(onOpen: () => _openFollowups(context)),
                 SizedBox(height: 20.h),
               ],
-              // The branch counter's board (INSTANT-ORDERS-PLAN.md §11): the search, «طلب فوري»,
-              // and — for counter staff only — the instant counters. Whoever also runs the
-              // workshop reads those counters in the «الطلبات الفورية» tab further down.
-              // Absent for anybody without the instant grant.
+              // The branch counter's board (INSTANT-ORDERS-PLAN.md §11): the search, then
+              // «البيع الفوري» for whoever may sell, and — for counter staff only — the instant
+              // counters. Whoever also runs the workshop reads those counters in the «الطلبات
+              // الفورية» tab further down. Absent for anybody without the instant grant.
               if (summary.instant case final board?) ...[
                 _OrderSearchBox(onTap: () => context.go(Routes.orders)),
                 SizedBox(height: 16.h),
-                if (_isCounterOnly(summary) || board.canCreate) ...[
-                  InstantBoardSection(
+                if (board.canCreate) ...[
+                  InstantSaleCard(
                     board: board,
-                    showCounters: _isCounterOnly(summary),
                     onNewOrder: () => context.push(Routes.newInstantOrder),
+                  ),
+                  SizedBox(height: 24.h),
+                ],
+                if (_isCounterOnly(summary)) ...[
+                  OrderStatusBoard(
+                    statuses: const [],
+                    statusGroups: const [],
+                    instant: board,
+                    instantOnly: true,
                     onOpenStatus: (status) => _openInstantOrders(context, status),
+                    onOpenInstantStatus: (status) => _openInstantOrders(context, status),
                     onOpenLate: () => _openLateOrders(context),
                   ),
                   SizedBox(height: 24.h),
-                ] else
-                  SizedBox(height: 8.h),
+                ],
+                if (!board.canCreate && !_isCounterOnly(summary)) SizedBox(height: 8.h),
               ],
               // **The counter layout ends there** (§11): an employee who sells but does not run
               // the workshop has no use for the shop-wide boards below — and hiding them hides
@@ -167,6 +176,26 @@ class _HomeView extends StatelessWidget {
       summary.instant != null && !sl<Session>().can(AppPermission.manageOrders);
 
   List<Widget> _shopBoards(BuildContext context, HomeSummary summary) {
+    // Each row is present only for whoever the server counted it for, and opens with the filter
+    // it was counted with, so the number and the list it opens cannot disagree.
+    final alerts = FollowUpAlerts(
+      readyMessage: summary.readyMessage,
+      returnMessage: summary.returnMessage,
+      shortage: summary.shortage,
+      onOpenReadyMessage: () => _openOrders(
+        context,
+        OrdersFilter(title: summary.readyMessage?.label ?? '', readyMessageSent: false),
+      ),
+      onOpenReturnMessage: () => _openOrders(
+        context,
+        OrdersFilter(title: summary.returnMessage?.label ?? '', returnMessageSent: false),
+      ),
+      onOpenShortage: () => _openOrders(
+        context,
+        OrdersFilter(title: summary.shortage?.label ?? '', hasShortage: true),
+      ),
+    );
+
     return [
               SummaryTiles(
                 summary: summary,
@@ -185,36 +214,9 @@ class _HomeView extends StatelessWidget {
                 ),
               ),
               SizedBox(height: 24.h),
-              // **أعلى من لوحتي الحالات والدفع، وهو الصندوق الوحيد الذي يخصّ شخصاً بعينه.**
-              // اللوحتان تحته تقسمان طلبيات الورشة كلّها على محاورها ويقرؤهما الجميع؛ هذا طابور
-              // عملٍ يُفتح ليُفرَغ، ومن يملك صلاحيته يفتح التطبيق لأجله. وغائبٌ تماماً لمن لا
-              // يملكها — الخادم لا يرسل المفتاح أصلاً، فلا يبقى مكانٌ فارغ يُسأل عنه.
-              if (summary.readyMessage case final queue?) ...[
-                ReadyMessageBox(
-                  queue: queue,
-                  onOpen: () => _openOrders(
-                    context,
-                    // نفس السؤال الذي عُدَّ به: الخادم يملك تعريف الطابور وحده — «بلغت الجاهزية،
-                    // ولم تُغلق، ولم يُعلّمها أحد» — وهذا الفلتر هو ذلك التعريف نفسه، فلا يمكن
-                    // للرقم على الصندوق أن يخالف ما تفتحه الضغطة.
-                    OrdersFilter(title: queue.label, readyMessageSent: false),
-                  ),
-                ),
-                SizedBox(height: 24.h),
-              ],
-              // The same person's second queue: returned orders whose customer nobody has asked
-              // what went wrong. Opened with the filter it was counted with.
-              if (summary.returnMessage case final queue?) ...[
-                ReadyMessageBox(
-                  queue: queue,
-                  icon: AppIcons.returnMessage,
-                  onOpen: () => _openOrders(
-                    context,
-                    OrdersFilter(title: queue.label, returnMessageSent: false),
-                  ),
-                ),
-                SizedBox(height: 24.h),
-              ],
+              // «تحتاج إلى متابعة» (dashboard.md §4): the three queues somebody works through,
+              // above the two boards that split every order along their axes.
+              if (alerts.hasRows) ...[alerts, SizedBox(height: 24.h)],
               // **The money first, above the statuses.** It sat under fourteen status cards to
               // begin with, which meant the question the shop opens this screen to ask — «كم
               // طلبية لم تُدفع» — was two screens of scrolling away. Three cards ahead of
@@ -240,8 +242,9 @@ class _HomeView extends StatelessWidget {
                     : null,
               ),
               SizedBox(height: 24.h),
-              OrderStatusTabs(
+              OrderStatusBoard(
                 statuses: summary.statuses,
+                statusGroups: summary.statusGroups,
                 instant: summary.instant,
                 // The card's own word travels with it: this app holds no table of status names,
                 // so the title of the screen it opens can only come from the card that opened it.

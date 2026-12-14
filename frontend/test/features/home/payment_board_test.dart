@@ -1,5 +1,5 @@
-import 'package:dayaa/core/theme/app_tones.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
+import 'package:dayaa/features/home/presentation/widgets/board_palette.dart';
 import 'package:dayaa/features/home/presentation/widgets/payment_board.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -79,9 +79,9 @@ void main() {
     expect(opened?.label, 'غير مدفوعة');
   });
 
-  testWidgets('a card counting nothing does not open a screen saying so', (tester) async {
-    // Arrange
-    var taps = 0;
+  testWidgets('every card opens its list, a card counting nothing included', (tester) async {
+    // Arrange — «لا شيء هنا» is still an answer, and a card that ignores a tap reads as broken.
+    final opened = <String>[];
     await tester.pumpWidget(
       host(
         PaymentBoard(
@@ -89,7 +89,7 @@ void main() {
             OrderStatusCount(status: 'unpaid', label: 'غير مدفوعة', count: 0),
             OrderStatusCount(status: 'paid', label: 'مدفوعة بالكامل', count: 3),
           ],
-          onOpen: (_) => taps++,
+          onOpen: (payment) => opened.add(payment.status),
         ),
       ),
     );
@@ -99,42 +99,37 @@ void main() {
     await tester.pumpAndSettle();
 
     // Assert
-    expect(taps, 0);
+    expect(opened, ['unpaid']);
   });
 
-  testWidgets('«مدفوعة بالكامل» is drawn in the settled green, not the app\'s teal', (
+  testWidgets('each state wears its own colour: green paid, amber part-paid, red unpaid', (
     tester,
   ) async {
-    // Arrange — the scheme has no green of its own, so a paid card tinted `primary` reads as
-    // "the usual accent" rather than as "this one is done".
+    // Arrange
+    await tester.pumpWidget(host(const PaymentBoard(payments: payments)));
+    final brightness = Theme.of(tester.element(find.text('31'))).colorScheme.brightness;
+
+    Color? colourOf(String count) => tester.widget<Text>(find.text(count)).style?.color;
+
+    // Act - Assert — the same tone at zero too: the colour names the state, not the amount.
+    expect(colourOf('31'), BoardPalette.payment('paid', brightness).color);
+    expect(colourOf('4'), BoardPalette.payment('partially_paid', brightness).color);
+    expect(colourOf('12'), BoardPalette.payment('unpaid', brightness).color);
+    expect({colourOf('31'), colourOf('4'), colourOf('12')}, hasLength(3));
+  });
+
+  testWidgets('paid is on the right and unpaid on the left', (tester) async {
+    // Arrange
     await tester.pumpWidget(host(const PaymentBoard(payments: payments)));
 
     // Act
-    final number = tester.widget<Text>(find.text('31'));
-    final scheme = Theme.of(tester.element(find.text('31'))).colorScheme;
+    final paid = tester.getCenter(find.text('مدفوعة بالكامل')).dx;
+    final part = tester.getCenter(find.text('مدفوعة جزئياً')).dx;
+    final unpaid = tester.getCenter(find.text('غير مدفوعة')).dx;
 
     // Assert
-    expect(number.style?.color, scheme.paid);
-    expect(number.style?.color, isNot(scheme.primary));
-  });
-
-  testWidgets('a paid card counting nothing is not green either', (tester) async {
-    // Arrange — the same rule «غير مدفوعة» follows: a mark that appears while counting zero is a
-    // claim about nothing, and it teaches the reader to stop believing the mark.
-    await tester.pumpWidget(
-      host(
-        const PaymentBoard(
-          payments: [OrderStatusCount(status: 'paid', label: 'مدفوعة بالكامل', count: 0)],
-        ),
-      ),
-    );
-
-    // Act
-    final number = tester.widget<Text>(find.text('0'));
-    final scheme = Theme.of(tester.element(find.text('0'))).colorScheme;
-
-    // Assert
-    expect(number.style?.color, scheme.onSurface);
+    expect(paid, greaterThan(part));
+    expect(part, greaterThan(unpaid));
   });
 
   group('«مراجعة وتسوية الدفعات»', () {

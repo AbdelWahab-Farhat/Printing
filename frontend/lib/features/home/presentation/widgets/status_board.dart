@@ -1,202 +1,567 @@
+import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
-import 'package:dayaa/core/widgets/appear.dart';
-import 'package:dayaa/core/widgets/web_frame.dart';
+import 'package:dayaa/core/utils/digits.dart';
+import 'package:dayaa/core/widgets/app_tab_bar.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
+import 'package:dayaa/features/home/presentation/viewmodel/home_layout.dart';
+import 'package:dayaa/features/home/presentation/widgets/board_palette.dart';
+import 'package:dayaa/features/home/presentation/widgets/board_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// Where the work in progress is sitting, one card per status.
-///
-/// Rendered from a list rather than a fixed set of cards: the statuses are the business's to
-/// change, so a new one appears here as a row from the server rather than as a release of this
-/// app — which is the whole reason the counts arrive as a list and not as named fields.
-///
-/// **Every card is the same white, and none of them shouts.** Tinting the urgent ones turned the
-/// board into a checkerboard where the colour was doing the reading. A red dot replaced the tint
-/// and was removed in turn: it marked a *status*, so «جديدة» wore it while counting zero — a
-/// warning about nothing, which teaches the reader to stop believing the mark.
-///
-/// What is urgent is a judgement about a number, and this board's job is to show the numbers.
-class StatusBoard extends StatelessWidget {
-  const StatusBoard({required this.statuses, this.onOpen, this.showTitle = true, super.key});
+/// One count on the board, ready to draw: its word, its number, its tone and where it leads.
+@immutable
+class BoardEntry {
+  const BoardEntry({
+    required this.key,
+    required this.label,
+    required this.count,
+    required this.tone,
+    required this.onTap,
+  });
 
+  /// The status's wire name, or a fixed key for a count that is not a status.
+  final String key;
+  final String label;
+  final int count;
+  final BoardTone tone;
+  final VoidCallback? onTap;
+}
+
+/// One section of the board, by its stable key.
+@immutable
+class BoardSection {
+  const BoardSection({
+    required this.key,
+    required this.label,
+    required this.icon,
+    required this.entries,
+  });
+
+  final String key;
+  final String label;
+  final IconData icon;
+  final List<BoardEntry> entries;
+}
+
+/// «حالات الطلبات»: the heading with its view switch, the two tabs, and the board under them.
+///
+/// **Two ways to read the same counts** (dashboard.md §6). Grouped, the default: four sections,
+/// each folded to a compact three-column grid that still shows every count, and each opening on
+/// its own to two columns of cards. Grid: every status as a card in one two-column grid, no
+/// headings. Neither ever hides a status, and both keep the server's order.
+///
+/// What is open, the mode and the tab live in [HomeLayout], so they survive a refresh, a theme
+/// change and a trip to another page.
+class OrderStatusBoard extends StatelessWidget {
+  const OrderStatusBoard({
+    required this.statuses,
+    required this.statusGroups,
+    required this.instant,
+    required this.onOpenStatus,
+    required this.onOpenInstantStatus,
+    required this.onOpenLate,
+    this.instantOnly = false,
+    this.layout,
+    super.key,
+  });
+
+  /// The normal orders by status, in the board's order, each naming its section.
   final List<OrderStatusCount> statuses;
+  final List<StatusGroup> statusGroups;
 
-  /// Off under the home screen's tabs, which draw the heading above the tab strip instead.
-  final bool showTitle;
+  /// Null for a reader without the instant grant, who gets no tabs.
+  final InstantBoard? instant;
 
-  /// Opens the orders behind one card. Null leaves the board readable and inert — which is what
-  /// it was, and is still the right answer on a screen that cannot navigate.
-  final ValueChanged<OrderStatusCount>? onOpen;
+  final ValueChanged<OrderStatusCount> onOpenStatus;
+  final ValueChanged<OrderStatusCount> onOpenInstantStatus;
+  final VoidCallback onOpenLate;
+
+  /// The counter's own home: only the instant statuses, no tabs (INSTANT-ORDERS-PLAN.md §11).
+  final bool instantOnly;
+
+  /// The session's layout. Injected in tests; the app's singleton otherwise.
+  final HomeLayout? layout;
 
   @override
   Widget build(BuildContext context) {
-    if (statuses.isEmpty) return const SizedBox.shrink();
+    final state = layout ?? sl<HomeLayout>();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (showTitle) const StatusBoardTitle(),
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: WebFrame.columns(
-            context,
-            phone: 2,
-            minTileWidth: 200.w,
-            count: statuses.length,
-          ),
-          mainAxisSpacing: 18.h,
-          crossAxisSpacing: 18.w,
-          // **Taller than its contents need, with the room left at the bottom.** A card sized to
-          // its three lines packs fourteen statuses into a dense ladder where the numbers run
-          // together; giving each one a card's worth of quiet under it is what lets a single
-          // count be read on its own.
-          childAspectRatio: 1.05,
+    return ListenableBuilder(
+      listenable: state,
+      builder: (context, _) {
+        final brightness = context.colorScheme.brightness;
+        final board = instant;
+        final hasTabs = board != null && !instantOnly;
+        final tab = instantOnly
+            ? StatusBoardTab.instant
+            : hasTabs
+            ? state.tab
+            : StatusBoardTab.booking;
+
+        final sections = tab == StatusBoardTab.instant && board != null
+            ? [_instantSection(board, brightness)]
+            : _bookingSections(brightness);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final (index, status) in statuses.indexed)
-              Appear(
-                index: index,
-                child: StatusCard(
-                  label: status.label,
-                  count: status.count,
-                  // A card counting nothing opens a screen saying so, which is a tap that
-                  // teaches the reader nothing they did not already see.
-                  onTap: onOpen == null || status.count == 0 ? null : () => onOpen!(status),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    instantOnly ? 'الطلبات الفورية' : 'حالات الطلبات',
+                    style: context.textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: context.colorScheme.onSurface,
+                    ),
+                  ),
                 ),
-              ),
+                ViewModeToggle(mode: state.mode, onChanged: state.selectMode),
+              ],
+            ),
+            SizedBox(height: 12.h),
+            if (hasTabs) ...[
+              _BoardTabs(selected: state.tab, onSelected: state.selectTab),
+              SizedBox(height: 16.h),
+            ],
+            if (state.mode == StatusBoardMode.grid)
+              _AllStatusesGrid(entries: [for (final s in sections) ...s.entries])
+            else
+              for (final (index, section) in sections.indexed) ...[
+                if (index > 0) SizedBox(height: 14.h),
+                StatusSectionCard(
+                  key: ValueKey('section-${tab.name}-${section.key}'),
+                  section: section,
+                  expanded: state.isExpanded(tab, section.key),
+                  onToggle: () => state.toggleGroup(tab, section.key),
+                ),
+              ],
+          ],
+        );
+      },
+    );
+  }
+
+  /// The booking statuses under the server's sections, in its order.
+  ///
+  /// **No status is ever dropped.** One whose section this build was not sent — an API that
+  /// predates sections, or a key it does not list — lands in a last section of its own.
+  List<BoardSection> _bookingSections(Brightness brightness) {
+    final known = {for (final group in statusGroups) group.key};
+    final sections = [
+      for (final group in statusGroups)
+        BoardSection(
+          key: group.key,
+          label: group.label,
+          icon: BoardPalette.groupIcon(group.key),
+          entries: [
+            for (final status in statuses)
+              if (status.group == group.key) _entry(status, brightness, onOpenStatus),
           ],
         ),
+    ].where((section) => section.entries.isNotEmpty).toList();
+
+    final rest = [
+      for (final status in statuses)
+        if (!known.contains(status.group)) _entry(status, brightness, onOpenStatus),
+    ];
+    if (rest.isNotEmpty) {
+      sections.add(
+        BoardSection(
+          key: 'other',
+          label: sections.isEmpty ? 'كل الحالات' : 'حالات أخرى',
+          icon: BoardPalette.groupIcon('other'),
+          entries: rest,
+        ),
+      );
+    }
+
+    return sections;
+  }
+
+  BoardSection _instantSection(InstantBoard board, Brightness brightness) => BoardSection(
+    key: BoardPalette.instantGroupKey,
+    label: 'الطلبات الفورية',
+    icon: BoardPalette.groupIcon(BoardPalette.instantGroupKey),
+    entries: [
+      for (final status in board.statuses) _entry(status, brightness, onOpenInstantStatus),
+      // Overdue sales keep their own card, and only while there are some (§4).
+      if (board.lateCount > 0)
+        BoardEntry(
+          key: 'late',
+          label: 'متأخرة (أكثر من ${board.lateAfterHours} ساعة)',
+          count: board.lateCount,
+          tone: BoardPalette.late(brightness),
+          onTap: onOpenLate,
+        ),
+    ],
+  );
+
+  BoardEntry _entry(
+    OrderStatusCount status,
+    Brightness brightness,
+    ValueChanged<OrderStatusCount> open,
+  ) => BoardEntry(
+    key: status.status,
+    label: status.label,
+    count: status.count,
+    tone: BoardPalette.status(status.status, brightness),
+    // Every count opens its list, zero included: «لا شيء هنا» is still an answer, and a card
+    // that ignores a tap reads as broken (dashboard.md §6, QA15).
+    onTap: () => open(status),
+  );
+}
+
+/// «طلبات الحجز» on the right, «الطلبات الفورية» on the left.
+class _BoardTabs extends StatefulWidget {
+  const _BoardTabs({required this.selected, required this.onSelected});
+
+  final StatusBoardTab selected;
+  final ValueChanged<StatusBoardTab> onSelected;
+
+  @override
+  State<_BoardTabs> createState() => _BoardTabsState();
+}
+
+class _BoardTabsState extends State<_BoardTabs> with SingleTickerProviderStateMixin {
+  late final TabController _controller = TabController(
+    length: StatusBoardTab.values.length,
+    vsync: this,
+    initialIndex: widget.selected.index,
+  )..addListener(_onChanged);
+
+  void _onChanged() {
+    if (_controller.indexIsChanging) return;
+    widget.onSelected(StatusBoardTab.values[_controller.index]);
+  }
+
+  @override
+  void didUpdateWidget(covariant _BoardTabs oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_controller.index != widget.selected.index) {
+      _controller.index = widget.selected.index;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller
+      ..removeListener(_onChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  /// The controller is owned here and follows [HomeLayout], so the selected tab survives the
+  /// screen being rebuilt or left and reopened.
+  @override
+  Widget build(BuildContext context) {
+    return AppTabBar(controller: _controller, labels: const ['طلبات الحجز', 'الطلبات الفورية']);
+  }
+}
+
+/// The list / grid switch: two icons, the active one on a tinted tile. No words on screen; each
+/// icon says what it does to a screen reader.
+class ViewModeToggle extends StatelessWidget {
+  const ViewModeToggle({required this.mode, required this.onChanged, super.key});
+
+  final StatusBoardMode mode;
+  final ValueChanged<StatusBoardMode> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+
+    return Container(
+      padding: EdgeInsets.all(4.r),
+      decoration: BoxDecoration(
+        color: boardCardColor(context),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _ModeButton(
+            icon: LucideIcons.list,
+            semanticLabel: 'عرض الحالات مجمّعة حسب الأقسام',
+            selected: mode == StatusBoardMode.grouped,
+            onTap: () => onChanged(StatusBoardMode.grouped),
+          ),
+          SizedBox(width: 4.w),
+          _ModeButton(
+            icon: LucideIcons.grid2x2,
+            semanticLabel: 'عرض كل الحالات في شبكة واحدة',
+            selected: mode == StatusBoardMode.grid,
+            onTap: () => onChanged(StatusBoardMode.grid),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ModeButton extends StatelessWidget {
+  const _ModeButton({
+    required this.icon,
+    required this.semanticLabel,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String semanticLabel;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: Material(
+        color: selected ? scheme.primary.withValues(alpha: 0.18) : Colors.transparent,
+        borderRadius: BorderRadius.circular(12.r),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12.r),
+          child: SizedBox(
+            width: 48.r,
+            height: 44.r,
+            child: Icon(
+              icon,
+              size: 22.r,
+              color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One section in the grouped view: its header, a rule, and its counts — compact while folded,
+/// cards while open.
+class StatusSectionCard extends StatelessWidget {
+  const StatusSectionCard({
+    required this.section,
+    required this.expanded,
+    required this.onToggle,
+    super.key,
+  });
+
+  final BoardSection section;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return BoardSurface(
+      padding: EdgeInsetsDirectional.fromSTEB(16.w, 12.h, 16.w, 16.h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FoldHeader(
+            icon: section.icon,
+            title: section.label,
+            expanded: expanded,
+            onToggle: onToggle,
+          ),
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 12.h),
+            child: Divider(height: 1, thickness: 1, color: context.colorScheme.outlineVariant),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: expanded
+                ? CenteredGrid(
+                    key: const ValueKey('detailed'),
+                    columns: 2,
+                    spacing: 10.w,
+                    runSpacing: 10.h,
+                    children: [
+                      for (final entry in section.entries)
+                        StatusDetailCard(entry: entry, fill: boardInsetColor(context)),
+                    ],
+                  )
+                : CenteredGrid(
+                    key: const ValueKey('compact'),
+                    columns: 3,
+                    spacing: 4.w,
+                    runSpacing: 8.h,
+                    children: [
+                      for (final entry in section.entries) StatusCompactCell(entry: entry),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Every status as a card, in one grid, with no section headings between them.
+class _AllStatusesGrid extends StatelessWidget {
+  const _AllStatusesGrid({required this.entries});
+
+  final List<BoardEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    return CenteredGrid(
+      key: const ValueKey('all-statuses'),
+      columns: 2,
+      spacing: 12.w,
+      runSpacing: 12.h,
+      children: [
+        for (final entry in entries) StatusDetailCard(entry: entry, fill: boardCardColor(context)),
       ],
     );
   }
 }
 
-/// «حالات الطلبات» — the board's heading, shared with the home screen's tabbed version of it.
-class StatusBoardTitle extends StatelessWidget {
-  const StatusBoardTitle({super.key});
+/// A status as a card: the glyph and the count on top, the word under them, and a rule in the
+/// status's colour along the whole bottom edge, clipped into the card's corners.
+class StatusDetailCard extends StatelessWidget {
+  const StatusDetailCard({required this.entry, required this.fill, super.key});
+
+  final BoardEntry entry;
+  final Color fill;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsetsDirectional.only(start: 4.w, bottom: 12.h),
-      child: Text(
-        'حالات الطلبات',
-        style: context.textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: context.colorScheme.onSurface,
+    final scheme = context.colorScheme;
+    final radius = BorderRadius.circular(20.r);
+
+    return Semantics(
+      button: entry.onTap != null,
+      label: '${entry.label}: ${entry.count}',
+      excludeSemantics: true,
+      child: Material(
+        color: fill,
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: entry.onTap,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: 116.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(10.w, 14.h, 10.w, 12.h),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _ToneCount(entry: entry, tileSize: 46.r, fontSize: 28.sp),
+                        SizedBox(height: 10.h),
+                        Text(
+                          entry.label,
+                          textAlign: TextAlign.center,
+                          style: context.textTheme.bodyLarge?.copyWith(
+                            fontSize: 15.sp,
+                            fontWeight: FontWeight.w600,
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                Container(height: 4.r, color: entry.tone.color),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-/// One count card: the number on top, a rule, and the label under it.
-///
-/// Public because the instant board on the same screen draws its counters with it, so the two
-/// boards read as one set of cards.
-class StatusCard extends StatelessWidget {
-  const StatusCard({
-    required this.label,
-    required this.count,
-    this.onTap,
-    this.isWarning = false,
-    this.labelMaxLines = 1,
-    super.key,
-  });
+/// A status in a folded section: the glyph beside the count, the word under them.
+class StatusCompactCell extends StatelessWidget {
+  const StatusCompactCell({required this.entry, super.key});
 
-  final String label;
-  final int count;
-
-  /// Draws the count in the error colour, for a card that counts something overdue.
-  final bool isWarning;
-
-  /// Lines the label may wrap to. One on the status board, where labels are single words.
-  final int labelMaxLines;
-
-  /// Null on a card with nothing to open — an empty status, or a board that was handed no
-  /// destination. The ink is left off with it, so a card that does not respond does not look
-  /// like one that does.
-  final VoidCallback? onTap;
+  final BoardEntry entry;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final radius = BorderRadius.circular(18.r);
-
-    final card = Container(
-      padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: radius,
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
-        boxShadow: [
-          BoxShadow(
-            color: scheme.shadow.withValues(alpha: 0.05),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        // The number sits at the top of the card and the space falls below it, so the counts
-        // line up across a row whatever length the label under each one runs to.
-        //
-        // `start` and *not* `MainAxisSize.min`: the card has to keep filling its grid tile. A
-        // column sized to its contents shrank the tappable cards alone — they are the ones
-        // wrapped in the `Stack` below, which hands its child loose constraints — so a card
-        // counting something ended up shorter than the empty ones beside it.
-        mainAxisAlignment: MainAxisAlignment.start,
-        children: [
-          Text(
-            count.toString(),
-            textDirection: TextDirection.ltr,
-            // The heaviest weight the family carries, at the largest of the headline sizes: the
-            // count is the one thing on the card that is read from across a room, and the label
-            // under it only says which count it is.
-            style: context.textTheme.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w900,
-              color: isWarning ? scheme.error : scheme.primary,
+    return Semantics(
+      button: entry.onTap != null,
+      label: '${entry.label}: ${entry.count}',
+      excludeSemantics: true,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: entry.onTap,
+          borderRadius: BorderRadius.circular(14.r),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 8.h),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.start,
+              children: [
+                _ToneCount(entry: entry, tileSize: 42.r, fontSize: 24.sp),
+                SizedBox(height: 8.h),
+                Text(
+                  entry.label,
+                  textAlign: TextAlign.center,
+                  style: context.textTheme.bodyMedium?.copyWith(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w500,
+                    color: context.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ),
-          Padding(
-            padding: EdgeInsets.symmetric(vertical: 8.h),
-            child: Divider(
-              height: 1,
-              thickness: 1,
-              indent: 24.w,
-              endIndent: 24.w,
-              color: scheme.outlineVariant.withValues(alpha: 0.8),
-            ),
-          ),
-          Text(
-            label,
-            maxLines: labelMaxLines,
-            textAlign: TextAlign.center,
-            overflow: TextOverflow.ellipsis,
-            style: context.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: scheme.onSurface,
-            ),
-          ),
-        ],
+        ),
       ),
     );
+  }
+}
 
-    if (onTap == null) return card;
+/// The tinted glyph with the count beside it, centred as one unit.
+class _ToneCount extends StatelessWidget {
+  const _ToneCount({required this.entry, required this.tileSize, required this.fontSize});
 
-    // The ink goes *over* the card rather than under it: the card paints its own background and
-    // its own shadow, and a Material underneath would draw a second surface behind both.
-    return Stack(
-      // Tight constraints back onto the card, which a loose `Stack` would otherwise let
-      // collapse to the height of its three lines.
-      fit: StackFit.expand,
+  final BoardEntry entry;
+  final double tileSize;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        card,
-        Positioned.fill(
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(borderRadius: radius, onTap: onTap),
+        ToneIconTile(tone: entry.tone, size: tileSize),
+        SizedBox(width: 8.w),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              entry.count.grouped,
+              textDirection: TextDirection.ltr,
+              maxLines: 1,
+              style: context.textTheme.headlineSmall?.copyWith(
+                fontSize: fontSize,
+                fontWeight: FontWeight.w800,
+                height: 1.1,
+                color: entry.tone.color,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
           ),
         ),
       ],

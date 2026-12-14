@@ -19,6 +19,10 @@ class HomeCubit extends Cubit<HomeState> {
   final GetCurrentUser _getCurrentUser;
   final GetHomeSummary _getHomeSummary;
 
+  /// Which request is the latest. Two pulls in a row can answer out of order; only the newest
+  /// may land, so an older answer never replaces fresher numbers (dashboard.md §10, QA40).
+  int _generation = 0;
+
   /// First load. Shows a skeleton, because there is nothing on screen to keep.
   Future<void> load() async {
     emit(const HomeState.loading());
@@ -45,6 +49,8 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   Future<void> _fetch({HomeLoaded? previous}) async {
+    final generation = ++_generation;
+
     // Started together rather than awaited in turn: the identity and the numbers do not depend
     // on each other, so the screen waits for the slower one instead of for their sum.
     final pendingUser = _getCurrentUser();
@@ -54,8 +60,8 @@ class HomeCubit extends Cubit<HomeState> {
     final summaryResult = await pendingSummary;
 
     // The screen may have been left while the two were in flight; emitting into a closed Cubit
-    // throws.
-    if (isClosed) return;
+    // throws. And a newer request has been sent since: its answer is the one to show.
+    if (isClosed || generation != _generation) return;
 
     // Either both halves arrived or the screen has a failure to report: a card that cannot name
     // who is signed in, or numbers with nobody's name on them, is not worth drawing.

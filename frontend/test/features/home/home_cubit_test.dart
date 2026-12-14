@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/error/failure.dart';
@@ -173,5 +175,41 @@ void main() {
         HomeState.loaded(user: user, summary: summary),
       ],
     );
+
+    test('an older answer arriving after a newer one does not replace it', () async {
+      // Arrange — the first pull is slow, the second is quick.
+      arrangeUser(right(user));
+      arrangeSummary(right(summary));
+      await cubit.load();
+
+      const older = HomeSummary(
+        totalOrders: 1,
+        customersCount: 1,
+        dailyOrders: 1,
+        monthlyOrders: 1,
+      );
+      const newer = HomeSummary(
+        totalOrders: 2,
+        customersCount: 2,
+        dailyOrders: 2,
+        monthlyOrders: 2,
+      );
+      final slow = Completer<Either<Failure, HomeSummary>>();
+      var calls = 0;
+      when(() => homeRepository.summary()).thenAnswer((_) {
+        calls++;
+
+        return calls == 1 ? slow.future : Future.value(right(newer));
+      });
+
+      // Act
+      final first = cubit.refresh();
+      await cubit.refresh();
+      slow.complete(right(older));
+      await first;
+
+      // Assert
+      expect(cubit.state, const HomeState.loaded(user: user, summary: newer));
+    });
   });
 }

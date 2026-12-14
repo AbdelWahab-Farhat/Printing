@@ -20,6 +20,7 @@ import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repo
 import 'package:dayaa/features/employee_wallet/usecases/employee_wallet_usecases.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
+import 'package:dayaa/features/home/presentation/viewmodel/home_layout.dart';
 import 'package:dayaa/features/home/presentation/views/home_page.dart';
 import 'package:dayaa/features/home/presentation/widgets/employee_card.dart';
 import 'package:dayaa/features/home/repositories/home_repository.dart';
@@ -332,7 +333,11 @@ void main() {
           ),
         )
         ..registerFactory<InternalTicketsHomeCubit>(() => tickets)
-        ..registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: GetMyWallet(repository)));
+        ..registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: GetMyWallet(repository)))
+        ..registerLazySingleton<HomeLayout>(
+          () => HomeLayout(sl<Session>()),
+          dispose: (layout) => layout.dispose(),
+        );
 
       await tester.pumpWidget(
         ScreenUtilInit(

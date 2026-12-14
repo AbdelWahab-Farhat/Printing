@@ -22,6 +22,11 @@ abstract class HomeSummary with _$HomeSummary {
     /// adding "بانتظار الطباعة" should be a row from the server, not a release of the app.
     @Default(<OrderStatusCount>[]) List<OrderStatusCount> statuses,
 
+    /// The board's sections, in reading order. Each status names its own in
+    /// [OrderStatusCount.group]. Empty on an API that predates them; the board then draws every
+    /// status under one heading rather than hiding any.
+    @JsonKey(name: 'status_groups') @Default(<StatusGroup>[]) List<StatusGroup> statusGroups,
+
     /// Where the money stands, one row per payment state.
     ///
     /// **A second axis beside [statuses], not a slice of it.** An order can be finished and
@@ -45,6 +50,10 @@ abstract class HomeSummary with _$HomeSummary {
     /// «طلبيات راجعة بانتظار التواصل» — orders in a return whose customer nobody has asked yet.
     /// Same grant and same «null is not your job» as [readyMessage].
     @JsonKey(name: 'return_message') ReadyMessageQueue? returnMessage,
+
+    /// «طلبيات بها نواقص» — open orders with goods still missing, each counted once. Null for a
+    /// reader who cannot open the orders list, like the two queues above.
+    ReadyMessageQueue? shortage,
 
     /// The branch counter's board — «طلب فوري» and its counters (INSTANT-ORDERS-PLAN.md §11).
     /// Null for a reader without `instant_orders.view`, and on an API that predates it.
@@ -94,6 +103,10 @@ abstract class InstantBoard with _$InstantBoard {
 
     /// «استلام مكتب» orders waiting at the employee's own branches.
     @JsonKey(name: 'pickup_count') @Default(0) int pickupCount,
+
+    /// What may be sold at the counter, with each size's list price — the «البيع الفوري» card.
+    /// Empty for a reader who may not sell.
+    @Default(<InstantProduct>[]) List<InstantProduct> products,
   }) = _InstantBoard;
 
   const InstantBoard._();
@@ -102,6 +115,47 @@ abstract class InstantBoard with _$InstantBoard {
 
   /// Whether the «طلب فوري» button can be pressed at all.
   bool get canSell => canCreate && branches.isNotEmpty;
+}
+
+/// A product the counter may sell, as the home card lists it.
+@freezed
+abstract class InstantProduct with _$InstantProduct {
+  const factory InstantProduct({
+    required int id,
+    required String name,
+
+    /// «كجم» or «قطعة» — the unit every price of this product is per.
+    @JsonKey(name: 'unit_label') @Default('') String unitLabel,
+    @Default(<InstantProductVariant>[]) List<InstantProductVariant> variants,
+  }) = _InstantProduct;
+
+  factory InstantProduct.fromJson(Map<String, dynamic> json) => _$InstantProductFromJson(json);
+}
+
+/// One size of an [InstantProduct] and its list price.
+@freezed
+abstract class InstantProductVariant with _$InstantProductVariant {
+  const factory InstantProductVariant({
+    required int id,
+    required String label,
+    @JsonKey(name: 'width_cm') int? widthCm,
+    @JsonKey(name: 'height_cm') int? heightCm,
+
+    /// The price at the smallest quantity, as the server's decimal string. Null while the size
+    /// has no price yet.
+    @JsonKey(name: 'unit_price') String? unitPrice,
+  }) = _InstantProductVariant;
+
+  factory InstantProductVariant.fromJson(Map<String, dynamic> json) =>
+      _$InstantProductVariantFromJson(json);
+}
+
+/// One section of the status board: its key and its Arabic.
+@freezed
+abstract class StatusGroup with _$StatusGroup {
+  const factory StatusGroup({required String key, required String label}) = _StatusGroup;
+
+  factory StatusGroup.fromJson(Map<String, dynamic> json) => _$StatusGroupFromJson(json);
 }
 
 /// A branch by id and name.
@@ -124,6 +178,10 @@ abstract class OrderStatusCount with _$OrderStatusCount {
     required String label,
 
     required int count,
+
+    /// The key of the [StatusGroup] this status is drawn under. Null on the payment and instant
+    /// lists, which have no sections, and on an API that predates them.
+    String? group,
   }) = _OrderStatusCount;
 
   factory OrderStatusCount.fromJson(Map<String, dynamic> json) => _$OrderStatusCountFromJson(json);

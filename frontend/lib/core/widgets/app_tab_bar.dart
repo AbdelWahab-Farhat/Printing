@@ -9,17 +9,22 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// switch on the other — so moving between them read as moving between two apps. Written once,
 /// a change to one is a change to both.
 ///
-/// Reads its controller from the nearest [DefaultTabController], as a bare [TabBar] does.
+/// Reads its controller from the nearest [DefaultTabController], as a bare [TabBar] does,
+/// unless one is passed in [controller].
 class AppTabBar extends StatelessWidget {
-  const AppTabBar({required this.labels, super.key});
+  const AppTabBar({required this.labels, this.controller, super.key});
 
   final List<String> labels;
+
+  /// For a strip whose selection is kept somewhere else, such as the home board's layout.
+  final TabController? controller;
 
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
 
     return TabBar(
+      controller: controller,
       // Sized to the screen rather than scrolling: short words fit, and a bar that can be
       // scrolled hides the tab at its end from anybody who never drags it.
       isScrollable: false,
