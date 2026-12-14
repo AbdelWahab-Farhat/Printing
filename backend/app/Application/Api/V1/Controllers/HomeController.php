@@ -6,6 +6,8 @@ namespace App\Application\Api\V1\Controllers;
 
 use App\Application\Api\V1\Resources\HomeSummaryResource;
 use App\Application\Controller;
+use App\Domain\Catalog\Models\Product;
+use App\Domain\Catalog\Models\ProductVariant;
 use App\Domain\Customer\CustomerService;
 use App\Domain\Delivery\Support\BranchAccess;
 use App\Domain\Identity\Enums\PermissionName;
@@ -15,6 +17,7 @@ use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Enums\OrderType;
 use App\Domain\Order\OrderService;
 use App\Domain\Order\Queries\OrderFilters;
+use App\Domain\Order\Support\InstantSaleEligibility;
 use App\Domain\Settings\SettingsService;
 use App\Support\ResponseTrait;
 use Illuminate\Http\JsonResponse;
@@ -43,6 +46,7 @@ class HomeController extends Controller
         private readonly InvestorService $investors,
         private readonly BranchAccess $branches,
         private readonly SettingsService $settings,
+        private readonly InstantSaleEligibility $instantSale,
     ) {}
 
     /**
@@ -99,6 +103,11 @@ class HomeController extends Controller
             'return_message_count' => $request->user()?->can(PermissionName::ConfirmReadyMessage->value) === true
                 ? $this->orders->count(new OrderFilters(returnMessageSent: false))
                 : null,
+            // «طلبيات بها نواقص» — open orders with goods still missing, each counted once. For
+            // whoever can open the list it leads to; the tap opens it with the same filter.
+            'shortage_count' => $request->user()?->can(PermissionName::ViewOrders->value) === true
+                ? $this->orders->count(new OrderFilters(hasShortage: true))
+                : null,
             // The branch counter's board (INSTANT-ORDERS-PLAN.md §11) — only for whoever reads
             // instant orders, like the boxes above.
             'instant' => $request->user()?->can(PermissionName::ViewInstantOrders->value) === true
@@ -144,6 +153,44 @@ class HomeController extends Controller
                 statuses: [OrderStatus::OfficePickup],
                 cityIds: $everyBranch ? null : $this->branches->assignedIds($user),
             )),
+            // «البيع الفوري» on the home screen: what may be sold and at what price. Only for
+            // whoever may sell, like the picker these come from; no stock, because the card is a
+            // price list and the branch is chosen later, in the order form.
+            'products' => $user->can(PermissionName::CreateInstantOrders->value)
+                ? $this->instantProducts()
+                : [],
         ];
+    }
+
+    /**
+     * The products an instant order may sell, each with its sizes and their list price.
+     *
+     * **The list price is the tier with the smallest quantity**, the price a customer buying
+     * the minimum pays. Larger quantities may cost less per unit; the order form prices those
+     * when the quantity is typed. Null when a size has no tier yet.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function instantProducts(): array
+    {
+        return $this->instantSale->eligibleProducts()
+            ->map(fn (Product $product): array => [
+                'id' => (int) $product->id,
+                'name' => (string) $product->name,
+                'pricing_unit' => $product->pricing_unit->value,
+                'unit_label' => $product->pricing_unit->label(),
+                'variants' => $product->variants
+                    ->map(fn (ProductVariant $variant): array => [
+                        'id' => (int) $variant->id,
+                        'label' => (string) $variant->label,
+                        'width_cm' => $variant->width_cm,
+                        'height_cm' => $variant->height_cm,
+                        'unit_price' => $variant->priceTiers->first()?->unit_price,
+                    ])
+                    ->values()
+                    ->all(),
+            ])
+            ->values()
+            ->all();
     }
 }

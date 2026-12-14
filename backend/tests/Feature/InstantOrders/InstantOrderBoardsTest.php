@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstantOrders;
 
+use App\Domain\Catalog\Models\ProductPriceTier;
 use App\Domain\Customer\Models\Customer;
 use App\Domain\Delivery\Models\City;
 use App\Domain\Identity\Enums\PermissionName;
@@ -173,6 +174,53 @@ class InstantOrderBoardsTest extends TestCase
         // Assert — each board counts its own order, so neither is counted twice.
         $this->assertSame(1, collect($data['statuses'])->firstWhere('status', 'new')['count']);
         $this->assertSame(1, collect($data['instant']['statuses'])->firstWhere('status', 'new')['count']);
+    }
+
+    public function test_the_home_board_lists_what_may_be_sold_with_each_size_s_list_price(): void
+    {
+        // Arrange — a second, larger tier that must not become the size's headline price.
+        $branch = $this->counterBranch();
+        [$product, $variant] = $this->plainProduct(unitPrice: '36', label: 'صغير');
+        $variant->forceFill(['width_cm' => 25, 'height_cm' => 35])->save();
+        ProductPriceTier::factory()->create([
+            'product_variant_id' => $variant->getKey(),
+            'min_quantity' => 50,
+            'unit_price' => '30',
+        ]);
+        $employee = $this->branchEmployee($branch);
+
+        // Act
+        $products = $this->withHeaders($this->headersFor($employee))->getJson('/api/v1/home/summary')
+            ->assertOk()->json('data.instant.products');
+
+        // Assert
+        $this->assertSame([[
+            'id' => $product->id,
+            'name' => 'أكياس شحن',
+            'pricing_unit' => 'kilogram',
+            'unit_label' => 'كجم',
+            'variants' => [[
+                'id' => $variant->id,
+                'label' => 'صغير',
+                'width_cm' => 25,
+                'height_cm' => 35,
+                'unit_price' => '36.000',
+            ]],
+        ]], $products);
+    }
+
+    public function test_the_home_board_lists_no_products_for_whoever_cannot_sell(): void
+    {
+        // Arrange — reads the instant orders, may not take one.
+        $this->plainProduct();
+        $user = User::factory()->create();
+        $user->givePermissionTo(PermissionName::ViewInstantOrders->value);
+
+        // Act + Assert
+        $this->withHeaders($this->headersFor($user))->getJson('/api/v1/home/summary')
+            ->assertOk()
+            ->assertJsonPath('data.instant.can_create', false)
+            ->assertJsonPath('data.instant.products', []);
     }
 
     public function test_the_home_board_is_absent_without_the_instant_grant(): void

@@ -8,7 +8,9 @@ use App\Domain\Customer\Models\Customer;
 use App\Domain\Identity\Enums\PermissionName;
 use App\Domain\Identity\Models\User;
 use App\Domain\Order\Enums\OrderStatus;
+use App\Domain\Order\Enums\OrderStatusGroup;
 use App\Domain\Order\Models\Order;
+use App\Domain\Order\Models\OrderItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Spatie\Permission\Models\Permission;
@@ -234,5 +236,92 @@ class HomeSummaryTest extends TestCase
 
         // Assert
         $response->assertOk()->assertJsonPath('data.total_orders', 1);
+    }
+
+    // ─────────────────────────────── the board's sections ───────────────────────────────
+
+    public function test_each_status_names_its_section_and_the_sections_run_in_reading_order(): void
+    {
+        // Act
+        $data = $this->withHeaders($this->staff())->getJson('/api/v1/home/summary')->assertOk()->json('data');
+
+        // Assert — every status sits in one of the four, and each section is one unbroken run
+        // of rows, so the app can draw a section from the rows that share its key.
+        $this->assertSame(
+            array_map(fn (OrderStatusGroup $g) => ['key' => $g->value, 'label' => $g->label()], OrderStatusGroup::cases()),
+            $data['status_groups'],
+        );
+
+        $runs = [];
+        foreach ($data['statuses'] as $row) {
+            if (end($runs) !== $row['group']) {
+                $runs[] = $row['group'];
+            }
+        }
+        $this->assertSame(array_column($data['status_groups'], 'key'), $runs);
+
+        $groups = collect($data['statuses'])->pluck('group', 'status');
+        $this->assertSame('review', $groups['shortage']);
+        $this->assertSame('production', $groups['ready']);
+        $this->assertSame('delivery', $groups['resend']);
+        $this->assertSame('closing', $groups['settled']);
+    }
+
+    // ─────────────────────────────── «طلبيات بها نواقص» ───────────────────────────────
+
+    /**
+     * @return array<string, string>
+     */
+    private function orderReader(): array
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo(PermissionName::ViewOrders->value);
+
+        return ['Authorization' => 'Bearer '.$user->createToken('test')->plainTextToken];
+    }
+
+    private function orderShortOn(OrderStatus $status, int $shortLines = 1): Order
+    {
+        $order = Order::factory()->status($status)->create();
+
+        foreach (range(1, $shortLines) as $_) {
+            OrderItem::factory()->for($order)->create(['quantity' => 10, 'shortage_quantity' => 4]);
+        }
+
+        return $order;
+    }
+
+    public function test_the_shortage_row_counts_open_orders_with_goods_missing_each_once(): void
+    {
+        // Arrange — two short lines on one order, an order designing while its stock is
+        // awaited, a closed order that still carries its line numbers, and a whole order.
+        $parked = $this->orderShortOn(OrderStatus::Shortage, shortLines: 2);
+        $designing = $this->orderShortOn(OrderStatus::Designing);
+        $this->orderShortOn(OrderStatus::Cancelled);
+        OrderItem::factory()->for(Order::factory()->status(OrderStatus::Shortage)->create())
+            ->create(['quantity' => 10, 'shortage_quantity' => 0]);
+        $headers = $this->orderReader();
+
+        // Act
+        $summary = $this->withHeaders($headers)->getJson('/api/v1/home/summary')->assertOk();
+        $list = $this->withHeaders($headers)->getJson('/api/v1/orders?has_shortage=1')->assertOk();
+
+        // Assert — the number and the list it opens describe the same orders.
+        $summary->assertJsonPath('data.shortage.count', 2)
+            ->assertJsonPath('data.shortage.label', 'طلبيات بها نواقص');
+        $this->assertEqualsCanonicalizing(
+            [$parked->id, $designing->id],
+            collect($list->json('data'))->pluck('id')->all(),
+        );
+    }
+
+    public function test_the_shortage_row_is_absent_for_whoever_cannot_open_the_orders(): void
+    {
+        // Arrange
+        $this->orderShortOn(OrderStatus::Shortage);
+
+        // Act + Assert — absent rather than zero, like the ready and return rows.
+        $this->withHeaders($this->staff())->getJson('/api/v1/home/summary')
+            ->assertOk()->assertJsonMissingPath('data.shortage');
     }
 }
