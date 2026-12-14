@@ -26,12 +26,7 @@ void main() {
   late _MockHomeRepository homeRepository;
   late HomeCubit cubit;
 
-  const user = AuthUser(
-    id: 2,
-    name: 'موظف',
-    phone: '0911000001',
-    employeeCode: '1002',
-  );
+  const user = AuthUser(id: 2, name: 'موظف', phone: '0911000001', employeeCode: '1002');
 
   const summary = HomeSummary(
     totalOrders: 9651,
@@ -72,10 +67,7 @@ void main() {
       // Act
       act: (cubit) => cubit.load(),
       // Assert
-      expect: () => const [
-        HomeState.loading(),
-        HomeState.loaded(user: user, summary: summary),
-      ],
+      expect: () => const [HomeState.loading(), HomeState.loaded(user: user, summary: summary)],
     );
 
     blocTest<HomeCubit, HomeState>(
@@ -150,12 +142,59 @@ void main() {
         arrangeSummary(left(const Failure.network(message: 'لا يوجد اتصال')));
         await cubit.refresh();
       },
-      // Assert — it comes back to the numbers it already had, never to an error page.
+      // Assert — it comes back to the numbers it already had, never to an error page, and
+      // carries why so the screen can offer a retry (QA28).
       expect: () => const [
         HomeState.loading(),
         HomeState.loaded(user: user, summary: summary),
         HomeState.loaded(user: user, summary: summary, isRefreshing: true),
-        HomeState.loaded(user: user, summary: summary),
+        HomeState.loaded(
+          user: user,
+          summary: summary,
+          refreshError: Failure.network(message: 'لا يوجد اتصال'),
+        ),
+      ],
+    );
+
+    blocTest<HomeCubit, HomeState>(
+      'the next attempt clears the error, and a successful one brings the new numbers',
+      setUp: () {
+        // Arrange
+        arrangeUser(right(user));
+        arrangeSummary(left(const Failure.network(message: 'لا يوجد اتصال')));
+      },
+      build: () => cubit,
+      seed: () => const HomeState.loaded(
+        user: user,
+        summary: summary,
+        refreshError: Failure.network(message: 'قديم'),
+      ),
+      // Act
+      act: (cubit) async {
+        arrangeSummary(right(_fresher));
+        await cubit.refresh();
+      },
+      // Assert — the retry runs without the old error showing, then lands clean.
+      expect: () => const [
+        HomeState.loaded(user: user, summary: summary, isRefreshing: true),
+        HomeState.loaded(user: user, summary: _fresher),
+      ],
+    );
+
+    blocTest<HomeCubit, HomeState>(
+      'a first load that fails is still a failure page: there is nothing to keep',
+      setUp: () {
+        // Arrange
+        arrangeUser(right(user));
+        arrangeSummary(left(const Failure.network(message: 'لا يوجد اتصال')));
+      },
+      build: () => cubit,
+      // Act
+      act: (cubit) => cubit.refresh(),
+      // Assert
+      expect: () => const [
+        HomeState.loading(),
+        HomeState.failure(Failure.network(message: 'لا يوجد اتصال')),
       ],
     );
 
@@ -170,10 +209,7 @@ void main() {
       // Act
       act: (cubit) => cubit.refresh(),
       // Assert
-      expect: () => const [
-        HomeState.loading(),
-        HomeState.loaded(user: user, summary: summary),
-      ],
+      expect: () => const [HomeState.loading(), HomeState.loaded(user: user, summary: summary)],
     );
 
     test('an older answer arriving after a newer one does not replace it', () async {
@@ -213,3 +249,11 @@ void main() {
     });
   });
 }
+
+const _fresher = HomeSummary(
+  totalOrders: 9652,
+  customersCount: 8041,
+  dailyOrders: 6,
+  monthlyOrders: 35,
+  statuses: [OrderStatusCount(status: 'new', label: 'الجديدة', count: 73)],
+);

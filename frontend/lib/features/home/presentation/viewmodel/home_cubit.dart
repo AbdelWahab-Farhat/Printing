@@ -29,17 +29,18 @@ class HomeCubit extends Cubit<HomeState> {
     await _fetch();
   }
 
-  /// Pull to refresh. Whatever is on screen stays there while the request runs, and survives
-  /// its failure — throwing away a working screen because a refresh timed out is the worst of
-  /// the available answers.
+  /// Pull to refresh, a retry, or the way back to the screen. Whatever is on screen stays there
+  /// while the request runs, and survives its failure — throwing away a working screen because
+  /// a refresh timed out is the worst of the available answers. The failure is kept beside the
+  /// old numbers instead, so the screen can say they may be stale.
   Future<void> refresh() async {
     if (state case final HomeLoaded loaded) {
       // Captured *before* the refreshing flag goes up: passing the current state instead would
       // hand `_fetch` the spinner state as its fallback, and a failed refresh would leave the
       // screen refreshing forever.
-      final lastGood = loaded.copyWith(isRefreshing: false);
+      final lastGood = loaded.copyWith(isRefreshing: false, refreshError: null);
 
-      emit(loaded.copyWith(isRefreshing: true));
+      emit(loaded.copyWith(isRefreshing: true, refreshError: null));
       await _fetch(previous: lastGood);
 
       return;
@@ -72,8 +73,8 @@ class HomeCubit extends Cubit<HomeState> {
     emit(
       result.fold(
         // A refresh that fails leaves the last good screen up rather than replacing real
-        // numbers with an error page.
-        (failure) => previous ?? HomeState.failure(failure),
+        // numbers with an error page, and says why beside them.
+        (failure) => previous?.copyWith(refreshError: failure) ?? HomeState.failure(failure),
         (loaded) => loaded,
       ),
     );

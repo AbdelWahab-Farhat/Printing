@@ -1,9 +1,11 @@
 import 'package:dayaa/core/di/injector.dart';
+import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/permissions/app_permission.dart';
 import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
+import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/customers/presentation/widgets/customer_picker_sheet.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/my_wallet_row.dart';
@@ -62,8 +64,84 @@ class HomePage extends StatelessWidget {
   }
 }
 
-class _HomeView extends StatelessWidget {
+class _HomeView extends StatefulWidget {
   const _HomeView();
+
+  @override
+  State<_HomeView> createState() => _HomeViewState();
+
+  /// Whether this reader is handed follow-up tasks: holds the work grant and is not an
+  /// administrator — who passes every check but is never given tasks, and would only ever see
+  /// the box at zero.
+  static bool get getsFollowupTasks {
+    final session = sl<Session>();
+
+    return session.can(AppPermission.workCustomerFollowups) && !session.isAdmin;
+  }
+}
+
+class _HomeViewState extends State<_HomeView> {
+  GoRouter? _router;
+
+  /// Whether the home screen was the page in front at the last route change.
+  bool _wasInFront = true;
+
+  /// A pull is running: [RefreshIndicator] draws its own spinner, so the slim bar stays away.
+  bool _pulling = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // `maybeOf`: a test may build the screen without a router, and then there is no way back
+    // to watch for.
+    final router = GoRouter.maybeOf(context);
+    if (identical(router, _router)) return;
+
+    _router?.routerDelegate.removeListener(_onRouteChanged);
+    _router = router?..routerDelegate.addListener(_onRouteChanged);
+    if (router != null) _wasInFront = _isInFront(router);
+  }
+
+  @override
+  void dispose() {
+    _router?.routerDelegate.removeListener(_onRouteChanged);
+    super.dispose();
+  }
+
+  /// Read from the route information, not the delegate's match list: a `push` leaves the
+  /// match list's own location on the page underneath, so `/` would still read as in front
+  /// with a list open over it.
+  static bool _isInFront(GoRouter router) =>
+      router.routeInformationProvider.value.uri.path == Routes.home;
+
+  /// Reads the numbers again whenever the screen comes back to the front — from a list it
+  /// opened, a form, the orders tab or a page from the menu — because whatever was done there
+  /// may have moved an order between the cards (dashboard.md §10, QA43). Quietly: the old
+  /// numbers stay up until the new ones land, and the folds are not touched.
+  void _onRouteChanged() {
+    final router = _router;
+    if (router == null || !mounted) return;
+
+    final inFront = _isInFront(router);
+    final cameBack = inFront && !_wasInFront;
+    _wasInFront = inFront;
+
+    if (cameBack) context.read<HomeCubit>().refresh();
+  }
+
+  Future<void> _pull() async {
+    setState(() => _pulling = true);
+    try {
+      await Future.wait([
+        context.read<HomeCubit>().refresh(),
+        context.read<InternalTicketsHomeCubit>().load(),
+        context.read<MyWalletCubit>().load(),
+        if (_HomeView.getsFollowupTasks) context.read<FollowupTodayCubit>().load(),
+      ]);
+    } finally {
+      if (mounted) setState(() => _pulling = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -74,95 +152,105 @@ class _HomeView extends StatelessWidget {
           message: failure.message,
           onRetry: context.read<HomeCubit>().load,
         ),
-        HomeLoaded(:final user, :final summary) => RefreshIndicator(
-          onRefresh: () => Future.wait([
-            context.read<HomeCubit>().refresh(),
-            context.read<InternalTicketsHomeCubit>().load(),
-            context.read<MyWalletCubit>().load(),
-            if (_showsFollowups) context.read<FollowupTodayCubit>().load(),
-          ]),
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
-            children: [
-              // ما ينتظر ردّي من تذاكر الموظفين على البطاقة نفسها، كبطاقة بريمولا — طلبُ المالك
-              // ٢٠٢٦-١٠-٢٣. يُردّ من مكانه بلا فتح المحادثة، وبلا عدّادات.
-              EmployeeCard(
-                user: user,
-                // الجرسُ بجانب الدور، لا في الشريط — كبطاقة بريمولا.
-                action: const NotificationBell(onCard: true),
-                // سطرُ «محفظتي» تحت رأس البطاقة وفوق التذاكر — الخيار «أ»، ٢٠٢٦-١١-٠٦.
-                bottom: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    SizedBox(height: 14.h),
-                    const MyWalletRow(),
-                    const InternalTicketsCardSection(),
-                  ],
-                ),
+        HomeLoaded(:final user, :final summary, :final isRefreshing, :final refreshError) => Stack(
+          children: [
+            RefreshIndicator(
+              onRefresh: _pull,
+              child: _content(context, user, summary, refreshError),
+            ),
+            // A later refresh that the reader did not pull for (a retry, the way back to the
+            // screen) shows as a slim bar over the top edge, and blocks nothing underneath.
+            if (isRefreshing && !_pulling)
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: LinearProgressIndicator(minHeight: 2, semanticsLabel: 'جارٍ تحديث الأرقام'),
               ),
-              SizedBox(height: 20.h),
-              if (_actionsFor(context) case final actions when actions.isNotEmpty) ...[
-                QuickActions(actions: actions),
-                SizedBox(height: 20.h),
-              ],
-              // The branch counter's board (INSTANT-ORDERS-PLAN.md §11): the search, then
-              // «البيع الفوري» for whoever may sell, and — for counter staff only — the instant
-              // counters. Whoever also runs the workshop reads those counters in the «الطلبات
-              // الفورية» tab further down. Absent for anybody without the instant grant.
-              if (summary.instant case final board?) ...[
-                _OrderSearchBox(onTap: () => context.go(Routes.orders)),
-                SizedBox(height: 16.h),
-                if (board.canCreate) ...[
-                  InstantSaleCard(
-                    board: board,
-                    onNewOrder: () => context.push(Routes.newInstantOrder),
-                  ),
-                  SizedBox(height: 24.h),
-                ],
-                if (_isCounterOnly(summary)) ...[
-                  OrderStatusBoard(
-                    statuses: const [],
-                    statusGroups: const [],
-                    instant: board,
-                    instantOnly: true,
-                    onOpenStatus: (status) => _openInstantOrders(context, status),
-                    onOpenInstantStatus: (status) => _openInstantOrders(context, status),
-                    onOpenLate: () => _openLateOrders(context),
-                  ),
-                  SizedBox(height: 24.h),
-                ],
-                if (!board.canCreate && !_isCounterOnly(summary)) SizedBox(height: 8.h),
-              ],
-              // Counter staff never get the shop boards below, so their follow-up box closes the
-              // counter layout instead of sitting above «تحتاج إلى متابعة».
-              if (_isCounterOnly(summary) && _showsFollowups) ...[
-                FollowupHomeBox(onOpen: () => _openFollowups(context)),
-                SizedBox(height: 24.h),
-              ],
-              // **The counter layout ends there** (§11): an employee who sells but does not run
-              // the workshop has no use for the shop-wide boards below — and hiding them hides
-              // no order, the search still finds every one.
-              if (!_isCounterOnly(summary)) ..._shopBoards(context, summary),
-            ],
-          ),
+          ],
         ),
       },
     );
   }
 
-  /// Whether this reader gets a daily follow-up list — and so has the box and its Cubit.
-  bool get _showsFollowups => getsFollowupTasks;
-
-  /// Whether this reader is handed follow-up tasks: holds the work grant and is not an
-  /// administrator — who passes every check but is never given tasks, and would only ever see
-  /// the box at zero.
-  static bool get getsFollowupTasks {
-    final session = sl<Session>();
-
-    return session.can(AppPermission.workCustomerFollowups) && !session.isAdmin;
+  Widget _content(BuildContext context, AuthUser user, HomeSummary summary, Failure? error) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(16.w, 16.h, 16.w, 24.h),
+      children: [
+        // The last refresh failed: the numbers below are the previous ones, kept rather
+        // than zeroed, and this says so with a way to try again (QA28).
+        if (error != null) ...[
+          _RefreshErrorBanner(message: error.message, onRetry: context.read<HomeCubit>().refresh),
+          SizedBox(height: 16.h),
+        ],
+        // ما ينتظر ردّي من تذاكر الموظفين على البطاقة نفسها، كبطاقة بريمولا — طلبُ المالك
+        // ٢٠٢٦-١٠-٢٣. يُردّ من مكانه بلا فتح المحادثة، وبلا عدّادات.
+        EmployeeCard(
+          user: user,
+          // الجرسُ بجانب الدور، لا في الشريط — كبطاقة بريمولا.
+          action: const NotificationBell(onCard: true),
+          // سطرُ «محفظتي» تحت رأس البطاقة وفوق التذاكر — الخيار «أ»، ٢٠٢٦-١١-٠٦.
+          bottom: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(height: 14.h),
+              const MyWalletRow(),
+              const InternalTicketsCardSection(),
+            ],
+          ),
+        ),
+        SizedBox(height: 20.h),
+        if (_actionsFor(context) case final actions when actions.isNotEmpty) ...[
+          QuickActions(actions: actions),
+          SizedBox(height: 20.h),
+        ],
+        // The search, after the shortcuts (dashboard.md §2 item 4): for whoever may read
+        // orders, and for counter staff, whose search reads every order (§11).
+        if (summary.instant != null || sl<Session>().can(AppPermission.viewOrders)) ...[
+          _OrderSearchBox(onTap: () => context.go(Routes.orders)),
+          SizedBox(height: summary.instant == null ? 24.h : 16.h),
+        ],
+        // The branch counter's board (INSTANT-ORDERS-PLAN.md §11): «البيع الفوري» for whoever
+        // may sell, and — for counter staff only — the instant counters. Whoever also runs the
+        // workshop reads those counters in the «الطلبات الفورية» tab further down. Absent for
+        // anybody without the instant grant.
+        if (summary.instant case final board?) ...[
+          if (board.canCreate) ...[
+            InstantSaleCard(board: board, onNewOrder: () => context.push(Routes.newInstantOrder)),
+            SizedBox(height: 24.h),
+          ],
+          if (_isCounterOnly(summary)) ...[
+            OrderStatusBoard(
+              statuses: const [],
+              statusGroups: const [],
+              instant: board,
+              instantOnly: true,
+              onOpenStatus: (status) => _openInstantOrders(context, status),
+              onOpenInstantStatus: (status) => _openInstantOrders(context, status),
+              onOpenLate: () => _openLateOrders(context),
+            ),
+            SizedBox(height: 24.h),
+          ],
+          if (!board.canCreate && !_isCounterOnly(summary)) SizedBox(height: 8.h),
+        ],
+        // Counter staff never get the shop boards below, so their follow-up box closes the
+        // counter layout instead of sitting above «تحتاج إلى متابعة».
+        if (_isCounterOnly(summary) && _showsFollowups) ...[
+          FollowupHomeBox(onOpen: () => _openFollowups(context)),
+          SizedBox(height: 24.h),
+        ],
+        // **The counter layout ends there** (§11): an employee who sells but does not run
+        // the workshop has no use for the shop-wide boards below — and hiding them hides
+        // no order, the search still finds every one.
+        if (!_isCounterOnly(summary)) ..._shopBoards(context, summary),
+      ],
+    );
   }
+
+  /// Whether this reader gets a daily follow-up list — and so has the box and its Cubit.
+  bool get _showsFollowups => _HomeView.getsFollowupTasks;
 
   /// Opens «مهام اليوم», and reads the box again on the way back: calls made there change it.
   Future<void> _openFollowups(BuildContext context) async {
@@ -197,71 +285,69 @@ class _HomeView extends StatelessWidget {
     );
 
     return [
-              SummaryTiles(
-                summary: summary,
-                // Two of these switch tabs and two open a screen, and the difference is what
-                // the number means: «الطلبات الكلية» *is* the orders tab, while «طلبات اليوم»
-                // is a question the tab has no way to ask.
-                onAllOrders: () => context.go(Routes.orders),
-                onCustomers: () => context.go(Routes.customers),
-                onDay: () => _openOrders(
-                  context,
-                  OrdersFilter(title: 'طلبات اليوم', from: _today, to: _today),
-                ),
-                onMonth: () => _openOrders(
-                  context,
-                  OrdersFilter(title: 'طلبات هذا الشهر', from: _firstOfMonth, to: _today),
-                ),
-              ),
-              SizedBox(height: 24.h),
-              // «متابعة العملاء» — the caller's own calls for today (CUSTOMER-FOLLOWUP-PLAN.md),
-              // first among the queues to work through: the owner's choice of 2026-12-14.
-              if (_showsFollowups) ...[
-                FollowupHomeBox(onOpen: () => _openFollowups(context)),
-                SizedBox(height: alerts.hasRows ? 16.h : 24.h),
-              ],
-              // «تحتاج إلى متابعة» (dashboard.md §4): the three queues somebody works through,
-              // above the two boards that split every order along their axes.
-              if (alerts.hasRows) ...[alerts, SizedBox(height: 24.h)],
-              // **The money first, above the statuses.** It sat under fourteen status cards to
-              // begin with, which meant the question the shop opens this screen to ask — «كم
-              // طلبية لم تُدفع» — was two screens of scrolling away. Three cards ahead of
-              // fourteen also reads better than the other way round.
-              //
-              // **Its own board, not three more status cards**, because the two axes cross: an
-              // order can be finished and unpaid, or paid before it is printed, so this is
-              // unanswerable from the statuses however they are arranged.
-              PaymentBoard(
-                payments: summary.payments,
-                onOpen: (payment) => _openOrders(
-                  context,
-                  // The *payment* axis, so a card reading «غير مدفوعة ١٢» opens every unpaid
-                  // order whatever stage each is at — which is what the number counted.
-                  OrdersFilter(title: payment.label, paymentStatuses: [payment.status]),
-                ),
-                // «مراجعة وتسوية الدفعات» بجانب حالات الدفع — قرار صاحب العمل ٢٠٢٦-١٠-٠٨، بدل
-                // القائمة الجانبية. لمن يراجع أو يسوّي، فالصفحة تُري كلَّ واحدٍ تبويباته.
-                onReviewAndSettle:
-                    sl<Session>().can(AppPermission.reviewOrderPayments) ||
-                        sl<Session>().can(AppPermission.settleOrderPayments)
-                    ? () => context.push(Routes.paymentSettlement)
-                    : null,
-              ),
-              SizedBox(height: 24.h),
-              OrderStatusBoard(
-                statuses: summary.statuses,
-                statusGroups: summary.statusGroups,
-                instant: summary.instant,
-                // The card's own word travels with it: this app holds no table of status names,
-                // so the title of the screen it opens can only come from the card that opened it.
-                // `normal`, because that is what the server counted the card from.
-                onOpenStatus: (status) => _openOrders(
-                  context,
-                  OrdersFilter(title: status.label, statuses: [status.status], orderType: 'normal'),
-                ),
-                onOpenInstantStatus: (status) => _openInstantOrders(context, status),
-                onOpenLate: () => _openLateOrders(context),
-              ),
+      SummaryTiles(
+        summary: summary,
+        // Two of these switch tabs and two open a screen, and the difference is what
+        // the number means: «الطلبات الكلية» *is* the orders tab, while «طلبات اليوم»
+        // is a question the tab has no way to ask.
+        onAllOrders: () => context.go(Routes.orders),
+        onCustomers: () => context.go(Routes.customers),
+        onDay: () =>
+            _openOrders(context, OrdersFilter(title: 'طلبات اليوم', from: _today, to: _today)),
+        onMonth: () => _openOrders(
+          context,
+          OrdersFilter(title: 'طلبات هذا الشهر', from: _firstOfMonth, to: _today),
+        ),
+      ),
+      SizedBox(height: 24.h),
+      // «متابعة العملاء» — the caller's own calls for today (CUSTOMER-FOLLOWUP-PLAN.md),
+      // first among the queues to work through: the owner's choice of 2026-12-14.
+      if (_showsFollowups) ...[
+        FollowupHomeBox(onOpen: () => _openFollowups(context)),
+        SizedBox(height: alerts.hasRows ? 16.h : 24.h),
+      ],
+      // «تحتاج إلى متابعة» (dashboard.md §4): the three queues somebody works through,
+      // above the two boards that split every order along their axes.
+      if (alerts.hasRows) ...[alerts, SizedBox(height: 24.h)],
+      // **The money first, above the statuses.** It sat under fourteen status cards to
+      // begin with, which meant the question the shop opens this screen to ask — «كم
+      // طلبية لم تُدفع» — was two screens of scrolling away. Three cards ahead of
+      // fourteen also reads better than the other way round.
+      //
+      // **Its own board, not three more status cards**, because the two axes cross: an
+      // order can be finished and unpaid, or paid before it is printed, so this is
+      // unanswerable from the statuses however they are arranged.
+      PaymentBoard(
+        payments: summary.payments,
+        onOpen: (payment) => _openOrders(
+          context,
+          // The *payment* axis, so a card reading «غير مدفوعة ١٢» opens every unpaid
+          // order whatever stage each is at — which is what the number counted.
+          OrdersFilter(title: payment.label, paymentStatuses: [payment.status]),
+        ),
+        // «مراجعة وتسوية الدفعات» بجانب حالات الدفع — قرار صاحب العمل ٢٠٢٦-١٠-٠٨، بدل
+        // القائمة الجانبية. لمن يراجع أو يسوّي، فالصفحة تُري كلَّ واحدٍ تبويباته.
+        onReviewAndSettle:
+            sl<Session>().can(AppPermission.reviewOrderPayments) ||
+                sl<Session>().can(AppPermission.settleOrderPayments)
+            ? () => context.push(Routes.paymentSettlement)
+            : null,
+      ),
+      SizedBox(height: 24.h),
+      OrderStatusBoard(
+        statuses: summary.statuses,
+        statusGroups: summary.statusGroups,
+        instant: summary.instant,
+        // The card's own word travels with it: this app holds no table of status names,
+        // so the title of the screen it opens can only come from the card that opened it.
+        // `normal`, because that is what the server counted the card from.
+        onOpenStatus: (status) => _openOrders(
+          context,
+          OrdersFilter(title: status.label, statuses: [status.status], orderType: 'normal'),
+        ),
+        onOpenInstantStatus: (status) => _openInstantOrders(context, status),
+        onOpenLate: () => _openLateOrders(context),
+      ),
     ];
   }
 
@@ -274,10 +360,8 @@ class _HomeView extends StatelessWidget {
     ),
   );
 
-  void _openLateOrders(BuildContext context) => _openOrders(
-    context,
-    const OrdersFilter(title: 'طلبات فورية متأخرة', isLate: true),
-  );
+  void _openLateOrders(BuildContext context) =>
+      _openOrders(context, const OrdersFilter(title: 'طلبات فورية متأخرة', isLate: true));
 
   void _openOrders(BuildContext context, OrdersFilter filter) {
     // Pushed over the shell rather than switching to the orders tab: this screen shows exactly
@@ -377,12 +461,11 @@ class _OrderSearchBox extends StatelessWidget {
             children: [
               Icon(AppIcons.search, color: scheme.onSurfaceVariant),
               SizedBox(width: 10.w),
-              // Flexible, so a large text size ends the hint in «…» instead of past the box.
+              // Expanded, so a large text size wraps the hint inside the box rather than
+              // cutting it or running past the edge (dashboard.md §8).
               Expanded(
                 child: Text(
                   'البحث عن طلب: الكود أو الهاتف',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: context.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ),
@@ -454,6 +537,61 @@ class _SkeletonBox extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.colorScheme.surfaceContainerHigh.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+}
+
+/// «تعذّر تحديث الأرقام» over numbers that are still the previous ones, with a retry.
+///
+/// Inline and small rather than a page or a dialog: the board under it is still worth reading,
+/// it is only possibly behind.
+class _RefreshErrorBanner extends StatelessWidget {
+  const _RefreshErrorBanner({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+
+    return Material(
+      color: scheme.errorContainer,
+      borderRadius: BorderRadius.circular(16.r),
+      child: Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(14.w, 10.h, 6.w, 10.h),
+        child: Row(
+          children: [
+            Icon(AppIcons.error, color: scheme.onErrorContainer),
+            SizedBox(width: 10.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'تعذّر تحديث الأرقام، المعروض هو آخر تحديث',
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onErrorContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  // The server's own Arabic, which usually says what went wrong.
+                  Text(
+                    message,
+                    style: context.textTheme.bodySmall?.copyWith(color: scheme.onErrorContainer),
+                  ),
+                ],
+              ),
+            ),
+            TextButton(
+              onPressed: onRetry,
+              style: TextButton.styleFrom(foregroundColor: scheme.onErrorContainer),
+              child: const Text('إعادة المحاولة'),
+            ),
+          ],
+        ),
       ),
     );
   }

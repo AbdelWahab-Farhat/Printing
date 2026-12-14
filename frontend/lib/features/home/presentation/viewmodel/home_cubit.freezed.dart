@@ -126,12 +126,12 @@ return failure(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( AuthUser user,  HomeSummary summary,  bool isRefreshing)?  loaded,TResult Function( Failure failure)?  failure,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  loading,TResult Function( AuthUser user,  HomeSummary summary,  bool isRefreshing,  Failure? refreshError)?  loaded,TResult Function( Failure failure)?  failure,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case HomeInitial() when initial != null:
 return initial();case HomeLoading() when loading != null:
 return loading();case HomeLoaded() when loaded != null:
-return loaded(_that.user,_that.summary,_that.isRefreshing);case HomeFailure() when failure != null:
+return loaded(_that.user,_that.summary,_that.isRefreshing,_that.refreshError);case HomeFailure() when failure != null:
 return failure(_that.failure);case _:
   return orElse();
 
@@ -150,12 +150,12 @@ return failure(_that.failure);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( AuthUser user,  HomeSummary summary,  bool isRefreshing)  loaded,required TResult Function( Failure failure)  failure,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  loading,required TResult Function( AuthUser user,  HomeSummary summary,  bool isRefreshing,  Failure? refreshError)  loaded,required TResult Function( Failure failure)  failure,}) {final _that = this;
 switch (_that) {
 case HomeInitial():
 return initial();case HomeLoading():
 return loading();case HomeLoaded():
-return loaded(_that.user,_that.summary,_that.isRefreshing);case HomeFailure():
+return loaded(_that.user,_that.summary,_that.isRefreshing,_that.refreshError);case HomeFailure():
 return failure(_that.failure);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -170,12 +170,12 @@ return failure(_that.failure);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( AuthUser user,  HomeSummary summary,  bool isRefreshing)?  loaded,TResult? Function( Failure failure)?  failure,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  loading,TResult? Function( AuthUser user,  HomeSummary summary,  bool isRefreshing,  Failure? refreshError)?  loaded,TResult? Function( Failure failure)?  failure,}) {final _that = this;
 switch (_that) {
 case HomeInitial() when initial != null:
 return initial();case HomeLoading() when loading != null:
 return loading();case HomeLoaded() when loaded != null:
-return loaded(_that.user,_that.summary,_that.isRefreshing);case HomeFailure() when failure != null:
+return loaded(_that.user,_that.summary,_that.isRefreshing,_that.refreshError);case HomeFailure() when failure != null:
 return failure(_that.failure);case _:
   return null;
 
@@ -252,7 +252,7 @@ String toString() {
 
 
 class HomeLoaded implements HomeState {
-  const HomeLoaded({required this.user, required this.summary, this.isRefreshing = false});
+  const HomeLoaded({required this.user, required this.summary, this.isRefreshing = false, this.refreshError});
   
 
  final  AuthUser user;
@@ -260,6 +260,10 @@ class HomeLoaded implements HomeState {
 /// A refresh is running over numbers that are already on screen. Part of `loaded` rather
 /// than a case of its own, precisely because the screen keeps rendering throughout.
 @JsonKey() final  bool isRefreshing;
+/// Why the last refresh failed, while the numbers from before it stay on screen. Cleared by
+/// the next attempt: the screen says so and offers a retry instead of zeroing anything
+/// (dashboard.md §10, QA28).
+ final  Failure? refreshError;
 
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
@@ -271,18 +275,18 @@ $HomeLoadedCopyWith<HomeLoaded> get copyWith => _$HomeLoadedCopyWithImpl<HomeLoa
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeLoaded&&(identical(other.user, user) || other.user == user)&&(identical(other.summary, summary) || other.summary == summary)&&(identical(other.isRefreshing, isRefreshing) || other.isRefreshing == isRefreshing));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeLoaded&&(identical(other.user, user) || other.user == user)&&(identical(other.summary, summary) || other.summary == summary)&&(identical(other.isRefreshing, isRefreshing) || other.isRefreshing == isRefreshing)&&(identical(other.refreshError, refreshError) || other.refreshError == refreshError));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,user,summary,isRefreshing);
+    return Object.hash(runtimeType,user,summary,isRefreshing,refreshError);
 }
 
 @override
 String toString() {
-    return 'HomeState.loaded(user: $user, summary: $summary, isRefreshing: $isRefreshing)';
+    return 'HomeState.loaded(user: $user, summary: $summary, isRefreshing: $isRefreshing, refreshError: $refreshError)';
 }
 
 
@@ -293,11 +297,11 @@ abstract mixin class $HomeLoadedCopyWith<$Res> implements $HomeStateCopyWith<$Re
   factory $HomeLoadedCopyWith(HomeLoaded value, $Res Function(HomeLoaded) _then) = _$HomeLoadedCopyWithImpl;
 @useResult
 $Res call({
- AuthUser user, HomeSummary summary, bool isRefreshing
+ AuthUser user, HomeSummary summary, bool isRefreshing, Failure? refreshError
 });
 
 
-$AuthUserCopyWith<$Res> get user;$HomeSummaryCopyWith<$Res> get summary;
+$AuthUserCopyWith<$Res> get user;$HomeSummaryCopyWith<$Res> get summary;$FailureCopyWith<$Res>? get refreshError;
 
 }
 /// @nodoc
@@ -310,12 +314,13 @@ class _$HomeLoadedCopyWithImpl<$Res>
 
 /// Create a copy of HomeState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? user = null,Object? summary = null,Object? isRefreshing = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? user = null,Object? summary = null,Object? isRefreshing = null,Object? refreshError = freezed,}) {
   return _then(HomeLoaded(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as AuthUser,summary: null == summary ? _self.summary : summary // ignore: cast_nullable_to_non_nullable
 as HomeSummary,isRefreshing: null == isRefreshing ? _self.isRefreshing : isRefreshing // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,refreshError: freezed == refreshError ? _self.refreshError : refreshError // ignore: cast_nullable_to_non_nullable
+as Failure?,
   ));
 }
 
@@ -336,6 +341,18 @@ $HomeSummaryCopyWith<$Res> get summary {
   
   return $HomeSummaryCopyWith<$Res>(_self.summary, (value) {
     return _then(_self.copyWith(summary: value));
+  });
+}/// Create a copy of HomeState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$FailureCopyWith<$Res>? get refreshError {
+    if (_self.refreshError == null) {
+    return null;
+  }
+
+  return $FailureCopyWith<$Res>(_self.refreshError!, (value) {
+    return _then(_self.copyWith(refreshError: value));
   });
 }
 }

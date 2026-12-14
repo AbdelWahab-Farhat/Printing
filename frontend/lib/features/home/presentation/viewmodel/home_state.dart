@@ -19,6 +19,11 @@ sealed class HomeState with _$HomeState {
     /// A refresh is running over numbers that are already on screen. Part of `loaded` rather
     /// than a case of its own, precisely because the screen keeps rendering throughout.
     @Default(false) bool isRefreshing,
+
+    /// Why the last refresh failed, while the numbers from before it stay on screen. Cleared by
+    /// the next attempt: the screen says so and offers a retry instead of zeroing anything
+    /// (dashboard.md §10, QA28).
+    Failure? refreshError,
   }) = HomeLoaded;
 
   const factory HomeState.failure(Failure failure) = HomeFailure;
