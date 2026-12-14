@@ -113,6 +113,8 @@ class OrderStatusBoard extends StatelessWidget {
                   child: Text(
                     instantOnly ? 'الطلبات الفورية' : 'حالات الطلبات',
                     style: context.textTheme.titleLarge?.copyWith(
+                      // A section heading, 16–18sp (dashboard.md §8).
+                      fontSize: 18.sp,
                       fontWeight: FontWeight.w800,
                       color: context.colorScheme.onSurface,
                     ),
@@ -331,8 +333,8 @@ class _ModeButton extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(12.r),
           child: SizedBox(
-            width: 48.r,
-            height: 44.r,
+            width: atLeast(48.r, kBoardMinTouch),
+            height: atLeast(44.r, kBoardMinTouch),
             child: Icon(
               icon,
               size: 22.r,
@@ -466,11 +468,12 @@ class StatusDetailCard extends StatelessWidget {
                       children: [
                         _ToneCount(entry: entry, tileSize: 46.r, fontSize: 28.sp),
                         SizedBox(height: 10.h),
-                        Text(
+                        WordSafeLabel(
                           entry.label,
-                          textAlign: TextAlign.center,
+                          // The card's padding either side and its border.
+                          inset: 2 * 10.w + 2,
                           style: context.textTheme.bodyLarge?.copyWith(
-                            fontSize: 15.sp,
+                            fontSize: atLeast(15.sp, kBoardMinLabel),
                             fontWeight: FontWeight.w600,
                             color: scheme.onSurface,
                           ),
@@ -513,11 +516,12 @@ class StatusCompactCell extends StatelessWidget {
               children: [
                 _ToneCount(entry: entry, tileSize: 42.r, fontSize: 24.sp),
                 SizedBox(height: 8.h),
-                Text(
+                WordSafeLabel(
                   entry.label,
-                  textAlign: TextAlign.center,
+                  // The cell's padding either side.
+                  inset: 2 * 2.w,
                   style: context.textTheme.bodyMedium?.copyWith(
-                    fontSize: 14.sp,
+                    fontSize: atLeast(14.sp, kBoardMinLabel),
                     fontWeight: FontWeight.w500,
                     color: context.colorScheme.onSurfaceVariant,
                   ),

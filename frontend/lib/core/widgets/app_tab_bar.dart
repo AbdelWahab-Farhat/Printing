@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -34,7 +36,16 @@ class AppTabBar extends StatelessWidget {
       unselectedLabelColor: scheme.onSurfaceVariant,
       labelStyle: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800),
       unselectedLabelStyle: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-      tabs: [for (final label in labels) Tab(height: 44.h, text: label)],
+      // Never under 44 logical pixels, which a scaled 44 is on a phone smaller than the design,
+      // and taller with the reader's text size, so an enlarged label wraps onto a second line
+      // instead of fading out at the tab's edge (dashboard.md §8, QA34).
+      tabs: [
+        for (final label in labels)
+          Tab(
+            height: math.max(44.h, 44) * MediaQuery.textScalerOf(context).scale(1).clamp(1, 2),
+            child: Text(label, textAlign: TextAlign.center, maxLines: 2),
+          ),
+      ],
     );
   }
 }

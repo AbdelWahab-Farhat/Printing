@@ -1,8 +1,87 @@
+import 'dart:math' as math;
+
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/features/home/presentation/widgets/board_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+/// The smallest tap target the board draws, in logical pixels (dashboard.md §8).
+///
+/// The app scales every size from a 430-wide design, so on a smaller phone a scaled «44» shrinks
+/// under it; a target is never smaller than this, whatever the phone.
+const double kBoardMinTouch = 44;
+
+/// The smallest status label the board draws (dashboard.md §8: 13–15sp), for the same reason.
+const double kBoardMinLabel = 13;
+
+/// [scaled], but never under [floor].
+double atLeast(double scaled, double floor) => math.max(scaled, floor);
+
+/// The width of the cell a board card is drawn in, handed down by [CenteredGrid] and the
+/// payment row: they measure it above their `IntrinsicHeight`, under which a `LayoutBuilder`
+/// may not run.
+class BoardCellWidth extends InheritedWidget {
+  const BoardCellWidth({required this.width, required super.child, super.key});
+
+  final double width;
+
+  static double? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BoardCellWidth>()?.width;
+
+  @override
+  bool updateShouldNotify(BoardCellWidth oldWidget) => oldWidget.width != width;
+}
+
+/// A label that wraps between words and never inside one (dashboard.md §8, QA34).
+///
+/// Flutter breaks a word that is wider than its line, which in a narrow card on a small phone
+/// with large text turned «مدفوعة» into «مدفو» over «عة». When the longest word does not fit the
+/// cell, less [inset] (the card's own padding and border), the label is set just small enough
+/// for it to, and wraps from there as usual. Outside a [BoardCellWidth] it is a plain label.
+class WordSafeLabel extends StatelessWidget {
+  const WordSafeLabel(this.text, {required this.style, required this.inset, super.key});
+
+  final String text;
+  final TextStyle? style;
+
+  /// How much of the cell's width the label does not get.
+  final double inset;
+
+  @override
+  Widget build(BuildContext context) {
+    var style = DefaultTextStyle.of(context).style.merge(this.style);
+    final cell = BoardCellWidth.maybeOf(context);
+
+    if (cell != null) {
+      final room = cell - inset;
+      final scaler = MediaQuery.textScalerOf(context);
+      final direction = Directionality.of(context);
+      final widest = text
+          .split(RegExp(r'\s+'))
+          .map((word) {
+            final painter = TextPainter(
+              text: TextSpan(text: word, style: style),
+              textDirection: direction,
+              textScaler: scaler,
+              maxLines: 1,
+            )..layout();
+            final width = painter.width;
+            painter.dispose();
+
+            return width;
+          })
+          .fold<double>(0, math.max);
+
+      if (room > 0 && widest > room) {
+        // A hair under the exact fit, so rounding cannot leave the word a pixel too wide.
+        style = style.copyWith(fontSize: (style.fontSize ?? 14) * room / widest * 0.97);
+      }
+    }
+
+    return Text(text, textAlign: TextAlign.center, style: style);
+  }
+}
 
 /// Rows of [columns] equal cells, with a short last row centred.
 ///
@@ -46,7 +125,10 @@ class CenteredGrid extends StatelessWidget {
                 children: [
                   for (final (index, child) in run.indexed) ...[
                     if (index > 0) SizedBox(width: spacing),
-                    SizedBox(width: cell, child: child),
+                    SizedBox(
+                      width: cell,
+                      child: BoardCellWidth(width: cell, child: child),
+                    ),
                   ],
                 ],
               ),
@@ -141,7 +223,7 @@ class FoldHeader extends StatelessWidget {
         onTap: onToggle,
         borderRadius: BorderRadius.circular(16.r),
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: 48.r),
+          constraints: BoxConstraints(minHeight: atLeast(48.r, kBoardMinTouch)),
           child: Row(
             children: [
               Icon(icon, size: 24.r, color: scheme.primary),

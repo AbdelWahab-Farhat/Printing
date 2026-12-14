@@ -55,6 +55,8 @@ class FollowUpAlerts extends StatelessWidget {
         Text(
           'تحتاج إلى متابعة',
           style: context.textTheme.titleLarge?.copyWith(
+            // A section heading, 16–18sp (dashboard.md §8).
+            fontSize: 18.sp,
             fontWeight: FontWeight.w800,
             color: context.colorScheme.onSurface,
           ),

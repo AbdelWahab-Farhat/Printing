@@ -55,26 +55,33 @@ class PaymentBoard extends StatelessWidget {
         Text(
           'حالات الدفع',
           style: context.textTheme.titleLarge?.copyWith(
+            // A section heading, 16–18sp (dashboard.md §8).
+            fontSize: 18.sp,
             fontWeight: FontWeight.w800,
             color: context.colorScheme.onSurface,
           ),
         ),
         SizedBox(height: 12.h),
         if (cards.isNotEmpty)
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (index, payment) in cards.indexed) ...[
-                  if (index > 0) SizedBox(width: 10.w),
-                  Expanded(
-                    child: _PaymentCard(
-                      payment: payment,
-                      onTap: onOpen == null ? null : () => onOpen!(payment),
-                    ),
-                  ),
-                ],
-              ],
+          LayoutBuilder(
+            builder: (context, constraints) => BoardCellWidth(
+              width: (constraints.maxWidth - 10.w * (cards.length - 1)) / cards.length,
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (index, payment) in cards.indexed) ...[
+                      if (index > 0) SizedBox(width: 10.w),
+                      Expanded(
+                        child: _PaymentCard(
+                          payment: payment,
+                          onTap: onOpen == null ? null : () => onOpen!(payment),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         if (onReviewAndSettle case final open?) ...[
@@ -131,9 +138,10 @@ class _PaymentCard extends StatelessWidget {
                   ),
                 ),
                 SizedBox(height: 4.h),
-                Text(
+                WordSafeLabel(
                   payment.label,
-                  textAlign: TextAlign.center,
+                  // The card's padding either side and its border.
+                  inset: 2 * 8.w + 2,
                   style: context.textTheme.bodyMedium?.copyWith(
                     fontWeight: FontWeight.w500,
                     color: scheme.onSurfaceVariant,
