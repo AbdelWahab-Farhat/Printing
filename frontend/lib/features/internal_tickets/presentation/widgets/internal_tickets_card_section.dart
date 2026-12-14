@@ -131,7 +131,8 @@ class _CardInk {
 
   /// ما تحت الصفّ الذي ينتظرني: يفتح البطاقةَ كما يفتحها أبيضُ بريمولا — على الفاتحة أبيضُ لا حبرٌ
   /// داكن، وإلا صار الصفُّ رمادياً.
-  Color get wash => lightCard ? Colors.white.withValues(alpha: 0.30) : strong.withValues(alpha: 0.06);
+  Color get wash =>
+      lightCard ? Colors.white.withValues(alpha: 0.30) : strong.withValues(alpha: 0.06);
 
   /// إنذارُ البطاقة الوحيد — تذكرةٌ تنتظرني. مرجانيُّ بريمولا على البطاقة الداكنة، وأحمرُ أعمق على
   /// الفاتحة كي يبقى خطُّه الرفيع مقروءاً.
@@ -261,7 +262,8 @@ class _TicketRow extends StatelessWidget {
             ],
           ),
         ),
-        if (replying) _InlineReply(key: ValueKey('reply-${ticket.id}'), ticket: ticket, onSent: onSent),
+        if (replying)
+          _InlineReply(key: ValueKey('reply-${ticket.id}'), ticket: ticket, onSent: onSent),
       ],
     );
 
@@ -299,7 +301,10 @@ class _AwaitingHighlight extends StatelessWidget {
                     gradient: LinearGradient(
                       begin: AlignmentDirectional.centerStart,
                       end: AlignmentDirectional.centerEnd,
-                      colors: [ink.alert.withValues(alpha: ink.lightCard ? 0.14 : 0.20), ink.wash],
+                      colors: [
+                        ink.alert.withValues(alpha: ink.lightCard ? 0.14 : 0.20),
+                        ink.wash,
+                      ],
                     ),
                   ),
                 ),
@@ -400,7 +405,8 @@ class _Lines extends StatelessWidget {
             padding: EdgeInsets.only(top: 4.h),
             child: Row(
               children: [
-                if (order != null) _LinkLabel(icon: AppIcons.orders, label: order.code, style: faint),
+                if (order != null)
+                  _LinkLabel(icon: AppIcons.orders, label: order.code, style: faint),
                 if (order != null && customerCode != null) SizedBox(width: 10.w),
                 if (customerCode != null)
                   _LinkLabel(icon: AppIcons.person, label: customerCode, style: faint),
@@ -516,12 +522,7 @@ class _LastLine extends StatelessWidget {
             child: Icon(AppIcons.mic, size: 16.r, color: style?.color),
           ),
         Expanded(
-          child: Text(
-            words,
-            maxLines: loud ? 2 : 1,
-            overflow: TextOverflow.ellipsis,
-            style: style,
-          ),
+          child: Text(words, maxLines: loud ? 2 : 1, overflow: TextOverflow.ellipsis, style: style),
         ),
       ],
     );
@@ -713,15 +714,16 @@ class _InlineReplyState extends State<_InlineReply> {
     final ink = _CardInk.of(context);
     final text = context.textTheme;
     final state = context.watch<InternalTicketsHomeCubit>().state;
-    final sending =
-        state is InternalTicketsHomeLoaded && state.replyingTo == widget.ticket.id;
+    final sending = state is InternalTicketsHomeLoaded && state.replyingTo == widget.ticket.id;
     final failure = state is InternalTicketsHomeLoaded ? state.lastFailure : null;
     final canSend = _text.text.trim().isNotEmpty && !sending;
     final name = widget.ticket.otherSideOf(sl<Session>().user?.id)?.name;
 
     final radius = BorderRadius.circular(21.r);
-    OutlineInputBorder border(Color color) =>
-        OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: color));
+    OutlineInputBorder border(Color color) => OutlineInputBorder(
+      borderRadius: radius,
+      borderSide: BorderSide(color: color),
+    );
 
     return Padding(
       padding: EdgeInsetsDirectional.only(bottom: 10.h),
@@ -863,11 +865,15 @@ class _ShowAllButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                'عرض كل التذاكر',
-                style: context.textTheme.labelLarge?.copyWith(
-                  color: ink.strong,
-                  fontWeight: FontWeight.w700,
+              // Flexible, so a large text size wraps the label beside the new-ticket button
+              // instead of running past the card's edge.
+              Flexible(
+                child: Text(
+                  'عرض كل التذاكر',
+                  style: context.textTheme.labelLarge?.copyWith(
+                    color: ink.strong,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
               SizedBox(width: 2.w),
@@ -906,10 +912,7 @@ class _NewTicketButton extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: ink.strong.withValues(alpha: 0.28)),
             ),
-            child: CustomPaint(
-              size: Size.square(22.r),
-              painter: _TicketPlusPainter(ink.strong),
-            ),
+            child: CustomPaint(size: Size.square(22.r), painter: _TicketPlusPainter(ink.strong)),
           ),
         ),
       ),
