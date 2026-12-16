@@ -8,26 +8,22 @@ part of 'bag_preview_cubit.dart';
 @freezed
 sealed class BagPreviewState with _$BagPreviewState {
   /// كيسٌ مختار ولا تصميم بعد.
-  const factory BagPreviewState.empty({
-    required BagType bag,
-    ui.Image? mockup,
-  }) = BagPreviewEmpty;
+  const factory BagPreviewState.empty({required PreviewMockup bag, ui.Image? mockup}) =
+      BagPreviewEmpty;
 
   /// ملفٌ يُفكّ ترميزه.
-  const factory BagPreviewState.loading({
-    required BagType bag,
-    ui.Image? mockup,
-  }) = BagPreviewLoading;
+  const factory BagPreviewState.loading({required PreviewMockup bag, ui.Image? mockup}) =
+      BagPreviewLoading;
 
   const factory BagPreviewState.ready({
-    required BagType bag,
-    required ui.Image design,
+    required PreviewMockup bag,
+    required DesignImage design,
     ui.Image? mockup,
   }) = BagPreviewReady;
 
   /// الملف لم يُقرأ — PDF مثلاً، أو صورةٌ تالفة.
   const factory BagPreviewState.failure({
-    required BagType bag,
+    required PreviewMockup bag,
     required Failure failure,
     ui.Image? mockup,
   }) = BagPreviewFailure;
@@ -35,7 +31,7 @@ sealed class BagPreviewState with _$BagPreviewState {
   const BagPreviewState._();
 
   /// التصميم المعروض، إن وُجد.
-  ui.Image? get design => switch (this) {
+  DesignImage? get design => switch (this) {
     BagPreviewReady(:final design) => design,
     _ => null,
   };
@@ -44,7 +40,7 @@ sealed class BagPreviewState with _$BagPreviewState {
   ///
   /// [mockup] تُصفَّر عمداً: صورة الكيس السابق ليست صورة هذا، وإبقاؤها لحظةً يُري الموظف
   /// تصميمه على كيسٍ لم يعد مختاراً.
-  BagPreviewState withBag(BagType bag) => switch (this) {
+  BagPreviewState withBag(PreviewMockup bag) => switch (this) {
     BagPreviewReady(:final design) => BagPreviewState.ready(bag: bag, design: design),
     BagPreviewLoading() => BagPreviewState.loading(bag: bag),
     // الفشل لا يُحمل إلى كيسٍ جديد: الرسالة كانت عن ملفٍ لم يُقرأ، وتبديل المقاس ليس محاولةً

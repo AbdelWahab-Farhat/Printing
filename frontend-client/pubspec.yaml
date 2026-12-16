@@ -219,10 +219,6 @@ flutter:
     - assets/icons/social/
     # رسوم SVG بألوانٍ بديلة تُستبدل بألوان الثيم، كالسلة الفارغة — انظر `EmptyBasket`.
     - assets/illustrations/
-    # The five bags «معاينة على الكيس» draws on. ~130 KB the whole set, and they never change —
-    # bundled rather than fetched so the tool works on a phone with no signal, which is where a
-    # customer standing in a shop deciding on a size usually is.
-    - assets/mockups/
     # إعلانات التطبيق الثلاثة: تملأ شريط الرئيسية ما دام المتجر لا يعرض إعلاناً حقيقياً. محزومةٌ
     # لا مجلوبة، لأنها تظهر بالضبط حين لم يصل من الخادم شيء.
     - assets/billboards/

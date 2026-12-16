@@ -922,6 +922,25 @@ abstract final class CustomerEndpoints {
       '/customers/$customerId/comments/$commentId';
 }
 
+/// The products the design preview draws on — photo, real size, margins and print area.
+///
+/// [index] is open to every signed-in staff member and answers the active rows only; the rest
+/// belong to whoever manages the list.
+abstract final class PreviewMockupEndpoints {
+  static const String index = '/preview-mockups';
+
+  /// Every row, switched off ones included — for the manage screen.
+  static const String all = '/preview-mockups/all';
+
+  /// `PATCH` with the ids in their new order.
+  static const String order = '/preview-mockups/order';
+
+  static String one(int id) => '/preview-mockups/$id';
+
+  /// Multipart `POST` with `image` — replaces the photo.
+  static String image(int id) => '/preview-mockups/$id/image';
+}
+
 /// What the business is read by, rather than what it is made of.
 ///
 /// **Read-only.** Each report answers one object about a whole period, so there is no page to ask

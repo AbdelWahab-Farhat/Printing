@@ -101,11 +101,16 @@ import 'package:dayaa_client/features/support/usecases/get_ticket.dart';
 import 'package:dayaa_client/features/support/usecases/open_ticket.dart';
 import 'package:dayaa_client/features/support/usecases/reply_to_ticket.dart';
 import 'package:dayaa_client/features/support/usecases/watch_ticket_changes.dart';
+import 'package:dayaa_client/features/tools/models/preview_mockup.dart';
 import 'package:dayaa_client/features/tools/presentation/viewmodel/bag_preview_cubit.dart';
+import 'package:dayaa_client/features/tools/presentation/viewmodel/preview_mockups_cubit.dart';
 import 'package:dayaa_client/features/tools/presentation/viewmodel/qr_tool_cubit.dart';
+import 'package:dayaa_client/features/tools/repositories/preview_mockup_repository.dart';
+import 'package:dayaa_client/features/tools/repositories/preview_mockup_repository_impl.dart';
 import 'package:dayaa_client/features/tools/usecases/generate_qr_code.dart';
-import 'package:dayaa_client/features/tools/usecases/load_bag_mockup.dart';
+import 'package:dayaa_client/features/tools/usecases/get_preview_mockups.dart';
 import 'package:dayaa_client/features/tools/usecases/load_design_image.dart';
+import 'package:dayaa_client/features/tools/usecases/load_mockup_image.dart';
 import 'package:dayaa_client/features/tools/usecases/save_bag_preview_image.dart';
 import 'package:dayaa_client/features/tools/usecases/save_qr_code_image.dart';
 import 'package:dayaa_client/features/wallet/presentation/viewmodel/wallet_balance_cubit.dart';
@@ -416,19 +421,38 @@ abstract final class Injector {
 
   /// «الأدوات».
   ///
-  /// **The bag mockups are a lazy singleton with a cache inside it**, and both halves matter:
-  /// five images decoded once for the life of the process, because switching bags is what a
-  /// customer does three times a minute while trying a logo on sizes — and re-decoding on every
-  /// tap is felt immediately. See `LoadBagMockup` for why nothing disposes them.
+  /// **The mockup image loader is a lazy singleton with a cache inside it**: switching items is
+  /// what a customer does three times a minute while trying a logo on sizes, and downloading and
+  /// decoding again on every tap is felt immediately. See `LoadMockupImage` for why nothing
+  /// disposes the cached images.
   static void _registerBagPreview() {
     sl
       ..registerLazySingleton<LoadDesignImage>(LoadDesignImage.new)
-      ..registerLazySingleton<LoadBagMockup>(LoadBagMockup.new)
+      ..registerLazySingleton<PreviewMockupRepository>(() => PreviewMockupRepositoryImpl(sl<Dio>()))
+      ..registerLazySingleton<GetPreviewMockups>(
+        () => GetPreviewMockups(sl<PreviewMockupRepository>()),
+      )
+      // Factory: the page owns its list and closes it on dispose.
+      ..registerFactory<PreviewMockupsCubit>(() => PreviewMockupsCubit(sl<GetPreviewMockups>()))
+      // Its Dio is a bare one — no interceptors, no base URL: the photo URL is absolute and may
+      // be on S3, which rejects the app's `Authorization` header.
+      ..registerLazySingleton<LoadMockupImage>(
+        () => LoadMockupImage(
+          Dio(
+            BaseOptions(
+              connectTimeout: AppConfig.connectTimeout,
+              receiveTimeout: AppConfig.receiveTimeout,
+            ),
+          ),
+        ),
+      )
       ..registerLazySingleton<SaveBagPreviewImage>(SaveBagPreviewImage.new)
-      ..registerFactory<BagPreviewCubit>(
-        () => BagPreviewCubit(
+      // Factory: this Cubit owns a decoded `ui.Image` and disposes it on close.
+      ..registerFactoryParam<BagPreviewCubit, PreviewMockup, void>(
+        (initial, _) => BagPreviewCubit(
           loadImage: sl<LoadDesignImage>(),
-          loadMockup: sl<LoadBagMockup>(),
+          loadMockup: sl<LoadMockupImage>(),
+          initial: initial,
         ),
       );
   }

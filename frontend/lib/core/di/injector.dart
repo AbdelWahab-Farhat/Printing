@@ -348,14 +348,27 @@ import 'package:dayaa/features/support/presentation/viewmodel/ticket_thread_cubi
 import 'package:dayaa/features/support/repositories/support_repository.dart';
 import 'package:dayaa/features/support/repositories/support_repository_impl.dart';
 import 'package:dayaa/features/support/usecases/support_usecases.dart';
+import 'package:dayaa/features/tools/models/preview_mockup.dart';
 import 'package:dayaa/features/tools/presentation/viewmodel/bag_preview_cubit.dart';
+import 'package:dayaa/features/tools/presentation/viewmodel/manage_preview_mockups_cubit.dart';
+import 'package:dayaa/features/tools/presentation/viewmodel/preview_mockups_cubit.dart';
 import 'package:dayaa/features/tools/presentation/viewmodel/price_calculator_cubit.dart';
 import 'package:dayaa/features/tools/presentation/viewmodel/qr_tool_cubit.dart';
+import 'package:dayaa/features/tools/presentation/viewmodel/save_preview_mockup_cubit.dart';
+import 'package:dayaa/features/tools/repositories/preview_mockup_repository.dart';
+import 'package:dayaa/features/tools/repositories/preview_mockup_repository_impl.dart';
+import 'package:dayaa/features/tools/usecases/create_preview_mockup.dart';
+import 'package:dayaa/features/tools/usecases/delete_preview_mockup.dart';
 import 'package:dayaa/features/tools/usecases/generate_qr_code.dart';
-import 'package:dayaa/features/tools/usecases/load_bag_mockup.dart';
+import 'package:dayaa/features/tools/usecases/get_all_preview_mockups.dart';
+import 'package:dayaa/features/tools/usecases/get_preview_mockups.dart';
 import 'package:dayaa/features/tools/usecases/load_design_image.dart';
+import 'package:dayaa/features/tools/usecases/load_mockup_image.dart';
+import 'package:dayaa/features/tools/usecases/reorder_preview_mockups.dart';
+import 'package:dayaa/features/tools/usecases/replace_preview_mockup_image.dart';
 import 'package:dayaa/features/tools/usecases/save_bag_preview_image.dart';
 import 'package:dayaa/features/tools/usecases/save_qr_code_image.dart';
+import 'package:dayaa/features/tools/usecases/update_preview_mockup.dart';
 import 'package:dayaa/features/treasury/repositories/treasury_repository.dart';
 import 'package:dayaa/features/treasury/repositories/treasury_repository_impl.dart';
 import 'package:dayaa/features/treasury/usecases/save_account_statement_pdf.dart';
@@ -1747,17 +1760,73 @@ abstract final class Injector {
         () => QrToolCubit(generate: sl<GenerateQrCode>()),
       )
       ..registerLazySingleton<LoadDesignImage>(LoadDesignImage.new)
-      // Lazy singleton and not a factory, because it is the cache: five bundled mockups
-      // decoded once for the life of the process — see [LoadBagMockup].
-      ..registerLazySingleton<LoadBagMockup>(LoadBagMockup.new)
+      ..registerLazySingleton<PreviewMockupRepository>(
+        () => PreviewMockupRepositoryImpl(sl<Dio>()),
+      )
+      ..registerLazySingleton<GetPreviewMockups>(
+        () => GetPreviewMockups(sl<PreviewMockupRepository>()),
+      )
+      // Factory: the page owns its list and closes it on dispose.
+      ..registerFactory<PreviewMockupsCubit>(
+        () => PreviewMockupsCubit(sl<GetPreviewMockups>()),
+      )
+      ..registerLazySingleton<GetAllPreviewMockups>(
+        () => GetAllPreviewMockups(sl<PreviewMockupRepository>()),
+      )
+      ..registerLazySingleton<CreatePreviewMockup>(
+        () => CreatePreviewMockup(sl<PreviewMockupRepository>()),
+      )
+      ..registerLazySingleton<UpdatePreviewMockup>(
+        () => UpdatePreviewMockup(sl<PreviewMockupRepository>()),
+      )
+      ..registerLazySingleton<ReplacePreviewMockupImage>(
+        () => ReplacePreviewMockupImage(sl<PreviewMockupRepository>()),
+      )
+      ..registerLazySingleton<DeletePreviewMockup>(
+        () => DeletePreviewMockup(sl<PreviewMockupRepository>()),
+      )
+      ..registerLazySingleton<ReorderPreviewMockups>(
+        () => ReorderPreviewMockups(sl<PreviewMockupRepository>()),
+      )
+      // Factories: the manage list and the form each own their state and close with the screen.
+      ..registerFactory<ManagePreviewMockupsCubit>(
+        () => ManagePreviewMockupsCubit(
+          getAll: sl<GetAllPreviewMockups>(),
+          update: sl<UpdatePreviewMockup>(),
+          reorder: sl<ReorderPreviewMockups>(),
+          delete: sl<DeletePreviewMockup>(),
+        ),
+      )
+      ..registerFactory<SavePreviewMockupCubit>(
+        () => SavePreviewMockupCubit(
+          create: sl<CreatePreviewMockup>(),
+          update: sl<UpdatePreviewMockup>(),
+          replaceImage: sl<ReplacePreviewMockupImage>(),
+          delete: sl<DeletePreviewMockup>(),
+        ),
+      )
+      // Lazy singleton and not a factory, because it is the cache of decoded product photos.
+      // Its Dio is a bare one — no interceptors, no base URL: the photo URL is absolute and may
+      // be on S3, which rejects the app's `Authorization` header.
+      ..registerLazySingleton<LoadMockupImage>(
+        () => LoadMockupImage(
+          Dio(
+            BaseOptions(
+              connectTimeout: AppConfig.connectTimeout,
+              receiveTimeout: AppConfig.receiveTimeout,
+            ),
+          ),
+        ),
+      )
       ..registerLazySingleton<SaveBagPreviewImage>(SaveBagPreviewImage.new)
       // Factory, and here it buys something extra: this Cubit owns a decoded `ui.Image` and
       // disposes it on close. A singleton would hold one customer's artwork in memory for the
       // life of the app, and hand the next screen an image it had already released.
-      ..registerFactory<BagPreviewCubit>(
-        () => BagPreviewCubit(
+      ..registerFactoryParam<BagPreviewCubit, PreviewMockup, void>(
+        (initial, _) => BagPreviewCubit(
           loadImage: sl<LoadDesignImage>(),
-          loadMockup: sl<LoadBagMockup>(),
+          loadMockup: sl<LoadMockupImage>(),
+          initial: initial,
         ),
       )
       // Factory: one calculator per visit. It holds a customer's list and nothing else, and

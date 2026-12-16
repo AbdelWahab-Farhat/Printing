@@ -139,7 +139,10 @@ import 'package:dayaa/features/stock_items/presentation/views/stock_items_page.d
 import 'package:dayaa/features/support/presentation/views/support_tickets_page.dart';
 import 'package:dayaa/features/support/presentation/views/ticket_thread_page.dart';
 import 'package:dayaa/features/tickets/presentation/views/tickets_page.dart';
+import 'package:dayaa/features/tools/models/preview_mockup.dart';
 import 'package:dayaa/features/tools/presentation/views/bag_preview_page.dart';
+import 'package:dayaa/features/tools/presentation/views/preview_mockup_form_page.dart';
+import 'package:dayaa/features/tools/presentation/views/preview_mockups_page.dart';
 import 'package:dayaa/features/tools/presentation/views/price_calculator_page.dart';
 import 'package:dayaa/features/tools/presentation/views/qr_tool_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/expense_categories_page.dart';
@@ -608,6 +611,17 @@ abstract final class Routes {
   /// تقبل `extra` من نوع [PickedFile] — تصميمٌ تفتح عليه الشاشة حين تُفتح من ملفٍ موجود بدل أن
   /// يُرفع واحدٌ من الصفر. وبلا `extra` تفتح فارغة، وهي حالة الرابط العميق.
   static const String bagPreview = '/tools/bag-preview';
+
+  /// أصناف المعاينة — the list staff manage the preview's products from. Guarded by
+  /// `preview_mockups.manage`; anybody else lands on the preview itself.
+  static const String previewMockups = '/tools/preview-mockups';
+
+  /// A new preview product. A literal path, registered before [previewMockup]'s `:id`.
+  static const String newPreviewMockup = '/tools/preview-mockups/new';
+
+  /// Editing one. Takes the `PreviewMockup` as `extra`; without it (a refresh, a deep link) it
+  /// falls back to [previewMockups].
+  static String previewMockup(int id) => '/tools/preview-mockups/$id';
 
   /// حاسبة الأسعار — a customer's list priced by the catalogue, and a message to send back.
   ///
@@ -1900,6 +1914,29 @@ abstract final class AppRouter {
         builder: (context, state) => BagPreviewPage(
           initialDesign: state.payload as PickedFile?,
         ),
+      ),
+      GoRoute(
+        path: Routes.previewMockups,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.managePreviewMockups) ? null : Routes.bagPreview,
+        builder: (context, state) => const PreviewMockupsPage(),
+      ),
+      // The literal `new` is registered before `:id`, so it is not read as an id.
+      GoRoute(
+        path: Routes.newPreviewMockup,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.managePreviewMockups) ? null : Routes.bagPreview,
+        builder: (context, state) => const PreviewMockupFormPage(),
+      ),
+      GoRoute(
+        path: '/tools/preview-mockups/:id',
+        redirect: (context, state) {
+          if (!sl<Session>().can(AppPermission.managePreviewMockups)) return Routes.bagPreview;
+
+          // No item to edit (a refresh or a deep link drops `extra`): back to the list.
+          return state.payload is PreviewMockup ? null : Routes.previewMockups;
+        },
+        builder: (context, state) => PreviewMockupFormPage(mockup: state.payload! as PreviewMockup),
       ),
       // التذاكر الداخلية — بلا `redirect`: لا صلاحية لها، والخادمُ يحكم على كل صف. والحرفيّان قبل
       // `:id`، فلا تُقرأ «new» و«filter» رقمَي تذكرة.

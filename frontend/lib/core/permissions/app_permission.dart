@@ -463,7 +463,11 @@ enum AppPermission {
   // morning run's lists; reading everyone's work and shaping the numbers are separate trusts.
   workCustomerFollowups('customer_followups.work', 'تنفيذ مهام متابعة العملاء (تظهر له قائمة يومية)'),
   viewAllCustomerFollowups('customer_followups.view_all', 'عرض مهام وسجل متابعة كل الموظفين'),
-  manageCustomerFollowups('customer_followups.manage', 'إدارة إعدادات المتابعة وتوزيع المهام');
+  manageCustomerFollowups('customer_followups.manage', 'إدارة إعدادات المتابعة وتوزيع المهام'),
+
+  // The products the design preview draws on (photo, real size, print area). Reading them is
+  // open to every signed-in member; this one adds, edits, reorders and removes them.
+  managePreviewMockups('preview_mockups.manage', 'إدارة أصناف المعاينة');
 
   const AppPermission(this.wire, this.label);
 
