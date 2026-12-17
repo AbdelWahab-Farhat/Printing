@@ -16,12 +16,13 @@ import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repo
 import 'package:dayaa/features/employee_wallet/usecases/employee_wallet_usecases.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
-import 'package:dayaa/features/home/presentation/viewmodel/home_layout.dart';
 import 'package:dayaa/features/home/presentation/views/home_page.dart';
+import 'package:dayaa/features/home/presentation/widgets/status_board.dart';
 import 'package:dayaa/features/home/repositories/home_repository.dart';
 import 'package:dayaa/features/home/usecases/get_home_summary.dart';
 import 'package:dayaa/features/instant_prices/models/instant_prices.dart';
 import 'package:dayaa/features/instant_prices/presentation/viewmodel/instant_prices_cubit.dart';
+import 'package:dayaa/features/instant_prices/presentation/widgets/instant_sale_section.dart';
 import 'package:dayaa/features/internal_tickets/models/internal_ticket.dart';
 import 'package:dayaa/features/internal_tickets/presentation/viewmodel/internal_tickets_home_cubit.dart';
 import 'package:dayaa/features/notifications/models/unread_count.dart';
@@ -50,7 +51,11 @@ class _MockTickets extends MockCubit<InternalTicketsHomeState>
     implements InternalTicketsHomeCubit {}
 
 /// The whole home screen, driven the way a person drives it: through a real router, with only
-/// the network faked. Each test names the acceptance rows of dashboard.md §11 it covers.
+/// the network faked.
+///
+/// **The behaviour is the home screen's from before the redesign** (owner's call, 2026-12-17):
+/// the numbers are read on a pull and nowhere else, a failed pull keeps them without a word, and
+/// the folds live as long as the screen does.
 ///
 /// Arrange - Act - Assert throughout.
 void main() {
@@ -162,11 +167,7 @@ void main() {
       )
       ..registerFactory<InternalTicketsHomeCubit>(() => tickets)
       ..registerFactory<InstantPricesCubit>(() => prices)
-      ..registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: GetMyWallet(wallet)))
-      ..registerLazySingleton<HomeLayout>(
-        () => HomeLayout(sl<Session>()),
-        dispose: (layout) => layout.dispose(),
-      );
+      ..registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: GetMyWallet(wallet)));
     addTearDown(sl.reset);
 
     router = GoRouter(
@@ -231,62 +232,45 @@ void main() {
     await settle(tester);
   }
 
-  HomeLayout layout() => sl<HomeLayout>();
+  Finder text(String value) => find.text(value, skipOffstage: false);
 
+  /// The home list's own scrollable, not a board's grid.
+  Finder homeList() =>
+      find.descendant(of: find.byType(ListView).first, matching: find.byType(Scrollable)).first;
+
+  /// Scrolls the home list until [finder] is built and on screen: built is not enough, since
+  /// the list builds a little past its edge.
+  Future<void> scrollTo(WidgetTester tester, Finder finder) async {
+    await tester.scrollUntilVisible(finder, 300, scrollable: homeList());
+    await tester.ensureVisible(finder.first);
+    await settle(tester);
+  }
+
+  /// Back to the top, then a pull.
   Future<void> pull(WidgetTester tester) async {
+    await tester.drag(homeList(), const Offset(0, 5000));
+    await settle(tester);
     await tester.fling(find.byType(ListView).first, const Offset(0, 500), 1000);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
+    await settle(tester);
   }
 
-  Finder text(String value) => find.text(value, skipOffstage: false);
+  /// Opens one section of «حالات الطلبات» by its header.
+  Future<void> openSection(WidgetTester tester, String label) async {
+    await scrollTo(tester, find.text(label));
+    await tester.tap(find.text(label));
+    await settle(tester);
+  }
 
-  /// Scrolls the home list (not a board's own grid) until [finder] is built and on screen.
-  Future<void> scrollTo(WidgetTester tester, Finder finder) => tester.scrollUntilVisible(
-    finder,
-    300,
-    scrollable: find
-        .descendant(of: find.byType(ListView).first, matching: find.byType(Scrollable))
-        .first,
-  );
+  /// The open section's cards: «التصميم والإنتاج» holds one status in these tests.
+  Finder openCards() => find.byType(StatusDetailCard, skipOffstage: false);
 
-  group('refresh (§10)', () {
-    testWidgets('a failed refresh keeps the numbers and the folds, says so, and retries (QA28)', (
-      tester,
-    ) async {
-      // Arrange — a section opened and the instant card folded, then the network drops.
-      await openHome(tester);
-      layout().toggleGroup(StatusBoardTab.booking, 'production');
-      await tester.pump();
-      when(
-        home.summary,
-      ).thenAnswer((_) async => const Left(Failure.network(message: 'تعذّر الاتصال بالإنترنت')));
-
-      // Act
-      await pull(tester);
-
-      // Assert — the old figure is still there, nothing was zeroed or refolded.
-      expect(text('تعذّر تحديث الأرقام، المعروض هو آخر تحديث'), findsOneWidget);
-      expect(text('تعذّر الاتصال بالإنترنت'), findsOneWidget);
-      expect(text('1,234'), findsOneWidget);
-      expect(layout().isExpanded(StatusBoardTab.booking, 'production'), isTrue);
-
-      // Act — the network is back; the reader taps «إعادة المحاولة».
-      when(home.summary).thenAnswer((_) async => Right(summaryWith(total: 1300)));
-      await tester.tap(find.text('إعادة المحاولة'));
-      await settle(tester);
-
-      // Assert
-      expect(text('تعذّر تحديث الأرقام، المعروض هو آخر تحديث'), findsNothing);
-      expect(text('1,300'), findsOneWidget);
-      expect(layout().isExpanded(StatusBoardTab.booking, 'production'), isTrue);
-    });
-
-    testWidgets('a refresh updates the counts and keeps both folds (QA04)', (tester) async {
+  group('refresh: a pull, and nothing else', () {
+    testWidgets('a pull updates the counts and keeps the open section', (tester) async {
       // Arrange
       await openHome(tester);
-      layout().toggleGroup(StatusBoardTab.booking, 'production');
-      await tester.pump();
+      await openSection(tester, 'التصميم والإنتاج');
       when(home.summary).thenAnswer((_) async => Right(summaryWith(printing: 77)));
 
       // Act
@@ -295,114 +279,75 @@ void main() {
       // Assert
       await scrollTo(tester, find.text('77'));
       expect(find.text('77'), findsOneWidget);
-      expect(layout().isExpanded(StatusBoardTab.booking, 'production'), isTrue);
+      expect(openCards(), findsOneWidget);
     });
 
-    testWidgets('a pull shows only the pull spinner, a refresh nobody pulled shows the slim bar', (
+    testWidgets('a failed pull keeps the numbers and the folds, and shows no error', (
       tester,
     ) async {
-      // Arrange — answers held back so the refresh stays in flight.
-      await openHome(tester);
-      final held = Completer<Either<Failure, HomeSummary>>();
-      when(home.summary).thenAnswer((_) => held.future);
-
-      // Act — a pull.
-      await tester.fling(find.byType(ListView).first, const Offset(0, 500), 1000);
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
-
-      // Assert — one indicator, not two.
-      expect(find.byType(LinearProgressIndicator), findsNothing);
-
-      held.complete(Right(summaryWith()));
-      await settle(tester);
-
-      // Act — the way back from a list, which nobody pulled for.
-      final again = Completer<Either<Failure, HomeSummary>>();
-      when(home.summary).thenAnswer((_) => again.future);
-      unawaited(router.push(Routes.ordersFiltered));
-      await settle(tester);
-      router.pop();
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-
-      // Assert — the slim bar, and the old numbers still readable under it.
-      expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      expect(text('1,234'), findsOneWidget);
-
-      again.complete(Right(summaryWith()));
-      await settle(tester);
-      expect(find.byType(LinearProgressIndicator), findsNothing);
-    });
-  });
-
-  group('coming back to home (QA05, QA43, QA44)', () {
-    testWidgets('back from a list it opened: new counts, same folds, mode and tab', (tester) async {
       // Arrange
       await openHome(tester);
-      layout()
-        ..selectTab(StatusBoardTab.instant)
-        ..selectMode(StatusBoardMode.grid);
-      await tester.pump();
-      final before = (tab: layout().tab, mode: layout().mode);
+      await openSection(tester, 'التصميم والإنتاج');
+      when(
+        home.summary,
+      ).thenAnswer((_) async => const Left(Failure.network(message: 'تعذّر الاتصال بالإنترنت')));
 
-      // Act — an order changes status on the list's screen, then the reader goes back.
+      // Act
+      await pull(tester);
+
+      // Assert — the last good screen, as it was, with no message over it.
+      expect(text('1,234'), findsOneWidget);
+      expect(text('تعذّر الاتصال بالإنترنت'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      await scrollTo(tester, openCards());
+      expect(openCards(), findsOneWidget);
+    });
+
+    testWidgets('back from a list it opened: the same numbers, folds and tab, nothing fetched', (
+      tester,
+    ) async {
+      // Arrange
+      await openHome(tester);
+      await openSection(tester, 'التصميم والإنتاج');
+      clearInteractions(home);
+
+      // Act
       unawaited(router.push(Routes.ordersFiltered));
       await settle(tester);
       expect(find.text('قائمة مفلترة'), findsOneWidget);
-      when(home.summary).thenAnswer((_) async => Right(summaryWith(total: 1235)));
       router.pop();
       await settle(tester);
 
       // Assert
-      expect(text('1,235'), findsOneWidget);
-      expect((tab: layout().tab, mode: layout().mode), before);
+      verifyNever(home.summary);
+      expect(openCards(), findsOneWidget);
+      await tester.drag(homeList(), const Offset(0, 5000));
+      await settle(tester);
+      expect(text('1,234'), findsOneWidget);
     });
 
-    testWidgets('back from the orders tab reads the numbers again without a skeleton', (
-      tester,
-    ) async {
+    testWidgets('back from the orders tab: the folds stay and nothing is fetched', (tester) async {
       // Arrange
       await openHome(tester);
+      await openSection(tester, 'التصميم والإنتاج');
       clearInteractions(home);
 
       // Act
       router.go(Routes.orders);
       await settle(tester);
-      final held = Completer<Either<Failure, HomeSummary>>();
-      when(home.summary).thenAnswer((_) => held.future);
       router.go(Routes.home);
-      await settle(tester);
-
-      // Assert — the old figure stays on screen while the new one is fetched.
-      expect(text('1,234'), findsOneWidget);
-      held.complete(Right(summaryWith(total: 1500)));
-      await settle(tester);
-      expect(text('1,500'), findsOneWidget);
-      verify(home.summary).called(1);
-    });
-
-    testWidgets('a route change that does not bring home back fetches nothing', (tester) async {
-      // Arrange
-      await openHome(tester);
-      clearInteractions(home);
-
-      // Act — a list over a list: home is never in front between them.
-      unawaited(router.push(Routes.ordersFiltered));
-      await settle(tester);
-      unawaited(router.push(Routes.ordersFiltered));
       await settle(tester);
 
       // Assert
       verifyNever(home.summary);
+      expect(openCards(), findsOneWidget);
     });
   });
 
-  testWidgets('switching the theme keeps every fold and fetches nothing (QA17)', (tester) async {
+  testWidgets('switching the theme keeps every fold and fetches nothing', (tester) async {
     // Arrange
     await openHome(tester);
-    layout().toggleGroup(StatusBoardTab.booking, 'delivery');
-    await tester.pump();
+    await openSection(tester, 'التصميم والإنتاج');
     clearInteractions(home);
 
     // Act
@@ -410,17 +355,18 @@ void main() {
     await settle(tester);
 
     // Assert
-    expect(layout().isExpanded(StatusBoardTab.booking, 'delivery'), isTrue);
+    expect(openCards(), findsOneWidget);
     verifyNever(home.summary);
   });
 
-  testWidgets('a small phone at twice the text size cuts nothing and overflows nothing (QA34)', (
+  testWidgets('a small phone at twice the text size cuts nothing and overflows nothing', (
     tester,
   ) async {
     // Arrange & Act — an iPhone SE, the largest text a person is likely to set.
     await openHome(tester, phone: const Size(320, 568), textScale: 2);
-    layout().toggleGroup(StatusBoardTab.booking, 'delivery');
-    await tester.pump();
+    await openSection(tester, 'التسليم والتوصيل');
+    await tester.drag(homeList(), const Offset(0, 20000));
+    await settle(tester);
 
     // Scroll the whole page through, so every board is laid out at least once, and read each
     // card label while it is built: the list is lazy and drops what scrolled away.
@@ -452,7 +398,7 @@ void main() {
     }
   });
 
-  testWidgets('RTL: «عميل جديد» on the right, «طلبات الحجز» on the right (QA35)', (tester) async {
+  testWidgets('RTL: «عميل جديد» on the right, «طلبات الحجز» on the right', (tester) async {
     // Arrange & Act
     await openHome(tester);
 
@@ -468,33 +414,80 @@ void main() {
     );
   });
 
-  group('the search (§2 item 4)', () {
-    testWidgets('whoever reads orders has it, instant grant or not', (tester) async {
+  group('the search, as before the redesign', () {
+    testWidgets('comes with the instant board', (tester) async {
       // Arrange & Act
-      await openHome(tester, permissions: ['orders.view']);
+      await openHome(tester);
 
       // Assert
       expect(text('البحث عن طلب: الكود أو الهاتف'), findsOneWidget);
     });
 
-    testWidgets('whoever may not read orders has none, since it opens the orders tab', (
-      tester,
-    ) async {
-      // Arrange & Act — no instant board either, as the server sends it to such a reader.
+    testWidgets('is absent without the instant board, whoever reads orders', (tester) async {
+      // Arrange & Act — the server sends no instant board without its grant.
       await openHome(
         tester,
-        permissions: const [],
-        summary: const HomeSummary(
-          totalOrders: 0,
-          customersCount: 0,
-          dailyOrders: 0,
-          monthlyOrders: 0,
-        ),
+        permissions: ['orders.view'],
+        summary: summaryWith().copyWith(instant: null),
       );
 
       // Assert
       expect(text('البحث عن طلب: الكود أو الهاتف'), findsNothing);
     });
+  });
+
+  testWidgets('whoever runs the workshop gets the prices alone and «طلب فوري» under them', (
+    tester,
+  ) async {
+    // Arrange & Act
+    await openHome(tester);
+
+    // Assert — the instant counters stay in the board's «الطلبات الفورية» tab.
+    final section = tester.widget<InstantSaleSection>(
+      find.byType(InstantSaleSection, skipOffstage: false),
+    );
+    expect(section.pricesOnly, isTrue);
+    expect(text('طلب فوري'), findsOneWidget);
+    expect(text('إنشاء طلب فوري'), findsNothing);
+  });
+
+  testWidgets('without «عرض الطلبيات» every number is drawn and none opens a list', (tester) async {
+    // Arrange — «موظف متابعة»: home, without the orders list behind its numbers.
+    await openHome(
+      tester,
+      permissions: const [],
+      summary: summaryWith().copyWith(instant: null, readyMessage: null),
+    );
+
+    // Act
+    for (final label in ['الطلبات اليومية', 'غير مدفوعة', 'جديدة']) {
+      await scrollTo(tester, find.text(label));
+      await tester.tap(find.text(label));
+      await settle(tester);
+    }
+
+    // Assert — still home, with every figure in place.
+    expect(find.text('قائمة مفلترة'), findsNothing);
+    await tester.drag(homeList(), const Offset(0, 5000));
+    await settle(tester);
+    expect(text('1,234'), findsOneWidget);
+  });
+
+  testWidgets('with «عرض الطلبيات» the same numbers open their lists', (tester) async {
+    // Arrange — no instant board, as the server sends this reader.
+    await openHome(
+      tester,
+      permissions: ['orders.view'],
+      summary: summaryWith().copyWith(instant: null),
+    );
+
+    // Act
+    await scrollTo(tester, find.text('غير مدفوعة'));
+    await tester.tap(find.text('غير مدفوعة'));
+    await settle(tester);
+
+    // Assert
+    expect(find.text('قائمة مفلترة'), findsOneWidget);
   });
 }
 

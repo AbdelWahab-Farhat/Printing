@@ -1,9 +1,8 @@
-import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/core/widgets/app_tab_bar.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
-import 'package:dayaa/features/home/presentation/viewmodel/home_layout.dart';
+import 'package:dayaa/features/home/presentation/viewmodel/status_board_layout.dart';
 import 'package:dayaa/features/home/presentation/widgets/board_palette.dart';
 import 'package:dayaa/features/home/presentation/widgets/board_parts.dart';
 import 'package:flutter/material.dart';
@@ -52,16 +51,20 @@ class BoardSection {
 /// its own to two columns of cards. Grid: every status as a card in one two-column grid, no
 /// headings. Neither ever hides a status, and both keep the server's order.
 ///
-/// What is open, the mode and the tab live in [HomeLayout], so they survive a refresh, a theme
-/// change and a trip to another page.
-class OrderStatusBoard extends StatelessWidget {
+/// What is open, the mode and the tab live in this board's own [StatusBoardLayout], kept alive
+/// while home scrolls, so they last as long as the screen does — as the selected tab did before.
+///
+/// **Who may tap what is the old home's rule.** A booking status, a payment state or a queue
+/// counting nothing opens nothing; an instant status opens whatever it counts. A null callback
+/// leaves the board readable and inert, for a reader who may not open the orders list.
+class OrderStatusBoard extends StatefulWidget {
   const OrderStatusBoard({
     required this.statuses,
     required this.statusGroups,
     required this.instant,
-    required this.onOpenStatus,
-    required this.onOpenInstantStatus,
-    required this.onOpenLate,
+    this.onOpenStatus,
+    this.onOpenInstantStatus,
+    this.onOpenLate,
     this.instantOnly = false,
     this.layout,
     super.key,
@@ -74,19 +77,47 @@ class OrderStatusBoard extends StatelessWidget {
   /// Null for a reader without the instant grant, who gets no tabs.
   final InstantBoard? instant;
 
-  final ValueChanged<OrderStatusCount> onOpenStatus;
-  final ValueChanged<OrderStatusCount> onOpenInstantStatus;
-  final VoidCallback onOpenLate;
+  final ValueChanged<OrderStatusCount>? onOpenStatus;
+  final ValueChanged<OrderStatusCount>? onOpenInstantStatus;
+  final VoidCallback? onOpenLate;
 
   /// The counter's own home: only the instant statuses, no tabs (INSTANT-ORDERS-PLAN.md §11).
   final bool instantOnly;
 
-  /// The session's layout. Injected in tests; the app's singleton otherwise.
-  final HomeLayout? layout;
+  /// A layout to read and drive, for tests. The board owns its own otherwise.
+  final StatusBoardLayout? layout;
+
+  @override
+  State<OrderStatusBoard> createState() => _OrderStatusBoardState();
+}
+
+class _OrderStatusBoardState extends State<OrderStatusBoard> with AutomaticKeepAliveClientMixin {
+  StatusBoardLayout? _own;
+
+  StatusBoardLayout get _layout => widget.layout ?? (_own ??= StatusBoardLayout());
+
+  /// Kept while the reader scrolls home up and back, so the folds and the tab are still theirs.
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  void dispose() {
+    _own?.dispose();
+    super.dispose();
+  }
+
+  List<OrderStatusCount> get statuses => widget.statuses;
+  List<StatusGroup> get statusGroups => widget.statusGroups;
+  bool get instantOnly => widget.instantOnly;
 
   @override
   Widget build(BuildContext context) {
-    final state = layout ?? sl<HomeLayout>();
+    super.build(context);
+    final state = _layout;
+    final instant = widget.instant;
+
+    // Nothing to count takes no room at all, as the board before it did.
+    if (instant == null && statuses.isEmpty) return const SizedBox.shrink();
 
     return ListenableBuilder(
       listenable: state,
@@ -160,14 +191,14 @@ class OrderStatusBoard extends StatelessWidget {
           icon: BoardPalette.groupIcon(group.key),
           entries: [
             for (final status in statuses)
-              if (status.group == group.key) _entry(status, brightness, onOpenStatus),
+              if (status.group == group.key) _bookingEntry(status, brightness),
           ],
         ),
     ].where((section) => section.entries.isNotEmpty).toList();
 
     final rest = [
       for (final status in statuses)
-        if (!known.contains(status.group)) _entry(status, brightness, onOpenStatus),
+        if (!known.contains(status.group)) _bookingEntry(status, brightness),
     ];
     if (rest.isNotEmpty) {
       sections.add(
@@ -188,32 +219,45 @@ class OrderStatusBoard extends StatelessWidget {
     label: 'الطلبات الفورية',
     icon: BoardPalette.groupIcon(BoardPalette.instantGroupKey),
     entries: [
-      for (final status in board.statuses) _entry(status, brightness, onOpenInstantStatus),
-      // Overdue sales keep their own card, and only while there are some (§4).
+      for (final status in board.statuses) _instantEntry(status, brightness),
+      // Overdue sales keep their own card, and only while there are some, as before.
       if (board.lateCount > 0)
         BoardEntry(
           key: 'late',
           label: 'متأخرة (أكثر من ${board.lateAfterHours} ساعة)',
           count: board.lateCount,
           tone: BoardPalette.late(brightness),
-          onTap: onOpenLate,
+          onTap: widget.onOpenLate,
         ),
     ],
   );
 
-  BoardEntry _entry(
-    OrderStatusCount status,
-    Brightness brightness,
-    ValueChanged<OrderStatusCount> open,
-  ) => BoardEntry(
-    key: status.status,
-    label: status.label,
-    count: status.count,
-    tone: BoardPalette.status(status.status, brightness),
-    // Every count opens its list, zero included: «لا شيء هنا» is still an answer, and a card
-    // that ignores a tap reads as broken (dashboard.md §6, QA15).
-    onTap: () => open(status),
-  );
+  /// A booking status opens its list only while it counts something, as it always has.
+  BoardEntry _bookingEntry(OrderStatusCount status, Brightness brightness) {
+    final open = widget.onOpenStatus;
+
+    return _entry(
+      status,
+      brightness,
+      open == null || status.count == 0 ? null : () => open(status),
+    );
+  }
+
+  /// An instant status opens its list at zero too, as the counter's grid always did.
+  BoardEntry _instantEntry(OrderStatusCount status, Brightness brightness) {
+    final open = widget.onOpenInstantStatus;
+
+    return _entry(status, brightness, open == null ? null : () => open(status));
+  }
+
+  BoardEntry _entry(OrderStatusCount status, Brightness brightness, VoidCallback? onTap) =>
+      BoardEntry(
+        key: status.status,
+        label: status.label,
+        count: status.count,
+        tone: BoardPalette.status(status.status, brightness),
+        onTap: onTap,
+      );
 }
 
 /// «طلبات الحجز» on the right, «الطلبات الفورية» on the left.
@@ -255,8 +299,8 @@ class _BoardTabsState extends State<_BoardTabs> with SingleTickerProviderStateMi
     super.dispose();
   }
 
-  /// The controller is owned here and follows [HomeLayout], so the selected tab survives the
-  /// screen being rebuilt or left and reopened.
+  /// The controller is owned here and follows [StatusBoardLayout], so the selected tab survives
+  /// the board being rebuilt.
   @override
   Widget build(BuildContext context) {
     return AppTabBar(controller: _controller, labels: const ['طلبات الحجز', 'الطلبات الفورية']);

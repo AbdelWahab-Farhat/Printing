@@ -41,9 +41,7 @@ mixin _$HomeSummary {
 /// it because the screen it opens is titled with the box's own word.
 @JsonKey(name: 'ready_message') ReadyMessageQueue? get readyMessage;/// «طلبيات راجعة بانتظار التواصل» — orders in a return whose customer nobody has asked yet.
 /// Same grant and same «null is not your job» as [readyMessage].
-@JsonKey(name: 'return_message') ReadyMessageQueue? get returnMessage;/// «طلبيات بها نواقص» — open orders with goods still missing, each counted once. Null for a
-/// reader who cannot open the orders list, like the two queues above.
- ReadyMessageQueue? get shortage;/// The branch counter's board — «طلب فوري» and its counters (INSTANT-ORDERS-PLAN.md §11).
+@JsonKey(name: 'return_message') ReadyMessageQueue? get returnMessage;/// The branch counter's board — «طلب فوري» and its counters (INSTANT-ORDERS-PLAN.md §11).
 /// Null for a reader without `instant_orders.view`, and on an API that predates it.
  InstantBoard? get instant;
 /// Create a copy of HomeSummary
@@ -59,20 +57,20 @@ $HomeSummaryCopyWith<HomeSummary> get copyWith => _$HomeSummaryCopyWithImpl<Home
 @override
 bool operator ==(Object other) {
   final _this = this as HomeSummary;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeSummary&&(identical(other.totalOrders, _this.totalOrders) || other.totalOrders == _this.totalOrders)&&(identical(other.customersCount, _this.customersCount) || other.customersCount == _this.customersCount)&&(identical(other.dailyOrders, _this.dailyOrders) || other.dailyOrders == _this.dailyOrders)&&(identical(other.monthlyOrders, _this.monthlyOrders) || other.monthlyOrders == _this.monthlyOrders)&&const DeepCollectionEquality().equals(other.statuses, _this.statuses)&&const DeepCollectionEquality().equals(other.statusGroups, _this.statusGroups)&&const DeepCollectionEquality().equals(other.payments, _this.payments)&&(identical(other.readyMessage, _this.readyMessage) || other.readyMessage == _this.readyMessage)&&(identical(other.returnMessage, _this.returnMessage) || other.returnMessage == _this.returnMessage)&&(identical(other.shortage, _this.shortage) || other.shortage == _this.shortage)&&(identical(other.instant, _this.instant) || other.instant == _this.instant));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is HomeSummary&&(identical(other.totalOrders, _this.totalOrders) || other.totalOrders == _this.totalOrders)&&(identical(other.customersCount, _this.customersCount) || other.customersCount == _this.customersCount)&&(identical(other.dailyOrders, _this.dailyOrders) || other.dailyOrders == _this.dailyOrders)&&(identical(other.monthlyOrders, _this.monthlyOrders) || other.monthlyOrders == _this.monthlyOrders)&&const DeepCollectionEquality().equals(other.statuses, _this.statuses)&&const DeepCollectionEquality().equals(other.statusGroups, _this.statusGroups)&&const DeepCollectionEquality().equals(other.payments, _this.payments)&&(identical(other.readyMessage, _this.readyMessage) || other.readyMessage == _this.readyMessage)&&(identical(other.returnMessage, _this.returnMessage) || other.returnMessage == _this.returnMessage)&&(identical(other.instant, _this.instant) || other.instant == _this.instant));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as HomeSummary;
-  return Object.hash(runtimeType,_this.totalOrders,_this.customersCount,_this.dailyOrders,_this.monthlyOrders,const DeepCollectionEquality().hash(_this.statuses),const DeepCollectionEquality().hash(_this.statusGroups),const DeepCollectionEquality().hash(_this.payments),_this.readyMessage,_this.returnMessage,_this.shortage,_this.instant);
+  return Object.hash(runtimeType,_this.totalOrders,_this.customersCount,_this.dailyOrders,_this.monthlyOrders,const DeepCollectionEquality().hash(_this.statuses),const DeepCollectionEquality().hash(_this.statusGroups),const DeepCollectionEquality().hash(_this.payments),_this.readyMessage,_this.returnMessage,_this.instant);
 }
 
 @override
 String toString() {
   final _this = this as HomeSummary;
-  return 'HomeSummary(totalOrders: ${_this.totalOrders}, customersCount: ${_this.customersCount}, dailyOrders: ${_this.dailyOrders}, monthlyOrders: ${_this.monthlyOrders}, statuses: ${_this.statuses}, statusGroups: ${_this.statusGroups}, payments: ${_this.payments}, readyMessage: ${_this.readyMessage}, returnMessage: ${_this.returnMessage}, shortage: ${_this.shortage}, instant: ${_this.instant})';
+  return 'HomeSummary(totalOrders: ${_this.totalOrders}, customersCount: ${_this.customersCount}, dailyOrders: ${_this.dailyOrders}, monthlyOrders: ${_this.monthlyOrders}, statuses: ${_this.statuses}, statusGroups: ${_this.statusGroups}, payments: ${_this.payments}, readyMessage: ${_this.readyMessage}, returnMessage: ${_this.returnMessage}, instant: ${_this.instant})';
 }
 
 
@@ -83,11 +81,11 @@ abstract mixin class $HomeSummaryCopyWith<$Res>  {
   factory $HomeSummaryCopyWith(HomeSummary value, $Res Function(HomeSummary) _then) = _$HomeSummaryCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'total_orders') int totalOrders,@JsonKey(name: 'customers_count') int customersCount,@JsonKey(name: 'daily_orders') int dailyOrders,@JsonKey(name: 'monthly_orders') int monthlyOrders, List<OrderStatusCount> statuses,@JsonKey(name: 'status_groups') List<StatusGroup> statusGroups, List<OrderStatusCount> payments,@JsonKey(name: 'ready_message') ReadyMessageQueue? readyMessage,@JsonKey(name: 'return_message') ReadyMessageQueue? returnMessage, ReadyMessageQueue? shortage, InstantBoard? instant
+@JsonKey(name: 'total_orders') int totalOrders,@JsonKey(name: 'customers_count') int customersCount,@JsonKey(name: 'daily_orders') int dailyOrders,@JsonKey(name: 'monthly_orders') int monthlyOrders, List<OrderStatusCount> statuses,@JsonKey(name: 'status_groups') List<StatusGroup> statusGroups, List<OrderStatusCount> payments,@JsonKey(name: 'ready_message') ReadyMessageQueue? readyMessage,@JsonKey(name: 'return_message') ReadyMessageQueue? returnMessage, InstantBoard? instant
 });
 
 
-$ReadyMessageQueueCopyWith<$Res>? get readyMessage;$ReadyMessageQueueCopyWith<$Res>? get returnMessage;$ReadyMessageQueueCopyWith<$Res>? get shortage;$InstantBoardCopyWith<$Res>? get instant;
+$ReadyMessageQueueCopyWith<$Res>? get readyMessage;$ReadyMessageQueueCopyWith<$Res>? get returnMessage;$InstantBoardCopyWith<$Res>? get instant;
 
 }
 /// @nodoc
@@ -100,7 +98,7 @@ class _$HomeSummaryCopyWithImpl<$Res>
 
 /// Create a copy of HomeSummary
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? totalOrders = null,Object? customersCount = null,Object? dailyOrders = null,Object? monthlyOrders = null,Object? statuses = null,Object? statusGroups = null,Object? payments = null,Object? readyMessage = freezed,Object? returnMessage = freezed,Object? shortage = freezed,Object? instant = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? totalOrders = null,Object? customersCount = null,Object? dailyOrders = null,Object? monthlyOrders = null,Object? statuses = null,Object? statusGroups = null,Object? payments = null,Object? readyMessage = freezed,Object? returnMessage = freezed,Object? instant = freezed,}) {
   return _then(HomeSummary(
 totalOrders: null == totalOrders ? _self.totalOrders : totalOrders // ignore: cast_nullable_to_non_nullable
 as int,customersCount: null == customersCount ? _self.customersCount : customersCount // ignore: cast_nullable_to_non_nullable
@@ -111,7 +109,6 @@ as List<OrderStatusCount>,statusGroups: null == statusGroups ? _self.statusGroup
 as List<StatusGroup>,payments: null == payments ? _self.payments : payments // ignore: cast_nullable_to_non_nullable
 as List<OrderStatusCount>,readyMessage: freezed == readyMessage ? _self.readyMessage : readyMessage // ignore: cast_nullable_to_non_nullable
 as ReadyMessageQueue?,returnMessage: freezed == returnMessage ? _self.returnMessage : returnMessage // ignore: cast_nullable_to_non_nullable
-as ReadyMessageQueue?,shortage: freezed == shortage ? _self.shortage : shortage // ignore: cast_nullable_to_non_nullable
 as ReadyMessageQueue?,instant: freezed == instant ? _self.instant : instant // ignore: cast_nullable_to_non_nullable
 as InstantBoard?,
   ));
@@ -139,18 +136,6 @@ $ReadyMessageQueueCopyWith<$Res>? get returnMessage {
 
   return $ReadyMessageQueueCopyWith<$Res>(_self.returnMessage!, (value) {
     return _then(_self.copyWith(returnMessage: value));
-  });
-}/// Create a copy of HomeSummary
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$ReadyMessageQueueCopyWith<$Res>? get shortage {
-    if (_self.shortage == null) {
-    return null;
-  }
-
-  return $ReadyMessageQueueCopyWith<$Res>(_self.shortage!, (value) {
-    return _then(_self.copyWith(shortage: value));
   });
 }/// Create a copy of HomeSummary
 /// with the given fields replaced by the non-null parameter values.
@@ -246,10 +231,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'total_orders')  int totalOrders, @JsonKey(name: 'customers_count')  int customersCount, @JsonKey(name: 'daily_orders')  int dailyOrders, @JsonKey(name: 'monthly_orders')  int monthlyOrders,  List<OrderStatusCount> statuses, @JsonKey(name: 'status_groups')  List<StatusGroup> statusGroups,  List<OrderStatusCount> payments, @JsonKey(name: 'ready_message')  ReadyMessageQueue? readyMessage, @JsonKey(name: 'return_message')  ReadyMessageQueue? returnMessage,  ReadyMessageQueue? shortage,  InstantBoard? instant)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'total_orders')  int totalOrders, @JsonKey(name: 'customers_count')  int customersCount, @JsonKey(name: 'daily_orders')  int dailyOrders, @JsonKey(name: 'monthly_orders')  int monthlyOrders,  List<OrderStatusCount> statuses, @JsonKey(name: 'status_groups')  List<StatusGroup> statusGroups,  List<OrderStatusCount> payments, @JsonKey(name: 'ready_message')  ReadyMessageQueue? readyMessage, @JsonKey(name: 'return_message')  ReadyMessageQueue? returnMessage,  InstantBoard? instant)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _HomeSummary() when $default != null:
-return $default(_that.totalOrders,_that.customersCount,_that.dailyOrders,_that.monthlyOrders,_that.statuses,_that.statusGroups,_that.payments,_that.readyMessage,_that.returnMessage,_that.shortage,_that.instant);case _:
+return $default(_that.totalOrders,_that.customersCount,_that.dailyOrders,_that.monthlyOrders,_that.statuses,_that.statusGroups,_that.payments,_that.readyMessage,_that.returnMessage,_that.instant);case _:
   return orElse();
 
 }
@@ -267,10 +252,10 @@ return $default(_that.totalOrders,_that.customersCount,_that.dailyOrders,_that.m
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'total_orders')  int totalOrders, @JsonKey(name: 'customers_count')  int customersCount, @JsonKey(name: 'daily_orders')  int dailyOrders, @JsonKey(name: 'monthly_orders')  int monthlyOrders,  List<OrderStatusCount> statuses, @JsonKey(name: 'status_groups')  List<StatusGroup> statusGroups,  List<OrderStatusCount> payments, @JsonKey(name: 'ready_message')  ReadyMessageQueue? readyMessage, @JsonKey(name: 'return_message')  ReadyMessageQueue? returnMessage,  ReadyMessageQueue? shortage,  InstantBoard? instant)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'total_orders')  int totalOrders, @JsonKey(name: 'customers_count')  int customersCount, @JsonKey(name: 'daily_orders')  int dailyOrders, @JsonKey(name: 'monthly_orders')  int monthlyOrders,  List<OrderStatusCount> statuses, @JsonKey(name: 'status_groups')  List<StatusGroup> statusGroups,  List<OrderStatusCount> payments, @JsonKey(name: 'ready_message')  ReadyMessageQueue? readyMessage, @JsonKey(name: 'return_message')  ReadyMessageQueue? returnMessage,  InstantBoard? instant)  $default,) {final _that = this;
 switch (_that) {
 case _HomeSummary():
-return $default(_that.totalOrders,_that.customersCount,_that.dailyOrders,_that.monthlyOrders,_that.statuses,_that.statusGroups,_that.payments,_that.readyMessage,_that.returnMessage,_that.shortage,_that.instant);case _:
+return $default(_that.totalOrders,_that.customersCount,_that.dailyOrders,_that.monthlyOrders,_that.statuses,_that.statusGroups,_that.payments,_that.readyMessage,_that.returnMessage,_that.instant);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -287,10 +272,10 @@ return $default(_that.totalOrders,_that.customersCount,_that.dailyOrders,_that.m
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'total_orders')  int totalOrders, @JsonKey(name: 'customers_count')  int customersCount, @JsonKey(name: 'daily_orders')  int dailyOrders, @JsonKey(name: 'monthly_orders')  int monthlyOrders,  List<OrderStatusCount> statuses, @JsonKey(name: 'status_groups')  List<StatusGroup> statusGroups,  List<OrderStatusCount> payments, @JsonKey(name: 'ready_message')  ReadyMessageQueue? readyMessage, @JsonKey(name: 'return_message')  ReadyMessageQueue? returnMessage,  ReadyMessageQueue? shortage,  InstantBoard? instant)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'total_orders')  int totalOrders, @JsonKey(name: 'customers_count')  int customersCount, @JsonKey(name: 'daily_orders')  int dailyOrders, @JsonKey(name: 'monthly_orders')  int monthlyOrders,  List<OrderStatusCount> statuses, @JsonKey(name: 'status_groups')  List<StatusGroup> statusGroups,  List<OrderStatusCount> payments, @JsonKey(name: 'ready_message')  ReadyMessageQueue? readyMessage, @JsonKey(name: 'return_message')  ReadyMessageQueue? returnMessage,  InstantBoard? instant)?  $default,) {final _that = this;
 switch (_that) {
 case _HomeSummary() when $default != null:
-return $default(_that.totalOrders,_that.customersCount,_that.dailyOrders,_that.monthlyOrders,_that.statuses,_that.statusGroups,_that.payments,_that.readyMessage,_that.returnMessage,_that.shortage,_that.instant);case _:
+return $default(_that.totalOrders,_that.customersCount,_that.dailyOrders,_that.monthlyOrders,_that.statuses,_that.statusGroups,_that.payments,_that.readyMessage,_that.returnMessage,_that.instant);case _:
   return null;
 
 }
@@ -302,7 +287,7 @@ return $default(_that.totalOrders,_that.customersCount,_that.dailyOrders,_that.m
 @JsonSerializable()
 
 class _HomeSummary extends HomeSummary {
-  const _HomeSummary({@JsonKey(name: 'total_orders') required this.totalOrders, @JsonKey(name: 'customers_count') required this.customersCount, @JsonKey(name: 'daily_orders') required this.dailyOrders, @JsonKey(name: 'monthly_orders') required this.monthlyOrders,  List<OrderStatusCount> statuses = const <OrderStatusCount>[], @JsonKey(name: 'status_groups')  List<StatusGroup> statusGroups = const <StatusGroup>[],  List<OrderStatusCount> payments = const <OrderStatusCount>[], @JsonKey(name: 'ready_message') this.readyMessage, @JsonKey(name: 'return_message') this.returnMessage, this.shortage, this.instant}): _statuses = statuses,_statusGroups = statusGroups,_payments = payments,super._();
+  const _HomeSummary({@JsonKey(name: 'total_orders') required this.totalOrders, @JsonKey(name: 'customers_count') required this.customersCount, @JsonKey(name: 'daily_orders') required this.dailyOrders, @JsonKey(name: 'monthly_orders') required this.monthlyOrders,  List<OrderStatusCount> statuses = const <OrderStatusCount>[], @JsonKey(name: 'status_groups')  List<StatusGroup> statusGroups = const <StatusGroup>[],  List<OrderStatusCount> payments = const <OrderStatusCount>[], @JsonKey(name: 'ready_message') this.readyMessage, @JsonKey(name: 'return_message') this.returnMessage, this.instant}): _statuses = statuses,_statusGroups = statusGroups,_payments = payments,super._();
   factory _HomeSummary.fromJson(Map<String, dynamic> json) => _$HomeSummaryFromJson(json);
 
 @override@JsonKey(name: 'total_orders') final  int totalOrders;
@@ -371,9 +356,6 @@ class _HomeSummary extends HomeSummary {
 /// «طلبيات راجعة بانتظار التواصل» — orders in a return whose customer nobody has asked yet.
 /// Same grant and same «null is not your job» as [readyMessage].
 @override@JsonKey(name: 'return_message') final  ReadyMessageQueue? returnMessage;
-/// «طلبيات بها نواقص» — open orders with goods still missing, each counted once. Null for a
-/// reader who cannot open the orders list, like the two queues above.
-@override final  ReadyMessageQueue? shortage;
 /// The branch counter's board — «طلب فوري» and its counters (INSTANT-ORDERS-PLAN.md §11).
 /// Null for a reader without `instant_orders.view`, and on an API that predates it.
 @override final  InstantBoard? instant;
@@ -391,18 +373,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeSummary&&(identical(other.totalOrders, totalOrders) || other.totalOrders == totalOrders)&&(identical(other.customersCount, customersCount) || other.customersCount == customersCount)&&(identical(other.dailyOrders, dailyOrders) || other.dailyOrders == dailyOrders)&&(identical(other.monthlyOrders, monthlyOrders) || other.monthlyOrders == monthlyOrders)&&const DeepCollectionEquality().equals(other.statuses, _statuses)&&const DeepCollectionEquality().equals(other.statusGroups, _statusGroups)&&const DeepCollectionEquality().equals(other.payments, _payments)&&(identical(other.readyMessage, readyMessage) || other.readyMessage == readyMessage)&&(identical(other.returnMessage, returnMessage) || other.returnMessage == returnMessage)&&(identical(other.shortage, shortage) || other.shortage == shortage)&&(identical(other.instant, instant) || other.instant == instant));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _HomeSummary&&(identical(other.totalOrders, totalOrders) || other.totalOrders == totalOrders)&&(identical(other.customersCount, customersCount) || other.customersCount == customersCount)&&(identical(other.dailyOrders, dailyOrders) || other.dailyOrders == dailyOrders)&&(identical(other.monthlyOrders, monthlyOrders) || other.monthlyOrders == monthlyOrders)&&const DeepCollectionEquality().equals(other.statuses, _statuses)&&const DeepCollectionEquality().equals(other.statusGroups, _statusGroups)&&const DeepCollectionEquality().equals(other.payments, _payments)&&(identical(other.readyMessage, readyMessage) || other.readyMessage == readyMessage)&&(identical(other.returnMessage, returnMessage) || other.returnMessage == returnMessage)&&(identical(other.instant, instant) || other.instant == instant));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,totalOrders,customersCount,dailyOrders,monthlyOrders,const DeepCollectionEquality().hash(_statuses),const DeepCollectionEquality().hash(_statusGroups),const DeepCollectionEquality().hash(_payments),readyMessage,returnMessage,shortage,instant);
+    return Object.hash(runtimeType,totalOrders,customersCount,dailyOrders,monthlyOrders,const DeepCollectionEquality().hash(_statuses),const DeepCollectionEquality().hash(_statusGroups),const DeepCollectionEquality().hash(_payments),readyMessage,returnMessage,instant);
 }
 
 @override
 String toString() {
-    return 'HomeSummary(totalOrders: $totalOrders, customersCount: $customersCount, dailyOrders: $dailyOrders, monthlyOrders: $monthlyOrders, statuses: $statuses, statusGroups: $statusGroups, payments: $payments, readyMessage: $readyMessage, returnMessage: $returnMessage, shortage: $shortage, instant: $instant)';
+    return 'HomeSummary(totalOrders: $totalOrders, customersCount: $customersCount, dailyOrders: $dailyOrders, monthlyOrders: $monthlyOrders, statuses: $statuses, statusGroups: $statusGroups, payments: $payments, readyMessage: $readyMessage, returnMessage: $returnMessage, instant: $instant)';
 }
 
 
@@ -413,11 +395,11 @@ abstract mixin class _$HomeSummaryCopyWith<$Res> implements $HomeSummaryCopyWith
   factory _$HomeSummaryCopyWith(_HomeSummary value, $Res Function(_HomeSummary) _then) = __$HomeSummaryCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'total_orders') int totalOrders,@JsonKey(name: 'customers_count') int customersCount,@JsonKey(name: 'daily_orders') int dailyOrders,@JsonKey(name: 'monthly_orders') int monthlyOrders, List<OrderStatusCount> statuses,@JsonKey(name: 'status_groups') List<StatusGroup> statusGroups, List<OrderStatusCount> payments,@JsonKey(name: 'ready_message') ReadyMessageQueue? readyMessage,@JsonKey(name: 'return_message') ReadyMessageQueue? returnMessage, ReadyMessageQueue? shortage, InstantBoard? instant
+@JsonKey(name: 'total_orders') int totalOrders,@JsonKey(name: 'customers_count') int customersCount,@JsonKey(name: 'daily_orders') int dailyOrders,@JsonKey(name: 'monthly_orders') int monthlyOrders, List<OrderStatusCount> statuses,@JsonKey(name: 'status_groups') List<StatusGroup> statusGroups, List<OrderStatusCount> payments,@JsonKey(name: 'ready_message') ReadyMessageQueue? readyMessage,@JsonKey(name: 'return_message') ReadyMessageQueue? returnMessage, InstantBoard? instant
 });
 
 
-@override $ReadyMessageQueueCopyWith<$Res>? get readyMessage;@override $ReadyMessageQueueCopyWith<$Res>? get returnMessage;@override $ReadyMessageQueueCopyWith<$Res>? get shortage;@override $InstantBoardCopyWith<$Res>? get instant;
+@override $ReadyMessageQueueCopyWith<$Res>? get readyMessage;@override $ReadyMessageQueueCopyWith<$Res>? get returnMessage;@override $InstantBoardCopyWith<$Res>? get instant;
 
 }
 /// @nodoc
@@ -430,7 +412,7 @@ class __$HomeSummaryCopyWithImpl<$Res>
 
 /// Create a copy of HomeSummary
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? totalOrders = null,Object? customersCount = null,Object? dailyOrders = null,Object? monthlyOrders = null,Object? statuses = null,Object? statusGroups = null,Object? payments = null,Object? readyMessage = freezed,Object? returnMessage = freezed,Object? shortage = freezed,Object? instant = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? totalOrders = null,Object? customersCount = null,Object? dailyOrders = null,Object? monthlyOrders = null,Object? statuses = null,Object? statusGroups = null,Object? payments = null,Object? readyMessage = freezed,Object? returnMessage = freezed,Object? instant = freezed,}) {
   return _then(_HomeSummary(
 totalOrders: null == totalOrders ? _self.totalOrders : totalOrders // ignore: cast_nullable_to_non_nullable
 as int,customersCount: null == customersCount ? _self.customersCount : customersCount // ignore: cast_nullable_to_non_nullable
@@ -441,7 +423,6 @@ as List<OrderStatusCount>,statusGroups: null == statusGroups ? _self._statusGrou
 as List<StatusGroup>,payments: null == payments ? _self._payments : payments // ignore: cast_nullable_to_non_nullable
 as List<OrderStatusCount>,readyMessage: freezed == readyMessage ? _self.readyMessage : readyMessage // ignore: cast_nullable_to_non_nullable
 as ReadyMessageQueue?,returnMessage: freezed == returnMessage ? _self.returnMessage : returnMessage // ignore: cast_nullable_to_non_nullable
-as ReadyMessageQueue?,shortage: freezed == shortage ? _self.shortage : shortage // ignore: cast_nullable_to_non_nullable
 as ReadyMessageQueue?,instant: freezed == instant ? _self.instant : instant // ignore: cast_nullable_to_non_nullable
 as InstantBoard?,
   ));
@@ -470,18 +451,6 @@ $ReadyMessageQueueCopyWith<$Res>? get returnMessage {
 
   return $ReadyMessageQueueCopyWith<$Res>(_self.returnMessage!, (value) {
     return _then(_self.copyWith(returnMessage: value));
-  });
-}/// Create a copy of HomeSummary
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$ReadyMessageQueueCopyWith<$Res>? get shortage {
-    if (_self.shortage == null) {
-    return null;
-  }
-
-  return $ReadyMessageQueueCopyWith<$Res>(_self.shortage!, (value) {
-    return _then(_self.copyWith(shortage: value));
   });
 }/// Create a copy of HomeSummary
 /// with the given fields replaced by the non-null parameter values.

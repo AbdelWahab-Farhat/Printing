@@ -7,34 +7,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// «تحتاج إلى متابعة»: the three queues somebody works through, one row each.
+/// «تحتاج إلى متابعة»: the two message queues somebody works through, one row each.
 ///
-/// **Never folded, and drawn at zero** (dashboard.md §4): a row that comes and goes with its
-/// count moves everything under it, and «لا شيء ينتظر» is an answer worth reading. A row the
-/// server leaves out — a queue that is not this reader's job — is not drawn at all.
+/// **Drawn at zero, as the boxes before it were:** a row that comes and goes with its count
+/// moves everything under it, and «لا شيء ينتظر» is an answer worth reading. A row the server
+/// leaves out — a queue that is not this reader's job — is not drawn at all.
 ///
-/// A tap opens the list behind the number directly, with the same filter it was counted with.
+/// A tap opens the list behind the number, with the same filter it was counted with, while
+/// there is something in it: a queue at zero opens nothing.
 class FollowUpAlerts extends StatelessWidget {
   const FollowUpAlerts({
     this.readyMessage,
     this.returnMessage,
-    this.shortage,
     this.onOpenReadyMessage,
     this.onOpenReturnMessage,
-    this.onOpenShortage,
     super.key,
   });
 
   final ReadyMessageQueue? readyMessage;
   final ReadyMessageQueue? returnMessage;
-  final ReadyMessageQueue? shortage;
 
   final VoidCallback? onOpenReadyMessage;
   final VoidCallback? onOpenReturnMessage;
-  final VoidCallback? onOpenShortage;
 
   /// Whether there is anything to draw at all.
-  bool get hasRows => readyMessage != null || returnMessage != null || shortage != null;
+  bool get hasRows => readyMessage != null || returnMessage != null;
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +43,6 @@ class FollowUpAlerts extends StatelessWidget {
         (queue, BoardPalette.readyMessage(brightness), onOpenReadyMessage),
       if (returnMessage case final queue?)
         (queue, BoardPalette.returnMessage(brightness), onOpenReturnMessage),
-      if (shortage case final queue?) (queue, BoardPalette.shortage(brightness), onOpenShortage),
     ];
 
     return Column(
@@ -64,7 +60,7 @@ class FollowUpAlerts extends StatelessWidget {
         SizedBox(height: 12.h),
         for (final (index, (queue, tone, onOpen)) in rows.indexed) ...[
           if (index > 0) SizedBox(height: 10.h),
-          FollowUpRow(queue: queue, tone: tone, onTap: onOpen),
+          FollowUpRow(queue: queue, tone: tone, onTap: queue.count == 0 ? null : onOpen),
         ],
       ],
     );

@@ -41,28 +41,23 @@ class HomeCubit extends Cubit<HomeState> {
     });
   }
 
-  /// Which request is the latest. Two pulls in a row can answer out of order; only the newest
-  /// may land, so an older answer never replaces fresher numbers (dashboard.md §10, QA40).
-  int _generation = 0;
-
   /// First load. Shows a skeleton, because there is nothing on screen to keep.
   Future<void> load() async {
     emit(const HomeState.loading());
     await _fetch();
   }
 
-  /// Pull to refresh, a retry, or the way back to the screen. Whatever is on screen stays there
-  /// while the request runs, and survives its failure — throwing away a working screen because
-  /// a refresh timed out is the worst of the available answers. The failure is kept beside the
-  /// old numbers instead, so the screen can say they may be stale.
+  /// Pull to refresh. Whatever is on screen stays there while the request runs, and survives
+  /// its failure — throwing away a working screen because a refresh timed out is the worst of
+  /// the available answers.
   Future<void> refresh() async {
     if (state case final HomeLoaded loaded) {
       // Captured *before* the refreshing flag goes up: passing the current state instead would
       // hand `_fetch` the spinner state as its fallback, and a failed refresh would leave the
       // screen refreshing forever.
-      final lastGood = loaded.copyWith(isRefreshing: false, refreshError: null);
+      final lastGood = loaded.copyWith(isRefreshing: false);
 
-      emit(loaded.copyWith(isRefreshing: true, refreshError: null));
+      emit(loaded.copyWith(isRefreshing: true));
       await _fetch(previous: lastGood);
 
       return;
@@ -72,8 +67,6 @@ class HomeCubit extends Cubit<HomeState> {
   }
 
   Future<void> _fetch({HomeLoaded? previous}) async {
-    final generation = ++_generation;
-
     // Started together rather than awaited in turn: the identity and the numbers do not depend
     // on each other, so the screen waits for the slower one instead of for their sum.
     final pendingUser = _getCurrentUser();
@@ -83,8 +76,8 @@ class HomeCubit extends Cubit<HomeState> {
     final summaryResult = await pendingSummary;
 
     // The screen may have been left while the two were in flight; emitting into a closed Cubit
-    // throws. And a newer request has been sent since: its answer is the one to show.
-    if (isClosed || generation != _generation) return;
+    // throws.
+    if (isClosed) return;
 
     // Either both halves arrived or the screen has a failure to report: a card that cannot name
     // who is signed in, or numbers with nobody's name on them, is not worth drawing.
@@ -95,8 +88,8 @@ class HomeCubit extends Cubit<HomeState> {
     emit(
       result.fold(
         // A refresh that fails leaves the last good screen up rather than replacing real
-        // numbers with an error page, and says why beside them.
-        (failure) => previous?.copyWith(refreshError: failure) ?? HomeState.failure(failure),
+        // numbers with an error page.
+        (failure) => previous ?? HomeState.failure(failure),
         (loaded) => loaded,
       ),
     );

@@ -79,8 +79,8 @@ void main() {
     expect(opened?.label, 'غير مدفوعة');
   });
 
-  testWidgets('every card opens its list, a card counting nothing included', (tester) async {
-    // Arrange — «لا شيء هنا» is still an answer, and a card that ignores a tap reads as broken.
+  testWidgets('a card counting nothing does not open a screen saying so', (tester) async {
+    // Arrange
     final opened = <String>[];
     await tester.pumpWidget(
       host(
@@ -99,7 +99,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Assert
-    expect(opened, ['unpaid']);
+    expect(opened, isEmpty);
   });
 
   testWidgets('each state wears its own colour: green paid, amber part-paid, red unpaid', (

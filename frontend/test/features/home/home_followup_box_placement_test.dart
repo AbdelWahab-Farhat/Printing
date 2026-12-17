@@ -15,7 +15,6 @@ import 'package:dayaa/features/followups/presentation/viewmodel/followup_today_c
 import 'package:dayaa/features/followups/presentation/widgets/followup_home_box.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
-import 'package:dayaa/features/home/presentation/viewmodel/home_layout.dart';
 import 'package:dayaa/features/home/presentation/views/home_page.dart';
 import 'package:dayaa/features/home/presentation/widgets/follow_up_alerts.dart';
 import 'package:dayaa/features/home/presentation/widgets/summary_tiles.dart';
@@ -124,11 +123,7 @@ void main() {
       ..registerFactory<InternalTicketsHomeCubit>(() => tickets)
       ..registerFactory<InstantPricesCubit>(() => prices)
       ..registerFactory<FollowupTodayCubit>(() => followups)
-      ..registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: GetMyWallet(wallet)))
-      ..registerLazySingleton<HomeLayout>(
-        () => HomeLayout(sl<Session>()),
-        dispose: (layout) => layout.dispose(),
-      );
+      ..registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: GetMyWallet(wallet)));
     addTearDown(sl.reset);
 
     await tester.pumpWidget(

@@ -143,7 +143,6 @@ import 'package:dayaa/features/followups/presentation/viewmodel/followup_workers
 import 'package:dayaa/features/followups/repositories/followup_repository.dart';
 import 'package:dayaa/features/followups/repositories/followup_repository_impl.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
-import 'package:dayaa/features/home/presentation/viewmodel/home_layout.dart';
 import 'package:dayaa/features/home/repositories/home_repository.dart';
 import 'package:dayaa/features/home/repositories/home_repository_impl.dart';
 import 'package:dayaa/features/home/usecases/get_home_summary.dart';
@@ -844,10 +843,7 @@ abstract final class Injector {
           getHomeSummary: sl<GetHomeSummary>(),
           changeMyPhoto: sl<ChangeMyPhoto>(),
         ),
-      )
-      // A singleton, unlike the Cubit: the layout outlives the screen for the whole session and
-      // starts over when the signed-in account changes.
-      ..registerLazySingleton<HomeLayout>(() => HomeLayout(sl<Session>()));
+      );
   }
 
   /// The investor's own screen. One repository, one use case, one Cubit — he has exactly one

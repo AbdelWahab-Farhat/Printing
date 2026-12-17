@@ -29,7 +29,6 @@ class GetOrders {
     int perPage = 20,
     String? orderType,
     bool? isLate,
-    bool? hasShortage,
   }) {
     return _repository.orders(
       search: search,
@@ -47,7 +46,6 @@ class GetOrders {
       perPage: perPage,
       orderType: orderType,
       isLate: isLate,
-      hasShortage: hasShortage,
     );
   }
 }

@@ -66,12 +66,9 @@ abstract final class BoardPalette {
   /// «طلبيات راجعة بانتظار التواصل».
   static BoardTone returnMessage(Brightness brightness) => _pick(_returnMessage, brightness);
 
-  /// «طلبيات بها نواقص».
-  static BoardTone shortage(Brightness brightness) => _pick(_shortage, brightness);
-
-  /// «متأخرة» on the instant board: overdue, so it wears the shortage red.
+  /// «متأخرة» on the instant board: overdue, so it wears the «نواقص» red.
   static BoardTone late(Brightness brightness) =>
-      BoardTone(_pick(_shortage, brightness).color, LucideIcons.clockAlert);
+      BoardTone(_pick(_overdue, brightness).color, LucideIcons.clockAlert);
 
   /// For a status or a state this build has no entry for.
   static BoardTone neutral(Brightness brightness) => BoardTone(
@@ -88,7 +85,7 @@ abstract final class BoardPalette {
     LucideIcons.messageCircleCheck,
   );
   static const _returnMessage = _Pair(Color(0xfffb923c), Color(0xffc2410c), LucideIcons.phoneCall);
-  static const _shortage = _Pair(Color(0xfff87171), Color(0xffdc2626), LucideIcons.packageMinus);
+  static const _overdue = _Pair(Color(0xfff87171), Color(0xffdc2626), LucideIcons.clockAlert);
 
   static const Map<String, _Pair> _payments = {
     'paid': _Pair(Color(0xff4ade80), Color(0xff15803d), LucideIcons.circleDollarSign),

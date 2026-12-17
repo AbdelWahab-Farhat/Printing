@@ -24,7 +24,6 @@ class OrdersFilter {
     this.to,
     this.orderType,
     this.isLate,
-    this.hasShortage,
   });
 
   /// `instant` or `normal` — the branch counter's cards open on their own orders only
@@ -34,10 +33,6 @@ class OrdersFilter {
   /// `true` is the instant orders still «جديدة» past the late threshold — the rule is the
   /// server's (§4). Null asks nothing.
   final bool? isLate;
-
-  /// «طلبيات بها نواقص» — `true` is the open orders with goods still missing on a line. The
-  /// rule is the server's, so the home row and this screen count the same set. Null asks nothing.
-  final bool? hasShortage;
 
   /// What to call the answer — «نواقص», «طلبات اليوم».
   final String title;

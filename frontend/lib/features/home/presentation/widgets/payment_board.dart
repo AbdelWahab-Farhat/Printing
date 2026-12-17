@@ -75,7 +75,11 @@ class PaymentBoard extends StatelessWidget {
                       Expanded(
                         child: _PaymentCard(
                           payment: payment,
-                          onTap: onOpen == null ? null : () => onOpen!(payment),
+                          // A card counting nothing opens a screen saying so, which is a tap that
+                          // teaches the reader nothing they did not already see.
+                          onTap: onOpen == null || payment.count == 0
+                              ? null
+                              : () => onOpen!(payment),
                         ),
                       ),
                     ],

@@ -305,50 +305,6 @@ void main() {
     expect(find.text('جديدة'), findsNothing);
   });
 
-  testWidgets(
-    'without its counters it keeps the prices and the button, which still waits for confirmed prices',
-    (tester) async {
-      // Arrange — the redesigned home, where whoever runs the workshop reads the counters in the
-      // board's «الطلبات الفورية» tab.
-      arrange(InstantPricesState.loaded(board: InstantPriceBoard(products: [uniform])));
-
-      // Act
-      await tester.pumpWidget(
-        ScreenUtilInit(
-          designSize: const Size(430, 932),
-          builder: (context, _) => MaterialApp(
-            locale: const Locale('ar'),
-            supportedLocales: const [Locale('ar')],
-            localizationsDelegates: const [
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            home: Scaffold(
-              body: SingleChildScrollView(
-                child: BlocProvider<InstantPricesCubit>.value(
-                  value: cubit,
-                  child: InstantSaleSection(
-                    board: counters,
-                    showCounters: false,
-                    onNewOrder: () {},
-                    onOpenStatus: (_) {},
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-
-      // Assert
-      expect(find.text('36 د.ل'), findsOneWidget);
-      expect(find.text('إنشاء طلب فوري'), findsOneWidget);
-      expect(find.text('جديدة'), findsNothing);
-      expect(find.text('تم الاستلام'), findsNothing);
-    },
-  );
-
   testWidgets('several products: the first open, the others folded', (tester) async {
     // Arrange — spec §4.2, test 06.
     final second = uniform.copyWith(id: 2, name: 'أكياس يد داخلية');

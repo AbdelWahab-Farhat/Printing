@@ -7,7 +7,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// «تحتاج إلى متابعة» — dashboard.md §4, QA26 and QA27.
+/// «تحتاج إلى متابعة»: the ready and return queues, as the boxes before the redesign had them.
 ///
 /// Arrange - Act - Assert throughout.
 void main() {
@@ -30,66 +30,80 @@ void main() {
   }
 
   const ready = ReadyMessageQueue(count: 2, label: 'بانتظار رسالة الجاهزية');
-  const returns = ReadyMessageQueue(count: 1, label: 'طلبيات راجعة بانتظار التواصل');
-  const shortage = ReadyMessageQueue(count: 0, label: 'طلبيات بها نواقص');
+  const returns = ReadyMessageQueue(count: 0, label: 'طلبيات راجعة بانتظار التواصل');
 
-  testWidgets('three rows in order, each with its own glyph, and a zero still drawn', (
-    tester,
-  ) async {
+  testWidgets('two rows in order, each with its own glyph, and a zero still drawn', (tester) async {
     // Arrange - Act
     await tester.pumpWidget(
-      host(const FollowUpAlerts(readyMessage: ready, returnMessage: returns, shortage: shortage)),
+      host(const FollowUpAlerts(readyMessage: ready, returnMessage: returns)),
     );
 
     // Assert
-    final labels = [ready.label, returns.label, shortage.label];
+    final labels = [ready.label, returns.label];
     final tops = [for (final label in labels) tester.getTopLeft(find.text(label)).dy];
     expect(tops, orderedEquals([...tops]..sort()));
     expect(find.text('0'), findsOneWidget);
+    expect(find.byType(FollowUpRow), findsNWidgets(2));
 
     final brightness = Theme.of(tester.element(find.text('0'))).colorScheme.brightness;
     for (final tone in [
       BoardPalette.readyMessage(brightness),
       BoardPalette.returnMessage(brightness),
-      BoardPalette.shortage(brightness),
     ]) {
       expect(find.byIcon(tone.icon), findsOneWidget, reason: 'the ready row once had no glyph');
     }
   });
 
-  testWidgets('a tap opens the list straight away, a zero row too (QA26)', (tester) async {
+  testWidgets('a tap opens the list straight away, and a queue at zero opens nothing', (
+    tester,
+  ) async {
     // Arrange
     final opened = <String>[];
     await tester.pumpWidget(
       host(
         FollowUpAlerts(
           readyMessage: ready,
-          shortage: shortage,
+          returnMessage: returns,
           onOpenReadyMessage: () => opened.add('ready'),
-          onOpenShortage: () => opened.add('shortage'),
+          onOpenReturnMessage: () => opened.add('return'),
         ),
       ),
     );
 
     // Act
     await tester.tap(find.text(ready.label));
-    await tester.tap(find.text(shortage.label));
+    await tester.tap(find.text(returns.label));
     await tester.pumpAndSettle();
 
-    // Assert — no dialog in between.
-    expect(opened, ['ready', 'shortage']);
+    // Assert — no dialog in between, and the empty queue stays shut, as the old boxes did.
+    expect(opened, ['ready']);
     expect(find.byType(Dialog), findsNothing);
+  });
+
+  testWidgets('without a way in, a row is drawn and opens nothing', (tester) async {
+    // Arrange
+    await tester.pumpWidget(host(const FollowUpAlerts(readyMessage: ready)));
+
+    // Act
+    await tester.tap(find.text(ready.label));
+    await tester.pumpAndSettle();
+
+    // Assert
+    final row = tester.widget<InkWell>(
+      find.descendant(of: find.byType(FollowUpRow), matching: find.byType(InkWell)),
+    );
+    expect(row.onTap, isNull);
   });
 
   testWidgets('a queue that is not this reader\'s job has no row, and none at all draws nothing', (
     tester,
   ) async {
     // Arrange - Act
-    await tester.pumpWidget(host(const FollowUpAlerts(shortage: shortage)));
+    await tester.pumpWidget(host(const FollowUpAlerts(returnMessage: returns)));
 
     // Assert
     expect(find.text(ready.label), findsNothing);
-    expect(find.text(shortage.label), findsOneWidget);
+    expect(find.text(returns.label), findsOneWidget);
 
     // Arrange - Act
     await tester.pumpWidget(host(const FollowUpAlerts()));

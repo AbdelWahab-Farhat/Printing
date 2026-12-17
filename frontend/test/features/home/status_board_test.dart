@@ -1,7 +1,5 @@
-import 'package:dayaa/core/session/session.dart';
-import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
-import 'package:dayaa/features/home/presentation/viewmodel/home_layout.dart';
+import 'package:dayaa/features/home/presentation/viewmodel/status_board_layout.dart';
 import 'package:dayaa/features/home/presentation/widgets/board_palette.dart';
 import 'package:dayaa/features/home/presentation/widgets/status_board.dart';
 import 'package:flutter/material.dart';
@@ -9,7 +7,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// «حالات الطلبات» — dashboard.md §6 and the QA list in §11.
+/// «حالات الطلبات»: the sections, the grid, the tabs, and the old home's tap rules.
 ///
 /// Arrange - Act - Assert throughout.
 void main() {
@@ -81,13 +79,9 @@ void main() {
     ],
   );
 
-  late Session session;
-  late HomeLayout layout;
+  late StatusBoardLayout layout;
 
-  setUp(() {
-    session = Session()..adopt(const AuthUser(id: 1, name: 'أ', phone: '1', permissions: []));
-    layout = HomeLayout(session);
-  });
+  setUp(() => layout = StatusBoardLayout());
 
   tearDown(() => layout.dispose());
 
@@ -117,16 +111,22 @@ void main() {
 
   final opened = <String>[];
 
-  Widget board({InstantBoard? instantBoard = instant, bool instantOnly = false}) {
+  Widget board({
+    InstantBoard? instantBoard = instant,
+    bool instantOnly = false,
+    bool ownLayout = false,
+    bool opens = true,
+    List<OrderStatusCount> counts = statuses,
+  }) {
     return OrderStatusBoard(
-      statuses: statuses,
+      statuses: counts,
       statusGroups: groups,
       instant: instantBoard,
       instantOnly: instantOnly,
-      layout: layout,
-      onOpenStatus: (status) => opened.add('booking:${status.status}'),
-      onOpenInstantStatus: (status) => opened.add('instant:${status.status}'),
-      onOpenLate: () => opened.add('late'),
+      layout: ownLayout ? null : layout,
+      onOpenStatus: opens ? (status) => opened.add('booking:${status.status}') : null,
+      onOpenInstantStatus: opens ? (status) => opened.add('instant:${status.status}') : null,
+      onOpenLate: opens ? () => opened.add('late') : null,
     );
   }
 
@@ -165,16 +165,53 @@ void main() {
     expect(find.byType(StatusDetailCard), findsNothing);
   });
 
-  testWidgets('a folded cell opens its list directly, zero included (QA15, QA27)', (tester) async {
+  testWidgets('a folded cell opens its list directly, and a status at zero opens nothing', (
+    tester,
+  ) async {
     // Arrange
     await setPhone(tester);
     await tester.pumpWidget(host(board()));
 
-    // Act — «جديدة» counts zero.
+    // Act — «جديدة» counts zero, «نواقص» two.
     await tapText(tester, 'جديدة');
+    await tapText(tester, 'نواقص');
+
+    // Assert — the old board's rule: a card counting nothing is not a way in.
+    expect(opened, ['booking:shortage']);
+  });
+
+  testWidgets('an instant status opens its list at zero too, as the counter grid always did', (
+    tester,
+  ) async {
+    // Arrange
+    await setPhone(tester);
+    await tester.pumpWidget(host(board()));
+    await tapText(tester, 'الطلبات الفورية');
+
+    // Act — «إلغاء تام» counts zero on the instant board.
+    await tapText(tester, 'إلغاء تام');
 
     // Assert
-    expect(opened, ['booking:new']);
+    expect(opened, ['instant:cancelled']);
+  });
+
+  testWidgets('without a way in, every count is drawn and none opens', (tester) async {
+    // Arrange — a reader who may not open the orders list.
+    await setPhone(tester);
+    await tester.pumpWidget(host(board(opens: false)));
+
+    // Act
+    await tapText(tester, 'نواقص');
+    await tapText(tester, 'الطلبات الفورية');
+    await tapText(tester, 'تم التسوية');
+
+    // Assert
+    expect(opened, isEmpty);
+    expect(find.text('تم التسوية'), findsOneWidget);
+    final taps = tester.widgetList<InkWell>(
+      find.descendant(of: find.byType(StatusCompactCell), matching: find.byType(InkWell)),
+    );
+    expect(taps.every((cell) => cell.onTap == null), isTrue);
   });
 
   testWidgets('tapping a header opens that section alone, as cards in two columns, and opens no '
@@ -302,20 +339,39 @@ void main() {
     expect(layout.tab, StatusBoardTab.instant);
   });
 
-  testWidgets('the layout survives the board being built again from scratch (QA04, QA05, '
-      'QA17)', (tester) async {
+  testWidgets('the board keeps its own layout while it stays on screen, new numbers and all', (
+    tester,
+  ) async {
     // Arrange
     await setPhone(tester);
-    await tester.pumpWidget(host(board()));
+    await tester.pumpWidget(host(board(ownLayout: true)));
     await tapText(tester, 'التسليم والتوصيل');
 
-    // Act — a new tree, as a refresh, a theme change or a trip to another page gives.
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(host(board()));
+    // Act — a refresh hands the same board new counts.
+    final fresher = [for (final status in statuses) status.copyWith(count: status.count + 1)];
+    await tester.pumpWidget(host(board(ownLayout: true, counts: fresher)));
     await tester.pumpAndSettle();
 
     // Assert
     expect(find.byType(StatusDetailCard), findsNWidgets(6));
+    expect(find.text('295'), findsOneWidget);
+  });
+
+  testWidgets('a board drawn again from scratch starts folded, as the old tabs started over', (
+    tester,
+  ) async {
+    // Arrange
+    await setPhone(tester);
+    await tester.pumpWidget(host(board(ownLayout: true)));
+    await tapText(tester, 'التسليم والتوصيل');
+
+    // Act — the screen drawn anew, as a failed load and its retry do.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(host(board(ownLayout: true)));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(find.byType(StatusDetailCard), findsNothing);
   });
 
   testWidgets('a status from a section this build was not sent is still drawn', (tester) async {
@@ -341,6 +397,15 @@ void main() {
     // Act - Assert
     expect(find.text('حالة جديدة'), findsOneWidget);
     expect(find.text('حالات أخرى'), findsOneWidget);
+  });
+
+  testWidgets('with nothing to count it takes up no room at all', (tester) async {
+    // Arrange - Act
+    await tester.pumpWidget(host(board(instantBoard: null, counts: const [])));
+
+    // Assert
+    expect(find.text('حالات الطلبات'), findsNothing);
+    expect(tester.getSize(find.byType(OrderStatusBoard)), Size.zero);
   });
 
   testWidgets('without the instant grant there are no tabs', (tester) async {
@@ -378,23 +443,8 @@ void main() {
     expect(find.text('راجع لدى شركة التوصيل'), findsOneWidget);
   });
 
-  group('the session layout', () {
-    test('a different account starts over; the same account re-read does not', () {
-      // Arrange
-      layout
-        ..selectTab(StatusBoardTab.instant)
-        ..toggleGroup(StatusBoardTab.booking, 'review');
-
-      // Act — `/auth/me` again for the same person.
-      session.adopt(const AuthUser(id: 1, name: 'أ', phone: '1', permissions: []));
-
-      // Assert
-      expect(layout.tab, StatusBoardTab.instant);
-      expect(layout.isExpanded(StatusBoardTab.booking, 'review'), isTrue);
-
-      // Act — signed out (QA39).
-      session.clear();
-
+  group('the board layout', () {
+    test('a new one starts grouped, on «طلبات الحجز», with every section folded', () {
       // Assert
       expect(layout.tab, StatusBoardTab.booking);
       expect(layout.mode, StatusBoardMode.grouped);

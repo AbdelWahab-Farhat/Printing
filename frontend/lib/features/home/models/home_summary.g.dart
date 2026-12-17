@@ -36,9 +36,6 @@ _HomeSummary _$HomeSummaryFromJson(Map<String, dynamic> json) => _HomeSummary(
       : ReadyMessageQueue.fromJson(
           json['return_message'] as Map<String, dynamic>,
         ),
-  shortage: json['shortage'] == null
-      ? null
-      : ReadyMessageQueue.fromJson(json['shortage'] as Map<String, dynamic>),
   instant: json['instant'] == null
       ? null
       : InstantBoard.fromJson(json['instant'] as Map<String, dynamic>),
@@ -55,7 +52,6 @@ Map<String, dynamic> _$HomeSummaryToJson(_HomeSummary instance) =>
       'payments': instance.payments.map((e) => e.toJson()).toList(),
       'ready_message': instance.readyMessage?.toJson(),
       'return_message': instance.returnMessage?.toJson(),
-      'shortage': instance.shortage?.toJson(),
       'instant': instance.instant?.toJson(),
     };
 

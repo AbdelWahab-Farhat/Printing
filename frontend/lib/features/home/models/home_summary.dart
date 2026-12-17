@@ -51,10 +51,6 @@ abstract class HomeSummary with _$HomeSummary {
     /// Same grant and same «null is not your job» as [readyMessage].
     @JsonKey(name: 'return_message') ReadyMessageQueue? returnMessage,
 
-    /// «طلبيات بها نواقص» — open orders with goods still missing, each counted once. Null for a
-    /// reader who cannot open the orders list, like the two queues above.
-    ReadyMessageQueue? shortage,
-
     /// The branch counter's board — «طلب فوري» and its counters (INSTANT-ORDERS-PLAN.md §11).
     /// Null for a reader without `instant_orders.view`, and on an API that predates it.
     InstantBoard? instant,

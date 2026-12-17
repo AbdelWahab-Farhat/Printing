@@ -20,22 +20,16 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 ///
 /// [pricesOnly] draws the prices alone, for whoever also runs the workshop: their «طلب فوري»
 /// button and instant counters stay where they were (owner's call, 2026-12-02).
-///
-/// [showCounters] keeps the prices and the button and leaves out the two counters, for the
-/// redesigned home, where whoever runs the workshop reads them in the board's «الطلبات الفورية»
-/// tab, and the button still waits for confirmed prices.
 class InstantSaleSection extends StatefulWidget {
   const InstantSaleSection({
     required this.board,
     required this.onNewOrder,
     required this.onOpenStatus,
     this.pricesOnly = false,
-    this.showCounters = true,
     super.key,
   });
 
   final bool pricesOnly;
-  final bool showCounters;
 
   /// The counters and whether this employee has a branch to sell from.
   final InstantBoard board;
@@ -99,10 +93,8 @@ class _InstantSaleSectionState extends State<InstantSaleSection> with WidgetsBin
             if (!widget.pricesOnly) ...[
               SizedBox(height: 14.h),
               ..._createButton(context, state),
-              if (widget.showCounters) ...[
-                SizedBox(height: 14.h),
-                _Counters(board: widget.board, onOpenStatus: widget.onOpenStatus),
-              ],
+              SizedBox(height: 14.h),
+              _Counters(board: widget.board, onOpenStatus: widget.onOpenStatus),
             ],
           ],
         ),

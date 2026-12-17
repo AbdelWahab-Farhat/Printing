@@ -55,7 +55,6 @@ abstract interface class OrderRepository {
     int perPage,
     String? orderType,
     bool? isLate,
-    bool? hasShortage,
   });
 
   /// How many orders sit in each status, under the same filters as [orders].
