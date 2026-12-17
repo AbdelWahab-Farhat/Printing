@@ -88,11 +88,6 @@ final readonly class OrderFilters
         public ?bool $isLate = null,
         /** @var list<int>|null the «استلام مكتب» counter of one employee's branches */
         public ?array $cityIds = null,
-        /**
-         * «طلبيات بها نواقص» — `true` is an open order with goods still missing on a line,
-         * `false` is every other order. Null is «كلاهما». See {@see FiltersOrders::applyShortage()}.
-         */
-        public ?bool $hasShortage = null,
         /** The orders of one bundle. */
         public ?int $bundleId = null,
     ) {}
@@ -128,7 +123,6 @@ final readonly class OrderFilters
             createdBy: self::intOrNull($query['created_by'] ?? null),
             paymentMethod: PaymentMethod::tryFrom((string) ($query['payment_method'] ?? '')),
             isLate: self::boolOrNull($query['late'] ?? null),
-            hasShortage: self::boolOrNull($query['has_shortage'] ?? null),
             bundleId: self::intOrNull($query['bundle_id'] ?? null),
         );
     }
@@ -169,7 +163,6 @@ final readonly class OrderFilters
             paymentMethod: $this->paymentMethod,
             isLate: $this->isLate,
             cityIds: $this->cityIds,
-            hasShortage: $this->hasShortage,
             bundleId: $this->bundleId,
         );
     }

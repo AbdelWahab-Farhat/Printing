@@ -26,7 +26,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *     payment_counts: array<string, int>,
  *     ready_message_count: int|null,
  *     return_message_count: int|null,
- *     shortage_count: int|null,
  * } $resource
  */
 class HomeSummaryResource extends JsonResource
@@ -116,16 +115,6 @@ class HomeSummaryResource extends JsonResource
                 fn (): array => [
                     'count' => (int) $summary['return_message_count'],
                     'label' => 'طلبيات راجعة بانتظار التواصل',
-                ],
-            ),
-
-            // «طلبيات بها نواقص» — the third row of «تحتاج إلى متابعة». Absent, not zero, for a
-            // reader who cannot open the list it leads to.
-            'shortage' => $this->when(
-                ($summary['shortage_count'] ?? null) !== null,
-                fn (): array => [
-                    'count' => (int) $summary['shortage_count'],
-                    'label' => 'طلبيات بها نواقص',
                 ],
             ),
 

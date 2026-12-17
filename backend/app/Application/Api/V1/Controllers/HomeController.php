@@ -99,11 +99,6 @@ class HomeController extends Controller
             'return_message_count' => $request->user()?->can(PermissionName::ConfirmReadyMessage->value) === true
                 ? $this->orders->count(new OrderFilters(returnMessageSent: false))
                 : null,
-            // «طلبيات بها نواقص» — open orders with goods still missing, each counted once. For
-            // whoever can open the list it leads to; the tap opens it with the same filter.
-            'shortage_count' => $request->user()?->can(PermissionName::ViewOrders->value) === true
-                ? $this->orders->count(new OrderFilters(hasShortage: true))
-                : null,
             // The branch counter's board (INSTANT-ORDERS-PLAN.md §11) — only for whoever reads
             // instant orders, like the boxes above.
             'instant' => $request->user()?->can(PermissionName::ViewInstantOrders->value) === true

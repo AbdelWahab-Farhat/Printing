@@ -133,7 +133,6 @@ class OrderController extends Controller
                 'customer_id', 'city_id', 'from', 'to', 'is_compensation', 'bundle_id',
                 // INSTANT-ORDERS-PLAN.md §13 and §4.
                 'order_type', 'warehouse_id', 'created_by', 'payment_method', 'late',
-                'has_shortage',
             ]),
             'archived' => $archived,
         ]);
@@ -194,7 +193,6 @@ class OrderController extends Controller
                 'search', 'payment_status', 'urgent', 'is_ready_message_sent', 'is_return_message_sent',
                 'customer_id', 'city_id', 'from', 'to', 'bundle_id',
                 'order_type', 'warehouse_id', 'created_by', 'payment_method', 'late',
-                'has_shortage',
             ]),
             'archived' => $archived,
         ]);

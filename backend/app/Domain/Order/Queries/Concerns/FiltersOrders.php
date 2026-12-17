@@ -91,7 +91,6 @@ trait FiltersOrders
                 fn (Builder $q) => $q->whereHas('payments', fn (Builder $p) => $p->where('method', $filters->paymentMethod->value)),
             )
             ->when($filters->isLate !== null, fn (Builder $q) => $this->applyLate($q, $filters->isLate))
-            ->when($filters->hasShortage !== null, fn (Builder $q) => $this->applyShortage($q, $filters->hasShortage))
             // **`placed_at`, in the shop's own timezone, and both of those matter.**
             //
             // The column, because that is what «طلبات اليوم» counts on the home screen — and a
@@ -124,34 +123,6 @@ trait FiltersOrders
             ->where('placed_at', '<=', $cutoff);
 
         $late ? $query->where($predicate) : $query->whereNot($predicate);
-    }
-
-    /**
-     * «طلبيات بها نواقص» — an open order with goods still missing on at least one line.
-     *
-     * **Goods, not data.** The test is `shortage_quantity` on the order's own lines, the number
-     * that keeps missing goods off the invoice; a missing phone number or an unapproved design
-     * never sets it. It covers an order parked in «نواقص» and one whose artwork goes on in «قيد
-     * التصميم» while the stock is awaited, which the status alone would miss.
-     *
-     * **Open orders only.** A closed order keeps its line numbers for the invoice, but nobody is
-     * chasing goods for it any more. Closed is {@see OrderStatus::isClosed()}, as the ready
-     * queue reads it. `whereHas` counts each order once however many of its lines are short.
-     *
-     * @param  Builder<Order>  $query
-     */
-    private function applyShortage(Builder $query, bool $hasShortage): void
-    {
-        $closed = array_values(array_map(
-            fn (OrderStatus $status) => $status->value,
-            array_filter(OrderStatus::cases(), fn (OrderStatus $status) => $status->isClosed()),
-        ));
-
-        $predicate = fn (Builder $q) => $q
-            ->whereNotIn('status', $closed)
-            ->whereHas('items', fn (Builder $items) => $items->where('shortage_quantity', '>', 0));
-
-        $hasShortage ? $query->where($predicate) : $query->whereNot($predicate);
     }
 
     /**

@@ -20,9 +20,8 @@ use Tests\TestCase;
  *
  * The app opens each card with the same filter the server counted it with; this pins that the
  * two answers agree over a mixed shop, so a card can never read «5» over a list of four. Plus
- * the counting rules of §4 and §11 that a per-row query gets wrong: an order is one order however
- * many lines it has (QA23, QA45), and only goods count as a shortage (QA24). And what a reader
- * with fewer grants is not sent (QA38).
+ * the rule a per-row query gets wrong: an order is one order however many lines it has (QA45).
+ * And what a reader with fewer grants is not sent (QA38).
  *
  * Arrange - Act - Assert throughout.
  */
@@ -80,7 +79,7 @@ class HomeSummaryListAgreementTest extends TestCase
         Order::factory()->status(OrderStatus::ReturnedCarrier)->create();
         Order::factory()->status(OrderStatus::ReturnedCarrier)->create(['return_message_sent_at' => now()]);
 
-        // Goods missing: two lines on one order, and a closed order that keeps its numbers.
+        // Lines with goods missing: two on one order, and a closed order that keeps its numbers.
         $short = Order::factory()->status(OrderStatus::Shortage)->create();
         OrderItem::factory()->count(2)->for($short)->create(['quantity' => 10, 'shortage_quantity' => 3]);
         OrderItem::factory()->for(Order::factory()->status(OrderStatus::Cancelled)->create())
@@ -135,13 +134,11 @@ class HomeSummaryListAgreementTest extends TestCase
             );
         }
 
-        // The three «تحتاج إلى متابعة» rows.
+        // The two «تحتاج إلى متابعة» rows.
         $this->assertSame(1, $data['ready_message']['count']);
         $this->assertSame($data['ready_message']['count'], $this->listTotal($headers, 'is_ready_message_sent=0'));
         $this->assertSame(2, $data['return_message']['count']);
         $this->assertSame($data['return_message']['count'], $this->listTotal($headers, 'is_return_message_sent=0'));
-        $this->assertSame(1, $data['shortage']['count']);
-        $this->assertSame($data['shortage']['count'], $this->listTotal($headers, 'has_shortage=1'));
 
         // The instant board's four statuses, instant orders only.
         foreach ($data['instant']['statuses'] as $card) {
@@ -172,7 +169,7 @@ class HomeSummaryListAgreementTest extends TestCase
 
     public function test_an_order_with_several_lines_is_still_one_order_everywhere(): void
     {
-        // Arrange — three lines, two of them short (QA23, QA45).
+        // Arrange — three lines, two of them short (QA45).
         $order = Order::factory()->status(OrderStatus::Shortage)->create();
         OrderItem::factory()->count(2)->for($order)->create(['quantity' => 10, 'shortage_quantity' => 2]);
         OrderItem::factory()->for($order)->create(['quantity' => 5, 'shortage_quantity' => 0]);
@@ -184,18 +181,6 @@ class HomeSummaryListAgreementTest extends TestCase
         $this->assertSame(1, $data['total_orders']);
         $this->assertSame(1, collect($data['statuses'])->firstWhere('status', 'shortage')['count']);
         $this->assertSame(1, array_sum(array_column($data['payments'], 'count')));
-        $this->assertSame(1, $data['shortage']['count']);
-    }
-
-    public function test_a_missing_phone_or_design_is_not_a_goods_shortage(): void
-    {
-        // Arrange — no recipient phone, artwork still to come, every line in stock (QA24).
-        $order = Order::factory()->status(OrderStatus::Designing)->create(['recipient_phone' => null]);
-        OrderItem::factory()->for($order)->create(['quantity' => 10, 'shortage_quantity' => 0]);
-
-        // Act + Assert
-        $this->withHeaders($this->everyBoard())->getJson('/api/v1/home/summary')
-            ->assertOk()->assertJsonPath('data.shortage.count', 0);
     }
 
     public function test_a_reader_with_one_status_grant_is_sent_no_queue_and_no_instant_board(): void
@@ -211,7 +196,6 @@ class HomeSummaryListAgreementTest extends TestCase
         $response->assertOk()
             ->assertJsonMissingPath('data.ready_message')
             ->assertJsonMissingPath('data.return_message')
-            ->assertJsonMissingPath('data.shortage')
             ->assertJsonMissingPath('data.instant');
     }
 
