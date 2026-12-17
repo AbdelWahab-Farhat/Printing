@@ -103,6 +103,11 @@ import 'package:dayaa/features/orders/presentation/views/order_payments_page.dar
 import 'package:dayaa/features/orders/presentation/views/order_status_page.dart';
 import 'package:dayaa/features/orders/presentation/views/orders_page.dart';
 import 'package:dayaa/features/orders/presentation/views/payment_settlement_page.dart';
+import 'package:dayaa/features/print_schedule/models/print_schedule_access.dart';
+import 'package:dayaa/features/print_schedule/presentation/viewmodel/print_schedule_pick_cubit.dart' show PickSource;
+import 'package:dayaa/features/print_schedule/presentation/views/past_print_schedules_page.dart';
+import 'package:dayaa/features/print_schedule/presentation/views/print_schedule_page.dart';
+import 'package:dayaa/features/print_schedule/presentation/views/print_schedule_pick_page.dart';
 import 'package:dayaa/features/products/models/product.dart';
 import 'package:dayaa/features/products/presentation/views/archived_products_page.dart';
 import 'package:dayaa/features/products/presentation/views/product_categories_page.dart';
@@ -752,6 +757,21 @@ abstract final class Routes {
 
   static String orderBundle(int id) => '/order-bundles/$id';
 
+  /// The active print schedule ("Print schedule"). Outside the shell, like the bundle pages.
+  static const String printSchedule = '/print-schedule';
+
+  /// Closed schedules. Declared as a constant beside the detail path: the router must list it
+  /// before [printScheduleDetailPath] or `history` is read as an id.
+  static const String printScheduleHistory = '/print-schedule/history';
+
+  /// Choosing the orders to put on the schedule.
+  static const String printSchedulePick = '/print-schedule/pick';
+
+  /// One closed schedule.
+  static const String printScheduleDetailPath = '/print-schedule/:id';
+
+  static String printScheduleDetail(int id) => '/print-schedule/$id';
+
   /// Moving one order. A screen of its own rather than a sheet, because a destination may ask
   /// for artwork — a picker, an upload, a library — and it pops with the updated order.
   static const String orderStatusPath = 'status';
@@ -1376,6 +1396,48 @@ abstract final class AppRouter {
             sl<Session>().can(AppPermission.viewOrders) ? null : Routes.home,
         builder: (context, state) =>
             OrderBundlePage(bundleId: int.parse(state.pathParameters['id']!)),
+      ),
+      // The print schedule. Guarded on its own grant: `can()` answers synchronously, so a deep
+      // link or a stale back-stack entry cannot open it either. The history and pick pages join
+      // before `:id`, or the router reads their words as an id.
+      GoRoute(
+        path: Routes.printSchedule,
+        redirect: (context, state) =>
+            sl<Session>().canReadPrintSchedule ? null : Routes.home,
+        builder: (context, state) => const PrintSchedulePage(),
+      ),
+      // Before `:id`, or `pick` is read as an id. Managers only; the source rides as the payload
+      // and a deep link without one means the ready-to-print list.
+      GoRoute(
+        path: Routes.printSchedulePick,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.managePrintSchedule) ? null : Routes.home,
+        builder: (context, state) => PrintSchedulePickPage(
+          source: state.payload as PickSource? ?? PickSource.readyToPrint,
+        ),
+      ),
+      GoRoute(
+        path: Routes.printScheduleHistory,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.managePrintSchedule) ? null : Routes.home,
+        builder: (context, state) => const PastPrintSchedulesPage(),
+      ),
+      GoRoute(
+        path: Routes.printScheduleDetailPath,
+        redirect: (context, state) {
+          final session = sl<Session>();
+          if (!session.canReadPrintSchedule) return Routes.home;
+
+          // A schedule by id is the history's link, and a closed one needs manage: the server
+          // refuses a viewer. A viewer's link lands on the active schedule, which they can read,
+          // rather than on an error. So does a word that is not an id (a page not built yet).
+          final isId = int.tryParse(state.pathParameters['id']!) != null;
+          final canOpen = session.can(AppPermission.managePrintSchedule);
+
+          return isId && canOpen ? null : Routes.printSchedule;
+        },
+        builder: (context, state) =>
+            PrintSchedulePage(scheduleId: int.parse(state.pathParameters['id']!)),
       ),
       // Declared outside the shell and *after* the tab, so `/orders` still selects the tab
       // while `/orders/7` covers it.

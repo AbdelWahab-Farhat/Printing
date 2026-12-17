@@ -177,6 +177,20 @@ class OrderItem extends Model
     }
 
     /**
+     * How many bags the press has to make for this line: the ordered quantity less the shortage.
+     *
+     * Unlike {@see billableQuantity()} it does **not** subtract `undelivered_quantity`: those
+     * bags were printed and then left on the counter, so they still count as print work.
+     * Floored at zero.
+     */
+    public function printQuantity(): string
+    {
+        $quantity = bcsub((string) $this->quantity, (string) ($this->shortage_quantity ?? '0'), 3);
+
+        return bccomp($quantity, '0', 3) < 0 ? '0.000' : $quantity;
+    }
+
+    /**
      * What the goods this customer left behind cost us — null unless they were a loss.
      *
      * **A read for a screen, not the record itself.** The authoritative row is the

@@ -265,6 +265,12 @@ import 'package:dayaa/features/orders/usecases/set_order_shortages.dart';
 import 'package:dayaa/features/orders/usecases/take_order.dart';
 import 'package:dayaa/features/orders/usecases/undo_order_status.dart';
 import 'package:dayaa/features/orders/usecases/update_order_invoice.dart';
+import 'package:dayaa/features/print_schedule/presentation/viewmodel/past_print_schedules_cubit.dart';
+import 'package:dayaa/features/print_schedule/presentation/viewmodel/print_schedule_cubit.dart';
+import 'package:dayaa/features/print_schedule/presentation/viewmodel/print_schedule_pick_cubit.dart';
+import 'package:dayaa/features/print_schedule/repositories/print_schedule_repository.dart';
+import 'package:dayaa/features/print_schedule/repositories/print_schedule_repository_impl.dart';
+import 'package:dayaa/features/print_schedule/usecases/print_schedule.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/archived_products_cubit.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/product_categories_cubit.dart';
 import 'package:dayaa/features/products/presentation/viewmodel/product_detail_cubit.dart';
@@ -553,6 +559,7 @@ abstract final class Injector {
     _registerSettings();
     _registerOrders();
     _registerOrderBundles();
+    _registerPrintSchedule();
     _registerReports();
     _registerNotifications();
     _registerTools();
@@ -1257,6 +1264,78 @@ abstract final class Injector {
       )
       ..registerFactory<SaveProductCubit>(
         () => SaveProductCubit(saveProduct: sl<SaveProduct>()),
+      );
+  }
+
+  /// The print schedule — the data layer. Its Cubits arrive with its screens.
+  static void _registerPrintSchedule() {
+    sl
+      ..registerLazySingleton<PrintScheduleRepository>(
+        () => PrintScheduleRepositoryImpl(sl<Dio>(), sl<RealtimeClient>()),
+      )
+      ..registerLazySingleton<GetActivePrintSchedule>(
+        () => GetActivePrintSchedule(sl<PrintScheduleRepository>()),
+      )
+      ..registerLazySingleton<GetPrintSchedule>(
+        () => GetPrintSchedule(sl<PrintScheduleRepository>()),
+      )
+      ..registerLazySingleton<GetPastPrintSchedules>(
+        () => GetPastPrintSchedules(sl<PrintScheduleRepository>()),
+      )
+      ..registerLazySingleton<GetPrintScheduleCandidates>(
+        () => GetPrintScheduleCandidates(sl<PrintScheduleRepository>()),
+      )
+      ..registerLazySingleton<CreatePrintSchedule>(
+        () => CreatePrintSchedule(sl<PrintScheduleRepository>()),
+      )
+      ..registerLazySingleton<AddOrdersToPrintSchedule>(
+        () => AddOrdersToPrintSchedule(sl<PrintScheduleRepository>()),
+      )
+      ..registerLazySingleton<RemovePrintScheduleEntry>(
+        () => RemovePrintScheduleEntry(sl<PrintScheduleRepository>()),
+      )
+      ..registerLazySingleton<ReorderPrintSchedule>(
+        () => ReorderPrintSchedule(sl<PrintScheduleRepository>()),
+      )
+      ..registerLazySingleton<RollOverPrintSchedule>(
+        () => RollOverPrintSchedule(sl<PrintScheduleRepository>()),
+      )
+      ..registerLazySingleton<ClosePrintSchedule>(
+        () => ClosePrintSchedule(sl<PrintScheduleRepository>()),
+      )
+      ..registerLazySingleton<WatchPrintSchedule>(
+        () => WatchPrintSchedule(sl<PrintScheduleRepository>()),
+      )
+      ..registerLazySingleton<PrintScheduleLiveResumed>(
+        () => PrintScheduleLiveResumed(sl<PrintScheduleRepository>()),
+      )
+      ..registerFactory<PastPrintSchedulesCubit>(
+        () => PastPrintSchedulesCubit(getPast: sl<GetPastPrintSchedules>()),
+      )
+      // One per screen, with the schedule's id as `param1` (null for the active one).
+      ..registerFactoryParam<PrintScheduleCubit, int?, void>(
+        (id, _) => PrintScheduleCubit(
+          id: id,
+          getActive: sl<GetActivePrintSchedule>(),
+          getSchedule: sl<GetPrintSchedule>(),
+          watch: sl<WatchPrintSchedule>(),
+          liveResumed: sl<PrintScheduleLiveResumed>(),
+          removeEntry: sl<RemovePrintScheduleEntry>(),
+          reorder: sl<ReorderPrintSchedule>(),
+          rollOverSchedule: sl<RollOverPrintSchedule>(),
+          closeSchedule: sl<ClosePrintSchedule>(),
+        ),
+      )
+      // One per pick page, told where it was opened from.
+      ..registerFactoryParam<PrintSchedulePickCubit, PickSource, void>(
+        (source, _) => PrintSchedulePickCubit(
+          source: source,
+          getCandidates: sl<GetPrintScheduleCandidates>(),
+          getActive: sl<GetActivePrintSchedule>(),
+          create: sl<CreatePrintSchedule>(),
+          add: sl<AddOrdersToPrintSchedule>(),
+          rollOver: sl<RollOverPrintSchedule>(),
+        ),
       );
   }
 

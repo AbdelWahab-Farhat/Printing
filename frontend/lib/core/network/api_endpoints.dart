@@ -900,6 +900,39 @@ abstract final class OrderBundleEndpoints {
   static String logs(int id) => '/order-bundles/$id/logs';
 }
 
+/// The print schedule — one active list the press works down, plus the closed ones.
+abstract final class PrintScheduleEndpoints {
+  /// GET lists the closed schedules (managers); POST creates the active one.
+  static const String schedules = '/print-schedules';
+
+  /// The active schedule, or `{data: null}` when there is none.
+  static const String active = '/print-schedules/active';
+
+  /// Orders that could be scheduled. Query: `status` (repeated), `search`, `page`.
+  static const String candidates = '/print-schedules/candidates';
+
+  static String schedule(int id) => '/print-schedules/$id';
+
+  /// POST appends orders.
+  static String entries(int id) => '/print-schedules/$id/entries';
+
+  /// DELETE removes one entry; `version` rides in the query.
+  static String entry(int id, int entryId) => '/print-schedules/$id/entries/$entryId';
+
+  /// PUT saves the new sequence.
+  static String sequence(int id) => '/print-schedules/$id/sequence';
+
+  static String rollOver(int id) => '/print-schedules/$id/roll-over';
+
+  static String close(int id) => '/print-schedules/$id/close';
+
+  /// The private channel every reader listens on.
+  static const String channel = 'private-print-schedule';
+
+  /// A signal, not data: the app refetches.
+  static const String changedEvent = 'print_schedule.changed';
+}
+
 abstract final class CustomerEndpoints {
   static const String index = '/customers';
 

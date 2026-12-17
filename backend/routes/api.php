@@ -49,6 +49,7 @@ use App\Application\Api\V1\Controllers\OrderStatusUndoController;
 use App\Application\Api\V1\Controllers\OrderTicketController;
 use App\Application\Api\V1\Controllers\PermissionController;
 use App\Application\Api\V1\Controllers\PreviewMockupController;
+use App\Application\Api\V1\Controllers\PrintScheduleController;
 use App\Application\Api\V1\Controllers\ProductCategoryController;
 use App\Application\Api\V1\Controllers\ProductController;
 use App\Application\Api\V1\Controllers\ProductImageController;
@@ -687,6 +688,28 @@ Route::prefix('v1')->group(function (): void {
             ->scopeBindings()->middleware('can:orders.manage')->name('order-bundles.orders.detach');
         Route::delete('order-bundles/{orderBundle}', [OrderBundleController::class, 'destroy'])
             ->middleware('can:orders.manage')->name('order-bundles.destroy');
+
+        // `active` is declared before the `{printSchedule}` wildcard so it is not read as an id.
+        Route::get('print-schedules', [PrintScheduleController::class, 'closed'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.closed');
+        Route::get('print-schedules/active', [PrintScheduleController::class, 'active'])
+            ->middleware('can:print_schedule.read')->name('print-schedules.active');
+        Route::get('print-schedules/candidates', [PrintScheduleController::class, 'candidates'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.candidates');
+        Route::get('print-schedules/{printSchedule}', [PrintScheduleController::class, 'show'])
+            ->middleware('can:print_schedule.read')->name('print-schedules.show');
+        Route::post('print-schedules', [PrintScheduleController::class, 'store'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.store');
+        Route::post('print-schedules/{printSchedule}/entries', [PrintScheduleController::class, 'addOrders'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.entries.add');
+        Route::delete('print-schedules/{printSchedule}/entries/{entry}', [PrintScheduleController::class, 'removeEntry'])
+            ->scopeBindings()->middleware('can:print_schedule.manage')->name('print-schedules.entries.remove');
+        Route::put('print-schedules/{printSchedule}/sequence', [PrintScheduleController::class, 'reorder'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.sequence');
+        Route::post('print-schedules/{printSchedule}/close', [PrintScheduleController::class, 'close'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.close');
+        Route::post('print-schedules/{printSchedule}/roll-over', [PrintScheduleController::class, 'rollOver'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.roll-over');
 
         // **There is a destroy route now, and it does not contradict the reason there was none.**
         // That reason still stands for ending an order: «إلغاء تام» is how the business finishes

@@ -81,6 +81,12 @@ enum PermissionName: string
     // active list is open to every signed-in staff member; this one gate covers managing them.
     case ManagePreviewMockups = 'preview_mockups.manage';
 
+    // The print schedule: the one list of orders the press works through. A view/manage pair —
+    // the print engineer only reads it, the administrator builds it. Reading is gated by the
+    // `print_schedule.read` ability, which either permission satisfies.
+    case ViewPrintSchedule = 'print_schedule.view';
+    case ManagePrintSchedule = 'print_schedule.manage';
+
     // The support desk. A view/manage pair, unlike billboards: reading what customers are asking
     // is something a whole shift may need while answering them is a job, and the business
     // composes the two however it likes.
@@ -540,6 +546,8 @@ enum PermissionName: string
             self::ArchiveProducts => 'أرشفة المنتجات واستعادتها',
             self::ManageBillboards => 'إدارة لوحة الإعلانات في تطبيق العميل',
             self::ManagePreviewMockups => 'إدارة أصناف المعاينة',
+            self::ViewPrintSchedule => 'جدول الطباعة — اطلاع',
+            self::ManagePrintSchedule => 'جدول الطباعة — إدارة',
             self::ViewSupportTickets => 'عرض تذاكر الدعم',
             self::ManageSupportTickets => 'الرد على التذاكر وإسنادها وإغلاقها',
             self::ViewDeliveryLocations => 'عرض مدن ومناطق التوصيل',
@@ -682,6 +690,7 @@ enum PermissionName: string
             self::ArchiveProducts => 'المنتجات',
             self::ManageBillboards, self::ViewSupportTickets, self::ManageSupportTickets => 'تطبيق العميل',
             self::ManagePreviewMockups => 'أدوات الموظفين',
+            self::ViewPrintSchedule, self::ManagePrintSchedule => 'جدول الطباعة',
             self::ViewDeliveryLocations, self::ManageDeliveryLocations => 'مدن ومناطق التوصيل',
             self::ViewShippingCompanies, self::ManageShippingCompanies => 'شركات التوصيل',
             self::ViewCarrierParcels, self::ManageCarrierParcels => 'شحنات نورس',

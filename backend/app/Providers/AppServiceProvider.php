@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Application\Realtime\Listeners\BroadcastDesignConversationChange;
 use App\Application\Realtime\Listeners\BroadcastInternalTicketChange;
+use App\Application\Realtime\Listeners\BroadcastPrintScheduleChange;
+use App\Application\Realtime\Listeners\BroadcastScheduledOrderChange;
 use App\Application\Realtime\Listeners\BroadcastTicketChange;
 use App\Domain\Audit\Enums\AuditSubject;
 use App\Domain\Carrier\Actions\BuildNawrisPayload;
@@ -18,6 +20,7 @@ use App\Domain\DesignTicket\Events\DesignTicketAssigned;
 use App\Domain\DesignTicket\Events\DesignTicketProgressed;
 use App\Domain\EmployeeWallet\Events\EmployeeWalletMoved;
 use App\Domain\EmployeeWallet\Events\SalariesPosted;
+use App\Domain\Identity\Enums\PermissionName;
 use App\Domain\Identity\Models\User;
 use App\Domain\InternalTicket\Events\InternalTicketChanged;
 use App\Domain\InternalTicket\Events\InternalTicketClosedForSilence;
@@ -81,8 +84,11 @@ use App\Domain\Order\Events\OrderStatusUndone;
 use App\Domain\Order\Events\OrderStockDrawn;
 use App\Domain\Order\Events\OrderStockRedrawn;
 use App\Domain\Order\Listeners\RecordInstantPricesWhenCatalogueChanges;
+use App\Domain\Order\Models\Order;
+use App\Domain\Order\Models\OrderItem;
 use App\Domain\Order\Queries\OrderCustomerActivity;
 use App\Domain\Order\Support\CustomerMessageTexts;
+use App\Domain\PrintSchedule\Events\PrintScheduleChanged;
 use App\Domain\Shortage\Events\ShortageAssigned;
 use App\Domain\Shortage\Listeners\CloseShortagesWhenOrderEnds;
 use App\Domain\Shortage\Listeners\ReopenShortagesWhenOrderIsRestored;
@@ -383,6 +389,18 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(InternalTicketReplyOverdue::class, NotifyWhenInternalTicketReplyIsOverdue::class);
         Event::listen(InternalTicketClosedForSilence::class, NotifyWhenInternalTicketClosesForSilence::class);
 
+        // Print schedule screens: a schedule write, and any change to an order inside the active
+        // schedule, become one signal on `print-schedule`. The order side is wired here by event
+        // name so the Order domain never learns about PrintSchedule.
+        $this->app->scoped(BroadcastScheduledOrderChange::class);
+        Event::listen(PrintScheduleChanged::class, BroadcastPrintScheduleChange::class);
+        Event::listen(OrderStatusChanged::class, [BroadcastScheduledOrderChange::class, 'handleStatusChanged']);
+        Event::listen(OrderStatusUndone::class, [BroadcastScheduledOrderChange::class, 'handleStatusChanged']);
+        Event::listen('eloquent.deleted: '.Order::class, [BroadcastScheduledOrderChange::class, 'handleOrder']);
+        Event::listen('eloquent.restored: '.Order::class, [BroadcastScheduledOrderChange::class, 'handleOrder']);
+        Event::listen('eloquent.saved: '.OrderItem::class, [BroadcastScheduledOrderChange::class, 'handleLine']);
+        Event::listen('eloquent.deleted: '.OrderItem::class, [BroadcastScheduledOrderChange::class, 'handleLine']);
+
         // «تم شحن محفظتك» — CUSTOMER-WALLET §٥.
         Event::listen(WalletToppedUpOnline::class, NotifyCustomerWhenWalletToppedUp::class);
 
@@ -432,5 +450,11 @@ class AppServiceProvider extends ServiceProvider
         // current password, because the account holder knows it and a stolen unlocked phone is
         // the risk there.
         Gate::define('users.password', fn (User $user) => $user->isAdmin());
+
+        // Reading the print schedule: either of its two permissions is enough. A Gate ability
+        // rather than a {@see PermissionName} case because it is derived, not ticked onto a
+        // role. Spatie's gate hook returns null for a name it does not know, so this answers.
+        Gate::define('print_schedule.read', fn (User $user) => $user->can(PermissionName::ViewPrintSchedule->value)
+            || $user->can(PermissionName::ManagePrintSchedule->value));
     }
 }

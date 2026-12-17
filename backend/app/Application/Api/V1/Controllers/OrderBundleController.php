@@ -20,6 +20,7 @@ use App\Domain\Order\Models\Order;
 use App\Domain\Order\Models\OrderBundle;
 use App\Domain\Order\OrderService;
 use App\Domain\Order\Queries\OrderBundleFilters;
+use App\Domain\PrintSchedule\PrintScheduleService;
 use App\Support\ResponseTrait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -38,6 +39,8 @@ class OrderBundleController extends Controller
         // Wired in here and not in the domain for the reason `OrderController` gives: `Order` may
         // not know that a carrier exists.
         private readonly CarrierService $carrier,
+        // Wired in here for the same reason: `Order` may not import `PrintSchedule`.
+        private readonly PrintScheduleService $printSchedule,
     ) {}
 
     /**
@@ -195,10 +198,13 @@ class OrderBundleController extends Controller
 
         $codes = $this->carrier->parcelCodesFor($bundle->orders->map(fn (Order $order) => (int) $order->getKey())->all());
 
+        $placements = $this->printSchedule->placementsFor($bundle->orders->map(fn (Order $order) => (int) $order->getKey())->all());
+
         foreach ($bundle->orders as $order) {
             if (isset($codes[(int) $order->getKey()])) {
                 $order->setAttribute('nawris_parcel', $codes[(int) $order->getKey()]);
             }
+            $order->setAttribute('print_schedule', $placements[(int) $order->getKey()] ?? null);
         }
 
         return $bundle;
