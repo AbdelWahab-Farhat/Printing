@@ -2,8 +2,10 @@ import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/theme/app_tones.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
+import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
+import 'package:dayaa/features/home/presentation/widgets/board_parts.dart';
 import 'package:dayaa/features/instant_prices/models/instant_prices.dart';
 import 'package:dayaa/features/instant_prices/presentation/viewmodel/instant_prices_cubit.dart';
 import 'package:dayaa/features/instant_prices/presentation/widgets/instant_price_card.dart';
@@ -63,41 +65,30 @@ class _InstantSaleSectionState extends State<InstantSaleSection> with WidgetsBin
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
 
-    return Container(
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(24.r),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: BlocBuilder<InstantPricesCubit, InstantPricesState>(
-        builder: (context, state) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Icon(AppIcons.instantSale, color: scheme.primary, size: 26.sp),
-                SizedBox(width: 8.w),
-                // Expanded, so a large text size wraps the title instead of running past the
-                // section's edge on a small phone.
-                Expanded(
-                  child: Text(
-                    'البيع الفوري',
-                    style: context.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: 12.h),
-            ..._prices(context, state),
-            if (!widget.pricesOnly) ...[
-              SizedBox(height: 14.h),
-              ..._createButton(context, state),
-              SizedBox(height: 14.h),
-              _Counters(board: widget.board, onOpenStatus: widget.onOpenStatus),
+    // **No panel of its own.** A heading and the app's own cards under it, the way «حالات
+    // الدفع» and «حالات الطلبات» sit on the home screen, so the section reads as part of it.
+    return BlocBuilder<InstantPricesCubit, InstantPricesState>(
+      builder: (context, state) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(AppIcons.instantSale, color: scheme.primary, size: 22.sp),
+              SizedBox(width: 6.w),
+              // Expanded, so a large text size wraps the title instead of running past the
+              // screen's edge on a small phone.
+              const Expanded(child: BoardTitle('البيع الفوري')),
             ],
+          ),
+          SizedBox(height: 12.h),
+          ..._prices(context, state),
+          if (!widget.pricesOnly) ...[
+            SizedBox(height: 14.h),
+            ..._createButton(context, state),
+            SizedBox(height: 14.h),
+            _Counters(board: widget.board, onOpenStatus: widget.onOpenStatus),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -230,7 +221,7 @@ class _PricesSkeleton extends StatelessWidget {
       children: [
         Container(
           height: 96.h,
-          decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(18.r)),
+          decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(boardRadius)),
         ),
         SizedBox(height: 10.h),
         Row(
@@ -294,41 +285,48 @@ class _CounterCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final radius = BorderRadius.circular(18.r);
+    final radius = BorderRadius.circular(boardRadius);
 
-    return Material(
-      color: scheme.surfaceContainer,
-      shape: RoundedRectangleBorder(
-        borderRadius: radius,
-        side: BorderSide(color: scheme.outlineVariant),
-      ),
-      child: InkWell(
-        borderRadius: radius,
-        onTap: onTap,
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 8.w),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 20.sp, color: scheme.primary),
-                  SizedBox(width: 6.w),
-                  Flexible(
-                    child: Text(
-                      status.label,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+    // The app's count card: white, a faint border, the number in the app's teal.
+    return Container(
+      decoration: boardCardDecoration(context),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: 14.h, horizontal: 8.w),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 20.sp, color: scheme.primary),
+                    SizedBox(width: 6.w),
+                    Flexible(
+                      child: Text(
+                        status.label,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: scheme.onSurface,
+                        ),
+                      ),
                     ),
+                  ],
+                ),
+                SizedBox(height: 6.h),
+                Text(
+                  status.count.grouped,
+                  textDirection: TextDirection.ltr,
+                  style: context.textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    color: scheme.primary,
                   ),
-                ],
-              ),
-              SizedBox(height: 6.h),
-              Text(
-                '${status.count}',
-                style: context.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
-              ),
-            ],
+                ),
+              ],
+            ),
           ),
         ),
       ),
