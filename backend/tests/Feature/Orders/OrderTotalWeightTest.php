@@ -13,6 +13,7 @@ use App\Domain\Inventory\Models\StockItem;
 use App\Domain\Order\Models\Order;
 use App\Domain\Order\Models\OrderItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Defer\DeferredCallbackCollection;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -284,6 +285,8 @@ class OrderTotalWeightTest extends TestCase
         foreach (range(1, 2) as $ignored) {
             $this->line(Order::factory()->create(), $weighed, '300', '12.500');
         }
+        // Saving lines queued a live-update flush; run it now so its query is not counted.
+        app(DeferredCallbackCollection::class)->invoke();
 
         $three = $this->countQueries(fn () => $this->withHeaders($headers)->getJson('/api/v1/orders'));
 

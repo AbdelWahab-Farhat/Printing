@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Api\V1\Resources;
 
 use App\Domain\Order\Enums\OrderStatus;
+use App\Domain\Order\Enums\OrderStatusGroup;
 use App\Domain\Order\Enums\PaymentStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -60,8 +61,20 @@ class HomeSummaryResource extends JsonResource
                     // drawn — the same rule the queue chips follow.
                     'label' => $status->label(),
                     'count' => $counts[$status->value] ?? 0,
+                    // The section the board draws it under. The statuses are already in
+                    // reading order, so each section is the run of rows that share this key.
+                    'group' => $status->boardGroup()->value,
                 ],
                 OrderStatus::cases(),
+            ),
+
+            // The sections themselves, in reading order, with their Arabic.
+            'status_groups' => array_map(
+                fn (OrderStatusGroup $group) => [
+                    'key' => $group->value,
+                    'label' => $group->label(),
+                ],
+                OrderStatusGroup::cases(),
             ),
 
             // **The money axis, beside the workflow one and never folded into it.** «كم طلبية لم

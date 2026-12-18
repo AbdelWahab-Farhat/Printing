@@ -3,6 +3,7 @@ import 'package:dayaa/core/utils/dates.dart';
 import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/features/customers/models/customer.dart';
 import 'package:dayaa/features/customers/models/customer_design.dart';
+import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
 import 'package:dayaa/features/orders/models/additional_cost_reason.dart';
 import 'package:dayaa/features/orders/models/line_management.dart';
 import 'package:dayaa/features/orders/models/order_flow.dart';
@@ -10,6 +11,7 @@ import 'package:dayaa/features/orders/models/order_payment.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/orders/models/stock_effect.dart';
 import 'package:dayaa/features/orders/models/transition_field.dart';
+import 'package:dayaa/features/print_schedule/models/print_schedule_tag.dart';
 import 'package:dayaa/features/products/models/product.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -570,6 +572,20 @@ abstract class Order with _$Order {
     /// Read by «ملاحظات الطلبية»: the order's own note is the one note with no transition
     /// behind it, and this is the closest thing anybody recorded about who wrote it.
     @JsonKey(name: 'created_by') OrderActor? createdBy,
+
+    /// The bundle this order travels in, or null. The key can be missing on some endpoints,
+    /// which reads the same as null.
+    OrderBundleRef? bundle,
+
+    /// Where this order sits in the **active** print schedule, or null. The key is sent only by
+    /// the order lists and the bundle; elsewhere it is missing, which reads the same.
+    @JsonKey(name: 'print_schedule') PrintScheduleTag? printSchedule,
+
+    /// What the press would make for this order, as decimal strings: printed lines only, shortage
+    /// excluded. Sent only by the print schedule's candidates list; elsewhere missing, which
+    /// reads the same as null.
+    @JsonKey(name: 'print_bags') String? printBags,
+    @JsonKey(name: 'print_kilos') String? printKilos,
   }) = _Order;
 
   const Order._();

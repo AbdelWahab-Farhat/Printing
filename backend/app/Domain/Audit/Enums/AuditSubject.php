@@ -67,12 +67,15 @@ use App\Domain\Order\Models\InstantPriceAcknowledgement;
 use App\Domain\Order\Models\InstantPriceRevision;
 use App\Domain\Order\Models\ManufacturingCostRate;
 use App\Domain\Order\Models\Order;
+use App\Domain\Order\Models\OrderBundle;
 use App\Domain\Order\Models\OrderDesign;
 use App\Domain\Order\Models\OrderItem;
 use App\Domain\Order\Models\OrderLineEdit;
 use App\Domain\Order\Models\OrderPayment;
 use App\Domain\Order\Models\OrderStatusTransition;
 use App\Domain\Order\Models\ProductionCostEntry;
+use App\Domain\PrintSchedule\Models\PrintSchedule;
+use App\Domain\PrintSchedule\Models\PrintScheduleEntry;
 use App\Domain\PurchaseOrder\Models\PurchaseOrder;
 use App\Domain\PurchaseOrder\Models\PurchaseOrderAdditionalCost;
 use App\Domain\PurchaseOrder\Models\PurchaseOrderCostRefund;
@@ -137,6 +140,9 @@ enum AuditSubject: string
 
     // Orders
     case Order = 'order';
+    case OrderBundle = 'order_bundle';
+    case PrintSchedule = 'print_schedule';
+    case PrintScheduleEntry = 'print_schedule_entry';
     case OrderItem = 'order_item';
     case OrderDesign = 'order_design';
     case OrderStatusTransition = 'order_status_transition';
@@ -284,6 +290,9 @@ enum AuditSubject: string
             self::ProductPriceTier => ProductPriceTier::class,
             self::ProductImage => ProductImage::class,
             self::Order => Order::class,
+            self::OrderBundle => OrderBundle::class,
+            self::PrintSchedule => PrintSchedule::class,
+            self::PrintScheduleEntry => PrintScheduleEntry::class,
             self::OrderItem => OrderItem::class,
             self::OrderDesign => OrderDesign::class,
             self::OrderStatusTransition => OrderStatusTransition::class,
@@ -381,6 +390,9 @@ enum AuditSubject: string
             self::ProductPriceTier => 'شريحة سعر',
             self::ProductImage => 'صورة منتج',
             self::Order => 'طلبية',
+            self::OrderBundle => 'مجموعة طلبيات',
+            self::PrintSchedule => 'جدول طباعة',
+            self::PrintScheduleEntry => 'طلبية في جدول الطباعة',
             self::OrderItem => 'بند طلبية',
             self::OrderDesign => 'تصميم طلبية',
             self::OrderStatusTransition => 'انتقال حالة طلبية',

@@ -56,13 +56,14 @@ extension TakeOrderStatePatterns on TakeOrderState {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( TakeOrderInitial value)?  initial,TResult Function( TakeOrderSubmitting value)?  submitting,TResult Function( TakeOrderSuccess value)?  success,TResult Function( TakeOrderFailure value)?  failure,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( TakeOrderInitial value)?  initial,TResult Function( TakeOrderSubmitting value)?  submitting,TResult Function( TakeOrderSuccess value)?  success,TResult Function( TakeOrderBundleSuccess value)?  bundleSuccess,TResult Function( TakeOrderFailure value)?  failure,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case TakeOrderInitial() when initial != null:
 return initial(_that);case TakeOrderSubmitting() when submitting != null:
 return submitting(_that);case TakeOrderSuccess() when success != null:
-return success(_that);case TakeOrderFailure() when failure != null:
+return success(_that);case TakeOrderBundleSuccess() when bundleSuccess != null:
+return bundleSuccess(_that);case TakeOrderFailure() when failure != null:
 return failure(_that);case _:
   return orElse();
 
@@ -81,13 +82,14 @@ return failure(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( TakeOrderInitial value)  initial,required TResult Function( TakeOrderSubmitting value)  submitting,required TResult Function( TakeOrderSuccess value)  success,required TResult Function( TakeOrderFailure value)  failure,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( TakeOrderInitial value)  initial,required TResult Function( TakeOrderSubmitting value)  submitting,required TResult Function( TakeOrderSuccess value)  success,required TResult Function( TakeOrderBundleSuccess value)  bundleSuccess,required TResult Function( TakeOrderFailure value)  failure,}){
 final _that = this;
 switch (_that) {
 case TakeOrderInitial():
 return initial(_that);case TakeOrderSubmitting():
 return submitting(_that);case TakeOrderSuccess():
-return success(_that);case TakeOrderFailure():
+return success(_that);case TakeOrderBundleSuccess():
+return bundleSuccess(_that);case TakeOrderFailure():
 return failure(_that);}
 }
 /// A variant of `map` that fallback to returning `null`.
@@ -102,13 +104,14 @@ return failure(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( TakeOrderInitial value)?  initial,TResult? Function( TakeOrderSubmitting value)?  submitting,TResult? Function( TakeOrderSuccess value)?  success,TResult? Function( TakeOrderFailure value)?  failure,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( TakeOrderInitial value)?  initial,TResult? Function( TakeOrderSubmitting value)?  submitting,TResult? Function( TakeOrderSuccess value)?  success,TResult? Function( TakeOrderBundleSuccess value)?  bundleSuccess,TResult? Function( TakeOrderFailure value)?  failure,}){
 final _that = this;
 switch (_that) {
 case TakeOrderInitial() when initial != null:
 return initial(_that);case TakeOrderSubmitting() when submitting != null:
 return submitting(_that);case TakeOrderSuccess() when success != null:
-return success(_that);case TakeOrderFailure() when failure != null:
+return success(_that);case TakeOrderBundleSuccess() when bundleSuccess != null:
+return bundleSuccess(_that);case TakeOrderFailure() when failure != null:
 return failure(_that);case _:
   return null;
 
@@ -126,12 +129,13 @@ return failure(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  submitting,TResult Function( Order order)?  success,TResult Function( Failure failure)?  failure,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function()?  submitting,TResult Function( Order order)?  success,TResult Function( OrderBundle bundle)?  bundleSuccess,TResult Function( Failure failure)?  failure,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case TakeOrderInitial() when initial != null:
 return initial();case TakeOrderSubmitting() when submitting != null:
 return submitting();case TakeOrderSuccess() when success != null:
-return success(_that.order);case TakeOrderFailure() when failure != null:
+return success(_that.order);case TakeOrderBundleSuccess() when bundleSuccess != null:
+return bundleSuccess(_that.bundle);case TakeOrderFailure() when failure != null:
 return failure(_that.failure);case _:
   return orElse();
 
@@ -150,12 +154,13 @@ return failure(_that.failure);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  submitting,required TResult Function( Order order)  success,required TResult Function( Failure failure)  failure,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function()  submitting,required TResult Function( Order order)  success,required TResult Function( OrderBundle bundle)  bundleSuccess,required TResult Function( Failure failure)  failure,}) {final _that = this;
 switch (_that) {
 case TakeOrderInitial():
 return initial();case TakeOrderSubmitting():
 return submitting();case TakeOrderSuccess():
-return success(_that.order);case TakeOrderFailure():
+return success(_that.order);case TakeOrderBundleSuccess():
+return bundleSuccess(_that.bundle);case TakeOrderFailure():
 return failure(_that.failure);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -170,12 +175,13 @@ return failure(_that.failure);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  submitting,TResult? Function( Order order)?  success,TResult? Function( Failure failure)?  failure,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function()?  submitting,TResult? Function( Order order)?  success,TResult? Function( OrderBundle bundle)?  bundleSuccess,TResult? Function( Failure failure)?  failure,}) {final _that = this;
 switch (_that) {
 case TakeOrderInitial() when initial != null:
 return initial();case TakeOrderSubmitting() when submitting != null:
 return submitting();case TakeOrderSuccess() when success != null:
-return success(_that.order);case TakeOrderFailure() when failure != null:
+return success(_that.order);case TakeOrderBundleSuccess() when bundleSuccess != null:
+return bundleSuccess(_that.bundle);case TakeOrderFailure() when failure != null:
 return failure(_that.failure);case _:
   return null;
 
@@ -321,6 +327,83 @@ $OrderCopyWith<$Res> get order {
   
   return $OrderCopyWith<$Res>(_self.order, (value) {
     return _then(_self.copyWith(order: value));
+  });
+}
+}
+
+/// @nodoc
+
+
+class TakeOrderBundleSuccess implements TakeOrderState {
+  const TakeOrderBundleSuccess(this.bundle);
+  
+
+ final  OrderBundle bundle;
+
+/// Create a copy of TakeOrderState
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$TakeOrderBundleSuccessCopyWith<TakeOrderBundleSuccess> get copyWith => _$TakeOrderBundleSuccessCopyWithImpl<TakeOrderBundleSuccess>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is TakeOrderBundleSuccess&&(identical(other.bundle, bundle) || other.bundle == bundle));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,bundle);
+}
+
+@override
+String toString() {
+    return 'TakeOrderState.bundleSuccess(bundle: $bundle)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $TakeOrderBundleSuccessCopyWith<$Res> implements $TakeOrderStateCopyWith<$Res> {
+  factory $TakeOrderBundleSuccessCopyWith(TakeOrderBundleSuccess value, $Res Function(TakeOrderBundleSuccess) _then) = _$TakeOrderBundleSuccessCopyWithImpl;
+@useResult
+$Res call({
+ OrderBundle bundle
+});
+
+
+$OrderBundleCopyWith<$Res> get bundle;
+
+}
+/// @nodoc
+class _$TakeOrderBundleSuccessCopyWithImpl<$Res>
+    implements $TakeOrderBundleSuccessCopyWith<$Res> {
+  _$TakeOrderBundleSuccessCopyWithImpl(this._self, this._then);
+
+  final TakeOrderBundleSuccess _self;
+  final $Res Function(TakeOrderBundleSuccess) _then;
+
+/// Create a copy of TakeOrderState
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') $Res call({Object? bundle = null,}) {
+  return _then(TakeOrderBundleSuccess(
+null == bundle ? _self.bundle : bundle // ignore: cast_nullable_to_non_nullable
+as OrderBundle,
+  ));
+}
+
+/// Create a copy of TakeOrderState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$OrderBundleCopyWith<$Res> get bundle {
+  
+  return $OrderBundleCopyWith<$Res>(_self.bundle, (value) {
+    return _then(_self.copyWith(bundle: value));
   });
 }
 }

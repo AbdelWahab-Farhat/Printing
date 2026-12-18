@@ -292,6 +292,28 @@ enum OrderStatus: string
     }
 
     /**
+     * The home board section this status is drawn under.
+     *
+     * **No default arm.** A status added later fails here until somebody decides where it is
+     * read, rather than landing silently in whichever section a default named.
+     */
+    public function boardGroup(): OrderStatusGroup
+    {
+        return match ($this) {
+            self::Requested, self::RequestRejected, self::New, self::Shortage,
+            self::AwaitingDeposit, self::DepositPaid, self::NoDeposit => OrderStatusGroup::Review,
+
+            self::Designing, self::Preparing, self::ReadyToPrint, self::Printing,
+            self::Manufacturing, self::Ready => OrderStatusGroup::Production,
+
+            self::OfficePickup, self::OutForDelivery, self::ReturnedCourier, self::ReturnedCarrier,
+            self::ReturnedOffice, self::Resend => OrderStatusGroup::Delivery,
+
+            self::Cancelled, self::Delivered, self::Settled => OrderStatusGroup::Closing,
+        };
+    }
+
+    /**
      * Every move this status may make. The map, and the reason this file exists.
      *
      * Going *backwards* is legal and listed explicitly rather than allowed wholesale: printing

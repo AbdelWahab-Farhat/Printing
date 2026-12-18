@@ -237,6 +237,16 @@ _Order _$OrderFromJson(Map<String, dynamic> json) => _Order(
   createdBy: json['created_by'] == null
       ? null
       : OrderActor.fromJson(json['created_by'] as Map<String, dynamic>),
+  bundle: json['bundle'] == null
+      ? null
+      : OrderBundleRef.fromJson(json['bundle'] as Map<String, dynamic>),
+  printSchedule: json['print_schedule'] == null
+      ? null
+      : PrintScheduleTag.fromJson(
+          json['print_schedule'] as Map<String, dynamic>,
+        ),
+  printBags: json['print_bags'] as String?,
+  printKilos: json['print_kilos'] as String?,
 );
 
 Map<String, dynamic> _$OrderToJson(_Order instance) => <String, dynamic>{
@@ -371,6 +381,10 @@ Map<String, dynamic> _$OrderToJson(_Order instance) => <String, dynamic>{
   'deleted_at': instance.deletedAt?.toIso8601String(),
   'stock_effect': instance.stockEffect?.toJson(),
   'created_by': instance.createdBy?.toJson(),
+  'bundle': instance.bundle?.toJson(),
+  'print_schedule': instance.printSchedule?.toJson(),
+  'print_bags': instance.printBags,
+  'print_kilos': instance.printKilos,
 };
 
 const _$OrderStatusEnumMap = {

@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$BagPreviewState {
 
- BagType get bag; ui.Image? get mockup;
+ PreviewMockup get bag; ui.Image? get mockup;
 /// Create a copy of BagPreviewState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -51,11 +51,11 @@ abstract mixin class $BagPreviewStateCopyWith<$Res>  {
   factory $BagPreviewStateCopyWith(BagPreviewState value, $Res Function(BagPreviewState) _then) = _$BagPreviewStateCopyWithImpl;
 @useResult
 $Res call({
- BagType bag, ui.Image? mockup
+ PreviewMockup bag, ui.Image? mockup
 });
 
 
-
+$PreviewMockupCopyWith<$Res> get bag;
 
 }
 /// @nodoc
@@ -71,11 +71,20 @@ class _$BagPreviewStateCopyWithImpl<$Res>
 @pragma('vm:prefer-inline') @override $Res call({Object? bag = null,Object? mockup = freezed,}) {
   return _then(_self.copyWith(
 bag: null == bag ? _self.bag : bag // ignore: cast_nullable_to_non_nullable
-as BagType,mockup: freezed == mockup ? _self.mockup : mockup // ignore: cast_nullable_to_non_nullable
+as PreviewMockup,mockup: freezed == mockup ? _self.mockup : mockup // ignore: cast_nullable_to_non_nullable
 as ui.Image?,
   ));
 }
-
+/// Create a copy of BagPreviewState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PreviewMockupCopyWith<$Res> get bag {
+  
+  return $PreviewMockupCopyWith<$Res>(_self.bag, (value) {
+    return _then(_self.copyWith(bag: value));
+  });
+}
 }
 
 
@@ -163,7 +172,7 @@ return failure(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( BagType bag,  ui.Image? mockup)?  empty,TResult Function( BagType bag,  ui.Image? mockup)?  loading,TResult Function( BagType bag,  ui.Image design,  ui.Image? mockup)?  ready,TResult Function( BagType bag,  Failure failure,  ui.Image? mockup)?  failure,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( PreviewMockup bag,  ui.Image? mockup)?  empty,TResult Function( PreviewMockup bag,  ui.Image? mockup)?  loading,TResult Function( PreviewMockup bag,  DesignImage design,  ui.Image? mockup)?  ready,TResult Function( PreviewMockup bag,  Failure failure,  ui.Image? mockup)?  failure,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case BagPreviewEmpty() when empty != null:
 return empty(_that.bag,_that.mockup);case BagPreviewLoading() when loading != null:
@@ -187,7 +196,7 @@ return failure(_that.bag,_that.failure,_that.mockup);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( BagType bag,  ui.Image? mockup)  empty,required TResult Function( BagType bag,  ui.Image? mockup)  loading,required TResult Function( BagType bag,  ui.Image design,  ui.Image? mockup)  ready,required TResult Function( BagType bag,  Failure failure,  ui.Image? mockup)  failure,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( PreviewMockup bag,  ui.Image? mockup)  empty,required TResult Function( PreviewMockup bag,  ui.Image? mockup)  loading,required TResult Function( PreviewMockup bag,  DesignImage design,  ui.Image? mockup)  ready,required TResult Function( PreviewMockup bag,  Failure failure,  ui.Image? mockup)  failure,}) {final _that = this;
 switch (_that) {
 case BagPreviewEmpty():
 return empty(_that.bag,_that.mockup);case BagPreviewLoading():
@@ -207,7 +216,7 @@ return failure(_that.bag,_that.failure,_that.mockup);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( BagType bag,  ui.Image? mockup)?  empty,TResult? Function( BagType bag,  ui.Image? mockup)?  loading,TResult? Function( BagType bag,  ui.Image design,  ui.Image? mockup)?  ready,TResult? Function( BagType bag,  Failure failure,  ui.Image? mockup)?  failure,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( PreviewMockup bag,  ui.Image? mockup)?  empty,TResult? Function( PreviewMockup bag,  ui.Image? mockup)?  loading,TResult? Function( PreviewMockup bag,  DesignImage design,  ui.Image? mockup)?  ready,TResult? Function( PreviewMockup bag,  Failure failure,  ui.Image? mockup)?  failure,}) {final _that = this;
 switch (_that) {
 case BagPreviewEmpty() when empty != null:
 return empty(_that.bag,_that.mockup);case BagPreviewLoading() when loading != null:
@@ -228,7 +237,7 @@ class BagPreviewEmpty extends BagPreviewState {
   const BagPreviewEmpty({required this.bag, this.mockup}): super._();
   
 
-@override final  BagType bag;
+@override final  PreviewMockup bag;
 @override final  ui.Image? mockup;
 
 /// Create a copy of BagPreviewState
@@ -263,11 +272,11 @@ abstract mixin class $BagPreviewEmptyCopyWith<$Res> implements $BagPreviewStateC
   factory $BagPreviewEmptyCopyWith(BagPreviewEmpty value, $Res Function(BagPreviewEmpty) _then) = _$BagPreviewEmptyCopyWithImpl;
 @override @useResult
 $Res call({
- BagType bag, ui.Image? mockup
+ PreviewMockup bag, ui.Image? mockup
 });
 
 
-
+@override $PreviewMockupCopyWith<$Res> get bag;
 
 }
 /// @nodoc
@@ -283,12 +292,21 @@ class _$BagPreviewEmptyCopyWithImpl<$Res>
 @override @pragma('vm:prefer-inline') $Res call({Object? bag = null,Object? mockup = freezed,}) {
   return _then(BagPreviewEmpty(
 bag: null == bag ? _self.bag : bag // ignore: cast_nullable_to_non_nullable
-as BagType,mockup: freezed == mockup ? _self.mockup : mockup // ignore: cast_nullable_to_non_nullable
+as PreviewMockup,mockup: freezed == mockup ? _self.mockup : mockup // ignore: cast_nullable_to_non_nullable
 as ui.Image?,
   ));
 }
 
-
+/// Create a copy of BagPreviewState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PreviewMockupCopyWith<$Res> get bag {
+  
+  return $PreviewMockupCopyWith<$Res>(_self.bag, (value) {
+    return _then(_self.copyWith(bag: value));
+  });
+}
 }
 
 /// @nodoc
@@ -298,7 +316,7 @@ class BagPreviewLoading extends BagPreviewState {
   const BagPreviewLoading({required this.bag, this.mockup}): super._();
   
 
-@override final  BagType bag;
+@override final  PreviewMockup bag;
 @override final  ui.Image? mockup;
 
 /// Create a copy of BagPreviewState
@@ -333,11 +351,11 @@ abstract mixin class $BagPreviewLoadingCopyWith<$Res> implements $BagPreviewStat
   factory $BagPreviewLoadingCopyWith(BagPreviewLoading value, $Res Function(BagPreviewLoading) _then) = _$BagPreviewLoadingCopyWithImpl;
 @override @useResult
 $Res call({
- BagType bag, ui.Image? mockup
+ PreviewMockup bag, ui.Image? mockup
 });
 
 
-
+@override $PreviewMockupCopyWith<$Res> get bag;
 
 }
 /// @nodoc
@@ -353,12 +371,21 @@ class _$BagPreviewLoadingCopyWithImpl<$Res>
 @override @pragma('vm:prefer-inline') $Res call({Object? bag = null,Object? mockup = freezed,}) {
   return _then(BagPreviewLoading(
 bag: null == bag ? _self.bag : bag // ignore: cast_nullable_to_non_nullable
-as BagType,mockup: freezed == mockup ? _self.mockup : mockup // ignore: cast_nullable_to_non_nullable
+as PreviewMockup,mockup: freezed == mockup ? _self.mockup : mockup // ignore: cast_nullable_to_non_nullable
 as ui.Image?,
   ));
 }
 
-
+/// Create a copy of BagPreviewState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PreviewMockupCopyWith<$Res> get bag {
+  
+  return $PreviewMockupCopyWith<$Res>(_self.bag, (value) {
+    return _then(_self.copyWith(bag: value));
+  });
+}
 }
 
 /// @nodoc
@@ -368,8 +395,8 @@ class BagPreviewReady extends BagPreviewState {
   const BagPreviewReady({required this.bag, required this.design, this.mockup}): super._();
   
 
-@override final  BagType bag;
- final  ui.Image design;
+@override final  PreviewMockup bag;
+ final  DesignImage design;
 @override final  ui.Image? mockup;
 
 /// Create a copy of BagPreviewState
@@ -404,11 +431,11 @@ abstract mixin class $BagPreviewReadyCopyWith<$Res> implements $BagPreviewStateC
   factory $BagPreviewReadyCopyWith(BagPreviewReady value, $Res Function(BagPreviewReady) _then) = _$BagPreviewReadyCopyWithImpl;
 @override @useResult
 $Res call({
- BagType bag, ui.Image design, ui.Image? mockup
+ PreviewMockup bag, DesignImage design, ui.Image? mockup
 });
 
 
-
+@override $PreviewMockupCopyWith<$Res> get bag;
 
 }
 /// @nodoc
@@ -424,13 +451,22 @@ class _$BagPreviewReadyCopyWithImpl<$Res>
 @override @pragma('vm:prefer-inline') $Res call({Object? bag = null,Object? design = null,Object? mockup = freezed,}) {
   return _then(BagPreviewReady(
 bag: null == bag ? _self.bag : bag // ignore: cast_nullable_to_non_nullable
-as BagType,design: null == design ? _self.design : design // ignore: cast_nullable_to_non_nullable
-as ui.Image,mockup: freezed == mockup ? _self.mockup : mockup // ignore: cast_nullable_to_non_nullable
+as PreviewMockup,design: null == design ? _self.design : design // ignore: cast_nullable_to_non_nullable
+as DesignImage,mockup: freezed == mockup ? _self.mockup : mockup // ignore: cast_nullable_to_non_nullable
 as ui.Image?,
   ));
 }
 
-
+/// Create a copy of BagPreviewState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PreviewMockupCopyWith<$Res> get bag {
+  
+  return $PreviewMockupCopyWith<$Res>(_self.bag, (value) {
+    return _then(_self.copyWith(bag: value));
+  });
+}
 }
 
 /// @nodoc
@@ -440,7 +476,7 @@ class BagPreviewFailure extends BagPreviewState {
   const BagPreviewFailure({required this.bag, required this.failure, this.mockup}): super._();
   
 
-@override final  BagType bag;
+@override final  PreviewMockup bag;
  final  Failure failure;
 @override final  ui.Image? mockup;
 
@@ -476,11 +512,11 @@ abstract mixin class $BagPreviewFailureCopyWith<$Res> implements $BagPreviewStat
   factory $BagPreviewFailureCopyWith(BagPreviewFailure value, $Res Function(BagPreviewFailure) _then) = _$BagPreviewFailureCopyWithImpl;
 @override @useResult
 $Res call({
- BagType bag, Failure failure, ui.Image? mockup
+ PreviewMockup bag, Failure failure, ui.Image? mockup
 });
 
 
-$FailureCopyWith<$Res> get failure;
+@override $PreviewMockupCopyWith<$Res> get bag;$FailureCopyWith<$Res> get failure;
 
 }
 /// @nodoc
@@ -496,13 +532,22 @@ class _$BagPreviewFailureCopyWithImpl<$Res>
 @override @pragma('vm:prefer-inline') $Res call({Object? bag = null,Object? failure = null,Object? mockup = freezed,}) {
   return _then(BagPreviewFailure(
 bag: null == bag ? _self.bag : bag // ignore: cast_nullable_to_non_nullable
-as BagType,failure: null == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
+as PreviewMockup,failure: null == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
 as Failure,mockup: freezed == mockup ? _self.mockup : mockup // ignore: cast_nullable_to_non_nullable
 as ui.Image?,
   ));
 }
 
 /// Create a copy of BagPreviewState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$PreviewMockupCopyWith<$Res> get bag {
+  
+  return $PreviewMockupCopyWith<$Res>(_self.bag, (value) {
+    return _then(_self.copyWith(bag: value));
+  });
+}/// Create a copy of BagPreviewState
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')

@@ -34,6 +34,8 @@ class DatabaseSeeder extends Seeder
             // Last of the three that feed it: the book files every customer under a city and a
             // trade, and resolves both by name against what the two seeders above just wrote.
             CustomerSeeder::class,
+            // The five bags the apps' design preview used to carry as built-in assets.
+            PreviewMockupSeeder::class,
         ]);
     }
 }

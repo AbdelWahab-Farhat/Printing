@@ -1,10 +1,12 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:dayaa_client/core/error/failure.dart';
 import 'package:dayaa_client/core/files/picked_file.dart';
-import 'package:dayaa_client/features/tools/models/bag_type.dart';
-import 'package:dayaa_client/features/tools/usecases/load_bag_mockup.dart';
+import 'package:dayaa_client/features/tools/models/design_image.dart';
+import 'package:dayaa_client/features/tools/models/preview_mockup.dart';
 import 'package:dayaa_client/features/tools/usecases/load_design_image.dart';
+import 'package:dayaa_client/features/tools/usecases/load_mockup_image.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -22,13 +24,24 @@ part 'bag_preview_state.dart';
 /// كل مرة هو العمل الذي جاءت الأداة لتوفّره. الوضع يُقيَّد من جديد على منطقة الطباعة الجديدة،
 /// والشاشة هي من تفعل ذلك عند أول رسم.
 class BagPreviewCubit extends Cubit<BagPreviewState> {
-  BagPreviewCubit({required LoadDesignImage loadImage, required LoadBagMockup loadMockup})
-    : _loadImage = loadImage,
-      _loadMockup = loadMockup,
-      super(const BagPreviewState.empty(bag: BagType.initial));
+  BagPreviewCubit({
+    required LoadDesignImage loadImage,
+    required LoadMockupImage loadMockup,
+    required PreviewMockup initial,
+  }) : _loadImage = loadImage,
+       _loadMockup = loadMockup,
+       super(BagPreviewState.empty(bag: initial));
 
   final LoadDesignImage _loadImage;
-  final LoadBagMockup _loadMockup;
+  final LoadMockupImage _loadMockup;
+
+  final StreamController<Failure> _mockupFailures = StreamController<Failure>.broadcast();
+
+  /// A product photo that could not be fetched or decoded, once per failed attempt.
+  ///
+  /// A stream and not a state field: the page stays usable with an empty canvas, and the
+  /// message is an event to show once rather than a condition that every state would carry.
+  Stream<Failure> get mockupFailures => _mockupFailures.stream;
 
   /// يجلب صورة الكيس الحالي. تُنادى مرة عند فتح الشاشة.
   Future<void> load() => selectBag(state.bag);
@@ -37,22 +50,23 @@ class BagPreviewCubit extends Cubit<BagPreviewState> {
   ///
   /// الحالة تتبدّل **قبل** أن تصل الصورة، فيتغيّر الاسم في القائمة فوراً ويصل الكيس بعده بلحظة
   /// — وهو أصدق من قائمةٍ تتجمّد حتى يُفكّ ترميز صورة.
-  Future<void> selectBag(BagType bag) async {
+  Future<void> selectBag(PreviewMockup bag) async {
     emit(state.withBag(bag));
 
     final result = await _loadMockup(bag);
 
     if (isClosed) return;
 
-    // **يُتجاهل ردٌّ عن كيسٍ لم يعد مختاراً.** الموظف يمرّ على الأنواع الخمسة بسرعة، وردٌّ
-    // بطيء عن «أكياس ورقية» يجب ألّا يرسم الورقي فوق ما اختاره بعده.
-    if (state.bag != bag) return;
+    // A reply for an item that is no longer selected is ignored: staff flip through the items
+    // quickly, and a slow reply for the first must not draw over the one chosen after it.
+    if (state.bag.id != bag.id) return;
 
     emit(
-      result.fold(
-        (failure) => state.withMockup(null),
-        (image) => state.withMockup(image),
-      ),
+      result.fold((failure) {
+        _mockupFailures.add(failure);
+
+        return state.withMockup(null);
+      }, (image) => state.withMockup(image)),
     );
   }
 
@@ -87,9 +101,10 @@ class BagPreviewCubit extends Cubit<BagPreviewState> {
 
   @override
   Future<void> close() {
-    // التصميم وحده. صورة الكيس مشتركة ومحفوظة في [LoadBagMockup] لعمر العملية، والتخلّص منها
-    // هنا يترك الشاشة التالية ترسم بصورةٍ مُتلَفة.
+    // The design only. Product photos are shared and cached in [LoadMockupImage] for the life of
+    // the process; disposing one here would leave the next screen drawing a destroyed image.
     state.design?.dispose();
+    unawaited(_mockupFailures.close());
 
     return super.close();
   }

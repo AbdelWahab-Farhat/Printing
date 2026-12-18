@@ -4,6 +4,7 @@ import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
+import 'package:dayaa/features/print_schedule/models/print_schedule_access.dart';
 import 'package:dayaa/features/root/presentation/widgets/root_drawer.dart';
 import 'package:dayaa/features/tickets/presentation/widgets/tickets_button.dart';
 import 'package:dayaa/features/tools/presentation/widgets/tools_menu_button.dart';
@@ -92,6 +93,21 @@ class RootPage extends StatelessWidget {
           // The workshop-wide ledger — the door [WarehousesPage] hung off its own bar when it
           // lived behind the drawer. The shell owns the bar now, so the shell offers it, and
           // only on the tab it is about.
+          // The bundles of orders — beside the queue they group, and only on its tab.
+          if (current.icon == _IconOf.orders && session.can(AppPermission.viewOrders))
+            IconButton(
+              tooltip: 'المجموعات',
+              onPressed: () => context.push(Routes.orderBundles),
+              icon: Icon(AppIcons.bundle),
+            ),
+          // The print schedule — built from this queue's "Ready to print" orders, so its door
+          // sits on this tab too, not only on the filtered list the home boards open.
+          if (current.icon == _IconOf.orders && session.canReadPrintSchedule)
+            IconButton(
+              tooltip: 'جدول الطباعة',
+              onPressed: () => context.push(Routes.printSchedule),
+              icon: Icon(AppIcons.print),
+            ),
           if (current.icon == _IconOf.warehouse)
             IconButton(
               tooltip: 'سجل الحركات',

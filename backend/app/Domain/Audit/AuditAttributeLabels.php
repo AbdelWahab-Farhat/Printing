@@ -333,7 +333,43 @@ final class AuditAttributeLabels
             'amount_to_collect' => 'حصة الطلبية من التحصيل',
         ],
 
+        'order_bundle' => [
+            'customer_id' => 'العميل',
+            'client_token' => 'رمز الإرسال',
+            'created_by' => 'أنشأها',
+        ],
+
+        'print_schedule' => [
+            'number' => 'رقم الجدول',
+            'version' => 'النسخة',
+            'opened_by' => 'فتحه',
+            'opened_at' => 'تاريخ الفتح',
+            'closed_by' => 'أغلقه',
+            'closed_at' => 'تاريخ الإغلاق',
+            'orders_total' => 'عدد الطلبيات',
+            'orders_completed' => 'الطلبيات المكتملة',
+            'carried_over_count' => 'المرحَّلة',
+            'bags_total' => 'إجمالي الأكياس',
+            'bags_printed' => 'الأكياس المطبوعة',
+            'kilos_total' => 'إجمالي الكيلوغرامات',
+            'kilos_printed' => 'الكيلوغرامات المطبوعة',
+        ],
+
+        'print_schedule_entry' => [
+            'print_schedule_id' => 'الجدول',
+            'order_id' => 'الطلبية',
+            'position' => 'الترتيب',
+            'carried_from_entry_id' => 'مرحَّلة من',
+            'added_by' => 'أضافها',
+            'status_at_close' => 'الحالة عند الإغلاق',
+            'completed_at_close' => 'مكتملة عند الإغلاق',
+            'bags_at_close' => 'الأكياس عند الإغلاق',
+            'kilos_at_close' => 'الكيلوغرامات عند الإغلاق',
+            'carried_over' => 'مرحَّلة',
+        ],
+
         'order' => [
+            'order_bundle_id' => 'المجموعة',
             'order_type' => 'نوع الطلبية',
             'customer_id' => 'العميل',
             'customer_shop_id' => 'المحل',

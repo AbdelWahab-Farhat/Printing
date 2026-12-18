@@ -1,6 +1,9 @@
 import 'package:dayaa/core/di/injector.dart';
+import 'package:dayaa/core/permissions/app_permission.dart';
 import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/router/pop_result.dart';
+import 'package:dayaa/core/session/session.dart';
+import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/widgets/paged_list_view.dart';
 import 'package:dayaa/core/widgets/search_field.dart';
 import 'package:dayaa/features/orders/models/order.dart';
@@ -8,9 +11,13 @@ import 'package:dayaa/features/orders/models/orders_filter.dart';
 import 'package:dayaa/features/orders/presentation/viewmodel/filtered_orders_cubit.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_card.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_sort_button.dart';
+import 'package:dayaa/features/print_schedule/models/print_schedule_access.dart';
+import 'package:dayaa/features/print_schedule/presentation/viewmodel/print_schedule_pick_cubit.dart'
+    show PickSource;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 
 /// The orders behind one number.
 ///
@@ -29,26 +36,35 @@ class FilteredOrdersPage extends StatelessWidget {
 
   final OrdersFilter filter;
 
+  /// Only the "Ready to print" list is where the schedule is built from, so only it carries the
+  /// schedule's actions. A list that also holds other statuses is not that question.
+  bool get _isReadyToPrint =>
+      filter.statuses.length == 1 && filter.statuses.single == 'ready_to_print';
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider<FilteredOrdersCubit>(
       create: (_) => sl<FilteredOrdersCubit>(param1: filter)..load(),
-      child: _FilteredOrdersView(title: filter.title),
+      child: _FilteredOrdersView(title: filter.title, isReadyToPrint: _isReadyToPrint),
     );
   }
 }
 
 class _FilteredOrdersView extends StatelessWidget {
-  const _FilteredOrdersView({required this.title});
+  const _FilteredOrdersView({required this.title, required this.isReadyToPrint});
 
   final String title;
+  final bool isReadyToPrint;
 
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<FilteredOrdersCubit>();
 
     return Scaffold(
-      appBar: AppBar(title: Text(title)),
+      appBar: AppBar(
+        title: Text(title),
+        actions: isReadyToPrint ? _scheduleActions(context) : null,
+      ),
       body: Column(
         children: [
           Padding(
@@ -99,5 +115,25 @@ class _FilteredOrdersView extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// "Select" for whoever manages the schedule, and the shortcut to it for anyone who may read
+  /// it. Asked of the session synchronously, like the routes' own guards.
+  List<Widget> _scheduleActions(BuildContext context) {
+    final session = sl<Session>();
+
+    return [
+      if (session.can(AppPermission.managePrintSchedule))
+        TextButton(
+          onPressed: () => context.push(Routes.printSchedulePick, extra: PickSource.readyToPrint),
+          child: const Text('تحديد'),
+        ),
+      if (session.canReadPrintSchedule)
+        IconButton(
+          tooltip: 'جدول الطباعة',
+          icon: Icon(AppIcons.print),
+          onPressed: () => context.push(Routes.printSchedule),
+        ),
+    ];
   }
 }

@@ -421,6 +421,11 @@ class _WeightMix extends StatelessWidget {
 /// **Its own block, in its own unit, below a rule.** It is the same bags the مطبوع weight above
 /// describes, and the whole reason it is separated is that it will one day be multiplied by a
 /// rate: a count folded in among kilograms is a count somebody eventually reads as kilograms.
+///
+/// **Three rows: regular orders, compensation orders, and their total.** Compensation bags sold
+/// nothing, so they are kept out of every figure above, but the press still printed them. The
+/// compensation row is drawn even at zero, so a reader knows the figure exists and was checked.
+/// Every figure is the server's own; nothing is added up here.
 class _PrintedPiecesBlock extends StatelessWidget {
   const _PrintedPiecesBlock({required this.pieces});
 
@@ -429,6 +434,7 @@ class _PrintedPiecesBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
+    final compensation = pieces.compensation;
 
     return Container(
       width: double.infinity,
@@ -440,66 +446,154 @@ class _PrintedPiecesBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _PressFigure(
-            icon: AppIcons.printedProduct,
-            label: 'عدد الأكياس المطبوعة',
-            value: pieces.countLabel,
-            unit: 'قطعة',
+          Row(
+            children: [
+              Icon(AppIcons.printedProduct, size: 18.sp, color: scheme.onSurfaceVariant),
+              SizedBox(width: 8.w),
+              Text(
+                'عدد الأكياس المطبوعة',
+                style: context.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+          SizedBox(height: 12.h),
+          _PressRow(
+            key: const ValueKey('press-regular'),
+            label: 'الطلبات العادية',
+            count: pieces.countLabel,
+            weightKg: pieces.weightKg,
           ),
           SizedBox(height: 10.h),
-          // The same bags on the scale, so the count is never read as a weight — and at the
-          // count's own size, because the two are one pair and a smaller weight read as a
-          // footnote to a figure it is the equal of.
-          _PressFigure(label: 'وزنها', value: groupedDecimal(pieces.weightKg), unit: 'كجم'),
+          _PressRow(
+            key: const ValueKey('press-compensation'),
+            label: 'طلبات التعويض',
+            note: 'على ${compensation.orders.grouped} طلبية',
+            count: compensation.countLabel,
+            weightKg: compensation.weightKg,
+          ),
+          SizedBox(height: 10.h),
+          const Divider(height: 1),
+          SizedBox(height: 10.h),
+          _PressRow(
+            key: const ValueKey('press-total'),
+            label: 'إجمالي المطبوع',
+            count: pieces.totalCountLabel,
+            weightKg: pieces.totalWeightKgOrRegular,
+            emphasised: true,
+          ),
         ],
       ),
     );
   }
 }
 
-/// One figure of the press's pair, at the size the pair is read at.
-class _PressFigure extends StatelessWidget {
-  const _PressFigure({required this.label, required this.value, required this.unit, this.icon});
+/// One row of the press block: what it is, how many pieces, and what they weighed.
+class _PressRow extends StatelessWidget {
+  const _PressRow({
+    super.key,
+    required this.label,
+    required this.count,
+    required this.weightKg,
+    this.note,
+    this.emphasised = false,
+  });
 
   final String label;
-  final String value;
-  final String unit;
+  final String count;
+  final String weightKg;
 
-  /// Drawn on the row that carries it; the other row keeps its width so the labels line up.
-  final IconData? icon;
+  /// A muted line under the label, such as how many orders the figure covers.
+  final String? note;
+
+  /// The total row, drawn heavier than the two it adds up.
+  final bool emphasised;
 
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
+    final figureStyle = (emphasised ? context.textTheme.titleMedium : context.textTheme.bodyLarge)
+        ?.copyWith(
+          fontWeight: emphasised ? FontWeight.w800 : FontWeight.w700,
+          color: scheme.onSurface,
+        );
+    final unitStyle = context.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant);
 
     return Row(
       children: [
-        if (icon case final glyph?)
-          Icon(glyph, size: 18.sp, color: scheme.onSurfaceVariant)
-        else
-          SizedBox(width: 18.sp),
+        Expanded(
+          flex: 5,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: (emphasised ? context.textTheme.bodyLarge : context.textTheme.bodyMedium)
+                    ?.copyWith(
+                      color: emphasised ? scheme.onSurface : scheme.onSurfaceVariant,
+                      fontWeight: emphasised ? FontWeight.w700 : null,
+                    ),
+              ),
+              if (note case final text?)
+                Text(
+                  text,
+                  style: context.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+            ],
+          ),
+        ),
+        // Each figure scaled down rather than clipped: a busy month is a long number, and a
+        // clipped count is a wrong count.
+        Expanded(
+          flex: 4,
+          child: _PressFigure(
+            value: count,
+            unit: 'قطعة',
+            style: figureStyle,
+            unitStyle: unitStyle,
+          ),
+        ),
         SizedBox(width: 8.w),
-        Text(label, style: context.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
-        // A busy month is a long number, and `titleLarge` beside a label and an icon runs out of
-        // phone before it runs out of digits — scaled down rather than overflowed, because a
-        // clipped count is a wrong count. `Expanded` and no spacer, so it is scaled down at the
-        // end of the row rather than centred in the half of it a spacer left over.
+        Expanded(
+          flex: 4,
+          child: _PressFigure(
+            value: groupedDecimal(weightKg),
+            unit: 'كجم',
+            style: figureStyle,
+            unitStyle: unitStyle,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A figure and its unit, pushed to the end of its cell.
+class _PressFigure extends StatelessWidget {
+  const _PressFigure({
+    required this.value,
+    required this.unit,
+    required this.style,
+    required this.unitStyle,
+  });
+
+  final String value;
+  final String unit;
+  final TextStyle? style;
+  final TextStyle? unitStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
         Expanded(
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerEnd,
-            child: Text(
-              value,
-              textDirection: TextDirection.ltr,
-              style: context.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: scheme.onSurface,
-              ),
-            ),
+            child: Text(value, textDirection: TextDirection.ltr, style: style),
           ),
         ),
-        SizedBox(width: 6.w),
-        Text(unit, style: context.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant)),
+        SizedBox(width: 4.w),
+        Text(unit, style: unitStyle),
       ],
     );
   }

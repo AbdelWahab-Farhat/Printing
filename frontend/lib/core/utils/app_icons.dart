@@ -91,6 +91,14 @@ abstract final class AppIcons {
   static IconData get collapse =>
       _pick(Icons.keyboard_arrow_up_rounded, CupertinoIcons.chevron_up);
 
+  /// Items read as rows, one under another — the home board drawn by section.
+  static IconData get listView =>
+      _pick(Icons.view_agenda_outlined, CupertinoIcons.list_bullet);
+
+  /// Items read as tiles side by side — every status in one grid.
+  static IconData get gridView =>
+      _pick(Icons.grid_view_rounded, CupertinoIcons.square_grid_2x2);
+
   // ── actions ────────────────────────────────────────────────────────────────
   static IconData get addCustomer =>
       _pick(Icons.person_add_alt_1_rounded, CupertinoIcons.person_add_solid);
@@ -869,6 +877,10 @@ abstract final class AppIcons {
   /// about what went in the parcel, not about where the parcel is.
   static IconData get sharedParcel =>
       _pick(Icons.inventory_2_rounded, CupertinoIcons.cube_box_fill);
+
+  /// «مجموعة» — several orders kept together for one customer. Stacked layers rather than
+  /// [sharedParcel]'s box: a bundle is a grouping of records, and it exists before any parcel.
+  static IconData get bundle => _pick(Icons.layers_rounded, CupertinoIcons.square_stack_3d_up_fill);
 
   /// A card picked while choosing orders to send together.
   static IconData get picked =>

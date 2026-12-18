@@ -258,11 +258,18 @@ class _Initial extends StatelessWidget {
         color: context.colorScheme.onPrimary.withValues(alpha: 0.18),
         border: Border.all(color: context.colorScheme.onPrimary.withValues(alpha: 0.35)),
       ),
-      child: Text(
-        initial,
-        style: context.textTheme.titleLarge?.copyWith(
-          color: context.colorScheme.onPrimary,
-          fontWeight: FontWeight.w700,
+      // Scaled down inside the circle, so a large text size cannot push the letter out of it.
+      child: Padding(
+        padding: EdgeInsets.all(8.w),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            initial,
+            style: context.textTheme.titleLarge?.copyWith(
+              color: context.colorScheme.onPrimary,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
         ),
       ),
     );

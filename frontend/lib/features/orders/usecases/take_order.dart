@@ -2,6 +2,9 @@ import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/print_colors/print_color.dart';
 import 'package:dayaa/core/utils/validators.dart';
+import 'package:dayaa/features/order_bundles/models/new_order_bundle.dart';
+import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
+import 'package:dayaa/features/order_bundles/usecases/order_bundles.dart';
 import 'package:dayaa/features/orders/models/additional_cost_reason.dart';
 import 'package:dayaa/features/orders/models/new_order.dart';
 import 'package:dayaa/features/orders/models/order.dart';
@@ -86,6 +89,75 @@ class TakeOrder {
     String? compensationReason,
     String? compensationNote,
     int? compensatesOrderId,
+
+    /// The bundle this order is taken into. Null — every plain order — sends no key at all.
+    int? orderBundleId,
+  }) {
+    final body = bodyOf(
+      lines: lines,
+      designSource: designSource,
+      designFee: designFee,
+      discount: discount,
+      notes: notes,
+      designIds: designIds,
+      designColors: designColors,
+      printsHere: printsHere,
+      additionalCost: additionalCost,
+      additionalCostReason: additionalCostReason,
+      additionalCostNote: additionalCostNote,
+      vendorId: vendorId,
+      isUrgent: isUrgent,
+      isCompensation: isCompensation,
+    );
+
+    return _repository.create(
+      NewOrder(
+        customerId: customerId,
+        cityId: cityId,
+        regionId: regionId,
+        customerShopId: customerShopId,
+        designSource: body.designSource,
+        designFee: body.designFee,
+        designIds: body.designIds,
+        designColors: body.designColors,
+        discount: body.discount,
+        additionalCost: body.additionalCost,
+        additionalCostReason: body.additionalCostReason,
+        additionalCostNote: body.additionalCostNote,
+        vendorId: body.vendorId,
+        isUrgent: body.isUrgent,
+        deliveryPaidBy: wePayDelivery ? 'us' : null,
+        isCompensation: isCompensation ? true : null,
+        compensationReason: isCompensation ? compensationReason : null,
+        compensationNote: isCompensation ? _text(compensationNote) : null,
+        compensatesOrderId: isCompensation ? compensatesOrderId : null,
+        recipientPhone: _text(recipientPhone),
+        notes: body.notes,
+        items: body.items,
+        orderBundleId: orderBundleId,
+      ),
+    );
+  }
+
+  /// One order's own fields, by the rules above — what [call] sends for a plain order and what
+  /// [TakeOrderBundle] sends for each order of a bundle, so the rules live once.
+  ///
+  /// [isCompensation] only ever comes from [call]: a bundle takes no compensation.
+  static BundledOrder bodyOf({
+    required List<DraftOrderLine> lines,
+    String designSource = 'none',
+    String? designFee,
+    String? discount,
+    String? notes,
+    List<int> designIds = const [],
+    Map<int, List<PrintColor>> designColors = const {},
+    bool printsHere = false,
+    String? additionalCost,
+    AdditionalCostReason? additionalCostReason,
+    String? additionalCostNote,
+    int? vendorId,
+    bool? isUrgent,
+    bool isCompensation = false,
   }) {
     final fee = _number(designFee);
     final artwork = designSource == noDesign && !printsHere ? const <int>[] : designIds;
@@ -101,47 +173,35 @@ class TakeOrder {
     final charge = _number(additionalCost);
     final isCharging = !isCompensation && (double.tryParse(charge ?? '') ?? 0) > 0;
 
-    return _repository.create(
-      NewOrder(
-        customerId: customerId,
-        cityId: cityId,
-        regionId: regionId,
-        customerShopId: customerShopId,
-        designSource: designSource,
-        // Only our own work may be charged for — the same rule the server applies, applied here
-        // so the request states what the clerk meant rather than relying on it being ignored.
-        designFee: designSource == inHouseDesign ? fee : null,
-        // Absent rather than empty: «بدون تصميم» has nothing to say about files, and an empty
-        // list would be the app claiming it does.
-        designIds: artwork.isEmpty ? null : artwork,
-        designColors: typedColors.isEmpty ? null : typedColors,
-        discount: isCompensation ? null : _number(discount),
-        additionalCost: isCharging ? charge : null,
-        additionalCostReason: isCharging ? additionalCostReason : null,
-        additionalCostNote: isCharging ? _text(additionalCostNote) : null,
-        vendorId: vendorId,
-        isUrgent: isUrgent,
-        deliveryPaidBy: wePayDelivery ? 'us' : null,
-        isCompensation: isCompensation ? true : null,
-        compensationReason: isCompensation ? compensationReason : null,
-        compensationNote: isCompensation ? _text(compensationNote) : null,
-        compensatesOrderId: isCompensation ? compensatesOrderId : null,
-        recipientPhone: _text(recipientPhone),
-        notes: _text(notes),
-        items: [
-          for (final (index, line) in lines.indexed)
-            NewOrderItem(
-              productId: line.productId,
-              productVariantId: line.productVariantId,
-              quantity: _number(line.quantity) ?? '',
-              unitPrice: _number(line.unitPrice),
-              unitCost: _number(line.unitCost),
-              notes: _text(line.notes),
-              // The position on the form, so the invoice reads the way it was written.
-              sortOrder: index,
-            ),
-        ],
-      ),
+    return BundledOrder(
+      designSource: designSource,
+      // Only our own work may be charged for — the same rule the server applies, applied here
+      // so the request states what the clerk meant rather than relying on it being ignored.
+      designFee: designSource == inHouseDesign ? fee : null,
+      // Absent rather than empty: «بدون تصميم» has nothing to say about files, and an empty
+      // list would be the app claiming it does.
+      designIds: artwork.isEmpty ? null : artwork,
+      designColors: typedColors.isEmpty ? null : typedColors,
+      discount: isCompensation ? null : _number(discount),
+      additionalCost: isCharging ? charge : null,
+      additionalCostReason: isCharging ? additionalCostReason : null,
+      additionalCostNote: isCharging ? _text(additionalCostNote) : null,
+      vendorId: vendorId,
+      isUrgent: isUrgent,
+      notes: _text(notes),
+      items: [
+        for (final (index, line) in lines.indexed)
+          NewOrderItem(
+            productId: line.productId,
+            productVariantId: line.productVariantId,
+            quantity: _number(line.quantity) ?? '',
+            unitPrice: _number(line.unitPrice),
+            unitCost: _number(line.unitCost),
+            notes: _text(line.notes),
+            // The position on the form, so the invoice reads the way it was written.
+            sortOrder: index,
+          ),
+      ],
     );
   }
 
@@ -201,4 +261,117 @@ class DraftOrderLine {
   final String? unitCost;
 
   final String? notes;
+}
+
+/// What the new-order screen says once for all its orders: where they go and who answers for
+/// them. A plain class, for the reason [DraftOrderLine] is one.
+class DraftOrderHeader {
+  const DraftOrderHeader({
+    required this.cityId,
+    this.regionId,
+    this.customerShopId,
+    this.recipientPhone,
+    this.wePayDelivery = false,
+  });
+
+  final int cityId;
+  final int? regionId;
+  final int? customerShopId;
+
+  /// As typed. Trimmed on the way out, and absent when blank.
+  final String? recipientPhone;
+
+  /// «التوصيل علينا». False sends nothing, which the server reads as the recipient.
+  final bool wePayDelivery;
+}
+
+/// One order card as the form holds it — the per-order arguments of [TakeOrder.bodyOf], as
+/// typed. A plain class, for the reason [DraftOrderLine] is one.
+class DraftOrderCard {
+  const DraftOrderCard({
+    required this.lines,
+    this.designSource = 'none',
+    this.designFee,
+    this.discount,
+    this.notes,
+    this.designIds = const [],
+    this.designColors = const {},
+    this.printsHere = false,
+    this.additionalCost,
+    this.additionalCostReason,
+    this.additionalCostNote,
+    this.vendorId,
+    this.isUrgent,
+  });
+
+  final List<DraftOrderLine> lines;
+  final String designSource;
+  final String? designFee;
+  final String? discount;
+  final String? notes;
+  final List<int> designIds;
+  final Map<int, List<PrintColor>> designColors;
+  final bool printsHere;
+  final String? additionalCost;
+  final AdditionalCostReason? additionalCostReason;
+  final String? additionalCostNote;
+  final int? vendorId;
+  final bool? isUrgent;
+}
+
+/// Takes several orders for one customer at once, as a bundle — a new one, or one that exists.
+///
+/// **Each order follows exactly the rules of a single one**, through [TakeOrder.bodyOf]; what
+/// differs is only that the destination, the recipient and the delivery payer are said once.
+class TakeOrderBundle {
+  const TakeOrderBundle({
+    required CreateOrderBundle createBundle,
+    required AddOrdersToBundle addOrders,
+  }) : _createBundle = createBundle,
+       _addOrders = addOrders;
+
+  final CreateOrderBundle _createBundle;
+  final AddOrdersToBundle _addOrders;
+
+  /// A new bundle when [bundleId] is null — with [customerId] and [clientToken], which belong
+  /// to creating one — else new orders inside bundle [bundleId], with neither.
+  Future<Either<Failure, OrderBundle>> call({
+    required int customerId,
+    required DraftOrderHeader header,
+    required List<DraftOrderCard> cards,
+    int? bundleId,
+    String? clientToken,
+  }) {
+    final orders = [
+      for (final card in cards)
+        TakeOrder.bodyOf(
+          lines: card.lines,
+          designSource: card.designSource,
+          designFee: card.designFee,
+          discount: card.discount,
+          notes: card.notes,
+          designIds: card.designIds,
+          designColors: card.designColors,
+          printsHere: card.printsHere,
+          additionalCost: card.additionalCost,
+          additionalCostReason: card.additionalCostReason,
+          additionalCostNote: card.additionalCostNote,
+          vendorId: card.vendorId,
+          isUrgent: card.isUrgent,
+        ),
+    ];
+
+    final shared = NewOrderBundle(
+      cityId: header.cityId,
+      regionId: header.regionId,
+      customerShopId: header.customerShopId,
+      recipientPhone: TakeOrder._text(header.recipientPhone),
+      deliveryPaidBy: header.wePayDelivery ? 'us' : null,
+      orders: orders,
+    );
+
+    if (bundleId != null) return _addOrders(bundleId, shared);
+
+    return _createBundle(shared.copyWith(customerId: customerId, clientToken: clientToken));
+  }
 }

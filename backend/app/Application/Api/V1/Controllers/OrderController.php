@@ -37,6 +37,7 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Order\Actions\DeleteOrder;
 use App\Domain\Order\Actions\ManageOrderLines;
 use App\Domain\Order\Actions\RestoreOrder;
+use App\Domain\Order\DTOs\BundleSyncResult;
 use App\Domain\Order\DTOs\OrderData;
 use App\Domain\Order\Enums\CompensationReason;
 use App\Domain\Order\Enums\DeliveryPayer;
@@ -47,6 +48,7 @@ use App\Domain\Order\Models\OrderDesign;
 use App\Domain\Order\Models\OrderItem;
 use App\Domain\Order\OrderService;
 use App\Domain\Order\Queries\OrderFilters;
+use App\Domain\PrintSchedule\PrintScheduleService;
 use App\Support\ResponseTrait;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -78,6 +80,8 @@ class OrderController extends Controller
         // import `Carrier` — dependencies run one way — and because a carrier outage must never
         // roll back a status change that describes something physical.
         private readonly CarrierService $carrier,
+        // Wired in here for the same reason: `Order` may not import `PrintSchedule`.
+        private readonly PrintScheduleService $printSchedule,
     ) {}
 
     /**
@@ -90,7 +94,7 @@ class OrderController extends Controller
      * `search` matches the order number, the tracking number, or the customer's name, code or
      * phone. Filter with `status` (repeatable), `payment_status` (repeatable — `unpaid`,
      * `partially_paid`, `paid`, `overpaid`), `urgent` (`1` for the rush jobs, `0` for everything
-     * else), `customer_id`, `city_id`, `from` and `to`.
+     * else), `customer_id`, `city_id`, `bundle_id` (the orders of one bundle), `from` and `to`.
      */
     public function index(Request $request): JsonResponse
     {
@@ -129,7 +133,7 @@ class OrderController extends Controller
         $filters = OrderFilters::fromArray([
             ...$request->only([
                 'search', 'status', 'payment_status', 'urgent', 'is_ready_message_sent', 'is_return_message_sent', 'sort',
-                'customer_id', 'city_id', 'from', 'to', 'is_compensation',
+                'customer_id', 'city_id', 'from', 'to', 'is_compensation', 'bundle_id',
                 // INSTANT-ORDERS-PLAN.md §13 and §4.
                 'order_type', 'warehouse_id', 'created_by', 'payment_method', 'late',
             ]),
@@ -138,7 +142,7 @@ class OrderController extends Controller
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
 
         return $this->successWithPagination(
-            OrderResource::collection($this->withParcelCodes($this->orders->paginate($filters, $perPage))),
+            OrderResource::collection($this->withScheduleTags($this->withParcelCodes($this->orders->paginate($filters, $perPage)))),
         );
     }
 
@@ -190,7 +194,7 @@ class OrderController extends Controller
         $filters = OrderFilters::fromArray([
             ...$request->only([
                 'search', 'payment_status', 'urgent', 'is_ready_message_sent', 'is_return_message_sent',
-                'customer_id', 'city_id', 'from', 'to',
+                'customer_id', 'city_id', 'from', 'to', 'bundle_id',
                 'order_type', 'warehouse_id', 'created_by', 'payment_method', 'late',
             ]),
             'archived' => $archived,
@@ -234,7 +238,7 @@ class OrderController extends Controller
         );
 
         return $this->created(
-            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($order))),
+            new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($order)))),
             'تم إنشاء الطلبية بنجاح',
         );
     }
@@ -254,7 +258,7 @@ class OrderController extends Controller
     public function show(Order $order): JsonResponse
     {
         return $this->success(
-            (new OrderResource($this->withParcelCode($this->orders->loadForDisplay($order))))
+            (new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($order)))))
                 ->withStockEffect(),
         );
     }
@@ -284,7 +288,7 @@ class OrderController extends Controller
         $deleted = ($delete)($order, $this->actor($request));
 
         return $this->success(
-            (new OrderResource($this->withParcelCode($this->orders->loadForDisplay($deleted))))
+            (new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($deleted)))))
                 ->withStockEffect(),
             'تم حذف الطلبية ونقلها إلى الأرشيف',
         );
@@ -309,7 +313,7 @@ class OrderController extends Controller
         $restored = ($restore)($order, $this->actor($request));
 
         return $this->success(
-            (new OrderResource($this->withParcelCode($this->orders->loadForDisplay($restored))))
+            (new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($restored)))))
                 ->withStockEffect(),
             'تمت استعادة الطلبية',
         );
@@ -323,19 +327,35 @@ class OrderController extends Controller
      * or a carrier.
      *
      * The customer cannot be changed: an order belongs to whoever placed it.
+     *
+     * **In a bundle**, a change to the address, the recipient's name or phone is copied to the
+     * bundle's other orders; `meta.bundle_sync` names those updated and those skipped, with why.
+     * When the copy would move other orders from «استلام مكتب» to «إعادة إرسال», the edit is
+     * refused with 422 and `data.reason: bundle_resend_needs_confirmation`, naming them in
+     * `data.orders`, until it is sent again with `confirm_bundle_resend: true`.
      */
     public function update(UpdateOrderRequest $request, Order $order): JsonResponse
     {
-        $updated = $this->orders->update(
+        $result = $this->orders->update(
             $order,
             OrderData::fromArray($request->validated()),
             $this->actor($request),
+            $request->boolean('confirm_bundle_resend'),
         );
 
-        return $this->success(
-            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
+        return $this->successWithMeta(
+            new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($result->order)))),
+            $this->bundleSyncMeta($result->bundleSync),
             'تم تحديث الطلبية بنجاح',
         );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function bundleSyncMeta(?BundleSyncResult $sync): array
+    {
+        return $sync === null ? [] : ['bundle_sync' => $sync->toArray()];
     }
 
     /**
@@ -365,7 +385,7 @@ class OrderController extends Controller
         $this->tellTheCarrier($updated);
 
         return $this->success(
-            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
+            new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($updated)))),
             "تم نقل الطلبية إلى «{$updated->status->label()}»",
         );
     }
@@ -555,7 +575,7 @@ class OrderController extends Controller
         );
 
         return $this->success(
-            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
+            new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($updated)))),
             $on ? 'صارت الطلبية طلبية تعويض' : 'صارت الطلبية طلبية عادية',
         );
     }
@@ -573,7 +593,7 @@ class OrderController extends Controller
         $updated = $this->orders->setDesignFee($order, $request->fee(), $request->user());
 
         return $this->success(
-            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
+            new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($updated)))),
             'تم تحديث أجرة التصميم',
         );
     }
@@ -602,7 +622,7 @@ class OrderController extends Controller
         $updated = ($manage)($order, $request->changes(), $actor, $request->version());
 
         return $this->success(
-            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
+            new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($updated)))),
             'تم تحديث بنود الطلبية',
         );
     }
@@ -625,7 +645,7 @@ class OrderController extends Controller
         $updated = $this->orders->setShortages($order, $request->shortages(), $request->user());
 
         return $this->success(
-            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
+            new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($updated)))),
             'تم تحديث نواقص الطلبية',
         );
     }
@@ -649,17 +669,18 @@ class OrderController extends Controller
         $siblings = $order->delivery_paid_by === $payer ? [] : $this->carrier->parcelSiblingsOf($order);
         $changed = $order->delivery_paid_by !== $payer;
 
-        $updated = $this->orders->changeDeliveryPayer($order, $payer, $siblings);
+        $result = $this->orders->changeDeliveryPayer($order, $payer, $siblings);
+        $updated = $result->order;
 
         $carrier = $changed && $this->carrier->shouldDispatch($updated)
             ? $this->carrier->tellAboutPayer($updated)
             : null;
 
-        return $this->success([
-            'order' => new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated->refresh()))),
+        return $this->successWithMeta([
+            'order' => new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($updated->refresh())))),
             'carrier' => $carrier !== null ? new NawrisMoneySyncResource($carrier) : null,
             'also_changed' => array_map(fn (Order $sibling): string => (string) $sibling->code, $siblings),
-        ], $payer === DeliveryPayer::Us ? 'صار التوصيل علينا' : 'صار التوصيل على المستلم');
+        ], $this->bundleSyncMeta($result->bundleSync), $payer === DeliveryPayer::Us ? 'صار التوصيل علينا' : 'صار التوصيل على المستلم');
     }
 
     /**
@@ -687,7 +708,7 @@ class OrderController extends Controller
         );
 
         return $this->success(
-            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
+            new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($updated)))),
             $updated->ready_message_sent_at === null
                 ? 'أُلغي تأكيد إرسال رسالة الجاهزية'
                 : 'تم تأكيد إرسال رسالة الجاهزية للزبون',
@@ -714,7 +735,7 @@ class OrderController extends Controller
         );
 
         return $this->success(
-            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
+            new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($updated)))),
             $updated->return_message_sent_at === null
                 ? 'أُلغي تأكيد التواصل مع الزبون'
                 : 'تم تأكيد التواصل مع الزبون',
@@ -741,7 +762,7 @@ class OrderController extends Controller
         );
 
         return $this->success(
-            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
+            new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($updated)))),
             $updated->vendor_message_sent_at === null
                 ? 'أُلغي تأكيد إرسال رسالة المورد'
                 : 'تم تأكيد إرسال الطلبية للمورد',
@@ -777,7 +798,7 @@ class OrderController extends Controller
         );
 
         return $this->success(
-            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
+            new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($updated)))),
             $updated->is_deposit_received
                 ? 'تم تأكيد استلام العربون'
                 : 'أُلغي تأكيد استلام العربون',
@@ -897,7 +918,7 @@ class OrderController extends Controller
         $updated = $this->orders->recordLateVendorCost($order, $item, (string) $request->validated('unit_cost'));
 
         return $this->success(
-            new OrderResource($this->withParcelCode($this->orders->loadForDisplay($updated))),
+            new OrderResource($this->withScheduleTag($this->withParcelCode($this->orders->loadForDisplay($updated)))),
             'تم تسجيل تكلفة المورد',
         );
     }
@@ -970,6 +991,41 @@ class OrderController extends Controller
             if (isset($codes[(int) $order->getKey()])) {
                 $order->setAttribute('nawris_parcel', $codes[(int) $order->getKey()]);
             }
+        }
+
+        return $orders;
+    }
+
+    /**
+     * Hangs the order's place in the active print schedule on it, for the resource to publish.
+     *
+     * Joined here for the reason `withParcelCode()` gives. Unlike the parcel, the key is always
+     * written: `null` says "asked, not scheduled" where an absent key says "never asked".
+     */
+    private function withScheduleTag(Order $order): Order
+    {
+        $placements = $this->printSchedule->placementsFor([(int) $order->getKey()]);
+        $order->setAttribute('print_schedule', $placements[(int) $order->getKey()] ?? null);
+
+        return $order;
+    }
+
+    /**
+     * The same for a page of them, in one query rather than one per row.
+     *
+     * @template TPaginator of \Illuminate\Contracts\Pagination\LengthAwarePaginator<int, Order>
+     *
+     * @param  TPaginator  $orders
+     * @return TPaginator
+     */
+    private function withScheduleTags($orders)
+    {
+        $placements = $this->printSchedule->placementsFor(
+            $orders->getCollection()->map(fn (Order $order) => (int) $order->getKey())->all(),
+        );
+
+        foreach ($orders->getCollection() as $order) {
+            $order->setAttribute('print_schedule', $placements[(int) $order->getKey()] ?? null);
         }
 
         return $orders;

@@ -1,8 +1,9 @@
 import 'dart:ui';
 
-import 'package:dayaa/features/tools/models/bag_type.dart';
 import 'package:dayaa/features/tools/models/design_placement.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'fixtures.dart';
 
 /// **الشرط الذي تقوم عليه الأداة كلها: لا بكسل من التصميم يقع في الهامش.**
 ///
@@ -12,12 +13,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// Arrange - Act - Assert throughout.
 void main() {
   /// المثال الذي ورد في المواصفة حرفياً: عرض ٣٥ سم، هامش ٢ سم من كل جانب، فتبقى ٣١.
-  const bag = BagType.shipping;
+  final bag = mockupFixture();
 
   /// الكيس مرسوماً على الشاشة، وما بداخله منطقة الطباعة.
   const bagRect = Rect.fromLTWH(0, 0, 350, 450);
 
-  group('BagType', () {
+  group('PreviewMockup', () {
     test('تطرح الهوامش من المقاس فتعطي منطقة الطباعة', () {
       // Assert — ٣٥ ‎−‎ ٢ ‎−‎ ٢ = ٣١، وهو الرقم الذي في المواصفة.
       expect(bag.printableWidth, 31);
@@ -26,16 +27,15 @@ void main() {
     });
 
     test('كل نوعٍ في القائمة كيسٌ يُطبع عليه فعلاً', () {
-      // Assert — هوامشُ أكبر من الكيس تعطي مساحةً سالبة لا تُرسم ولا تُقصّ ولا تعني شيئاً.
-      // والقيم مكتوبةٌ بأيدينا في `bag_type.dart` وتنتظر معايرة مع المطبعة، وهذا ما يمسكها إن
-      // أخطأت — ويمسك كذلك وجهاً مقلوباً داخل الصورة، وهو الخطأ الذي يُري الإطار في الفراغ.
-      for (final type in BagType.values) {
-        expect(type.isPrintable, isTrue, reason: type.label);
-        expect(type.face.left, lessThan(type.face.right), reason: 'وجه ${type.label}');
-        expect(type.face.top, lessThan(type.face.bottom), reason: 'وجه ${type.label}');
-        expect(type.face.left, greaterThanOrEqualTo(0), reason: 'وجه ${type.label}');
-        expect(type.face.bottom, lessThanOrEqualTo(1), reason: 'وجه ${type.label}');
-        expect(type.asset, startsWith('assets/mockups/'), reason: type.label);
+      // Assert — margins larger than the product give a negative area that is neither drawn nor
+      // clipped. Mockups now come from the server, so this guards the fixtures' own numbers and
+      // also catches an inverted face inside the image, which would draw the frame in empty space.
+      for (final type in [mockupFixture(), innerHandleFixture()]) {
+        expect(type.isPrintable, isTrue, reason: type.name);
+        expect(type.face.left, lessThan(type.face.right), reason: 'وجه ${type.name}');
+        expect(type.face.top, lessThan(type.face.bottom), reason: 'وجه ${type.name}');
+        expect(type.face.left, greaterThanOrEqualTo(0), reason: 'وجه ${type.name}');
+        expect(type.face.bottom, lessThanOrEqualTo(1), reason: 'وجه ${type.name}');
       }
     });
   });
@@ -54,7 +54,7 @@ void main() {
 
     test('هوامش غير متساوية تقتطع كلٌّ من جهتها', () {
       // Arrange — اليد المقطوعة تأكل خمسة سنتيمترات من الأعلى، والقصّة السفلية اثنين.
-      const handled = BagType.innerHandle;
+      final handled = innerHandleFixture();
       expect(handled.marginTop, 5);
 
       // Act — وجه الكيس مرسوماً بعشرة بكسلات للسنتيمتر.
@@ -162,6 +162,77 @@ void main() {
       // Assert — تصميمٌ بحجم النملة وتصميمٌ لا يظهر منه إلا بكسل، كلاهما ليس معاينة.
       expect(tiny.scale, DesignPlacement.minScale);
       expect(huge.scale, DesignPlacement.maxScale);
+    });
+  });
+
+  group('size in centimetres', () {
+    // A wide design on the 31 x 41 cm print area: width is the limiting side.
+    const design = Size(1000, 500);
+
+    test('widthCm and heightCm at scale 1 fit the area', () {
+      expect(const DesignPlacement.initial().widthCm(design, bag), closeTo(31, .0001));
+      expect(const DesignPlacement.initial().heightCm(design, bag), closeTo(15.5, .0001));
+    });
+
+    test('widthCm follows the scale', () {
+      expect(
+        const DesignPlacement(scale: .5, offset: Offset.zero).widthCm(design, bag),
+        closeTo(15.5, .0001),
+      );
+    });
+
+    test('scaleForWidthCm is the inverse of widthCm', () {
+      expect(DesignPlacement.scaleForWidthCm(15.5, design, bag), closeTo(.5, .0001));
+    });
+
+    test('scaleForWidthCm clamps', () {
+      expect(DesignPlacement.scaleForWidthCm(0, design, bag), DesignPlacement.minScale);
+      expect(DesignPlacement.scaleForWidthCm(-3, design, bag), DesignPlacement.minScale);
+      expect(DesignPlacement.scaleForWidthCm(double.nan, design, bag), DesignPlacement.minScale);
+      expect(
+        DesignPlacement.scaleForWidthCm(double.infinity, design, bag),
+        DesignPlacement.minScale,
+      );
+      expect(DesignPlacement.scaleForWidthCm(999, design, bag), DesignPlacement.maxScale);
+    });
+
+    test('fillScale covers the area on the short side', () {
+      expect(DesignPlacement.fillScale(design, bag), closeTo((41 / 500) / (31 / 1000), .0001));
+    });
+
+    test('fillScale is capped at the maximum scale', () {
+      expect(DesignPlacement.fillScale(const Size(100000, 10), bag), DesignPlacement.maxScale);
+    });
+
+    test('slider mapping is logarithmic and invertible', () {
+      expect(DesignPlacement.sliderOf(DesignPlacement.minScale), closeTo(0, 1e-9));
+      expect(DesignPlacement.sliderOf(DesignPlacement.maxScale), closeTo(1, 1e-9));
+      expect(DesignPlacement.sliderOf(DesignPlacement.scaleOfSlider(.37)), closeTo(.37, 1e-9));
+    });
+
+    test('withScale clamps and centered drops the offset', () {
+      const placed = DesignPlacement(scale: 1, offset: Offset(.1, .2));
+
+      expect(placed.withScale(100).scale, DesignPlacement.maxScale);
+      expect(placed.withScale(.01).scale, DesignPlacement.minScale);
+      expect(placed.centered().offset, Offset.zero);
+      expect(placed.centered().scale, 1);
+    });
+
+    test('clampedFor keeps the design inside the print area', () {
+      const placed = DesignPlacement(scale: 1, offset: Offset(5, 5));
+      final clamped = placed.clampedFor(bag, design);
+
+      // 1000 x 500 fills the width, so no horizontal slack; vertical slack is (41 - 15.5) / 2.
+      expect(clamped.offset.dx, closeTo(0, 1e-9));
+      expect(clamped.offset.dy, closeTo((41 - 15.5) / 2 / 41, 1e-9));
+    });
+
+    test('drawnSizeIn is public and matches rectIn', () {
+      const area = Rect.fromLTWH(0, 0, 310, 410);
+      const placed = DesignPlacement.initial();
+
+      expect(placed.drawnSizeIn(area, design), placed.rectIn(area, design).size);
     });
   });
 }

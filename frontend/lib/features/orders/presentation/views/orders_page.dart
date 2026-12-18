@@ -17,9 +17,12 @@ import 'package:dayaa/features/orders/presentation/widgets/order_card.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_filter_button.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_sort_button.dart';
 import 'package:dayaa/features/orders/presentation/widgets/send_together.dart';
+import 'package:dayaa/features/print_schedule/presentation/viewmodel/print_schedule_pick_cubit.dart'
+    show PickSource;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:go_router/go_router.dart';
 
 /// الطلبيات — the work queue.
 ///
@@ -66,6 +69,12 @@ class _OrdersViewState extends State<_OrdersView> {
   bool _mayPick(OrdersCubit cubit) =>
       sl<Session>().can(AppPermission.manageCarrierParcels) &&
       (cubit.status == OrderStatus.ready || cubit.status == OrderStatus.resend);
+
+  /// Whether the header offers "Select" for the print schedule: only on the "Ready to print"
+  /// queue, and only to whoever manages the schedule (the pick route's own guard).
+  bool _maySchedule(OrdersCubit cubit) =>
+      cubit.status == OrderStatus.readyToPrint &&
+      sl<Session>().can(AppPermission.managePrintSchedule);
 
   void _stopPicking() => setState(() {
     _picking = false;
@@ -167,6 +176,22 @@ class _OrdersViewState extends State<_OrdersView> {
                 BlocBuilder<OrdersCubit, OrdersState>(
                   builder: (context, state) => Row(
                     children: [
+                      // "Ready to print" is the queue the print schedule is built from, so it
+                      // carries the door to choosing its orders: the pick screen adds them to
+                      // the active schedule, or starts one when none is open.
+                      if (_maySchedule(cubit)) ...[
+                        _ScheduleButton(
+                          onPressed: () async {
+                            await context.push(
+                              Routes.printSchedulePick,
+                              extra: PickSource.readyToPrint,
+                            );
+                            // Back from the pick: the scheduled orders now carry their tag.
+                            if (context.mounted) cubit.refresh().ignore();
+                          },
+                        ),
+                        SizedBox(width: 6.w),
+                      ],
                       if (_mayPick(cubit)) ...[
                         _PickButton(
                           active: _picking,
@@ -247,6 +272,49 @@ class _OrdersViewState extends State<_OrdersView> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// «تحديد» — opens the print-schedule pick screen. A labelled pill rather than a bare round
+/// icon like its neighbours: the bar above already has a printer icon (which opens the
+/// schedule), and this one must not read as the same door.
+class _ScheduleButton extends StatelessWidget {
+  const _ScheduleButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+
+    return Tooltip(
+      message: 'إضافة إلى جدول الطباعة',
+      child: Material(
+        color: scheme.primaryContainer,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const StadiumBorder(),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 13.w),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(AppIcons.print, size: 20.sp, color: scheme.onPrimaryContainer),
+                SizedBox(width: 6.w),
+                Text(
+                  'تحديد',
+                  style: context.textTheme.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: scheme.onPrimaryContainer,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

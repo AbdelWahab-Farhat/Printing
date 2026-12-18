@@ -183,6 +183,12 @@ class OrderResource extends JsonResource
             // The snapshot, for the same reason city_name is one.
             'customer_shop_name' => $this->customer_shop_name,
             'shop' => new CustomerShopResource($this->whenLoaded('shop')),
+            // The bundle this order travels with, or null; absent where it was not loaded.
+            'bundle' => $this->whenLoaded('bundle', fn () => $this->bundle === null ? null : [
+                'id' => $this->bundle->id,
+                'code' => $this->bundle->code,
+                'orders_count' => (int) $this->bundle->orders_count,
+            ]),
 
             'city_id' => $this->city_id,
             'region_id' => $this->region_id,
@@ -379,6 +385,25 @@ class OrderResource extends JsonResource
             'nawris_parcel' => $this->when(
                 isset($this->nawris_parcel),
                 fn (): array => $this->nawris_parcel,
+            ),
+
+            // The order's place in the active print schedule, attached by the controller (`Order`
+            // may not know the schedule exists). Absent when never attached, null when attached
+            // and not scheduled, hence `array_key_exists` rather than `isset`.
+            'print_schedule' => $this->when(
+                array_key_exists('print_schedule', $this->resource->getAttributes()),
+                fn (): ?array => $this->resource->getAttributes()['print_schedule'],
+            ),
+
+            // What the press would make for this order (printed lines, shortage excluded), attached
+            // by the print schedule's candidates list. Absent on every other response.
+            'print_bags' => $this->when(
+                array_key_exists('print_bags', $this->resource->getAttributes()),
+                fn (): string => $this->resource->getAttributes()['print_bags'],
+            ),
+            'print_kilos' => $this->when(
+                array_key_exists('print_kilos', $this->resource->getAttributes()),
+                fn (): string => $this->resource->getAttributes()['print_kilos'],
             ),
 
             // Where this order's stock came out of, and when — both null until the order first

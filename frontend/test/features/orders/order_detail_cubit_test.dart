@@ -3,6 +3,10 @@ import 'dart:async';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/features/order_bundles/models/new_order_bundle.dart';
+import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
+import 'package:dayaa/features/order_bundles/repositories/order_bundle_repository.dart';
+import 'package:dayaa/features/order_bundles/usecases/order_bundles.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/orders/models/stock_effect.dart';
@@ -19,8 +23,11 @@ import 'package:mocktail/mocktail.dart';
 
 class _MockOrderRepository extends Mock implements OrderRepository {}
 
+class _MockBundleRepository extends Mock implements OrderBundleRepository {}
+
 void main() {
   late _MockOrderRepository repository;
+  late _MockBundleRepository bundles;
   late OrderDetailCubit cubit;
 
   /// The server's preview, kept to its two required fields on purpose: what a delete would put
@@ -38,8 +45,10 @@ void main() {
     String label = 'جاهزة',
     List<OrderTransition> transitions = const [],
     StockEffect? effect,
+    OrderBundleRef? bundle,
   }) {
     return Order(
+      bundle: bundle,
       stockEffect: effect,
       id: 7,
       code: '7',
@@ -62,10 +71,14 @@ void main() {
     );
   }
 
-  setUpAll(() => registerFallbackValue(OrderStatus.printing));
+  setUpAll(() {
+    registerFallbackValue(OrderStatus.printing);
+    registerFallbackValue(const NewOrderBundle());
+  });
 
   setUp(() {
     repository = _MockOrderRepository();
+    bundles = _MockBundleRepository();
     cubit = OrderDetailCubit(
       orderId: 7,
       getOrder: GetOrder(repository),
@@ -79,6 +92,10 @@ void main() {
       confirmReturnMessage: ConfirmReturnMessage(repository),
       confirmVendorMessage: ConfirmVendorMessage(repository),
       confirmDepositReceipt: ConfirmDepositReceipt(repository),
+      getBundles: GetOrderBundles(bundles),
+      createBundle: CreateOrderBundle(bundles),
+      attachToBundle: AttachOrdersToBundle(bundles),
+      detachFromBundle: DetachOrderFromBundle(bundles),
     );
   });
 
@@ -299,5 +316,124 @@ void main() {
     // is the server's answer rather than this app's inference.
     expect(failure, isNull);
     verify(() => repository.order(7)).called(2);
+  });
+
+  // ───────────────────────────── bundles ─────────────────────────────
+
+  const ref = OrderBundleRef(id: 12, code: 'G12', ordersCount: 3);
+
+  OrderBundle bundleOf(int id) => OrderBundle(
+    id: id,
+    code: 'G$id',
+    customerId: 5,
+    ordersCount: 1,
+    totals: const OrderBundleTotals(
+      grandTotal: '350.00',
+      paidAmount: '0.00',
+      remainingAmount: '350.00',
+    ),
+  );
+
+  test('leaving a bundle detaches the order from it, then re-reads the order', () async {
+    // Arrange
+    when(() => repository.order(7)).thenAnswer((_) async => Right(orderWith(bundle: ref)));
+    await cubit.load();
+    when(() => bundles.detach(12, 7)).thenAnswer((_) async => Right(bundleOf(12)));
+    when(() => repository.order(7)).thenAnswer((_) async => Right(orderWith()));
+
+    // Act
+    final failure = await cubit.leaveBundle();
+
+    // Assert
+    expect(failure, isNull);
+    verify(() => bundles.detach(12, 7)).called(1);
+    expect(cubit.state.order?.bundle, isNull);
+  });
+
+  test('joining a bundle attaches the order, then re-reads it', () async {
+    // Arrange
+    when(() => repository.order(7)).thenAnswer((_) async => Right(orderWith()));
+    await cubit.load();
+    when(() => bundles.attach(12, [7])).thenAnswer((_) async => Right(bundleOf(12)));
+    when(() => repository.order(7)).thenAnswer((_) async => Right(orderWith(bundle: ref)));
+
+    // Act
+    final failure = await cubit.joinBundle(12);
+
+    // Assert
+    expect(failure, isNull);
+    verify(() => bundles.attach(12, [7])).called(1);
+    expect(cubit.state.order?.bundle?.code, 'G12');
+  });
+
+  test('a new bundle is created empty for the order\'s customer, then the order joins it', () async {
+    // Arrange
+    when(() => repository.order(7)).thenAnswer((_) async => Right(orderWith()));
+    await cubit.load();
+    when(() => bundles.create(any())).thenAnswer((_) async => Right(bundleOf(20)));
+    when(() => bundles.attach(20, [7])).thenAnswer((_) async => Right(bundleOf(20)));
+
+    // Act
+    final failure = await cubit.joinNewBundle();
+
+    // Assert
+    expect(failure, isNull);
+    final created = verify(() => bundles.create(captureAny())).captured.single as NewOrderBundle;
+    expect(created.customerId, 5);
+    expect(created.orders, isEmpty);
+    verify(() => bundles.attach(20, [7])).called(1);
+  });
+
+  test('a refused creation stops there and leaves the order on screen', () async {
+    // Arrange
+    when(() => repository.order(7)).thenAnswer((_) async => Right(orderWith()));
+    await cubit.load();
+    when(
+      () => bundles.create(any()),
+    ).thenAnswer((_) async => const Left(Failure.server(message: 'مرفوض')));
+
+    // Act
+    final failure = await cubit.joinNewBundle();
+
+    // Assert
+    expect(failure?.message, 'مرفوض');
+    verifyNever(() => bundles.attach(any(), any()));
+    expect(cubit.state, isA<OrderDetailLoaded>());
+    expect(cubit.state.order?.code, '7');
+  });
+
+  test('a refused detach surfaces the failure and keeps the order', () async {
+    // Arrange
+    when(() => repository.order(7)).thenAnswer((_) async => Right(orderWith(bundle: ref)));
+    await cubit.load();
+    when(
+      () => bundles.detach(12, 7),
+    ).thenAnswer((_) async => const Left(Failure.server(message: 'لا يمكن')));
+
+    // Act
+    final failure = await cubit.leaveBundle();
+
+    // Assert
+    expect(failure?.message, 'لا يمكن');
+    expect(cubit.state.order?.bundle?.code, 'G12');
+  });
+
+  test('a refused attach after the create surfaces the failure and keeps the order', () async {
+    // Arrange
+    when(() => repository.order(7)).thenAnswer((_) async => Right(orderWith()));
+    await cubit.load();
+    when(() => bundles.create(any())).thenAnswer((_) async => Right(bundleOf(20)));
+    when(
+      () => bundles.attach(20, [7]),
+    ).thenAnswer((_) async => const Left(Failure.server(message: 'لا يمكن الإضافة')));
+
+    // Act
+    final failure = await cubit.joinNewBundle();
+
+    // Assert
+    expect(failure?.message, 'لا يمكن الإضافة');
+    verify(() => bundles.create(any())).called(1);
+    expect(cubit.state, isA<OrderDetailLoaded>());
+    expect(cubit.state.order?.bundle, isNull);
   });
 }

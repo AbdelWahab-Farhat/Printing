@@ -174,7 +174,34 @@ _PrintedPieces _$PrintedPiecesFromJson(Map<String, dynamic> json) =>
     _PrintedPieces(
       count: (json['count'] as num).toInt(),
       weightKg: json['weight_kg'] as String,
+      compensation: json['compensation'] == null
+          ? const CompensationPieces()
+          : CompensationPieces.fromJson(
+              json['compensation'] as Map<String, dynamic>,
+            ),
+      totalCount: (json['total_count'] as num?)?.toInt(),
+      totalWeightKg: json['total_weight_kg'] as String?,
     );
 
 Map<String, dynamic> _$PrintedPiecesToJson(_PrintedPieces instance) =>
-    <String, dynamic>{'count': instance.count, 'weight_kg': instance.weightKg};
+    <String, dynamic>{
+      'count': instance.count,
+      'weight_kg': instance.weightKg,
+      'compensation': instance.compensation.toJson(),
+      'total_count': instance.totalCount,
+      'total_weight_kg': instance.totalWeightKg,
+    };
+
+_CompensationPieces _$CompensationPiecesFromJson(Map<String, dynamic> json) =>
+    _CompensationPieces(
+      count: (json['count'] as num?)?.toInt() ?? 0,
+      weightKg: json['weight_kg'] as String? ?? '0.000',
+      orders: (json['orders'] as num?)?.toInt() ?? 0,
+    );
+
+Map<String, dynamic> _$CompensationPiecesToJson(_CompensationPieces instance) =>
+    <String, dynamic>{
+      'count': instance.count,
+      'weight_kg': instance.weightKg,
+      'orders': instance.orders,
+    };

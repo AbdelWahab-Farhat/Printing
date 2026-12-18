@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:dayaa/core/di/injector.dart';
+import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/theme/app_tones.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
@@ -7,6 +9,7 @@ import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/features/customers/models/customer_design.dart';
 import 'package:dayaa/features/customers/presentation/widgets/design_thumbnail.dart';
 import 'package:dayaa/features/customers/presentation/widgets/design_viewer.dart';
+import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_chip.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/presentation/widgets/compensation_widgets.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_deleted_badge.dart';
@@ -14,6 +17,8 @@ import 'package:dayaa/features/orders/presentation/widgets/order_invoice_actions
 import 'package:dayaa/features/orders/presentation/widgets/order_product_kind_badge.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_status_chip.dart';
 import 'package:dayaa/features/orders/presentation/widgets/partial_delivery_badge.dart';
+import 'package:dayaa/features/print_schedule/models/print_schedule_access.dart';
+import 'package:dayaa/features/print_schedule/presentation/widgets/print_schedule_tag_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -27,10 +32,24 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// الطلبية» و«المدفوع» و«المتبقي» — وشارةٌ فوق رقمها المباشر ضجيج، وطلاءُ صفٍّ كامل في قائمة
 /// تُقرأ سطراً سطراً يخطف العين إلى ما لم يطلب أحد إبرازه.
 class OrderCard extends StatelessWidget {
-  const OrderCard({required this.order, this.onTap, super.key});
+  const OrderCard({
+    required this.order,
+    this.onTap,
+    this.showBundle = true,
+    this.showScheduleTag = true,
+    super.key,
+  });
 
   final Order order;
   final VoidCallback? onTap;
+
+  /// Whether to draw the bundle chip. The bundle's own page turns it off: every card there is
+  /// in that bundle, and a chip opening the page already open says nothing.
+  final bool showBundle;
+
+  /// Whether to draw the print-schedule chip. The schedule screen turns it off: every card
+  /// there is in the schedule, and its position is already the list's own.
+  final bool showScheduleTag;
 
   /// How many badges other than the product kind share the status band's row. «محذوفة» and
   /// «مستعجل» share one slot, so they count once.
@@ -146,6 +165,26 @@ class OrderCard extends StatelessWidget {
                       ),
                     ],
                   ),
+                  // «مجموعة G12 · 3 طلبيات» — absent for a plain order, which keeps the card
+                  // as it was.
+                  if (showBundle && order.bundle != null) ...[
+                    SizedBox(height: 10.h),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: BundleChip(ref: order.bundle!),
+                    ),
+                  ],
+                  // "Schedule 024 · #2" — only the active schedule's orders carry the tag, and only
+                  // those who may open the schedule see it.
+                  if (showScheduleTag &&
+                      order.printSchedule != null &&
+                      sl<Session>().canReadPrintSchedule) ...[
+                    SizedBox(height: 10.h),
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: PrintScheduleTagChip(order.printSchedule!),
+                    ),
+                  ],
                   SizedBox(height: 22.h),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,

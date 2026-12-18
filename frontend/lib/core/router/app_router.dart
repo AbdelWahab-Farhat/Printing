@@ -88,6 +88,8 @@ import 'package:dayaa/features/notifications/presentation/views/compose_announce
 import 'package:dayaa/features/notifications/presentation/views/notifications_page.dart';
 import 'package:dayaa/features/notifications/presentation/views/push_preferences_page.dart';
 import 'package:dayaa/features/online_payments/presentation/views/online_payment_methods_page.dart';
+import 'package:dayaa/features/order_bundles/presentation/views/order_bundle_page.dart';
+import 'package:dayaa/features/order_bundles/presentation/views/order_bundles_page.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/orders_filter.dart';
 import 'package:dayaa/features/orders/presentation/views/archived_orders_page.dart';
@@ -101,6 +103,11 @@ import 'package:dayaa/features/orders/presentation/views/order_payments_page.dar
 import 'package:dayaa/features/orders/presentation/views/order_status_page.dart';
 import 'package:dayaa/features/orders/presentation/views/orders_page.dart';
 import 'package:dayaa/features/orders/presentation/views/payment_settlement_page.dart';
+import 'package:dayaa/features/print_schedule/models/print_schedule_access.dart';
+import 'package:dayaa/features/print_schedule/presentation/viewmodel/print_schedule_pick_cubit.dart' show PickSource;
+import 'package:dayaa/features/print_schedule/presentation/views/past_print_schedules_page.dart';
+import 'package:dayaa/features/print_schedule/presentation/views/print_schedule_page.dart';
+import 'package:dayaa/features/print_schedule/presentation/views/print_schedule_pick_page.dart';
 import 'package:dayaa/features/products/models/product.dart';
 import 'package:dayaa/features/products/presentation/views/archived_products_page.dart';
 import 'package:dayaa/features/products/presentation/views/product_categories_page.dart';
@@ -137,7 +144,10 @@ import 'package:dayaa/features/stock_items/presentation/views/stock_items_page.d
 import 'package:dayaa/features/support/presentation/views/support_tickets_page.dart';
 import 'package:dayaa/features/support/presentation/views/ticket_thread_page.dart';
 import 'package:dayaa/features/tickets/presentation/views/tickets_page.dart';
+import 'package:dayaa/features/tools/models/preview_mockup.dart';
 import 'package:dayaa/features/tools/presentation/views/bag_preview_page.dart';
+import 'package:dayaa/features/tools/presentation/views/preview_mockup_form_page.dart';
+import 'package:dayaa/features/tools/presentation/views/preview_mockups_page.dart';
 import 'package:dayaa/features/tools/presentation/views/price_calculator_page.dart';
 import 'package:dayaa/features/tools/presentation/views/qr_tool_page.dart';
 import 'package:dayaa/features/treasury/presentation/views/expense_categories_page.dart';
@@ -607,6 +617,17 @@ abstract final class Routes {
   /// يُرفع واحدٌ من الصفر. وبلا `extra` تفتح فارغة، وهي حالة الرابط العميق.
   static const String bagPreview = '/tools/bag-preview';
 
+  /// أصناف المعاينة — the list staff manage the preview's products from. Guarded by
+  /// `preview_mockups.manage`; anybody else lands on the preview itself.
+  static const String previewMockups = '/tools/preview-mockups';
+
+  /// A new preview product. A literal path, registered before [previewMockup]'s `:id`.
+  static const String newPreviewMockup = '/tools/preview-mockups/new';
+
+  /// Editing one. Takes the `PreviewMockup` as `extra`; without it (a refresh, a deep link) it
+  /// falls back to [previewMockups].
+  static String previewMockup(int id) => '/tools/preview-mockups/$id';
+
   /// حاسبة الأسعار — a customer's list priced by the catalogue, and a message to send back.
   ///
   /// Unlike the two tools beside it there are records behind it — the prices — so it carries
@@ -727,6 +748,29 @@ abstract final class Routes {
   static const String orderDetailPath = '/orders/:id';
 
   static String order(int id) => '/orders/$id';
+
+  /// Every bundle — the list the orders area opens onto. Outside the shell, like one bundle.
+  static const String orderBundles = '/order-bundles';
+
+  /// One order bundle — the orders taken together for one customer.
+  static const String orderBundlePath = '/order-bundles/:id';
+
+  static String orderBundle(int id) => '/order-bundles/$id';
+
+  /// The active print schedule ("Print schedule"). Outside the shell, like the bundle pages.
+  static const String printSchedule = '/print-schedule';
+
+  /// Closed schedules. Declared as a constant beside the detail path: the router must list it
+  /// before [printScheduleDetailPath] or `history` is read as an id.
+  static const String printScheduleHistory = '/print-schedule/history';
+
+  /// Choosing the orders to put on the schedule.
+  static const String printSchedulePick = '/print-schedule/pick';
+
+  /// One closed schedule.
+  static const String printScheduleDetailPath = '/print-schedule/:id';
+
+  static String printScheduleDetail(int id) => '/print-schedule/$id';
 
   /// Moving one order. A screen of its own rather than a sheet, because a destination may ask
   /// for artwork — a picker, an upload, a library — and it pops with the updated order.
@@ -1339,6 +1383,62 @@ abstract final class AppRouter {
             : Routes.home,
         builder: (context, state) => const ArchivedOrdersPage(),
       ),
+      // Declared before `/order-bundles/:id`, so the list is not read as a bundle id.
+      GoRoute(
+        path: Routes.orderBundles,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.viewOrders) ? null : Routes.home,
+        builder: (context, state) => const OrderBundlesPage(),
+      ),
+      GoRoute(
+        path: Routes.orderBundlePath,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.viewOrders) ? null : Routes.home,
+        builder: (context, state) =>
+            OrderBundlePage(bundleId: int.parse(state.pathParameters['id']!)),
+      ),
+      // The print schedule. Guarded on its own grant: `can()` answers synchronously, so a deep
+      // link or a stale back-stack entry cannot open it either. The history and pick pages join
+      // before `:id`, or the router reads their words as an id.
+      GoRoute(
+        path: Routes.printSchedule,
+        redirect: (context, state) =>
+            sl<Session>().canReadPrintSchedule ? null : Routes.home,
+        builder: (context, state) => const PrintSchedulePage(),
+      ),
+      // Before `:id`, or `pick` is read as an id. Managers only; the source rides as the payload
+      // and a deep link without one means the ready-to-print list.
+      GoRoute(
+        path: Routes.printSchedulePick,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.managePrintSchedule) ? null : Routes.home,
+        builder: (context, state) => PrintSchedulePickPage(
+          source: state.payload as PickSource? ?? PickSource.readyToPrint,
+        ),
+      ),
+      GoRoute(
+        path: Routes.printScheduleHistory,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.managePrintSchedule) ? null : Routes.home,
+        builder: (context, state) => const PastPrintSchedulesPage(),
+      ),
+      GoRoute(
+        path: Routes.printScheduleDetailPath,
+        redirect: (context, state) {
+          final session = sl<Session>();
+          if (!session.canReadPrintSchedule) return Routes.home;
+
+          // A schedule by id is the history's link, and a closed one needs manage: the server
+          // refuses a viewer. A viewer's link lands on the active schedule, which they can read,
+          // rather than on an error. So does a word that is not an id (a page not built yet).
+          final isId = int.tryParse(state.pathParameters['id']!) != null;
+          final canOpen = session.can(AppPermission.managePrintSchedule);
+
+          return isId && canOpen ? null : Routes.printSchedule;
+        },
+        builder: (context, state) =>
+            PrintSchedulePage(scheduleId: int.parse(state.pathParameters['id']!)),
+      ),
       // Declared outside the shell and *after* the tab, so `/orders` still selects the tab
       // while `/orders/7` covers it.
       GoRoute(
@@ -1877,6 +1977,29 @@ abstract final class AppRouter {
           initialDesign: state.payload as PickedFile?,
         ),
       ),
+      GoRoute(
+        path: Routes.previewMockups,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.managePreviewMockups) ? null : Routes.bagPreview,
+        builder: (context, state) => const PreviewMockupsPage(),
+      ),
+      // The literal `new` is registered before `:id`, so it is not read as an id.
+      GoRoute(
+        path: Routes.newPreviewMockup,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.managePreviewMockups) ? null : Routes.bagPreview,
+        builder: (context, state) => const PreviewMockupFormPage(),
+      ),
+      GoRoute(
+        path: '/tools/preview-mockups/:id',
+        redirect: (context, state) {
+          if (!sl<Session>().can(AppPermission.managePreviewMockups)) return Routes.bagPreview;
+
+          // No item to edit (a refresh or a deep link drops `extra`): back to the list.
+          return state.payload is PreviewMockup ? null : Routes.previewMockups;
+        },
+        builder: (context, state) => PreviewMockupFormPage(mockup: state.payload! as PreviewMockup),
+      ),
       // التذاكر الداخلية — بلا `redirect`: لا صلاحية لها، والخادمُ يحكم على كل صف. والحرفيّان قبل
       // `:id`، فلا تُقرأ «new» و«filter» رقمَي تذكرة.
       GoRoute(
@@ -2004,6 +2127,8 @@ abstract final class AppRouter {
               // The customer the caller was looking at, so the form opens with their name in
               // place. Null on a cold deep link, where the screen fetches them.
               customer: state.payload as Customer?,
+              // Opened from a bundle's «إضافة طلبية جديدة»: the orders are taken into it.
+              bundleId: int.tryParse(state.uri.queryParameters['bundle'] ?? ''),
             ),
           ),
         ],

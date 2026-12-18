@@ -881,6 +881,58 @@ abstract final class OrderEndpoints {
       '/orders/$orderId/payments/$paymentId/unsettle';
 }
 
+/// Bundles of orders — several orders for one customer that travel together.
+abstract final class OrderBundleEndpoints {
+  static const String index = '/order-bundles';
+
+  static String show(int id) => '/order-bundles/$id';
+
+  /// Takes new orders into the bundle.
+  static String orders(int id) => '/order-bundles/$id/orders';
+
+  /// Moves existing orders into the bundle.
+  static String attach(int id) => '/order-bundles/$id/attach';
+
+  /// Takes one order out of the bundle.
+  static String detach(int bundleId, int orderId) => '/order-bundles/$bundleId/orders/$orderId';
+
+  /// The history, identical in shape to every other `logs` endpoint.
+  static String logs(int id) => '/order-bundles/$id/logs';
+}
+
+/// The print schedule — one active list the press works down, plus the closed ones.
+abstract final class PrintScheduleEndpoints {
+  /// GET lists the closed schedules (managers); POST creates the active one.
+  static const String schedules = '/print-schedules';
+
+  /// The active schedule, or `{data: null}` when there is none.
+  static const String active = '/print-schedules/active';
+
+  /// Orders that could be scheduled. Query: `status` (repeated), `search`, `page`.
+  static const String candidates = '/print-schedules/candidates';
+
+  static String schedule(int id) => '/print-schedules/$id';
+
+  /// POST appends orders.
+  static String entries(int id) => '/print-schedules/$id/entries';
+
+  /// DELETE removes one entry; `version` rides in the query.
+  static String entry(int id, int entryId) => '/print-schedules/$id/entries/$entryId';
+
+  /// PUT saves the new sequence.
+  static String sequence(int id) => '/print-schedules/$id/sequence';
+
+  static String rollOver(int id) => '/print-schedules/$id/roll-over';
+
+  static String close(int id) => '/print-schedules/$id/close';
+
+  /// The private channel every reader listens on.
+  static const String channel = 'private-print-schedule';
+
+  /// A signal, not data: the app refetches.
+  static const String changedEvent = 'print_schedule.changed';
+}
+
 abstract final class CustomerEndpoints {
   static const String index = '/customers';
 
@@ -901,6 +953,25 @@ abstract final class CustomerEndpoints {
 
   static String comment(int customerId, int commentId) =>
       '/customers/$customerId/comments/$commentId';
+}
+
+/// The products the design preview draws on — photo, real size, margins and print area.
+///
+/// [index] is open to every signed-in staff member and answers the active rows only; the rest
+/// belong to whoever manages the list.
+abstract final class PreviewMockupEndpoints {
+  static const String index = '/preview-mockups';
+
+  /// Every row, switched off ones included — for the manage screen.
+  static const String all = '/preview-mockups/all';
+
+  /// `PATCH` with the ids in their new order.
+  static const String order = '/preview-mockups/order';
+
+  static String one(int id) => '/preview-mockups/$id';
+
+  /// Multipart `POST` with `image` — replaces the photo.
+  static String image(int id) => '/preview-mockups/$id/image';
 }
 
 /// What the business is read by, rather than what it is made of.

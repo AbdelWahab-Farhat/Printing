@@ -1,7 +1,9 @@
 import 'dart:ui' as ui;
 
-import 'package:dayaa_client/features/tools/models/bag_type.dart';
 import 'package:dayaa_client/features/tools/models/design_placement.dart';
+import 'package:dayaa_client/features/tools/models/ink_filter.dart';
+import 'package:dayaa_client/features/tools/models/ink_mode.dart';
+import 'package:dayaa_client/features/tools/models/preview_mockup.dart';
 import 'package:flutter/rendering.dart';
 
 /// يرسم الكيس، ومنطقة الطباعة، والتصميم مقصوصاً عندها.
@@ -16,11 +18,13 @@ class BagPreviewPainter extends CustomPainter {
     required this.placement,
     required this.design,
     required this.showGuides,
+    this.ink,
+    this.inkMode = InkMode.darkParts,
     this.guideColor = const Color(0x66000000),
     this.marginColor = const Color(0x1A000000),
   });
 
-  final BagType bag;
+  final PreviewMockup bag;
 
   /// صورة الكيس. `null` قبل أن تُفكّ — فتُرسم مساحةٌ فارغة بدل أن تقفز الشاشة حين تصل.
   final ui.Image? mockup;
@@ -28,6 +32,12 @@ class BagPreviewPainter extends CustomPainter {
 
   /// التصميم المرفوع، أو `null` قبل أن يُرفع شيء.
   final ui.Image? design;
+
+  /// The one ink the design is printed in, or `null` for the design's own colors.
+  final Color? ink;
+
+  /// How [ink] is read off the design; unused while [ink] is `null`.
+  final InkMode inkMode;
 
   /// حدود منطقة الطباعة والهامش المظلَّل.
   ///
@@ -54,11 +64,11 @@ class BagPreviewPainter extends CustomPainter {
     return Rect.fromLTWH((size.width - width) / 2, (size.height - height) / 2, width, height);
   }
 
-  /// **وجه الكيس** داخل [imageRect] — وهو ما تُقتطع منه الهوامش بعد ذلك.
+  /// The product's face inside [imageRect]; the margins are cut from it afterwards.
   ///
-  /// انظر [BagType.face]: الكيس في الصورة يشغل جزءاً من الإطار، فلا يصحّ اقتطاع الهوامش من
-  /// الصورة كلها — ٢ سم من ٣٥ ليست ٥٫٧١٪ من عرض **الصورة**، بل من عرض **الكيس**.
-  static Rect faceIn(Rect imageRect, BagType bag) => Rect.fromLTRB(
+  /// See [PreviewMockup.face]: the product fills only part of the frame, so margins must not be
+  /// cut from the whole image. 2 cm of 35 is 5.71% of the product's width, not of the image's.
+  static Rect faceIn(Rect imageRect, PreviewMockup bag) => Rect.fromLTRB(
     imageRect.left + imageRect.width * bag.face.left,
     imageRect.top + imageRect.height * bag.face.top,
     imageRect.left + imageRect.width * bag.face.right,
@@ -94,24 +104,37 @@ class BagPreviewPainter extends CustomPainter {
         ..drawImageRect(
           artwork,
           Rect.fromLTWH(0, 0, artwork.width.toDouble(), artwork.height.toDouble()),
-          placement.rectIn(
-            printArea,
-            Size(artwork.width.toDouble(), artwork.height.toDouble()),
-          ),
-          Paint()..filterQuality = FilterQuality.high,
+          placement.rectIn(printArea, Size(artwork.width.toDouble(), artwork.height.toDouble())),
+          Paint()
+            ..filterQuality = FilterQuality.high
+            ..colorFilter = ink == null ? null : ColorFilter.matrix(inkMatrix(ink!, inkMode)),
         )
         ..restore()
         ..restore();
     }
 
-    if (showGuides) _paintGuides(canvas, faceIn(imageRect, bag), printArea);
+    if (showGuides) {
+      paintGuides(
+        canvas,
+        faceIn(imageRect, bag),
+        printArea,
+        guideColor: guideColor,
+        marginColor: marginColor,
+      );
+    }
   }
 
   /// الهامش مظلَّلاً، وحدُّ منطقة الطباعة متقطّعاً.
   ///
   /// الظلُّ يقول «هنا لا يُطبع» بلا كلمة، والخطُّ المتقطّع يقول «وهذا هو الحدّ» — ومتقطّعاً
   /// لأن الخطّ المتصل يُقرأ حافةً مطبوعة على الكيس.
-  void _paintGuides(Canvas canvas, Rect bagRect, Rect printArea) {
+  static void paintGuides(
+    Canvas canvas,
+    Rect bagRect,
+    Rect printArea, {
+    required Color guideColor,
+    required Color marginColor,
+  }) {
     canvas
       ..save()
       ..clipRect(bagRect)
@@ -151,6 +174,8 @@ class BagPreviewPainter extends CustomPainter {
       !identical(oldDelegate.mockup, mockup) ||
       oldDelegate.placement != placement ||
       !identical(oldDelegate.design, design) ||
+      oldDelegate.ink != ink ||
+      oldDelegate.inkMode != inkMode ||
       oldDelegate.showGuides != showGuides ||
       oldDelegate.guideColor != guideColor ||
       oldDelegate.marginColor != marginColor;

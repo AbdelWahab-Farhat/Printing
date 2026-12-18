@@ -69,6 +69,10 @@ class UpdateOrderRequest extends StoreOrderRequest
 
             'tracking_number' => ['nullable', 'string', 'max:100'],
 
+            // The yes to other orders of the bundle moving from «استلام مكتب» to «إعادة إرسال»
+            // with this address. Asked only when one would; see BundleResendNeedsConfirmation.
+            'confirm_bundle_resend' => ['sometimes', 'boolean'],
+
             // «مستعجلة». `sometimes`, not `nullable`: on an edit the key being absent means
             // «اتركها كما هي», and a null arriving in its place would be a third state nothing
             // downstream has a meaning for. See `OrderData::$isUrgent`.
