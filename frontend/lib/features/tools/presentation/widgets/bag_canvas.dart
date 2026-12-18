@@ -2,8 +2,9 @@ import 'dart:ui' as ui;
 
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/features/tools/models/bag_preview_painter.dart';
-import 'package:dayaa/features/tools/models/bag_type.dart';
 import 'package:dayaa/features/tools/models/design_placement.dart';
+import 'package:dayaa/features/tools/models/ink_mode.dart';
+import 'package:dayaa/features/tools/models/preview_mockup.dart';
 import 'package:flutter/material.dart';
 
 /// الكيس ومعه التصميم، ويداً تحرّكه.
@@ -19,14 +20,20 @@ class BagCanvas extends StatelessWidget {
     required this.placement,
     required this.showGuides,
     required this.onPlacementChanged,
+    this.ink,
+    this.inkMode = InkMode.darkParts,
     super.key,
   });
 
-  final BagType bag;
+  final PreviewMockup bag;
   final ui.Image? mockup;
   final ui.Image? design;
   final DesignPlacement placement;
   final bool showGuides;
+
+  /// The ink the design is recolored in, or `null` for its own colors.
+  final Color? ink;
+  final InkMode inkMode;
 
   /// يُنادى بالوضع **بعد تقييده**، فلا يصل إلى أحد وضعٌ غير مسموح.
   final ValueChanged<DesignPlacement> onPlacementChanged;
@@ -63,6 +70,8 @@ class BagCanvas extends StatelessWidget {
               placement: placement,
               design: image,
               showGuides: showGuides,
+              ink: ink,
+              inkMode: inkMode,
               guideColor: context.colorScheme.primary,
               marginColor: context.colorScheme.onSurface.withValues(alpha: .10),
             ),

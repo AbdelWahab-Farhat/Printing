@@ -1,20 +1,32 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:dartz/dartz.dart' show Either, Left, Right;
 import 'package:dayaa_client/core/di/injector.dart';
+import 'package:dayaa_client/core/error/failure.dart';
 import 'package:dayaa_client/core/files/attachment_picker.dart';
 import 'package:dayaa_client/core/files/picked_file.dart';
 import 'package:dayaa_client/features/tools/models/bag_preview_painter.dart';
-import 'package:dayaa_client/features/tools/models/bag_type.dart';
+import 'package:dayaa_client/features/tools/models/ink_mode.dart';
+import 'package:dayaa_client/features/tools/models/preview_mockup.dart';
 import 'package:dayaa_client/features/tools/presentation/viewmodel/bag_preview_cubit.dart';
+import 'package:dayaa_client/features/tools/presentation/viewmodel/preview_mockups_cubit.dart';
 import 'package:dayaa_client/features/tools/presentation/views/bag_preview_page.dart';
-import 'package:dayaa_client/features/tools/usecases/load_bag_mockup.dart';
+import 'package:dayaa_client/features/tools/presentation/widgets/ink_picker.dart';
+import 'package:dayaa_client/features/tools/repositories/preview_mockup_repository.dart';
+import 'package:dayaa_client/features/tools/usecases/get_preview_mockups.dart';
 import 'package:dayaa_client/features/tools/usecases/load_design_image.dart';
+import 'package:dayaa_client/features/tools/usecases/load_mockup_image.dart';
 import 'package:dayaa_client/features/tools/usecases/save_bag_preview_image.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+import 'fixtures.dart';
 
 /// شاشة معاينة التصميم على الكيس: ما تقرّره هي وحدها — أيّ زرٍّ يظهر متى، وماذا يصل الرسّام.
 ///
@@ -27,6 +39,22 @@ import 'package:flutter_test/flutter_test.dart';
 /// محمَّلاً — فتُختبر الشاشة على ما تراه فعلاً بلا انتظارٍ لا ينتهي.
 ///
 /// Arrange - Act - Assert throughout.
+class _FakeRepository extends Fake implements PreviewMockupRepository {
+  _FakeRepository(this.answer);
+
+  Either<Failure, List<PreviewMockup>> answer;
+  int calls = 0;
+
+  @override
+  Future<Either<Failure, List<PreviewMockup>>> active() async {
+    calls++;
+
+    return answer;
+  }
+}
+
+class _MockDio extends Mock implements Dio {}
+
 class _FakePicker implements AttachmentPicker {
   List<PickedFile> answer = const [];
 
@@ -44,6 +72,18 @@ void main() {
   late Directory temp;
   late PickedFile logo;
   late _FakePicker picker;
+  late _FakeRepository repository;
+  late _MockDio dio;
+  late Uint8List mockupPng;
+  late LoadMockupImage loadMockup;
+
+  final shipping = mockupFixture();
+  final transparent = mockupFixture(
+    id: 2,
+    name: 'أكياس شفافة',
+    imageUrl: 'https://cdn.test/t.webp',
+  );
+  final failing = mockupFixture(id: 3, name: 'صنف معطوب', imageUrl: 'https://cdn.test/broken.webp');
 
   // خارج `testWidgets`، فالساعة هنا حقيقية ويكتمل ما يُنتظر.
   setUp(() async {
@@ -52,27 +92,52 @@ void main() {
     picker = _FakePicker();
 
     final recorder = ui.PictureRecorder();
-    Canvas(recorder).drawRect(
-      const Rect.fromLTWH(0, 0, 40, 40),
-      Paint()..color = const Color(0xFF112233),
-    );
+    Canvas(
+      recorder,
+    ).drawRect(const Rect.fromLTWH(0, 0, 40, 40), Paint()..color = const Color(0xFF112233));
     final image = await recorder.endRecording().toImage(40, 40);
     final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
     image.dispose();
 
-    final file = File('${temp.path}/logo.png')
-      ..writeAsBytesSync(bytes!.buffer.asUint8List());
+    final file = File('${temp.path}/logo.png')..writeAsBytesSync(bytes!.buffer.asUint8List());
     logo = PickedFile(path: file.path, name: 'logo.png', sizeBytes: file.lengthSync());
+
+    registerFallbackValue(Options());
+    final photo = await (() async {
+      final r = ui.PictureRecorder();
+      Canvas(
+        r,
+      ).drawRect(const Rect.fromLTWH(0, 0, 12, 12), Paint()..color = const Color(0xFF445566));
+      return r.endRecording().toImage(12, 12);
+    })();
+    mockupPng = (await photo.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+    photo.dispose();
+
+    dio = _MockDio();
+    when(() => dio.get<List<int>>(any(), options: any(named: 'options'))).thenAnswer(
+      (_) async =>
+          Response<List<int>>(data: mockupPng, requestOptions: RequestOptions(), statusCode: 200),
+    );
+    when(() => dio.get<List<int>>(failing.imageUrl, options: any(named: 'options'))).thenThrow(
+      DioException(requestOptions: RequestOptions(), type: DioExceptionType.connectionError),
+    );
+    loadMockup = LoadMockupImage(dio);
+
+    repository = _FakeRepository(Right([shipping, transparent, failing]));
 
     sl
       ..registerSingleton<AttachmentPicker>(picker)
       ..registerLazySingleton<LoadDesignImage>(LoadDesignImage.new)
-      ..registerLazySingleton<LoadBagMockup>(LoadBagMockup.new)
+      ..registerSingleton<LoadMockupImage>(loadMockup)
       ..registerLazySingleton<SaveBagPreviewImage>(SaveBagPreviewImage.new)
-      ..registerFactory<BagPreviewCubit>(
-        () => BagPreviewCubit(
+      ..registerFactory<PreviewMockupsCubit>(
+        () => PreviewMockupsCubit(GetPreviewMockups(repository)),
+      )
+      ..registerFactoryParam<BagPreviewCubit, PreviewMockup, void>(
+        (initial, _) => BagPreviewCubit(
           loadImage: sl<LoadDesignImage>(),
-          loadMockup: sl<LoadBagMockup>(),
+          loadMockup: sl<LoadMockupImage>(),
+          initial: initial,
         ),
       );
   });
@@ -103,7 +168,7 @@ void main() {
   /// الشيفرة وغائبةٍ عن الشجرة.
   Future<void> pumpScreen(WidgetTester tester, {bool withDesign = false}) async {
     tester.view
-      ..physicalSize = const Size(430 * 3, 1400 * 3)
+      ..physicalSize = const Size(430 * 3, 2000 * 3)
       ..devicePixelRatio = 3;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -112,7 +177,8 @@ void main() {
       // يُحمَّل قبل أن تُبنى الشجرة — انظر رأس الملف.
       final loaded = BagPreviewCubit(
         loadImage: const LoadDesignImage(),
-        loadMockup: const LoadBagMockup(),
+        loadMockup: loadMockup,
+        initial: shipping,
       );
       await tester.runAsync(() async {
         await loaded.load();
@@ -120,16 +186,15 @@ void main() {
       });
       expect(loaded.state, isA<BagPreviewReady>(), reason: 'التحضير نفسه فشل');
 
-      sl
-        ..unregister<BagPreviewCubit>()
-        ..registerFactory<BagPreviewCubit>(() => loaded);
+      await sl.unregister<BagPreviewCubit>();
+      sl.registerFactoryParam<BagPreviewCubit, PreviewMockup, void>((_, _) => loaded);
     }
 
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
 
-    // صورة الكيس أصلٌ من الحزمة يُفكّ ترميزه، وذلك عملٌ حقيقي خارج الساعة المزيّفة — فيُنتظر
-    // هنا كما يُنتظر التصميم، وإلا رُسم الكيس فارغاً في أول إطار وبقي.
+    // The product photo is downloaded and decoded: real work outside the fake clock. It is
+    // awaited here like the design, otherwise the first frame draws an empty canvas.
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
@@ -150,7 +215,7 @@ void main() {
 
     // Assert — الكيس أرضية الشاشة لا نتيجةٌ تُنتظر.
     expect(painterOf(tester).design, isNull);
-    expect(painterOf(tester).bag, BagType.initial);
+    expect(painterOf(tester).bag, shipping);
     expect(painterOf(tester).mockup, isNotNull, reason: 'صورة الكيس لم تصل');
     expect(find.text('رفع التصميم'), findsOneWidget);
     expect(find.text('مشاركة المعاينة'), findsNothing);
@@ -169,7 +234,7 @@ void main() {
     await pumpScreen(tester);
 
     // Act
-    await tester.tap(find.text(BagType.initial.label).last);
+    await tester.tap(find.text(shipping.name).last);
     await tester.pumpAndSettle();
 
     // Assert — ٣٥ ‎−‎ ٢ ‎−‎ ٢ = ٣١، وهو الرقم الذي يفرّق بين مقاسين عند الاختيار؛ والمقاس وحده
@@ -186,6 +251,123 @@ void main() {
     expect(find.text('مشاركة المعاينة'), findsOneWidget);
     expect(find.text('تبديل التصميم'), findsOneWidget);
     expect(find.text('رفع التصميم'), findsNothing);
+  });
+
+  testWidgets('choosing an ink recolors the design and shows the mode chips', (tester) async {
+    // Arrange
+    await pumpScreen(tester, withDesign: true);
+    expect(painterOf(tester).ink, isNull);
+    expect(find.text('تلوين:'), findsNothing);
+
+    // Act
+    await tester.ensureVisible(find.byKey(InkPicker.codeFieldKey));
+    await tester.enterText(
+      find.descendant(of: find.byKey(InkPicker.codeFieldKey), matching: find.byType(TextField)),
+      'e4002b',
+    );
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(painterOf(tester).ink, const Color(0xFFE4002B));
+    expect(painterOf(tester).inkMode, InkMode.darkParts);
+    expect(find.text('تلوين:'), findsOneWidget);
+
+    // Act — the other reading of the design.
+    await tester.tap(find.text(InkMode.wholeShape.label));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(painterOf(tester).inkMode, InkMode.wholeShape);
+
+    // Act — back to the original colors.
+    await tester.tap(find.text('الألوان الأصلية'));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(painterOf(tester).ink, isNull);
+    expect(find.text('تلوين:'), findsNothing);
+  });
+
+  testWidgets('uploading a new design keeps the ink', (tester) async {
+    // Arrange — an ink chosen on the first design.
+    await pumpScreen(tester, withDesign: true);
+    await tester.ensureVisible(find.byKey(InkPicker.codeFieldKey));
+    await tester.enterText(
+      find.descendant(of: find.byKey(InkPicker.codeFieldKey), matching: find.byType(TextField)),
+      'e4002b',
+    );
+    await tester.pumpAndSettle();
+    final first = painterOf(tester).design;
+
+    // Act — a second file through the picker, decoded outside the fake clock.
+    picker.answer = [logo];
+    await tester.tap(find.text('تبديل التصميم'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('صور'));
+    // The sheet closes, the picker answers, the file is read and decoded: real work, so the
+    // fake clock and the real one take turns until the spinner is gone.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Assert
+    expect(identical(painterOf(tester).design, first), isFalse);
+    expect(painterOf(tester).ink, const Color(0xFFE4002B));
+  });
+
+  testWidgets('a new design takes its own suggested mode and keeps the ink', (tester) async {
+    // Arrange — a dark design is loaded, so the mode starts as darkParts.
+    await pumpScreen(tester, withDesign: true);
+    final code = find.descendant(
+      of: find.byKey(InkPicker.codeFieldKey),
+      matching: find.byType(TextField),
+    );
+    await tester.ensureVisible(find.byKey(InkPicker.codeFieldKey));
+    await tester.enterText(code, 'e4002b');
+    await tester.pumpAndSettle();
+    expect(painterOf(tester).inkMode, InkMode.darkParts);
+
+    // The clerk switches to wholeShape by hand.
+    await tester.tap(find.text(InkMode.wholeShape.label));
+    await tester.pumpAndSettle();
+    expect(painterOf(tester).inkMode, InkMode.wholeShape);
+
+    // Act — a light design on transparency, which suggests wholeShape... after the clerk went
+    // back to darkParts, so the reset is observable.
+    await tester.tap(find.text(InkMode.darkParts.label));
+    await tester.pumpAndSettle();
+    expect(painterOf(tester).inkMode, InkMode.darkParts);
+
+    // Real encoding and file work: outside the fake clock.
+    final light = (await tester.runAsync(() async {
+      final recorder = ui.PictureRecorder();
+      Canvas(
+        recorder,
+      ).drawRect(const Rect.fromLTWH(20, 0, 20, 40), Paint()..color = const Color(0xFFFFFFFF));
+      final image = await recorder.endRecording().toImage(40, 40);
+      final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+
+      return File('${temp.path}/light.png')..writeAsBytesSync(bytes!.buffer.asUint8List());
+    }))!;
+    picker.answer = [
+      PickedFile(path: light.path, name: 'light.png', sizeBytes: light.lengthSync()),
+    ];
+
+    await tester.tap(find.text('تبديل التصميم'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('صور'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 100)));
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Assert — the new design's suggestion replaces the chosen mode; the ink stays.
+    expect(painterOf(tester).inkMode, InkMode.wholeShape);
+    expect(painterOf(tester).ink, const Color(0xFFE4002B));
   });
 
   testWidgets('خطوط الإرشاد ظاهرة أثناء العمل، وتُخفى بضغطة', (tester) async {
@@ -208,14 +390,181 @@ void main() {
     final design = painterOf(tester).design;
 
     // Act
-    await tester.tap(find.text(BagType.initial.label).last);
+    await tester.tap(find.text(shipping.name).last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(BagType.transparent.label).last);
+    await tester.tap(find.text(transparent.name).last);
     await tester.pumpAndSettle();
 
     // Assert — نفس الصورة بعينها على مقاسٍ آخر: تجريب الشعار على ثلاثة مقاسات هو الاستعمال،
     // وإعادةُ رفعه في كل مرة هي العمل الذي جاءت الأداة لتوفّره.
-    expect(painterOf(tester).bag, BagType.transparent);
+    expect(painterOf(tester).bag, transparent);
     expect(identical(painterOf(tester).design, design), isTrue);
+  });
+
+  testWidgets('a failed list shows the retry button, and tapping it asks again', (tester) async {
+    // Arrange
+    repository.answer = const Left(Failure.network(message: 'لا اتصال'));
+    await pumpScreen(tester);
+    expect(find.text('إعادة المحاولة'), findsOneWidget);
+    expect(repository.calls, 1);
+
+    // Act
+    repository.answer = Right([shipping]);
+    await tester.tap(find.text('إعادة المحاولة'));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(repository.calls, 2);
+    expect(find.text('إعادة المحاولة'), findsNothing);
+    expect(find.text('رفع التصميم'), findsOneWidget);
+  });
+
+  testWidgets('the failed and empty states keep the tools chip row', (tester) async {
+    // Arrange & Act — failed.
+    repository.answer = const Left(Failure.network(message: 'لا اتصال'));
+    await pumpScreen(tester);
+
+    // Assert
+    expect(find.text('مولّد QR'), findsOneWidget);
+    expect(find.text('معاينة على الكيس'), findsOneWidget);
+
+    // Act — empty.
+    repository.answer = const Right([]);
+    await tester.tap(find.text('إعادة المحاولة'));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(find.text('لا توجد أصناف للمعاينة بعد'), findsOneWidget);
+    expect(find.text('مولّد QR'), findsOneWidget);
+    expect(find.text('معاينة على الكيس'), findsOneWidget);
+  });
+
+  testWidgets('an empty list says there is nothing to preview', (tester) async {
+    // Arrange & Act
+    repository.answer = const Right([]);
+    await pumpScreen(tester);
+
+    // Assert
+    expect(find.text('لا توجد أصناف للمعاينة بعد'), findsOneWidget);
+    expect(find.text('رفع التصميم'), findsNothing);
+  });
+
+  testWidgets('mockup image failure keeps the page usable', (tester) async {
+    // Arrange — open on the item whose photo cannot be fetched.
+    repository.answer = Right([failing, transparent]);
+    await pumpScreen(tester);
+
+    // Assert — empty canvas, a single standard failure, the controls still there.
+    expect(painterOf(tester).bag, failing);
+    expect(painterOf(tester).mockup, isNull);
+    expect(find.text(FailureMessages.noConnection), findsOneWidget);
+    expect(find.text('رفع التصميم'), findsOneWidget);
+
+    // Act — switch to a healthy item.
+    await tester.tap(find.text(failing.name).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(transparent.name).last);
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 500)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Assert
+    expect(painterOf(tester).bag, transparent);
+    expect(painterOf(tester).mockup, isNotNull);
+
+    // Let the failure snack-bar's timer run out.
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('reload without the selected item selects the first', (tester) async {
+    // Arrange — the list cubit is shared so the test can reload it, as a reload from elsewhere would.
+    final listCubit = PreviewMockupsCubit(GetPreviewMockups(repository));
+    await sl.unregister<PreviewMockupsCubit>();
+    sl.registerFactory<PreviewMockupsCubit>(() => listCubit);
+    await pumpScreen(tester);
+    await tester.tap(find.text(shipping.name).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(transparent.name).last);
+    await tester.pumpAndSettle();
+    expect(painterOf(tester).bag, transparent);
+
+    // Act — the selected item was deleted on the server.
+    final other = mockupFixture(id: 9, name: 'صنف آخر', imageUrl: 'https://cdn.test/o.webp');
+    repository.answer = Right([other, shipping]);
+    await tester.runAsync(listCubit.load);
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(painterOf(tester).bag, other);
+  });
+
+  testWidgets('reload keeps the selection and takes its fresh copy', (tester) async {
+    // Arrange
+    final listCubit = PreviewMockupsCubit(GetPreviewMockups(repository));
+    await sl.unregister<PreviewMockupsCubit>();
+    sl.registerFactory<PreviewMockupsCubit>(() => listCubit);
+    await pumpScreen(tester);
+    await tester.tap(find.text(shipping.name).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(transparent.name).last);
+    await tester.pumpAndSettle();
+
+    // Act — same item, renamed on the server, and a new first item.
+    final renamed = mockupFixture(id: 2, name: 'اسم جديد', imageUrl: transparent.imageUrl);
+    repository.answer = Right([shipping, renamed]);
+    await tester.runAsync(listCubit.load);
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(painterOf(tester).bag, renamed);
+  });
+
+  testWidgets('a failing reload keeps the canvas and design and shows the failure once', (
+    tester,
+  ) async {
+    // Arrange — a list on screen with a design loaded.
+    final listCubit = PreviewMockupsCubit(GetPreviewMockups(repository));
+    await sl.unregister<PreviewMockupsCubit>();
+    sl.registerFactory<PreviewMockupsCubit>(() => listCubit);
+    await pumpScreen(tester, withDesign: true);
+    final design = painterOf(tester).design;
+    expect(design, isNotNull);
+
+    // Act
+    repository.answer = const Left(Failure.network(message: 'لا اتصال'));
+    await tester.runAsync(listCubit.load);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    // Assert
+    expect(find.text('إعادة المحاولة'), findsNothing);
+    expect(identical(painterOf(tester).design, design), isTrue);
+    expect(painterOf(tester).mockup, isNotNull);
+    expect(find.text('لا اتصال'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 10));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('keeps the tools title and the chip row to the QR tool', (tester) async {
+    // Arrange & Act
+    await pumpScreen(tester);
+
+    // Assert
+    expect(find.text('الأدوات'), findsOneWidget);
+    expect(find.text('مولّد QR'), findsOneWidget);
+    expect(find.text('معاينة على الكيس'), findsOneWidget);
+  });
+
+  testWidgets('an empty list offers no way to add an item', (tester) async {
+    // Arrange & Act
+    repository.answer = const Right([]);
+    await pumpScreen(tester);
+
+    // Assert
+    expect(find.text('لا توجد أصناف للمعاينة بعد'), findsOneWidget);
+    expect(find.text('إضافة صنف'), findsNothing);
   });
 }

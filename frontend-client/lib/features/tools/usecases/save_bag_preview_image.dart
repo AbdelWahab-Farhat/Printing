@@ -4,9 +4,10 @@ import 'dart:ui' as ui;
 import 'package:dartz/dartz.dart';
 import 'package:dayaa_client/core/error/failure.dart';
 import 'package:dayaa_client/features/tools/models/bag_preview_painter.dart';
-import 'package:dayaa_client/features/tools/models/bag_type.dart';
 import 'package:dayaa_client/features/tools/models/design_placement.dart';
-import 'package:flutter/rendering.dart' show Canvas, Size, debugPrint;
+import 'package:dayaa_client/features/tools/models/ink_mode.dart';
+import 'package:dayaa_client/features/tools/models/preview_mockup.dart';
+import 'package:flutter/rendering.dart' show Canvas, Color, Size, debugPrint;
 import 'package:path_provider/path_provider.dart';
 
 /// يرسم المعاينة صورةً ويكتبها حيث تستطيع ورقة المشاركة — أو مكتبة التصاميم — أن تأخذها.
@@ -26,10 +27,12 @@ class SaveBagPreviewImage {
   static const int longestSide = 1600;
 
   Future<Either<Failure, String>> call({
-    required BagType bag,
+    required PreviewMockup bag,
     required DesignPlacement placement,
     required ui.Image design,
     required ui.Image mockup,
+    Color? ink,
+    InkMode inkMode = InkMode.darkParts,
   }) async {
     ui.Picture? picture;
     ui.Image? image;
@@ -44,6 +47,8 @@ class SaveBagPreviewImage {
         placement: placement,
         design: design,
         showGuides: false,
+        ink: ink,
+        inkMode: inkMode,
       ).paint(Canvas(recorder), size);
 
       picture = recorder.endRecording();

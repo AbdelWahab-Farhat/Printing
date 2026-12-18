@@ -28,6 +28,8 @@ import 'package:dayaa/features/internal_tickets/presentation/viewmodel/internal_
 import 'package:dayaa/features/internal_tickets/presentation/widgets/internal_tickets_card_section.dart';
 import 'package:dayaa/features/notifications/presentation/widgets/notification_bell.dart';
 import 'package:dayaa/features/orders/models/orders_filter.dart';
+import 'package:dayaa/features/print_schedule/models/print_schedule_access.dart';
+import 'package:dayaa/features/print_schedule/presentation/widgets/print_schedule_home_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -78,13 +80,6 @@ class _HomeView extends StatelessWidget {
   /// Whether this reader sells instantly, and so sees «البيع الفوري»'s prices: the whole section
   /// for counter staff, the prices alone above their own board for whoever also runs the
   /// workshop (owner's call, 2026-12-02).
-  /// Where «حالات الطلبات» saves how this employee left it; none before anyone is signed in.
-  static StatusBoardLayoutStore? get _boardStore {
-    final userId = sl<Session>().user?.id;
-
-    return userId == null ? null : StatusBoardLayoutStore(sl<SharedPreferences>(), userId);
-  }
-
   static bool get seesInstantPrices => sl<Session>().can(AppPermission.createInstantOrders);
 
   /// Whether this reader is handed follow-up tasks: holds the work grant and is not an
@@ -112,6 +107,8 @@ class _HomeView extends StatelessWidget {
             context.read<MyWalletCubit>().load(),
             if (_showsFollowups) context.read<FollowupTodayCubit>().load(),
             if (seesInstantPrices) context.read<InstantPricesCubit>().refresh(),
+            if (_showsPrintSchedule)
+              _printScheduleCard.currentState?.refresh() ?? Future<void>.value(),
           ]),
           child: _content(context, user, summary),
         ),
@@ -145,6 +142,12 @@ class _HomeView extends StatelessWidget {
         SizedBox(height: 20.h),
         if (_actionsFor(context) case final actions when actions.isNotEmpty) ...[
           QuickActions(actions: actions),
+          SizedBox(height: 20.h),
+        ],
+        // "Print schedule" — the active schedule at a glance, above the shop boards. Absent
+        // for anybody who may not open it.
+        if (_showsPrintSchedule) ...[
+          PrintScheduleHomeCard(key: _printScheduleCard),
           SizedBox(height: 20.h),
         ],
         // The branch counter's board (INSTANT-ORDERS-PLAN.md §11): the search, «طلب فوري»,
@@ -201,6 +204,21 @@ class _HomeView extends StatelessWidget {
       ],
     );
   }
+
+  /// Where «حالات الطلبات» saves how this employee left it; none before anyone is signed in.
+  static StatusBoardLayoutStore? get _boardStore {
+    final userId = sl<Session>().user?.id;
+
+    return userId == null ? null : StatusBoardLayoutStore(sl<SharedPreferences>(), userId);
+  }
+
+  /// Whether this reader may open the print schedule — and so has its card.
+  static bool get _showsPrintSchedule => sl<Session>().canReadPrintSchedule;
+
+  /// Reaches the card's own refresh, which pull-to-refresh calls: it loads itself and has no
+  /// Cubit to be handed to the refresh list.
+  static final GlobalKey<PrintScheduleHomeCardState> _printScheduleCard =
+      GlobalKey<PrintScheduleHomeCardState>();
 
   /// Whether this reader gets a daily follow-up list — and so has the box and its Cubit.
   bool get _showsFollowups => getsFollowupTasks;

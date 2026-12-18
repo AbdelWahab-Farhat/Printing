@@ -387,6 +387,25 @@ class OrderResource extends JsonResource
                 fn (): array => $this->nawris_parcel,
             ),
 
+            // The order's place in the active print schedule, attached by the controller (`Order`
+            // may not know the schedule exists). Absent when never attached, null when attached
+            // and not scheduled, hence `array_key_exists` rather than `isset`.
+            'print_schedule' => $this->when(
+                array_key_exists('print_schedule', $this->resource->getAttributes()),
+                fn (): ?array => $this->resource->getAttributes()['print_schedule'],
+            ),
+
+            // What the press would make for this order (printed lines, shortage excluded), attached
+            // by the print schedule's candidates list. Absent on every other response.
+            'print_bags' => $this->when(
+                array_key_exists('print_bags', $this->resource->getAttributes()),
+                fn (): string => $this->resource->getAttributes()['print_bags'],
+            ),
+            'print_kilos' => $this->when(
+                array_key_exists('print_kilos', $this->resource->getAttributes()),
+                fn (): string => $this->resource->getAttributes()['print_kilos'],
+            ),
+
             // Where this order's stock came out of, and when — both null until the order first
             // enters `printing`. See DeductOrderStock.
             'fulfillment_warehouse_id' => $this->fulfillment_warehouse_id,

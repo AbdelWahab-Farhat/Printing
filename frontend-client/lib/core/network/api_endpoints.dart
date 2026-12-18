@@ -40,6 +40,13 @@ abstract final class BillboardEndpoints {
   static const String index = '/client/billboards';
 }
 
+/// The products the design preview draws on — photo, real size, margins and print area.
+///
+/// Active rows only, in the order staff arranged them.
+abstract final class PreviewMockupEndpoints {
+  static const String index = '/client/preview-mockups';
+}
+
 /// The catalogue, and what a quantity of it costs.
 abstract final class CatalogEndpoints {
   static const String categories = '/client/product-categories';

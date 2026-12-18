@@ -71,6 +71,16 @@ Broadcast::channel(
 );
 
 /*
+ * Print schedule: every change to the active schedule or to an order in it, as a signal only
+ * (an id and a reason). Heard by whoever may read the schedule, the same gate as the read routes.
+ */
+Broadcast::channel(
+    'print-schedule',
+    fn ($user): bool => $user instanceof User && $user->can('print_schedule.read'),
+    ['guards' => ['sanctum']],
+);
+
+/*
  * قناةُ العميل نفسه، وما يخصّه وحده: ردودُ المحل على تذاكره اليوم، وغيرُها غداً باسم حدثٍ جديد
  * على القناة ذاتها.
  *

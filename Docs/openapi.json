@@ -81,6 +81,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -2116,6 +2118,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -4133,6 +4137,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -5105,6 +5111,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -5721,6 +5729,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -8800,6 +8810,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -11111,6 +11123,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -11608,6 +11622,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -16697,6 +16713,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -19677,6 +19695,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -21239,6 +21259,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -22256,6 +22278,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -23292,6 +23316,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -29526,6 +29552,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -30987,6 +31015,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -33909,6 +33939,1343 @@
                 }
             }
         },
+        "/v1/preview-mockups": {
+            "get": {
+                "operationId": "preview-mockups.index",
+                "description": "**Active items only**, in the order staff arranged them. No permission needed.",
+                "summary": "List the items the preview tool offers",
+                "tags": [
+                    "PreviewMockup"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u0628\u0646\u062c\u0627\u062d"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PreviewMockupResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "preview-mockups.store",
+                "description": "Send as `multipart/form-data` with the `image` and the fields. Booleans go as `1`/`0`.\nThe printable area (size minus margins) must be larger than zero and the face box must be\na non-empty rectangle inside the image.",
+                "summary": "Add an item",
+                "tags": [
+                    "PreviewMockup"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StorePreviewMockupRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u0625\u0636\u0627\u0641\u0629 \u0627\u0644\u0635\u0646\u0641"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/PreviewMockupResource"
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/preview-mockups/all": {
+            "get": {
+                "operationId": "preview-mockups.all",
+                "description": "For the management screen: **switched-off items included**, in the same order.",
+                "summary": "List every item",
+                "tags": [
+                    "PreviewMockup"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u0628\u0646\u062c\u0627\u062d"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/PreviewMockupResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/preview-mockups/order": {
+            "patch": {
+                "operationId": "preview-mockups.reorder",
+                "description": "The whole order in one call: `ids` in the order they should appear, written as\n`sort_order` 0, 1, 2, \u2026 Ids left out keep their position.",
+                "summary": "Save the order",
+                "tags": [
+                    "PreviewMockup"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReorderPreviewMockupsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u062a\u0631\u062a\u064a\u0628"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/preview-mockups/{mockup}": {
+            "patch": {
+                "operationId": "preview-mockups.update",
+                "description": "**A field left out is a field left alone.** The cross-field checks (margins against size,\nface box) use the stored value for anything not sent. The picture has its own route.",
+                "summary": "Edit an item",
+                "tags": [
+                    "PreviewMockup"
+                ],
+                "parameters": [
+                    {
+                        "name": "mockup",
+                        "in": "path",
+                        "required": true,
+                        "description": "The mockup ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdatePreviewMockupRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0635\u0646\u0641"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/PreviewMockupResource"
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "preview-mockups.destroy",
+                "summary": "Remove an item",
+                "tags": [
+                    "PreviewMockup"
+                ],
+                "parameters": [
+                    {
+                        "name": "mockup",
+                        "in": "path",
+                        "required": true,
+                        "description": "The mockup ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u062d\u0630\u0641 \u0627\u0644\u0635\u0646\u0641"
+                                        },
+                                        "data": {
+                                            "type": "null"
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/preview-mockups/{mockup}/image": {
+            "post": {
+                "operationId": "preview-mockups.image",
+                "description": "Send as `multipart/form-data`. The row points at the new file, so its URL changes and no\napp serves a stale cached photo.",
+                "summary": "Replace an item's picture",
+                "tags": [
+                    "PreviewMockup"
+                ],
+                "parameters": [
+                    {
+                        "name": "mockup",
+                        "in": "path",
+                        "required": true,
+                        "description": "The mockup ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReplacePreviewMockupImageRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u062a\u062d\u062f\u064a\u062b \u0627\u0644\u0635\u0648\u0631\u0629"
+                                        },
+                                        "data": {
+                                            "$ref": "#/components/schemas/PreviewMockupResource"
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/client/preview-mockups": {
+            "get": {
+                "operationId": "client.preview-mockups.index",
+                "description": "In the order staff arranged them. Never paged.",
+                "summary": "The active mockups",
+                "tags": [
+                    "PreviewMockup"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u0628\u0646\u062c\u0627\u062d"
+                                        },
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ClientPreviewMockupResource"
+                                            }
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/print-schedules": {
+            "get": {
+                "operationId": "print-schedules.closed",
+                "description": "Closed schedules, newest first (closed time, then id), with their frozen figures and no\nentries; open one with the show endpoint. `per_page` is clamped to 1-50.",
+                "summary": "Past schedules",
+                "tags": [
+                    "PrintSchedule"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "status": {
+                                                    "type": "boolean"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "\u062a\u0645 \u0628\u0646\u062c\u0627\u062d"
+                                                },
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "meta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "": {
+                                                            "type": "string"
+                                                        },
+                                                        "current_page": {
+                                                            "type": "string"
+                                                        },
+                                                        "per_page": {
+                                                            "type": "string"
+                                                        },
+                                                        "last_page": {
+                                                            "type": "string"
+                                                        },
+                                                        "total": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        null,
+                                                        "current_page",
+                                                        "per_page",
+                                                        "last_page",
+                                                        "total"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "meta"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "status": {
+                                                    "type": "boolean"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "\u062a\u0645 \u0628\u0646\u062c\u0627\u062d"
+                                                },
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/PrintScheduleResource"
+                                                    }
+                                                },
+                                                "meta": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "meta"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "print-schedules.store",
+                "description": "Refused while another is active. `order_ids` become positions 1..n in the order sent.",
+                "summary": "Create the schedule",
+                "tags": [
+                    "PrintSchedule"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StorePrintScheduleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u0625\u0646\u0634\u0627\u0621 \u062c\u062f\u0648\u0644 \u0627\u0644\u0637\u0628\u0627\u0639\u0629"
+                                        },
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PrintScheduleResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "entries"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/print-schedules/active": {
+            "get": {
+                "operationId": "print-schedules.active",
+                "description": "`data` is `null` when no schedule is active. Otherwise the schedule with its live\nfigures and its entries in position order, each carrying the order as the orders list\ndraws it when the reader also has `orders.view`. Figures follow the orders' current statuses, so undoing \"Ready\" lowers them on\nthe next read.",
+                "summary": "Get the active schedule",
+                "tags": [
+                    "PrintSchedule"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u0628\u0646\u062c\u0627\u062d"
+                                        },
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PrintScheduleResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "entries"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/print-schedules/candidates": {
+            "get": {
+                "operationId": "print-schedules.candidates",
+                "description": "\"Ready to print\" and \"Printing\" orders that are not in the active schedule, the longest\nwaiting first. `status` (repeatable) narrows to one of the two; any other value is\nignored. `search` matches the order code and the customer's name, code or phone. Each order\nalso carries `print_bags` and `print_kilos`: what the press would make for it.",
+                "summary": "Orders that can be scheduled",
+                "tags": [
+                    "PrintSchedule"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "status": {
+                                                    "type": "boolean"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "\u062a\u0645 \u0628\u0646\u062c\u0627\u062d"
+                                                },
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "meta": {
+                                                    "type": "object",
+                                                    "properties": {
+                                                        "": {
+                                                            "type": "string"
+                                                        },
+                                                        "current_page": {
+                                                            "type": "string"
+                                                        },
+                                                        "per_page": {
+                                                            "type": "string"
+                                                        },
+                                                        "last_page": {
+                                                            "type": "string"
+                                                        },
+                                                        "total": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "required": [
+                                                        null,
+                                                        "current_page",
+                                                        "per_page",
+                                                        "last_page",
+                                                        "total"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "meta"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "status": {
+                                                    "type": "boolean"
+                                                },
+                                                "message": {
+                                                    "type": "string",
+                                                    "const": "\u062a\u0645 \u0628\u0646\u062c\u0627\u062d"
+                                                },
+                                                "data": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "$ref": "#/components/schemas/OrderResource"
+                                                    }
+                                                },
+                                                "meta": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "status",
+                                                "message",
+                                                "data",
+                                                "meta"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/print-schedules/{printSchedule}": {
+            "get": {
+                "operationId": "print-schedules.show",
+                "description": "An active schedule reads like {@see active()}. A closed one is history: it needs the\nmanage permission, and its entries carry the frozen result with no order card.",
+                "summary": "Get one schedule",
+                "tags": [
+                    "PrintSchedule"
+                ],
+                "parameters": [
+                    {
+                        "name": "printSchedule",
+                        "in": "path",
+                        "required": true,
+                        "description": "The print schedule ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u0628\u0646\u062c\u0627\u062d"
+                                        },
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PrintScheduleResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "entries"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/print-schedules/{printSchedule}/entries": {
+            "post": {
+                "operationId": "print-schedules.entries.add",
+                "description": "Appended after the last entry. `version` is the one the app last read; a stale one is a 409.",
+                "summary": "Add orders to the schedule",
+                "tags": [
+                    "PrintSchedule"
+                ],
+                "parameters": [
+                    {
+                        "name": "printSchedule",
+                        "in": "path",
+                        "required": true,
+                        "description": "The print schedule ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddPrintScheduleOrdersRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645\u062a \u0625\u0636\u0627\u0641\u0629 \u0627\u0644\u0637\u0644\u0628\u064a\u0627\u062a \u0625\u0644\u0649 \u0627\u0644\u062c\u062f\u0648\u0644"
+                                        },
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PrintScheduleResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "entries"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/print-schedules/{printSchedule}/entries/{entry}": {
+            "delete": {
+                "operationId": "print-schedules.entries.remove",
+                "description": "Any order that is not yet printed may go, including archived ones; the remaining entries\nclose up to 1..n. A printed order is refused. `version` is a query parameter.",
+                "summary": "Remove an order from the schedule",
+                "tags": [
+                    "PrintSchedule"
+                ],
+                "parameters": [
+                    {
+                        "name": "printSchedule",
+                        "in": "path",
+                        "required": true,
+                        "description": "The print schedule ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "entry",
+                        "in": "path",
+                        "required": true,
+                        "description": "The entry ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645\u062a \u0625\u0632\u0627\u0644\u0629 \u0627\u0644\u0637\u0644\u0628\u064a\u0629 \u0645\u0646 \u0627\u0644\u062c\u062f\u0648\u0644"
+                                        },
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PrintScheduleResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "entries"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/print-schedules/{printSchedule}/sequence": {
+            "put": {
+                "operationId": "print-schedules.sequence",
+                "description": "`entry_ids` lists every entry of the schedule in the wanted order. Printed entries must keep\ntheir position; a list that is not exactly the schedule's entries is refused.",
+                "summary": "Reorder the schedule",
+                "tags": [
+                    "PrintSchedule"
+                ],
+                "parameters": [
+                    {
+                        "name": "printSchedule",
+                        "in": "path",
+                        "required": true,
+                        "description": "The print schedule ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReorderPrintScheduleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u062a\u0631\u062a\u064a\u0628"
+                                        },
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PrintScheduleResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "entries"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/print-schedules/{printSchedule}/close": {
+            "post": {
+                "operationId": "print-schedules.close",
+                "description": "Freezes every figure. Orders that were not printed are released (they can be scheduled\nagain); nothing is carried over and no order changes.",
+                "summary": "Close the schedule",
+                "tags": [
+                    "PrintSchedule"
+                ],
+                "parameters": [
+                    {
+                        "name": "printSchedule",
+                        "in": "path",
+                        "required": true,
+                        "description": "The print schedule ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/VersionedPrintScheduleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u0625\u063a\u0644\u0627\u0642 \u0627\u0644\u062c\u062f\u0648\u0644"
+                                        },
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PrintScheduleResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "entries"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/print-schedules/{printSchedule}/roll-over": {
+            "post": {
+                "operationId": "print-schedules.roll-over",
+                "description": "The unfinished orders move into the new schedule at positions 1..k, then `order_ids`\n(optional) follow. All or nothing. Responds with the **new** schedule.",
+                "summary": "Close and open the next schedule",
+                "tags": [
+                    "PrintSchedule"
+                ],
+                "parameters": [
+                    {
+                        "name": "printSchedule",
+                        "in": "path",
+                        "required": true,
+                        "description": "The print schedule ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RollOverPrintScheduleRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u0625\u0646\u0634\u0627\u0621 \u062c\u062f\u0648\u0644 \u062c\u062f\u064a\u062f \u0648\u062a\u0631\u062d\u064a\u0644 \u0627\u0644\u0645\u062a\u0628\u0642\u064a"
+                                        },
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PrintScheduleResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "entries"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/v1/products/archive": {
             "get": {
                 "operationId": "products.archive",
@@ -34776,6 +36143,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -35723,6 +37092,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -37120,6 +38491,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -38135,6 +39508,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -38779,6 +40154,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -39687,6 +41064,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -41103,6 +42482,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -41786,6 +43167,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -42824,6 +44207,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -43505,6 +44890,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -45919,6 +47306,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -46861,6 +48250,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -47703,6 +49094,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -48796,6 +50189,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -49348,6 +50743,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -50035,6 +51432,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -50651,6 +52050,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -51592,6 +52993,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -52607,6 +54010,8 @@
                                 "product_image",
                                 "order",
                                 "order_bundle",
+                                "print_schedule",
+                                "print_schedule_entry",
                                 "order_item",
                                 "order_design",
                                 "order_status_transition",
@@ -53474,6 +54879,28 @@
                     "created_at"
                 ],
                 "title": "ActivityLogResource"
+            },
+            "AddPrintScheduleOrdersRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "order_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "minItems": 1,
+                        "maxItems": 100
+                    }
+                },
+                "required": [
+                    "version",
+                    "order_ids"
+                ],
+                "title": "AddPrintScheduleOrdersRequest"
             },
             "AdditionalCostReason": {
                 "type": "string",
@@ -55020,6 +56447,88 @@
                     "created_at"
                 ],
                 "title": "ClientPaymentIntentResource"
+            },
+            "ClientPreviewMockupResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "image_url": {
+                        "type": "string"
+                    },
+                    "image_width": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "image_height": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "width_cm": {
+                        "type": "number"
+                    },
+                    "height_cm": {
+                        "type": "number"
+                    },
+                    "margin_top_cm": {
+                        "type": "number"
+                    },
+                    "margin_bottom_cm": {
+                        "type": "number"
+                    },
+                    "margin_start_cm": {
+                        "type": "number"
+                    },
+                    "margin_end_cm": {
+                        "type": "number"
+                    },
+                    "face": {
+                        "type": "object",
+                        "properties": {
+                            "left": {
+                                "type": "number"
+                            },
+                            "top": {
+                                "type": "number"
+                            },
+                            "right": {
+                                "type": "number"
+                            },
+                            "bottom": {
+                                "type": "number"
+                            }
+                        },
+                        "required": [
+                            "left",
+                            "top",
+                            "right",
+                            "bottom"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "image_url",
+                    "image_width",
+                    "image_height",
+                    "width_cm",
+                    "height_cm",
+                    "margin_top_cm",
+                    "margin_bottom_cm",
+                    "margin_start_cm",
+                    "margin_end_cm",
+                    "face"
+                ],
+                "title": "ClientPreviewMockupResource"
             },
             "ClientProductCategoryResource": {
                 "type": "object",
@@ -63815,6 +65324,13 @@
                         "type": "string",
                         "description": "**The carrier's own code for the parcel this order went out in.** Not\n`tracking_number`, which is a box somebody types into: this one is what Nawris\ncalled the parcel, and it is the number said out loud when a customer rings about\na delivery. Attached by the controller rather than read here, because `Order` may\nnot know a carrier exists \u2014 see CarrierService::parcelCodesFor(). Absent, not null, wherever it was not attached: a client that got no key knows the\nquestion was not asked, where a null would say it was asked and came back empty."
                     },
+                    "print_schedule": {
+                        "description": "The order's place in the active print schedule, attached by the controller (`Order`\nmay not know the schedule exists). Absent when never attached, null when attached\nand not scheduled, hence `array_key_exists` rather than `isset`."
+                    },
+                    "print_bags": {
+                        "description": "What the press would make for this order (printed lines, shortage excluded), attached\nby the print schedule's candidates list. Absent on every other response."
+                    },
+                    "print_kilos": {},
                     "fulfillment_warehouse_id": {
                         "type": [
                             "integer",
@@ -64740,6 +66256,103 @@
                 },
                 "title": "PostTicketMessageRequest"
             },
+            "PreviewMockupResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "image_url": {
+                        "type": "string"
+                    },
+                    "image_width": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "image_height": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "width_cm": {
+                        "type": "number"
+                    },
+                    "height_cm": {
+                        "type": "number"
+                    },
+                    "margin_top_cm": {
+                        "type": "number"
+                    },
+                    "margin_bottom_cm": {
+                        "type": "number"
+                    },
+                    "margin_start_cm": {
+                        "type": "number"
+                    },
+                    "margin_end_cm": {
+                        "type": "number"
+                    },
+                    "face": {
+                        "type": "object",
+                        "properties": {
+                            "left": {
+                                "type": "number"
+                            },
+                            "top": {
+                                "type": "number"
+                            },
+                            "right": {
+                                "type": "number"
+                            },
+                            "bottom": {
+                                "type": "number"
+                            }
+                        },
+                        "required": [
+                            "left",
+                            "top",
+                            "right",
+                            "bottom"
+                        ]
+                    },
+                    "sort_order": {
+                        "type": "integer"
+                    },
+                    "is_active": {
+                        "type": "boolean"
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "image_url",
+                    "image_width",
+                    "image_height",
+                    "width_cm",
+                    "height_cm",
+                    "margin_top_cm",
+                    "margin_bottom_cm",
+                    "margin_start_cm",
+                    "margin_end_cm",
+                    "face",
+                    "sort_order",
+                    "is_active",
+                    "updated_at"
+                ],
+                "title": "PreviewMockupResource"
+            },
             "PreviewNawrisSettlementRequest": {
                 "type": "object",
                 "description": "\u062a\u0642\u0631\u064a\u0631 \u0627\u0644\u0646\u0648\u0631\u0633 \u0644\u0644\u0645\u0639\u0627\u064a\u0646\u0629. \u0627\u0644\u0635\u0644\u0627\u062d\u064a\u0629 \u0639\u0644\u0649 \u0627\u0644\u0645\u0633\u0627\u0631 (`orders.status.settled`).",
@@ -64844,6 +66457,192 @@
                     "kilogram"
                 ],
                 "title": "PricingUnit"
+            },
+            "PrintScheduleEntryResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "position": {
+                        "type": "string"
+                    },
+                    "order_id": {
+                        "type": "string"
+                    },
+                    "order_code": {
+                        "type": "string"
+                    },
+                    "customer_code": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "status_label": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            },
+                            {
+                                "type": "string",
+                                "enum": [
+                                    "\u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0645\u0631\u0627\u062c\u0639\u0629",
+                                    "\u062c\u062f\u064a\u062f\u0629",
+                                    "\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u0639\u0631\u0628\u0648\u0646",
+                                    "\u0639\u0631\u0628\u0648\u0646 \u0645\u062f\u0641\u0648\u0639",
+                                    "\u0628\u062f\u0648\u0646 \u0639\u0631\u0628\u0648\u0646",
+                                    "\u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0627\u0644\u062a\u062c\u0647\u064a\u0632",
+                                    "\u062c\u0627\u0647\u0632\u0629 \u0644\u0644\u0637\u0628\u0627\u0639\u0629",
+                                    "\u0642\u064a\u062f \u0627\u0644\u062a\u0635\u0645\u064a\u0645",
+                                    "\u0642\u064a\u062f \u0627\u0644\u0637\u0628\u0627\u0639\u0629",
+                                    "\u0642\u064a\u062f \u0627\u0644\u062a\u0635\u0646\u064a\u0639",
+                                    "\u062c\u0627\u0647\u0632\u0629",
+                                    "\u0646\u0648\u0627\u0642\u0635",
+                                    "\u0627\u0633\u062a\u0644\u0627\u0645 \u0645\u0643\u062a\u0628",
+                                    "\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u0648\u0635\u064a\u0644",
+                                    "\u062a\u0645 \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645",
+                                    "\u062a\u0645 \u0627\u0644\u062a\u0633\u0648\u064a\u0629",
+                                    "\u0631\u0627\u062c\u0639 \u0644\u062f\u0649 \u0627\u0644\u0645\u0646\u062f\u0648\u0628",
+                                    "\u0631\u0627\u062c\u0639 \u0644\u062f\u0649 \u0634\u0631\u0643\u0629 \u0627\u0644\u062a\u0648\u0635\u064a\u0644",
+                                    "\u0631\u0627\u062c\u0639 \u0645\u0643\u062a\u0628",
+                                    "\u0625\u0639\u0627\u062f\u0629 \u0625\u0631\u0633\u0627\u0644",
+                                    "\u0625\u0644\u063a\u0627\u0621 \u062a\u0627\u0645",
+                                    "\u0645\u0631\u0641\u0648\u0636"
+                                ]
+                            }
+                        ]
+                    },
+                    "completed": {
+                        "type": "boolean"
+                    },
+                    "bags": {
+                        "type": "string"
+                    },
+                    "kilos": {
+                        "type": "string"
+                    },
+                    "carried_in": {
+                        "type": "boolean"
+                    },
+                    "carried_over": {
+                        "type": "boolean"
+                    },
+                    "order": {
+                        "$ref": "#/components/schemas/OrderResource"
+                    }
+                },
+                "required": [
+                    "id",
+                    "position",
+                    "order_id",
+                    "order_code",
+                    "customer_code",
+                    "status",
+                    "status_label",
+                    "completed",
+                    "bags",
+                    "kilos",
+                    "carried_in",
+                    "carried_over"
+                ],
+                "title": "PrintScheduleEntryResource"
+            },
+            "PrintScheduleResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "number": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "string"
+                    },
+                    "opened_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "opened_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "closed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "closed_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "figures": {
+                        "type": "string"
+                    },
+                    "entries": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PrintScheduleEntryResource"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "number",
+                    "status",
+                    "version",
+                    "opened_at",
+                    "opened_by",
+                    "closed_at",
+                    "closed_by",
+                    "figures"
+                ],
+                "title": "PrintScheduleResource"
             },
             "ProductCategoryResource": {
                 "type": "object",
@@ -66840,6 +68639,46 @@
                 },
                 "title": "ReinstateOrderRequest"
             },
+            "ReorderPreviewMockupsRequest": {
+                "type": "object",
+                "description": "The order the items should now appear in \u2014 the whole list, in one call. `distinct` matters:\nthe same id twice would leave the second write deciding the row's position.",
+                "properties": {
+                    "ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "minItems": 1,
+                        "maxItems": 200
+                    }
+                },
+                "required": [
+                    "ids"
+                ],
+                "title": "ReorderPreviewMockupsRequest"
+            },
+            "ReorderPrintScheduleRequest": {
+                "type": "object",
+                "description": "Shape only: that the ids are exactly the schedule's entries is checked against the locked rows.",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "entry_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "minItems": 1
+                    }
+                },
+                "required": [
+                    "version",
+                    "entry_ids"
+                ],
+                "title": "ReorderPrintScheduleRequest"
+            },
             "ReorderProductCategoriesRequest": {
                 "type": "object",
                 "description": "The order the headings should now appear in \u2014 the whole list, in one call.\n\n`distinct` matters more than it looks: the same id twice would leave the second write deciding\nthe row's position, and a list that came back in an order nobody dragged reads as the drag\nhaving failed.",
@@ -66875,6 +68714,21 @@
                     "account_ids"
                 ],
                 "title": "ReorderTreasuryAccountsRequest"
+            },
+            "ReplacePreviewMockupImageRequest": {
+                "type": "object",
+                "properties": {
+                    "image": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "Maximum file size: 5120 kilobytes."
+                    }
+                },
+                "required": [
+                    "image"
+                ],
+                "title": "ReplacePreviewMockupImageRequest"
             },
             "RequestOrderRequest": {
                 "type": "object",
@@ -67263,6 +69117,27 @@
                     "can_edit_permissions"
                 ],
                 "title": "RoleResource"
+            },
+            "RollOverPrintScheduleRequest": {
+                "type": "object",
+                "description": "The version plus the optional new orders that follow the carried ones.",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "order_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "maxItems": 100
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "RollOverPrintScheduleRequest"
             },
             "SaveClientShopRequest": {
                 "type": "object",
@@ -70923,6 +72798,115 @@
                 ],
                 "title": "StoreOrderRequest"
             },
+            "StorePreviewMockupRequest": {
+                "type": "object",
+                "properties": {
+                    "image": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "Maximum file size: 5120 kilobytes."
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "width_cm": {
+                        "type": "number",
+                        "maximum": 500
+                    },
+                    "height_cm": {
+                        "type": "number",
+                        "maximum": 500
+                    },
+                    "margin_top_cm": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 500
+                    },
+                    "margin_bottom_cm": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 500
+                    },
+                    "margin_start_cm": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 500
+                    },
+                    "margin_end_cm": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 500
+                    },
+                    "face_left": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                    },
+                    "face_top": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                    },
+                    "face_right": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                    },
+                    "face_bottom": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                    },
+                    "sort_order": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 9999
+                    },
+                    "is_active": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "image",
+                    "name",
+                    "width_cm",
+                    "height_cm",
+                    "margin_top_cm",
+                    "margin_bottom_cm",
+                    "margin_start_cm",
+                    "margin_end_cm",
+                    "face_left",
+                    "face_top",
+                    "face_right",
+                    "face_bottom"
+                ],
+                "title": "StorePreviewMockupRequest"
+            },
+            "StorePrintScheduleRequest": {
+                "type": "object",
+                "properties": {
+                    "order_ids": {
+                        "type": "array",
+                        "items": {
+                            "type": "integer"
+                        },
+                        "minItems": 1,
+                        "maxItems": 100
+                    }
+                },
+                "required": [
+                    "order_ids"
+                ],
+                "title": "StorePrintScheduleRequest"
+            },
             "StoreProductCategoryRequest": {
                 "type": "object",
                 "properties": {
@@ -71344,6 +73328,9 @@
                                 "products.view_cost",
                                 "products.archive",
                                 "billboards.manage",
+                                "preview_mockups.manage",
+                                "print_schedule.view",
+                                "print_schedule.manage",
                                 "support.view",
                                 "support.manage",
                                 "cities.view",
@@ -74413,6 +76400,79 @@
                 ],
                 "title": "UpdateOrderRequest"
             },
+            "UpdatePreviewMockupRequest": {
+                "type": "object",
+                "description": "Editing a mockup's fields.\n\nExtends the create request with every field optional \u2014 a field left out is a field left alone \u2014\nand without the image, which has its own route.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 120
+                    },
+                    "width_cm": {
+                        "type": "number",
+                        "maximum": 500
+                    },
+                    "height_cm": {
+                        "type": "number",
+                        "maximum": 500
+                    },
+                    "margin_top_cm": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 500
+                    },
+                    "margin_bottom_cm": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 500
+                    },
+                    "margin_start_cm": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 500
+                    },
+                    "margin_end_cm": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 500
+                    },
+                    "face_left": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                    },
+                    "face_top": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                    },
+                    "face_right": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                    },
+                    "face_bottom": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                    },
+                    "sort_order": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 9999
+                    },
+                    "is_active": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    }
+                },
+                "title": "UpdatePreviewMockupRequest"
+            },
             "UpdateProductCategoryRequest": {
                 "type": "object",
                 "description": "Same shape as creating; the uniqueness rule differs, because a category keeping its own name\nmust not collide with itself, and two things about the tree can only be asked of a category\nthat already exists \u2014 see {@see after()}.\n\nThe rules are written out in full rather than merged onto the parent's on purpose: Scramble\nreads this method statically to build the OpenAPI request body and cannot follow an\n`array_merge(parent::rules(), \u2026)` call \u2014 doing that leaves the endpoint with no documented body.",
@@ -74849,6 +76909,9 @@
                                 "products.view_cost",
                                 "products.archive",
                                 "billboards.manage",
+                                "preview_mockups.manage",
+                                "print_schedule.view",
+                                "print_schedule.manage",
                                 "support.view",
                                 "support.manage",
                                 "cities.view",
@@ -75730,6 +77793,20 @@
                     "updated_at"
                 ],
                 "title": "VendorResource"
+            },
+            "VersionedPrintScheduleRequest": {
+                "type": "object",
+                "description": "A write that carries only the version the app last read (remove, close, roll over).",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "VersionedPrintScheduleRequest"
             },
             "WalletEntryType": {
                 "type": "string",

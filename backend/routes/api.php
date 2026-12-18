@@ -48,6 +48,8 @@ use App\Application\Api\V1\Controllers\OrderPaymentSettlementController;
 use App\Application\Api\V1\Controllers\OrderStatusUndoController;
 use App\Application\Api\V1\Controllers\OrderTicketController;
 use App\Application\Api\V1\Controllers\PermissionController;
+use App\Application\Api\V1\Controllers\PreviewMockupController;
+use App\Application\Api\V1\Controllers\PrintScheduleController;
 use App\Application\Api\V1\Controllers\ProductCategoryController;
 use App\Application\Api\V1\Controllers\ProductController;
 use App\Application\Api\V1\Controllers\ProductImageController;
@@ -346,6 +348,32 @@ Route::prefix('v1')->group(function (): void {
         Route::apiResource('billboards', BillboardController::class)
             ->only(['index', 'store', 'update', 'destroy'])
             ->middleware('can:billboards.manage');
+
+        // ── Preview mockups ──────────────────────────────────────────────────────────────
+        // The products the design preview tool draws artwork on. **Reading the active list needs
+        // no permission** — the tool itself has none — while every management route sits behind
+        // `preview_mockups.manage`.
+        //
+        // **The order matters:** `all` and `order` are declared before the `{mockup}` routes so
+        // they are never read as an id.
+        Route::get('preview-mockups', [PreviewMockupController::class, 'index'])
+            ->name('preview-mockups.index');
+
+        Route::middleware('can:preview_mockups.manage')->group(function () {
+            Route::get('preview-mockups/all', [PreviewMockupController::class, 'all'])
+                ->name('preview-mockups.all');
+            Route::patch('preview-mockups/order', [PreviewMockupController::class, 'reorder'])
+                ->name('preview-mockups.reorder');
+            Route::post('preview-mockups', [PreviewMockupController::class, 'store'])
+                ->name('preview-mockups.store');
+            Route::patch('preview-mockups/{mockup}', [PreviewMockupController::class, 'update'])
+                ->name('preview-mockups.update');
+            // POST because it is multipart, the same split as `product-categories/{…}/image`.
+            Route::post('preview-mockups/{mockup}/image', [PreviewMockupController::class, 'replaceImage'])
+                ->name('preview-mockups.image');
+            Route::delete('preview-mockups/{mockup}', [PreviewMockupController::class, 'destroy'])
+                ->name('preview-mockups.destroy');
+        });
 
         // ── تذاكر الدعم ─────────────────────────────────────────────────────────────────
         // What customers are asking, and the answers. **A view/manage pair**, unlike the
@@ -660,6 +688,28 @@ Route::prefix('v1')->group(function (): void {
             ->scopeBindings()->middleware('can:orders.manage')->name('order-bundles.orders.detach');
         Route::delete('order-bundles/{orderBundle}', [OrderBundleController::class, 'destroy'])
             ->middleware('can:orders.manage')->name('order-bundles.destroy');
+
+        // `active` is declared before the `{printSchedule}` wildcard so it is not read as an id.
+        Route::get('print-schedules', [PrintScheduleController::class, 'closed'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.closed');
+        Route::get('print-schedules/active', [PrintScheduleController::class, 'active'])
+            ->middleware('can:print_schedule.read')->name('print-schedules.active');
+        Route::get('print-schedules/candidates', [PrintScheduleController::class, 'candidates'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.candidates');
+        Route::get('print-schedules/{printSchedule}', [PrintScheduleController::class, 'show'])
+            ->middleware('can:print_schedule.read')->name('print-schedules.show');
+        Route::post('print-schedules', [PrintScheduleController::class, 'store'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.store');
+        Route::post('print-schedules/{printSchedule}/entries', [PrintScheduleController::class, 'addOrders'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.entries.add');
+        Route::delete('print-schedules/{printSchedule}/entries/{entry}', [PrintScheduleController::class, 'removeEntry'])
+            ->scopeBindings()->middleware('can:print_schedule.manage')->name('print-schedules.entries.remove');
+        Route::put('print-schedules/{printSchedule}/sequence', [PrintScheduleController::class, 'reorder'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.sequence');
+        Route::post('print-schedules/{printSchedule}/close', [PrintScheduleController::class, 'close'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.close');
+        Route::post('print-schedules/{printSchedule}/roll-over', [PrintScheduleController::class, 'rollOver'])
+            ->middleware('can:print_schedule.manage')->name('print-schedules.roll-over');
 
         // **There is a destroy route now, and it does not contradict the reason there was none.**
         // That reason still stands for ending an order: «إلغاء تام» is how the business finishes

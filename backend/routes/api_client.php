@@ -104,6 +104,15 @@ Route::prefix('v1/client')->name('client.')->group(function (): void {
             ->name('billboards.index');
 
         /*
+         * ── preview mockups ─────────────────────────────────────────────────────────────
+         *
+         * The products the design preview draws a customer's artwork on: active ones only, in
+         * the order staff arranged them. Read-only.
+         */
+        Route::get('preview-mockups', [Client\PreviewMockupController::class, 'index'])
+            ->name('preview-mockups.index');
+
+        /*
          * ── the catalogue ───────────────────────────────────────────────────────────────
          *
          * Read-only, and no `can:` — a customer holds no permissions at all. What he may see is
