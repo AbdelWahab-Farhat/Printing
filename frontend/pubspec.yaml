@@ -178,6 +178,9 @@ dependencies:
   record: ^7.1.2
   just_audio: ^0.10.6
   audio_session: ^0.2.4
+  # The status, payment and follow-up glyphs on the home boards, as the approved design draws
+  # them (Docs/home/HOME-DASHBOARD-DESIGN.md §7).
+  lucide_icons_flutter: ^4.0.5
 
 dev_dependencies:
   flutter_test:

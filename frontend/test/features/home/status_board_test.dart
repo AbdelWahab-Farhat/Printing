@@ -1,5 +1,6 @@
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/status_board_layout.dart';
+import 'package:dayaa/features/home/presentation/widgets/board_palette.dart';
 import 'package:dayaa/features/home/presentation/widgets/status_board.dart';
 import 'package:dayaa/features/home/repositories/status_board_layout_store.dart';
 import 'package:flutter/material.dart';
@@ -294,39 +295,58 @@ void main() {
     );
   });
 
-  testWidgets('every card wears the app\'s own white, and every count the app\'s teal', (
-    tester,
-  ) async {
+  testWidgets('the coloured rule runs the whole bottom edge of a card (QA14)', (tester) async {
     // Arrange
     await setPhone(tester);
     await tester.pumpWidget(host(board()));
-    layout.selectMode(StatusBoardMode.grid);
-    await tester.pumpAndSettle();
-    final scheme = Theme.of(tester.element(find.byType(OrderStatusBoard))).colorScheme;
+    final card = find.ancestor(
+      of: find.text('تم التسوية'),
+      matching: find.byType(StatusDetailCard),
+    );
+    final brightness = Theme.of(tester.element(card)).colorScheme.brightness;
 
     // Act
-    final fills = tester
-        .widgetList<Container>(
-          find.descendant(of: find.byType(StatusDetailCard), matching: find.byType(Container)),
-        )
-        .map((container) => container.decoration)
-        .whereType<BoxDecoration>()
-        // The cards themselves, not the rule across each one.
-        .where((decoration) => decoration.borderRadius != null)
-        .map((decoration) => decoration.color)
-        .toSet();
-    final inks = tester
-        .widgetList<Text>(find.text('294'))
-        .followedBy(tester.widgetList<Text>(find.text('0')))
-        .map((text) => text.style?.color)
-        .toSet();
+    final rule = find.descendant(
+      of: card,
+      matching: find.byWidgetPredicate(
+        (widget) =>
+            widget is Container && widget.color == BoardPalette.status('settled', brightness).color,
+      ),
+    );
 
-    // Assert — one fill across the board, and the numbers in the app's own accent.
-    expect(fills, {scheme.surfaceContainerLowest});
-    expect(inks, {scheme.primary});
+    // Assert — as wide as the card and on its bottom edge.
+    expect(rule, findsOneWidget);
+    expect(tester.getSize(rule).width, closeTo(tester.getSize(card).width, 2.5));
+    expect(tester.getBottomLeft(rule).dy, closeTo(tester.getBottomLeft(card).dy, 1.5));
   });
 
-  testWidgets('an overdue instant card draws its count in the error colour', (tester) async {
+  testWidgets('every count and glyph wears its own status\'s tone, in the grid and the sections '
+      '(§7)', (tester) async {
+    // Arrange
+    await setPhone(tester);
+    await tester.pumpWidget(host(board()));
+    final brightness = Theme.of(
+      tester.element(find.byType(OrderStatusBoard)),
+    ).colorScheme.brightness;
+
+    void expectTones() {
+      for (final (label, wire) in [('تم التسوية', 'settled'), ('نواقص', 'shortage')]) {
+        final tone = BoardPalette.status(wire, brightness);
+        final count = statuses.firstWhere((status) => status.status == wire).count;
+        expect(tester.widget<Text>(find.text('$count')).style?.color, tone.color, reason: label);
+        expect(tester.widget<Icon>(find.byIcon(tone.icon).first).color, tone.color, reason: label);
+      }
+    }
+
+    // Act - Assert — the grid.
+    expectTones();
+
+    // Act - Assert — the sections.
+    await showGrouped(tester);
+    expectTones();
+  });
+
+  testWidgets('an overdue instant card wears the overdue tone', (tester) async {
     // Arrange
     await setPhone(tester);
     await tester.pumpWidget(
@@ -341,13 +361,42 @@ void main() {
         ),
       ),
     );
-    final scheme = Theme.of(tester.element(find.byType(OrderStatusBoard))).colorScheme;
+    final brightness = Theme.of(
+      tester.element(find.byType(OrderStatusBoard)),
+    ).colorScheme.brightness;
 
     // Act
     final late = tester.widget<Text>(find.text('3'));
 
     // Assert
-    expect(late.style?.color, scheme.error);
+    expect(late.style?.color, BoardPalette.late(brightness).color);
+  });
+
+  testWidgets('a status this build has no tone for is still drawn, in the neutral tone', (
+    tester,
+  ) async {
+    // Arrange
+    await setPhone(tester);
+    await tester.pumpWidget(
+      host(
+        OrderStatusBoard(
+          statuses: const [OrderStatusCount(status: 'future', label: 'حالة جديدة', count: 3)],
+          statusGroups: groups,
+          instant: null,
+          layout: layout,
+        ),
+      ),
+    );
+    final brightness = Theme.of(
+      tester.element(find.byType(OrderStatusBoard)),
+    ).colorScheme.brightness;
+
+    // Act - Assert
+    expect(find.text('حالة جديدة'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text('3')).style?.color,
+      BoardPalette.neutral(brightness).color,
+    );
   });
 
   testWidgets('back from the grid, the grouped view folds every section again (QA10, QA11)', (

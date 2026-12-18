@@ -1,9 +1,10 @@
 import 'dart:math' as math;
 
-import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
+import 'package:dayaa/features/home/presentation/widgets/board_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// The smallest tap target the board draws, in logical pixels.
 ///
@@ -191,8 +192,61 @@ class CenteredGrid extends StatelessWidget {
   }
 }
 
-/// A section heading that folds: the section's icon, its name, and the app's own expand arrow
-/// at the end, all one tap target.
+/// The glyph on its tinted tile, as every status and queue on the home boards draws it.
+class ToneIconTile extends StatelessWidget {
+  const ToneIconTile({required this.tone, this.size, super.key});
+
+  final BoardTone tone;
+
+  /// The tile's side. Defaults to the card size.
+  final double? size;
+
+  @override
+  Widget build(BuildContext context) {
+    final side = size ?? 44.r;
+
+    return Container(
+      width: side,
+      height: side,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: tone.wash, borderRadius: BorderRadius.circular(side * 0.3)),
+      child: Icon(tone.icon, size: side * 0.5, color: tone.color),
+    );
+  }
+}
+
+/// The round fold button at the end of a section header: down while folded, up while open.
+///
+/// Decoration only: the whole header takes the tap, and it carries the semantics.
+class RoundChevron extends StatelessWidget {
+  const RoundChevron({required this.expanded, super.key});
+
+  final bool expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+
+    return ExcludeSemantics(
+      child: Container(
+        width: 44.r,
+        height: 44.r,
+        decoration: BoxDecoration(
+          color: scheme.primary.withValues(alpha: 0.12),
+          shape: BoxShape.circle,
+        ),
+        child: AnimatedRotation(
+          turns: expanded ? 0.5 : 0,
+          duration: const Duration(milliseconds: 200),
+          child: Icon(LucideIcons.chevronDown, size: 20.r, color: scheme.primary),
+        ),
+      ),
+    );
+  }
+}
+
+/// A section heading that folds: the section's icon, its name, and the round fold button at the
+/// end, all one tap target.
 class FoldHeader extends StatelessWidget {
   const FoldHeader({
     required this.icon,
@@ -235,11 +289,7 @@ class FoldHeader extends StatelessWidget {
                 ),
               ),
               SizedBox(width: 8.w),
-              AnimatedRotation(
-                turns: expanded ? 0.5 : 0,
-                duration: const Duration(milliseconds: 200),
-                child: Icon(AppIcons.expand, size: 24.sp, color: scheme.onSurfaceVariant),
-              ),
+              RoundChevron(expanded: expanded),
             ],
           ),
         ),
