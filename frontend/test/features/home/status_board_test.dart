@@ -1,6 +1,5 @@
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/status_board_layout.dart';
-import 'package:dayaa/features/home/presentation/widgets/board_palette.dart';
 import 'package:dayaa/features/home/presentation/widgets/status_board.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -267,30 +266,60 @@ void main() {
     );
   });
 
-  testWidgets('the coloured rule runs the whole bottom edge of a card (QA14)', (tester) async {
+  testWidgets('every card wears the app\'s own white, and every count the app\'s teal', (
+    tester,
+  ) async {
     // Arrange
     await setPhone(tester);
     await tester.pumpWidget(host(board()));
-    await tapText(tester, 'الإغلاق والتسوية');
-    final card = find.ancestor(
-      of: find.text('تم التسوية'),
-      matching: find.byType(StatusDetailCard),
-    );
-    final brightness = Theme.of(tester.element(card)).colorScheme.brightness;
+    layout.selectMode(StatusBoardMode.grid);
+    await tester.pumpAndSettle();
+    final scheme = Theme.of(tester.element(find.byType(OrderStatusBoard))).colorScheme;
 
     // Act
-    final rule = find.descendant(
-      of: card,
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is Container && widget.color == BoardPalette.status('settled', brightness).color,
+    final fills = tester
+        .widgetList<Container>(
+          find.descendant(of: find.byType(StatusDetailCard), matching: find.byType(Container)),
+        )
+        .map((container) => container.decoration)
+        .whereType<BoxDecoration>()
+        // The cards themselves, not the rule across each one.
+        .where((decoration) => decoration.borderRadius != null)
+        .map((decoration) => decoration.color)
+        .toSet();
+    final inks = tester
+        .widgetList<Text>(find.text('294'))
+        .followedBy(tester.widgetList<Text>(find.text('0')))
+        .map((text) => text.style?.color)
+        .toSet();
+
+    // Assert — one fill across the board, and the numbers in the app's own accent.
+    expect(fills, {scheme.surfaceContainerLowest});
+    expect(inks, {scheme.primary});
+  });
+
+  testWidgets('an overdue instant card draws its count in the error colour', (tester) async {
+    // Arrange
+    await setPhone(tester);
+    await tester.pumpWidget(
+      host(
+        board(
+          instantBoard: const InstantBoard(
+            canCreate: true,
+            lateCount: 3,
+            statuses: [OrderStatusCount(status: 'new', label: 'جديدة', count: 1)],
+          ),
+          instantOnly: true,
+        ),
       ),
     );
+    final scheme = Theme.of(tester.element(find.byType(OrderStatusBoard))).colorScheme;
 
-    // Assert — as wide as the card and on its bottom edge.
-    expect(rule, findsOneWidget);
-    expect(tester.getSize(rule).width, closeTo(tester.getSize(card).width, 0.5));
-    expect(tester.getBottomLeft(rule).dy, closeTo(tester.getBottomLeft(card).dy, 0.5));
+    // Act
+    final late = tester.widget<Text>(find.text('3'));
+
+    // Assert
+    expect(late.style?.color, scheme.error);
   });
 
   testWidgets('the grid shows every status as a card, with no section headings, and going back '
@@ -463,11 +492,11 @@ void main() {
 
     test('each tab keeps its own open sections', () {
       // Act
-      layout.toggleGroup(StatusBoardTab.instant, BoardPalette.instantGroupKey);
+      layout.toggleGroup(StatusBoardTab.instant, kInstantGroupKey);
 
       // Assert
-      expect(layout.isExpanded(StatusBoardTab.instant, BoardPalette.instantGroupKey), isTrue);
-      expect(layout.isExpanded(StatusBoardTab.booking, BoardPalette.instantGroupKey), isFalse);
+      expect(layout.isExpanded(StatusBoardTab.instant, kInstantGroupKey), isTrue);
+      expect(layout.isExpanded(StatusBoardTab.booking, kInstantGroupKey), isFalse);
     });
   });
 }

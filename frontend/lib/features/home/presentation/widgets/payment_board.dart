@@ -1,12 +1,12 @@
+import 'package:dayaa/core/theme/app_tones.dart';
+import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
-import 'package:dayaa/features/home/presentation/widgets/board_palette.dart';
 import 'package:dayaa/features/home/presentation/widgets/board_parts.dart';
 import 'package:dayaa/features/orders/models/order_payment.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Where the money stands, one card per payment state.
 ///
@@ -19,9 +19,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// payment; it is a rarity to notice on an order, not a queue anybody works through in the
 /// morning — see [PaymentStatus.onTheBoard].
 ///
-/// **Each state wears its own colour** (dashboard.md §5): green paid, amber part-paid, red
-/// unpaid, with the same glyph and the word under the count, so colour is never the only
-/// signal. The Arabic is the server's.
+/// Rendered from the list the server sent, in its order, so a state added to the business
+/// appears here without an app release. The Arabic travels with the number for the same reason.
 ///
 /// **Under the three, «مراجعة وتسوية الدفعات»** across the board's width, for whoever reviews or
 /// settles (owner's decision, 2026-10-08).
@@ -52,20 +51,14 @@ class PaymentBoard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'حالات الدفع',
-          style: context.textTheme.titleLarge?.copyWith(
-            // A section heading, 16–18sp (dashboard.md §8).
-            fontSize: 18.sp,
-            fontWeight: FontWeight.w800,
-            color: context.colorScheme.onSurface,
-          ),
-        ),
+        const BoardTitle('حالات الدفع'),
         SizedBox(height: 12.h),
         if (cards.isNotEmpty)
           LayoutBuilder(
             builder: (context, constraints) => BoardCellWidth(
               width: (constraints.maxWidth - 10.w * (cards.length - 1)) / cards.length,
+              // Every card as tall as the tallest, so a label that wraps on a small phone does
+              // not leave its neighbours short.
               child: IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -90,7 +83,7 @@ class PaymentBoard extends StatelessWidget {
           ),
         if (onReviewAndSettle case final open?) ...[
           if (cards.isNotEmpty) SizedBox(height: 10.h),
-          _ReviewAndSettleRow(onTap: open),
+          _ReviewAndSettleCard(onTap: open),
         ],
       ],
     );
@@ -106,27 +99,42 @@ class _PaymentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final tone = BoardPalette.payment(payment.status, scheme.brightness);
+
+    // **Two of the three are coloured, and only while they count something.** A mark that
+    // appears while counting zero is a claim about nothing, and it teaches the reader to stop
+    // believing the mark.
+    //
+    // Red for the debt and green for the settled — «مدفوعة جزئياً» keeps the plain ink, because
+    // it is the state in between and colouring all three would leave nothing standing out.
+    final counts = payment.count > 0;
+    final tone = switch (payment.status) {
+      _ when !counts => scheme.onSurface,
+      final status when status == PaymentStatus.unpaid.wire => scheme.error,
+      final status when status == PaymentStatus.paid.wire => scheme.paid,
+      _ => scheme.onSurface,
+    };
+    final radius = BorderRadius.circular(boardRadius);
 
     return Semantics(
       button: onTap != null,
       label: '${payment.label}: ${payment.count}',
       excludeSemantics: true,
       child: Material(
-        color: boardCardColor(context),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20.r),
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
-        clipBehavior: Clip.antiAlias,
+        color: scheme.surfaceContainerLowest,
+        borderRadius: radius,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
+          borderRadius: radius,
+          child: Container(
             padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 14.h),
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+            ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                ToneIconTile(tone: tone, size: 40.r),
+                Icon(AppIcons.payment, size: 20.sp, color: tone.withValues(alpha: 0.8)),
                 SizedBox(height: 8.h),
                 FittedBox(
                   fit: BoxFit.scaleDown,
@@ -134,22 +142,20 @@ class _PaymentCard extends StatelessWidget {
                     payment.count.grouped,
                     textDirection: TextDirection.ltr,
                     maxLines: 1,
-                    style: context.textTheme.headlineSmall?.copyWith(
-                      fontSize: 24.sp,
+                    style: context.textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: tone.color,
+                      color: tone,
                     ),
                   ),
                 ),
                 SizedBox(height: 4.h),
                 WordSafeLabel(
+                  // The server's own Arabic — this app holds no translation table, and the title
+                  // of the screen the card opens can only come from the card that opened it.
                   payment.label,
                   // The card's padding either side and its border.
                   inset: 2 * 8.w + 2,
-                  style: context.textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w500,
-                    color: scheme.onSurfaceVariant,
-                  ),
+                  style: context.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ],
             ),
@@ -160,15 +166,17 @@ class _PaymentCard extends StatelessWidget {
   }
 }
 
-/// «مراجعة وتسوية الدفعات»: the two-way arrow on the right, the way in on the left.
-class _ReviewAndSettleRow extends StatelessWidget {
-  const _ReviewAndSettleRow({required this.onTap});
+/// «مراجعة وتسوية الدفعات» — a wide row on the payment cards' own surface: an icon, the name,
+/// and an arrow forward.
+class _ReviewAndSettleCard extends StatelessWidget {
+  const _ReviewAndSettleCard({required this.onTap});
 
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
+    final radius = BorderRadius.circular(boardRadius);
 
     return Semantics(
       button: true,
@@ -176,35 +184,33 @@ class _ReviewAndSettleRow extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         key: const ValueKey('review-and-settle'),
-        color: boardCardColor(context),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20.r),
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
-        clipBehavior: Clip.antiAlias,
+        color: scheme.surfaceContainerLowest,
+        borderRadius: radius,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(12.w, 12.h, 14.w, 12.h),
+          borderRadius: radius,
+          child: Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(minHeight: kBoardMinTouch),
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+            ),
             child: Row(
               children: [
-                ToneIconTile(
-                  tone: BoardTone(scheme.primary, LucideIcons.arrowLeftRight),
-                  size: 44.r,
-                ),
+                Icon(AppIcons.transfer, size: 22.sp, color: scheme.primary),
                 SizedBox(width: 12.w),
                 Expanded(
                   child: Text(
                     'مراجعة وتسوية الدفعات',
                     style: context.textTheme.bodyLarge?.copyWith(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w700,
                       color: scheme.onSurface,
                     ),
                   ),
                 ),
-                SizedBox(width: 8.w),
-                Icon(LucideIcons.chevronLeft, size: 20.r, color: scheme.onSurfaceVariant),
+                Icon(AppIcons.forward, size: 18.sp, color: scheme.onSurfaceVariant),
               ],
             ),
           ),

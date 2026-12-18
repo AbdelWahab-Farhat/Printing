@@ -6,6 +6,10 @@ enum StatusBoardMode { grouped, grid }
 /// The two tabs of «حالات الطلبات».
 enum StatusBoardTab { booking, instant }
 
+/// The key of the instant tab's one section. Not a server key: the instant board sends its
+/// statuses without sections.
+const String kInstantGroupKey = 'instant';
+
 /// What is folded, which tab and which mode on «حالات الطلبات».
 ///
 /// **Owned by the board, as the selected tab was before the redesign.** It lives as long as the

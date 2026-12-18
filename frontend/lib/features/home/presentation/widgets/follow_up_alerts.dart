@@ -1,13 +1,12 @@
+import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
-import 'package:dayaa/features/home/presentation/widgets/board_palette.dart';
 import 'package:dayaa/features/home/presentation/widgets/board_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// «تحتاج إلى متابعة»: the two message queues somebody works through, one row each.
+/// «تحتاج إلى متابعة»: the two message queues somebody works through, one wide box each.
 ///
 /// **Drawn at zero, as the boxes before it were:** a row that comes and goes with its count
 /// moves everything under it, and «لا شيء ينتظر» is an answer worth reading. A row the server
@@ -37,46 +36,41 @@ class FollowUpAlerts extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!hasRows) return const SizedBox.shrink();
 
-    final brightness = context.colorScheme.brightness;
     final rows = [
-      if (readyMessage case final queue?)
-        (queue, BoardPalette.readyMessage(brightness), onOpenReadyMessage),
-      if (returnMessage case final queue?)
-        (queue, BoardPalette.returnMessage(brightness), onOpenReturnMessage),
+      if (readyMessage case final queue?) (queue, AppIcons.readyMessage, onOpenReadyMessage),
+      if (returnMessage case final queue?) (queue, AppIcons.returnMessage, onOpenReturnMessage),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'تحتاج إلى متابعة',
-          style: context.textTheme.titleLarge?.copyWith(
-            // A section heading, 16–18sp (dashboard.md §8).
-            fontSize: 18.sp,
-            fontWeight: FontWeight.w800,
-            color: context.colorScheme.onSurface,
-          ),
-        ),
+        const BoardTitle('تحتاج إلى متابعة'),
         SizedBox(height: 12.h),
-        for (final (index, (queue, tone, onOpen)) in rows.indexed) ...[
+        for (final (index, (queue, icon, onOpen)) in rows.indexed) ...[
           if (index > 0) SizedBox(height: 10.h),
-          FollowUpRow(queue: queue, tone: tone, onTap: queue.count == 0 ? null : onOpen),
+          FollowUpRow(queue: queue, icon: icon, onTap: queue.count == 0 ? null : onOpen),
         ],
       ],
     );
   }
 }
 
-/// One queue: glyph and word on the right, the count and the way in on the left.
+/// One queue as one wide box: the icon and the word, then the count and the way in.
+///
+/// **Its colour is one nothing else on this screen wears.** Green means «انتهى» and red means
+/// «دَين», and both are taken; `tertiaryContainer` reads as information waiting on some work.
+/// A box counting nothing steps back to the plain white of the cards around it.
 class FollowUpRow extends StatelessWidget {
-  const FollowUpRow({required this.queue, required this.tone, this.onTap, super.key});
+  const FollowUpRow({required this.queue, required this.icon, this.onTap, super.key});
 
   final ReadyMessageQueue queue;
-  final BoardTone tone;
+  final IconData icon;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+    final waiting = queue.count > 0;
     final radius = BorderRadius.circular(20.r);
 
     return Semantics(
@@ -84,28 +78,38 @@ class FollowUpRow extends StatelessWidget {
       label: '${queue.label}: ${queue.count}',
       excludeSemantics: true,
       child: Material(
-        color: boardCardColor(context),
-        shape: RoundedRectangleBorder(
-          borderRadius: radius,
-          side: BorderSide(color: tone.color.withValues(alpha: 0.45)),
-        ),
-        clipBehavior: Clip.antiAlias,
+        color: waiting ? scheme.tertiaryContainer : scheme.surfaceContainerLowest,
+        borderRadius: radius,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: EdgeInsetsDirectional.fromSTEB(12.w, 12.h, 14.w, 12.h),
+          borderRadius: radius,
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 16.h),
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(
+                color: waiting
+                    ? scheme.tertiary.withValues(alpha: 0.35)
+                    : scheme.outlineVariant.withValues(alpha: 0.6),
+              ),
+            ),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                ToneIconTile(tone: tone, size: 46.r),
+                Icon(
+                  icon,
+                  size: 24.sp,
+                  color: waiting ? scheme.onTertiaryContainer : scheme.outline,
+                ),
                 SizedBox(width: 12.w),
                 Expanded(
                   child: Text(
+                    // The server's own words: the title of the screen the box opens can only
+                    // come from the box that opened it.
                     queue.label,
                     style: context.textTheme.bodyLarge?.copyWith(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w600,
-                      color: context.colorScheme.onSurface,
+                      fontWeight: FontWeight.w700,
+                      color: waiting ? scheme.onTertiaryContainer : scheme.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -114,13 +118,14 @@ class FollowUpRow extends StatelessWidget {
                   queue.count.grouped,
                   textDirection: TextDirection.ltr,
                   style: context.textTheme.headlineSmall?.copyWith(
-                    fontSize: 26.sp,
                     fontWeight: FontWeight.w800,
-                    color: tone.color,
+                    color: waiting ? scheme.onTertiaryContainer : scheme.onSurface,
                   ),
                 ),
-                SizedBox(width: 8.w),
-                Icon(LucideIcons.chevronLeft, size: 20.r, color: tone.color),
+                if (onTap != null) ...[
+                  SizedBox(width: 4.w),
+                  Icon(AppIcons.forward, size: 18.sp, color: scheme.onTertiaryContainer),
+                ],
               ],
             ),
           ),

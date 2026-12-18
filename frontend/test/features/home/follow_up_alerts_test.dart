@@ -1,11 +1,10 @@
+import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
-import 'package:dayaa/features/home/presentation/widgets/board_palette.dart';
 import 'package:dayaa/features/home/presentation/widgets/follow_up_alerts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// «تحتاج إلى متابعة»: the ready and return queues, as the boxes before the redesign had them.
 ///
@@ -45,12 +44,8 @@ void main() {
     expect(find.text('0'), findsOneWidget);
     expect(find.byType(FollowUpRow), findsNWidgets(2));
 
-    final brightness = Theme.of(tester.element(find.text('0'))).colorScheme.brightness;
-    for (final tone in [
-      BoardPalette.readyMessage(brightness),
-      BoardPalette.returnMessage(brightness),
-    ]) {
-      expect(find.byIcon(tone.icon), findsOneWidget, reason: 'the ready row once had no glyph');
+    for (final icon in [AppIcons.readyMessage, AppIcons.returnMessage]) {
+      expect(find.byIcon(icon), findsOneWidget, reason: 'each queue has its own glyph');
     }
   });
 
@@ -95,6 +90,31 @@ void main() {
     expect(row.onTap, isNull);
   });
 
+  testWidgets('a waiting queue wears the tertiary fill, and one at zero the plain white', (
+    tester,
+  ) async {
+    // Arrange - Act
+    await tester.pumpWidget(
+      host(const FollowUpAlerts(readyMessage: ready, returnMessage: returns)),
+    );
+    final scheme = Theme.of(tester.element(find.text('0'))).colorScheme;
+
+    Color? fillOf(String label) => tester
+        .widget<Material>(
+          find
+              .descendant(
+                of: find.ancestor(of: find.text(label), matching: find.byType(FollowUpRow)),
+                matching: find.byType(Material),
+              )
+              .first,
+        )
+        .color;
+
+    // Assert
+    expect(fillOf(ready.label), scheme.tertiaryContainer);
+    expect(fillOf(returns.label), scheme.surfaceContainerLowest);
+  });
+
   testWidgets('a queue that is not this reader\'s job has no row, and none at all draws nothing', (
     tester,
   ) async {
@@ -114,11 +134,11 @@ void main() {
 
   testWidgets('the count and the chevron sit on the row\'s middle line', (tester) async {
     // Arrange - Act
-    await tester.pumpWidget(host(const FollowUpAlerts(readyMessage: ready)));
+    await tester.pumpWidget(host(FollowUpAlerts(readyMessage: ready, onOpenReadyMessage: () {})));
 
     // Assert
     final row = tester.getCenter(find.byType(FollowUpRow)).dy;
     expect(tester.getCenter(find.text('2')).dy, closeTo(row, 1.5));
-    expect(tester.getCenter(find.byIcon(LucideIcons.chevronLeft)).dy, closeTo(row, 1.5));
+    expect(tester.getCenter(find.byIcon(AppIcons.forward)).dy, closeTo(row, 1.5));
   });
 }
