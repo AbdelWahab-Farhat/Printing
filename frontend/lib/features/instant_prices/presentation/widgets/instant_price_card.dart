@@ -3,6 +3,7 @@ import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
+import 'package:dayaa/features/home/presentation/widgets/board_parts.dart';
 import 'package:dayaa/features/instant_prices/models/instant_prices.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -56,19 +57,16 @@ class _InstantPriceCardState extends State<InstantPriceCard> {
     final scheme = context.colorScheme;
     final isOpen = _open || !widget.collapsible;
 
+    // The app's own card, as every card on the home screen around it is drawn.
     return Container(
       padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainer,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
+      decoration: boardCardDecoration(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (product.alert case final alert?) ...[
             _Alert(text: alert),
-            Divider(height: 20.h, color: scheme.outlineVariant),
+            Divider(height: 20.h, color: scheme.outlineVariant.withValues(alpha: 0.8)),
           ],
           InkWell(
             onTap: widget.collapsible ? () => setState(() => _open = !_open) : null,
@@ -132,7 +130,7 @@ class _Header extends StatelessWidget {
 
     return Row(
       children: [
-        Icon(AppIcons.instantProduct, size: 34.sp, color: scheme.onSurface),
+        Icon(AppIcons.instantProduct, size: 30.sp, color: scheme.primary),
         SizedBox(width: 12.w),
         Expanded(
           child: Column(
@@ -140,7 +138,10 @@ class _Header extends StatelessWidget {
             children: [
               Text(
                 product.name,
-                style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                style: context.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: scheme.onSurface,
+                ),
               ),
               // One size says its price on its own; a line about «all the sizes» would be noise.
               if (sizes > 1) ...[
@@ -187,18 +188,12 @@ class _PriceBlock extends StatelessWidget {
               decorationColor: scheme.onSurfaceVariant,
             ),
           ),
-        Container(
-          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 4.h),
-          decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(16.r),
-          ),
-          child: Text(
-            priceText(product.price),
-            style: context.textTheme.headlineSmall?.copyWith(
-              color: scheme.primary,
-              fontWeight: FontWeight.w800,
-            ),
+        // The price as the app draws every number it wants read: in its teal, with no pill.
+        Text(
+          priceText(product.price),
+          style: context.textTheme.headlineSmall?.copyWith(
+            color: scheme.primary,
+            fontWeight: FontWeight.w900,
           ),
         ),
         SizedBox(height: 2.h),
@@ -260,13 +255,15 @@ class _SizeTile extends StatelessWidget {
     final scheme = context.colorScheme;
     final changed = size.previousPrice != null;
 
+    // A card inside a card: the page's tint and no shadow, as the open status sections draw
+    // theirs. A changed size keeps the warning border until it is acknowledged.
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 10.h),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHigh,
+        color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(
-          color: changed ? scheme.warn : scheme.outlineVariant,
+          color: changed ? scheme.warn : scheme.outlineVariant.withValues(alpha: 0.6),
           width: changed ? 1.5 : 1,
         ),
       ),
@@ -275,7 +272,10 @@ class _SizeTile extends StatelessWidget {
           Text(
             size.label,
             textAlign: TextAlign.center,
-            style: context.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+            style: context.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: scheme.onSurface,
+            ),
           ),
           if (size.dimensions case final dimensions?)
             Text(

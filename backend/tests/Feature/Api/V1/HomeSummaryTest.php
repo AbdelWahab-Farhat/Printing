@@ -8,6 +8,7 @@ use App\Domain\Customer\Models\Customer;
 use App\Domain\Identity\Enums\PermissionName;
 use App\Domain\Identity\Models\User;
 use App\Domain\Order\Enums\OrderStatus;
+use App\Domain\Order\Enums\OrderStatusGroup;
 use App\Domain\Order\Models\Order;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -234,5 +235,34 @@ class HomeSummaryTest extends TestCase
 
         // Assert
         $response->assertOk()->assertJsonPath('data.total_orders', 1);
+    }
+
+    // ─────────────────────────────── the board's sections ───────────────────────────────
+
+    public function test_each_status_names_its_section_and_the_sections_run_in_reading_order(): void
+    {
+        // Act
+        $data = $this->withHeaders($this->staff())->getJson('/api/v1/home/summary')->assertOk()->json('data');
+
+        // Assert — every status sits in one of the four, and each section is one unbroken run
+        // of rows, so the app can draw a section from the rows that share its key.
+        $this->assertSame(
+            array_map(fn (OrderStatusGroup $g) => ['key' => $g->value, 'label' => $g->label()], OrderStatusGroup::cases()),
+            $data['status_groups'],
+        );
+
+        $runs = [];
+        foreach ($data['statuses'] as $row) {
+            if (end($runs) !== $row['group']) {
+                $runs[] = $row['group'];
+            }
+        }
+        $this->assertSame(array_column($data['status_groups'], 'key'), $runs);
+
+        $groups = collect($data['statuses'])->pluck('group', 'status');
+        $this->assertSame('review', $groups['shortage']);
+        $this->assertSame('production', $groups['ready']);
+        $this->assertSame('delivery', $groups['resend']);
+        $this->assertSame('closing', $groups['settled']);
     }
 }

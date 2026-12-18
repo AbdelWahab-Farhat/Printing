@@ -2,7 +2,6 @@ import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/widgets/employee_card.dart';
-import 'package:dayaa/features/home/presentation/widgets/status_board.dart';
 import 'package:dayaa/features/home/presentation/widgets/summary_tiles.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -215,140 +214,8 @@ void main() {
     });
   });
 
-  group('status board', () {
-    testWidgets('renders whatever statuses it is handed', (tester) async {
-      // Arrange
-      const statuses = [
-        OrderStatusCount(status: 'new', label: 'جديدة', count: 72),
-        OrderStatusCount(status: 'cancelled', label: 'ملغاة', count: 76),
-      ];
-
-      // Act
-      await tester.pumpWidget(host(const StatusBoard(statuses: statuses)));
-
-      // Assert
-      expect(find.text('حالات الطلبات'), findsOneWidget);
-      expect(find.text('جديدة'), findsOneWidget);
-      expect(find.text('72'), findsOneWidget);
-      expect(find.text('ملغاة'), findsOneWidget);
-      expect(find.text('76'), findsOneWidget);
-    });
-
-    testWidgets('every card is the same colour, and none is marked', (tester) async {
-      // Arrange
-      const statuses = [
-        OrderStatusCount(status: 'new', label: 'جديدة', count: 72),
-        OrderStatusCount(status: 'cancelled', label: 'ملغاة', count: 76),
-      ];
-      await tester.pumpWidget(host(const StatusBoard(statuses: statuses)));
-      await tester.pumpAndSettle();
-
-      // Act
-      final backgrounds = tester
-          .widgetList<Container>(find.byType(Container))
-          .map((container) => container.decoration)
-          .whereType<BoxDecoration>()
-          .where((decoration) => decoration.borderRadius != null)
-          .map((decoration) => decoration.color)
-          .toSet();
-
-      // Assert — one fill across the board, and nothing else claiming attention. The dot that
-      // used to sit here marked a *status*, so «جديدة» wore it while counting zero — a warning
-      // about nothing, which teaches the reader to stop believing the mark.
-      expect(backgrounds, hasLength(1));
-      expect(find.textContaining('تحتاج متابعة'), findsNothing);
-    });
-
-    testWidgets('takes up no room at all when there is nothing to show', (tester) async {
-      // Arrange
-      await tester.pumpWidget(host(const StatusBoard(statuses: [])));
-
-      // Act
-      final size = tester.getSize(find.byType(StatusBoard));
-
-      // Assert — no orphan heading over an empty grid.
-      expect(find.text('حالات الطلبات'), findsNothing);
-      expect(size.height, 0);
-    });
-  });
-
-  group('cards that open something', () {
-    const shortage = OrderStatusCount(status: 'shortage', label: 'نواقص', count: 14);
-    const empty = OrderStatusCount(status: 'resend', label: 'إعادة إرسال', count: 0);
-
-    testWidgets('tapping a status card asks for that status by its wire name', (tester) async {
-      // Arrange
-      OrderStatusCount? opened;
-
-      await tester.pumpWidget(
-        host(
-          StatusBoard(
-            statuses: const [shortage],
-            onOpen: (status) => opened = status,
-          ),
-        ),
-      );
-
-      // Act — the ink sits over the card, so the tap goes to it rather than to the label
-      // painted underneath.
-      await tester.tap(find.byType(InkWell));
-      await tester.pump();
-
-      // Assert — the card hands over its own row, so the screen it opens gets both the filter
-      // and the Arabic to put at the top of it.
-      expect(opened?.status, 'shortage');
-      expect(opened?.label, 'نواقص');
-    });
-
-    testWidgets('a status with nothing in it does not respond', (tester) async {
-      // Arrange
-      var taps = 0;
-
-      await tester.pumpWidget(
-        host(StatusBoard(statuses: const [empty], onOpen: (_) => taps++)),
-      );
-
-      // Act
-      // The miss is the assertion: there is no ink to hit on a card with nothing to open.
-      await tester.tap(find.text('إعادة إرسال'), warnIfMissed: false);
-      await tester.pump();
-
-      // Assert — a tap that opens «لا توجد طلبيات» teaches the reader nothing the card did not
-      // already say.
-      expect(taps, isZero);
-    });
-
-    testWidgets('a card that opens something is no shorter than one that does not', (
-      tester,
-    ) async {
-      // Arrange
-      await tester.pumpWidget(
-        host(StatusBoard(statuses: const [shortage, empty], onOpen: (_) {})),
-      );
-      await tester.pumpAndSettle();
-
-      double heightOf(String label) => tester
-          .getSize(find.ancestor(of: find.text(label), matching: find.byType(Container)).first)
-          .height;
-
-      // Act
-      final tappable = heightOf('نواقص');
-      final inert = heightOf('إعادة إرسال');
-
-      // Assert — only the tappable card is wrapped in a `Stack`, which hands its child loose
-      // constraints; a card that collapsed to its three lines sat short beside its neighbours.
-      expect(tappable, inert);
-    });
-
-    testWidgets('a board with nowhere to go is still readable', (tester) async {
-      // Arrange & Act — no `onOpen`, which is what it was before any of this.
-      await tester.pumpWidget(host(const StatusBoard(statuses: [shortage])));
-
-      // Assert
-      expect(find.text('نواقص'), findsOneWidget);
-      expect(find.byType(InkWell), findsNothing);
-    });
-
+  // The status board's own tests live in status_board_test.dart.
+  group('summary tiles, quiet days', () {
     testWidgets('the day tile is inert when the day was quiet', (tester) async {
       // Arrange
       var days = 0;

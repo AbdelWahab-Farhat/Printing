@@ -342,7 +342,11 @@ void main() {
       await open(tester, permissions: permissions);
 
       // Assert
-      final labels = tester.widgetList<Tab>(find.byType(Tab)).map((tab) => tab.text);
+      // Read from the label each tab draws: AppTabBar gives a tab a wrapping label as its
+      // child rather than `Tab.text`, which never wraps.
+      final labels = tester
+          .widgetList<Text>(find.descendant(of: find.byType(Tab), matching: find.byType(Text)))
+          .map((label) => label.data);
       expect(labels, ['العملاء', 'الموظفون', 'الإلكترونية']);
     });
 

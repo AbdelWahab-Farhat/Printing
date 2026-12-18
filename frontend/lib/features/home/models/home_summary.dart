@@ -22,6 +22,11 @@ abstract class HomeSummary with _$HomeSummary {
     /// adding "بانتظار الطباعة" should be a row from the server, not a release of the app.
     @Default(<OrderStatusCount>[]) List<OrderStatusCount> statuses,
 
+    /// The board's sections, in reading order. Each status names its own in
+    /// [OrderStatusCount.group]. Empty on an API that predates them; the board then draws every
+    /// status under one heading rather than hiding any.
+    @JsonKey(name: 'status_groups') @Default(<StatusGroup>[]) List<StatusGroup> statusGroups,
+
     /// Where the money stands, one row per payment state.
     ///
     /// **A second axis beside [statuses], not a slice of it.** An order can be finished and
@@ -65,10 +70,7 @@ abstract class HomeSummary with _$HomeSummary {
 /// does on every other card of this screen — this app holds no table of its own words.
 @freezed
 abstract class ReadyMessageQueue with _$ReadyMessageQueue {
-  const factory ReadyMessageQueue({
-    required int count,
-    required String label,
-  }) = _ReadyMessageQueue;
+  const factory ReadyMessageQueue({required int count, required String label}) = _ReadyMessageQueue;
 
   factory ReadyMessageQueue.fromJson(Map<String, dynamic> json) =>
       _$ReadyMessageQueueFromJson(json);
@@ -104,6 +106,14 @@ abstract class InstantBoard with _$InstantBoard {
   bool get canSell => canCreate && branches.isNotEmpty;
 }
 
+/// One section of the status board: its key and its Arabic.
+@freezed
+abstract class StatusGroup with _$StatusGroup {
+  const factory StatusGroup({required String key, required String label}) = _StatusGroup;
+
+  factory StatusGroup.fromJson(Map<String, dynamic> json) => _$StatusGroupFromJson(json);
+}
+
 /// A branch by id and name.
 @freezed
 abstract class BranchRef with _$BranchRef {
@@ -124,6 +134,10 @@ abstract class OrderStatusCount with _$OrderStatusCount {
     required String label,
 
     required int count,
+
+    /// The key of the [StatusGroup] this status is drawn under. Null on the payment and instant
+    /// lists, which have no sections, and on an API that predates them.
+    String? group,
   }) = _OrderStatusCount;
 
   factory OrderStatusCount.fromJson(Map<String, dynamic> json) => _$OrderStatusCountFromJson(json);
