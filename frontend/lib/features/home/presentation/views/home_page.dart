@@ -21,6 +21,7 @@ import 'package:dayaa/features/home/presentation/widgets/payment_board.dart';
 import 'package:dayaa/features/home/presentation/widgets/quick_actions.dart';
 import 'package:dayaa/features/home/presentation/widgets/status_board.dart';
 import 'package:dayaa/features/home/presentation/widgets/summary_tiles.dart';
+import 'package:dayaa/features/home/repositories/status_board_layout_store.dart';
 import 'package:dayaa/features/instant_prices/presentation/viewmodel/instant_prices_cubit.dart';
 import 'package:dayaa/features/instant_prices/presentation/widgets/instant_sale_section.dart';
 import 'package:dayaa/features/internal_tickets/presentation/viewmodel/internal_tickets_home_cubit.dart';
@@ -31,6 +32,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// The first screen of the signed-in app.
 ///
@@ -76,6 +78,13 @@ class _HomeView extends StatelessWidget {
   /// Whether this reader sells instantly, and so sees «البيع الفوري»'s prices: the whole section
   /// for counter staff, the prices alone above their own board for whoever also runs the
   /// workshop (owner's call, 2026-12-02).
+  /// Where «حالات الطلبات» saves how this employee left it; none before anyone is signed in.
+  static StatusBoardLayoutStore? get _boardStore {
+    final userId = sl<Session>().user?.id;
+
+    return userId == null ? null : StatusBoardLayoutStore(sl<SharedPreferences>(), userId);
+  }
+
   static bool get seesInstantPrices => sl<Session>().can(AppPermission.createInstantOrders);
 
   /// Whether this reader is handed follow-up tasks: holds the work grant and is not an
@@ -173,6 +182,7 @@ class _HomeView extends StatelessWidget {
               onNewOrder: () => context.push(Routes.newInstantOrder),
               onOpenStatus: (status) => _openInstantOrders(context, status),
               onOpenLate: () => _openLateOrders(context),
+              store: _boardStore,
             ),
             SizedBox(height: 24.h),
           ] else
@@ -308,6 +318,7 @@ class _HomeView extends StatelessWidget {
       OrderStatusBoard(
         // Keyed, so the board keeps its folds and tab when a row above it comes or goes.
         key: const ValueKey('order-status-board'),
+        store: _boardStore,
         statuses: summary.statuses,
         statusGroups: summary.statusGroups,
         instant: summary.instant,

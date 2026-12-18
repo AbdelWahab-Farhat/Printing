@@ -18,6 +18,7 @@ import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
 import 'package:dayaa/features/home/presentation/views/home_page.dart';
 import 'package:dayaa/features/home/presentation/widgets/status_board.dart';
+import 'package:dayaa/features/home/repositories/status_board_layout_store.dart';
 import 'package:dayaa/features/home/repositories/home_repository.dart';
 import 'package:dayaa/features/home/usecases/get_home_summary.dart';
 import 'package:dayaa/features/instant_prices/models/instant_prices.dart';
@@ -34,6 +35,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -54,8 +56,9 @@ class _MockTickets extends MockCubit<InternalTicketsHomeState>
 /// the network faked.
 ///
 /// **The behaviour is the home screen's from before the redesign** (owner's call, 2026-12-17):
-/// the numbers are read on a pull and nowhere else, a failed pull keeps them without a word, and
-/// the folds live as long as the screen does.
+/// the numbers are read on a pull and nowhere else, and a failed pull keeps them without a word.
+/// «حالات الطلبات» opens as the grid, and how the employee leaves it is saved on the phone
+/// (owner's call, 2026-12-18).
 ///
 /// Arrange - Act - Assert throughout.
 void main() {
@@ -119,6 +122,7 @@ void main() {
     Size phone = const Size(402, 874),
     double textScale = 1,
     HomeSummary? summary,
+    Map<String, Object> saved = const {},
   }) async {
     tester.view
       ..physicalSize = phone * 3
@@ -156,7 +160,11 @@ void main() {
     final unread = _MockGetUnreadCount();
     when(unread.call).thenAnswer((_) async => const Right(UnreadCount(count: 0)));
 
+    SharedPreferences.setMockInitialValues(saved);
+    final prefs = await SharedPreferences.getInstance();
+
     sl
+      ..registerSingleton<SharedPreferences>(prefs)
       ..registerSingleton<Session>(Session()..adopt(user))
       ..registerFactory<HomeCubit>(
         () => HomeCubit(
@@ -256,21 +264,30 @@ void main() {
     await settle(tester);
   }
 
-  /// Opens one section of «حالات الطلبات» by its header.
-  Future<void> openSection(WidgetTester tester, String label) async {
-    await scrollTo(tester, find.text(label));
-    await tester.tap(find.text(label));
+  /// Switches «حالات الطلبات» to its sections and opens «التسليم والتوصيل» by its header.
+  Future<void> openDelivery(WidgetTester tester) async {
+    final grouped = find.bySemanticsLabel('عرض الحالات مجمّعة حسب الأقسام');
+    await scrollTo(tester, grouped);
+    await tester.tap(grouped);
+    await settle(tester);
+    await scrollTo(tester, find.text('التسليم والتوصيل'));
+    await tester.tap(find.text('التسليم والتوصيل'));
     await settle(tester);
   }
 
-  /// The open section's cards: «التصميم والإنتاج» holds one status in these tests.
-  Finder openCards() => find.byType(StatusDetailCard, skipOffstage: false);
+  /// Grouped, with «التسليم والتوصيل» open: its one status a card, the other three sections still
+  /// folded.
+  void expectDeliveryOpen() {
+    expect(text('التسليم والتوصيل'), findsOneWidget);
+    expect(find.byType(StatusDetailCard, skipOffstage: false), findsOneWidget);
+    expect(find.byType(StatusCompactCell, skipOffstage: false), findsNWidgets(3));
+  }
 
   group('refresh: a pull, and nothing else', () {
     testWidgets('a pull updates the counts and keeps the open section', (tester) async {
       // Arrange
       await openHome(tester);
-      await openSection(tester, 'التصميم والإنتاج');
+      await openDelivery(tester);
       when(home.summary).thenAnswer((_) async => Right(summaryWith(printing: 77)));
 
       // Act
@@ -279,7 +296,7 @@ void main() {
       // Assert
       await scrollTo(tester, find.text('77'));
       expect(find.text('77'), findsOneWidget);
-      expect(openCards(), findsOneWidget);
+      expectDeliveryOpen();
     });
 
     testWidgets('a failed pull keeps the numbers and the folds, and shows no error', (
@@ -287,7 +304,7 @@ void main() {
     ) async {
       // Arrange
       await openHome(tester);
-      await openSection(tester, 'التصميم والإنتاج');
+      await openDelivery(tester);
       when(
         home.summary,
       ).thenAnswer((_) async => const Left(Failure.network(message: 'تعذّر الاتصال بالإنترنت')));
@@ -299,8 +316,7 @@ void main() {
       expect(text('1,234'), findsOneWidget);
       expect(text('تعذّر الاتصال بالإنترنت'), findsNothing);
       expect(find.byType(LinearProgressIndicator), findsNothing);
-      await scrollTo(tester, openCards());
-      expect(openCards(), findsOneWidget);
+      expectDeliveryOpen();
     });
 
     testWidgets('back from a list it opened: the same numbers, folds and tab, nothing fetched', (
@@ -308,7 +324,7 @@ void main() {
     ) async {
       // Arrange
       await openHome(tester);
-      await openSection(tester, 'التصميم والإنتاج');
+      await openDelivery(tester);
       clearInteractions(home);
 
       // Act
@@ -320,7 +336,7 @@ void main() {
 
       // Assert
       verifyNever(home.summary);
-      expect(openCards(), findsOneWidget);
+      expectDeliveryOpen();
       await tester.drag(homeList(), const Offset(0, 5000));
       await settle(tester);
       expect(text('1,234'), findsOneWidget);
@@ -329,7 +345,7 @@ void main() {
     testWidgets('back from the orders tab: the folds stay and nothing is fetched', (tester) async {
       // Arrange
       await openHome(tester);
-      await openSection(tester, 'التصميم والإنتاج');
+      await openDelivery(tester);
       clearInteractions(home);
 
       // Act
@@ -340,14 +356,14 @@ void main() {
 
       // Assert
       verifyNever(home.summary);
-      expect(openCards(), findsOneWidget);
+      expectDeliveryOpen();
     });
   });
 
   testWidgets('switching the theme keeps every fold and fetches nothing', (tester) async {
     // Arrange
     await openHome(tester);
-    await openSection(tester, 'التصميم والإنتاج');
+    await openDelivery(tester);
     clearInteractions(home);
 
     // Act
@@ -355,7 +371,7 @@ void main() {
     await settle(tester);
 
     // Assert
-    expect(openCards(), findsOneWidget);
+    expectDeliveryOpen();
     verifyNever(home.summary);
   });
 
@@ -364,7 +380,6 @@ void main() {
   ) async {
     // Arrange & Act — an iPhone SE, the largest text a person is likely to set.
     await openHome(tester, phone: const Size(320, 568), textScale: 2);
-    await openSection(tester, 'التسليم والتوصيل');
     await tester.drag(homeList(), const Offset(0, 20000));
     await settle(tester);
 
@@ -396,6 +411,46 @@ void main() {
     for (final words in labels) {
       expect(lineCounts[words], lessThanOrEqualTo(words.split(' ').length), reason: words);
     }
+  });
+
+  group('«حالات الطلبات» on this phone', () {
+    testWidgets('opens as the grid when nothing is saved', (tester) async {
+      // Arrange & Act
+      await openHome(tester);
+      await scrollTo(tester, find.text('راجع لدى شركة التوصيل'));
+
+      // Assert
+      expect(find.byType(StatusDetailCard, skipOffstage: false), findsNWidgets(4));
+      expect(text('التسليم والتوصيل'), findsNothing);
+    });
+
+    testWidgets('opens as the employee left it, after the app was closed', (tester) async {
+      // Arrange — what an earlier run saved for this employee.
+      final saved = <String, Object>{
+        StatusBoardLayoutStore.keyFor(1):
+            '{"mode":"grouped","tab":"booking","expanded":{"booking":["delivery"],"instant":[]}}',
+      };
+
+      // Act
+      await openHome(tester, saved: saved);
+      await scrollTo(tester, find.text('التسليم والتوصيل'));
+
+      // Assert
+      expectDeliveryOpen();
+    });
+
+    testWidgets('an open section is saved as it is opened', (tester) async {
+      // Arrange
+      await openHome(tester);
+
+      // Act
+      await openDelivery(tester);
+
+      // Assert
+      final layout = sl<SharedPreferences>().getString(StatusBoardLayoutStore.keyFor(1));
+      expect(layout, contains('"mode":"grouped"'));
+      expect(layout, contains('"booking":["delivery"]'));
+    });
   });
 
   testWidgets('RTL: «عميل جديد» on the right, «طلبات الحجز» on the right', (tester) async {

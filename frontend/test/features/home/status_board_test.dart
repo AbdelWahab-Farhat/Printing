@@ -1,10 +1,12 @@
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/status_board_layout.dart';
 import 'package:dayaa/features/home/presentation/widgets/status_board.dart';
+import 'package:dayaa/features/home/repositories/status_board_layout_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// «حالات الطلبات»: the sections, the grid, the tabs, and the old home's tap rules.
 ///
@@ -116,6 +118,7 @@ void main() {
     bool ownLayout = false,
     bool opens = true,
     List<OrderStatusCount> counts = statuses,
+    StatusBoardLayoutStore? store,
   }) {
     return OrderStatusBoard(
       statuses: counts,
@@ -126,10 +129,20 @@ void main() {
       onOpenStatus: opens ? (status) => opened.add('booking:${status.status}') : null,
       onOpenInstantStatus: opens ? (status) => opened.add('instant:${status.status}') : null,
       onOpenLate: opens ? () => opened.add('late') : null,
+      store: store,
     );
   }
 
   setUp(opened.clear);
+
+  /// Switches the board to the grouped view through its own button, as a reader would.
+  Future<void> showGrouped(WidgetTester tester) async {
+    final button = find.bySemanticsLabel('عرض الحالات مجمّعة حسب الأقسام');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+  }
 
   /// Taps a word, scrolled into view first: the board is taller than the phone.
   Future<void> tapText(WidgetTester tester, String text) async {
@@ -145,8 +158,9 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  testWidgets('opens grouped, on «طلبات الحجز», with all four sections folded and every count '
-      'showing (QA01, QA25)', (tester) async {
+  testWidgets('opens as the grid, on «طلبات الحجز», with every status a card (QA25)', (
+    tester,
+  ) async {
     // Arrange
     await setPhone(tester);
 
@@ -155,18 +169,15 @@ void main() {
 
     // Assert
     for (final group in groups) {
-      expect(find.text(group.label), findsOneWidget);
+      expect(find.text(group.label), findsNothing);
     }
     for (final status in statuses) {
       expect(find.text(status.label), findsOneWidget, reason: status.label);
     }
-    expect(find.byType(StatusCompactCell), findsNWidgets(statuses.length));
-    expect(find.byType(StatusDetailCard), findsNothing);
+    expect(find.byType(StatusDetailCard), findsNWidgets(statuses.length));
   });
 
-  testWidgets('a folded cell opens its list directly, and a status at zero opens nothing', (
-    tester,
-  ) async {
+  testWidgets('a card opens its list directly, and a status at zero opens nothing', (tester) async {
     // Arrange
     await setPhone(tester);
     await tester.pumpWidget(host(board()));
@@ -208,16 +219,25 @@ void main() {
     expect(opened, isEmpty);
     expect(find.text('تم التسوية'), findsOneWidget);
     final taps = tester.widgetList<InkWell>(
-      find.descendant(of: find.byType(StatusCompactCell), matching: find.byType(InkWell)),
+      find.descendant(of: find.byType(StatusDetailCard), matching: find.byType(InkWell)),
     );
+    expect(taps, isNotEmpty);
     expect(taps.every((cell) => cell.onTap == null), isTrue);
   });
 
-  testWidgets('tapping a header opens that section alone, as cards in two columns, and opens no '
-      'list (QA08, QA09, QA16)', (tester) async {
+  testWidgets('grouped, every section starts folded with every count showing; its header opens '
+      'it alone, as cards in two columns, and opens no list (QA01, QA08, QA09, QA16)', (
+    tester,
+  ) async {
     // Arrange
     await setPhone(tester);
     await tester.pumpWidget(host(board()));
+    await showGrouped(tester);
+    for (final group in groups) {
+      expect(find.text(group.label), findsOneWidget);
+    }
+    expect(find.byType(StatusCompactCell), findsNWidgets(statuses.length));
+    expect(find.byType(StatusDetailCard), findsNothing);
 
     // Act
     await tapText(tester, 'التصميم والإنتاج');
@@ -237,6 +257,13 @@ void main() {
 
     // Assert
     expect(find.byType(StatusDetailCard), findsNWidgets(9));
+
+    // Act — folded again.
+    await tapText(tester, 'التصميم والإنتاج');
+
+    // Assert
+    expect(find.byType(StatusDetailCard), findsNWidgets(3));
+    expect(find.byType(StatusCompactCell), findsNWidgets(statuses.length - 3));
   });
 
   testWidgets('a lone last cell sits in the middle of its row at the ordinary width '
@@ -244,6 +271,7 @@ void main() {
     // Arrange — «المراجعة والحجز» has seven: 3 + 3 + 1 folded, 2 + 2 + 2 + 1 open.
     await setPhone(tester);
     await tester.pumpWidget(host(board()));
+    await showGrouped(tester);
     final section = find.byKey(const ValueKey('section-booking-review'));
     final sectionCentre = tester.getCenter(section).dx;
 
@@ -322,11 +350,13 @@ void main() {
     expect(late.style?.color, scheme.error);
   });
 
-  testWidgets('the grid shows every status as a card, with no section headings, and going back '
-      'folds every section (QA10, QA11)', (tester) async {
+  testWidgets('back from the grid, the grouped view folds every section again (QA10, QA11)', (
+    tester,
+  ) async {
     // Arrange
     await setPhone(tester);
     await tester.pumpWidget(host(board()));
+    await showGrouped(tester);
     await tapText(tester, 'التصميم والإنتاج');
 
     // Act
@@ -342,12 +372,12 @@ void main() {
     }
 
     // Act
-    await tester.ensureVisible(find.bySemanticsLabel('عرض الحالات مجمّعة حسب الأقسام'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('عرض الحالات مجمّعة حسب الأقسام'));
-    await tester.pumpAndSettle();
+    await showGrouped(tester);
 
-    // Assert
+    // Assert — every section back, and folded.
+    for (final group in groups) {
+      expect(find.text(group.label), findsOneWidget);
+    }
     expect(find.byType(StatusDetailCard), findsNothing);
     expect(find.byType(StatusCompactCell), findsNWidgets(statuses.length));
   });
@@ -363,7 +393,7 @@ void main() {
     await tapText(tester, 'تم التسوية');
 
     // Assert
-    expect(find.byType(StatusCompactCell), findsNWidgets(4));
+    expect(find.byType(StatusDetailCard), findsNWidgets(4));
     expect(opened, ['instant:settled']);
     expect(layout.tab, StatusBoardTab.instant);
   });
@@ -374,6 +404,7 @@ void main() {
     // Arrange
     await setPhone(tester);
     await tester.pumpWidget(host(board(ownLayout: true)));
+    await showGrouped(tester);
     await tapText(tester, 'التسليم والتوصيل');
 
     // Act — a refresh hands the same board new counts.
@@ -381,18 +412,18 @@ void main() {
     await tester.pumpWidget(host(board(ownLayout: true, counts: fresher)));
     await tester.pumpAndSettle();
 
-    // Assert
+    // Assert — still grouped, «التسليم والتوصيل» still open.
     expect(find.byType(StatusDetailCard), findsNWidgets(6));
     expect(find.text('295'), findsOneWidget);
   });
 
-  testWidgets('a board drawn again from scratch starts folded, as the old tabs started over', (
+  testWidgets('without a store, a board drawn again from scratch starts over as the grid', (
     tester,
   ) async {
     // Arrange
     await setPhone(tester);
     await tester.pumpWidget(host(board(ownLayout: true)));
-    await tapText(tester, 'التسليم والتوصيل');
+    await showGrouped(tester);
 
     // Act — the screen drawn anew, as a failed load and its retry do.
     await tester.pumpWidget(const SizedBox());
@@ -400,12 +431,43 @@ void main() {
     await tester.pumpAndSettle();
 
     // Assert
-    expect(find.byType(StatusDetailCard), findsNothing);
+    expect(find.byType(StatusDetailCard), findsNWidgets(statuses.length));
+  });
+
+  testWidgets('with a store, the board opens as the employee left it, after the app is closed', (
+    tester,
+  ) async {
+    // Arrange
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await setPhone(tester);
+    await tester.pumpWidget(host(board(ownLayout: true, store: StatusBoardLayoutStore(prefs, 7))));
+    await showGrouped(tester);
+    await tapText(tester, 'التسليم والتوصيل');
+
+    // Act — the app closed and opened again: a new board, the same phone.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(host(board(ownLayout: true, store: StatusBoardLayoutStore(prefs, 7))));
+    await tester.pumpAndSettle();
+
+    // Assert — grouped, «التسليم والتوصيل» still open.
+    expect(find.text('التسليم والتوصيل'), findsOneWidget);
+    expect(find.byType(StatusDetailCard), findsNWidgets(6));
+    expect(find.byType(StatusCompactCell), findsNWidgets(statuses.length - 6));
+
+    // Act — another employee on the same phone.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(host(board(ownLayout: true, store: StatusBoardLayoutStore(prefs, 8))));
+    await tester.pumpAndSettle();
+
+    // Assert — their own board: the default grid.
+    expect(find.byType(StatusDetailCard), findsNWidgets(statuses.length));
   });
 
   testWidgets('a status from a section this build was not sent is still drawn', (tester) async {
     // Arrange
     await setPhone(tester);
+    layout.selectMode(StatusBoardMode.grouped);
     await tester.pumpWidget(
       host(
         OrderStatusBoard(
@@ -455,7 +517,8 @@ void main() {
     // Arrange
     await setPhone(tester, size: const Size(320, 640));
 
-    // Act — folded, every section open, and the grid.
+    // Act — grouped and folded, every section open, and the grid.
+    layout.selectMode(StatusBoardMode.grouped);
     await tester.pumpWidget(host(board(), size: const Size(320, 640), textScale: 1.6));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -473,10 +536,10 @@ void main() {
   });
 
   group('the board layout', () {
-    test('a new one starts grouped, on «طلبات الحجز», with every section folded', () {
+    test('a new one starts as the grid, on «طلبات الحجز», with every section folded', () {
       // Assert
       expect(layout.tab, StatusBoardTab.booking);
-      expect(layout.mode, StatusBoardMode.grouped);
+      expect(layout.mode, StatusBoardMode.grid);
       expect(layout.isExpanded(StatusBoardTab.booking, 'review'), isFalse);
     });
 
@@ -497,6 +560,46 @@ void main() {
       // Assert
       expect(layout.isExpanded(StatusBoardTab.instant, kInstantGroupKey), isTrue);
       expect(layout.isExpanded(StatusBoardTab.booking, kInstantGroupKey), isFalse);
+    });
+
+    test('what it saves it opens with: the mode, the tab and every fold', () {
+      // Arrange
+      layout
+        ..selectMode(StatusBoardMode.grouped)
+        ..selectTab(StatusBoardTab.instant)
+        ..toggleGroup(StatusBoardTab.booking, 'delivery')
+        ..toggleGroup(StatusBoardTab.instant, kInstantGroupKey);
+
+      // Act
+      final restored = StatusBoardLayout.fromJson(layout.toJson());
+      addTearDown(restored.dispose);
+
+      // Assert
+      expect(restored.mode, StatusBoardMode.grouped);
+      expect(restored.tab, StatusBoardTab.instant);
+      expect(restored.isExpanded(StatusBoardTab.booking, 'delivery'), isTrue);
+      expect(restored.isExpanded(StatusBoardTab.booking, 'review'), isFalse);
+      expect(restored.isExpanded(StatusBoardTab.instant, kInstantGroupKey), isTrue);
+    });
+
+    test('a saved copy this build cannot read falls back to the defaults', () {
+      // Act
+      final restored = StatusBoardLayout.fromJson({'mode': 'cards', 'tab': 3, 'expanded': 'x'});
+      addTearDown(restored.dispose);
+
+      // Assert
+      expect(restored.mode, StatusBoardMode.grid);
+      expect(restored.tab, StatusBoardTab.booking);
+      expect(restored.isExpanded(StatusBoardTab.booking, 'review'), isFalse);
+    });
+
+    test('the store reads nothing from a copy that is not JSON', () async {
+      // Arrange
+      SharedPreferences.setMockInitialValues({StatusBoardLayoutStore.keyFor(7): '{not json'});
+      final prefs = await SharedPreferences.getInstance();
+
+      // Act - Assert
+      expect(StatusBoardLayoutStore(prefs, 7).read(), isNull);
     });
   });
 }

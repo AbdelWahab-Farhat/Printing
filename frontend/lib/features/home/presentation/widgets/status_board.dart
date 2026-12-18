@@ -5,6 +5,7 @@ import 'package:dayaa/core/widgets/app_tab_bar.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/status_board_layout.dart';
 import 'package:dayaa/features/home/presentation/widgets/board_parts.dart';
+import 'package:dayaa/features/home/repositories/status_board_layout_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -57,10 +58,10 @@ IconData boardGroupIcon(String key) => switch (key) {
 
 /// «حالات الطلبات»: the heading with its view switch, the two tabs, and the board under them.
 ///
-/// **Two ways to read the same counts.** Grouped, the default: four sections, each folded to a
-/// compact three-column grid that still shows every count, and each opening on its own to two
-/// columns of cards. Grid: every status as a card in one two-column grid, no headings. Neither
-/// ever hides a status, and both keep the server's order.
+/// **Two ways to read the same counts.** Grid, the default: every status as a card in one
+/// two-column grid, no headings. Grouped: four sections, each folded to a compact three-column
+/// grid that still shows every count, and each opening on its own to two columns of cards.
+/// Neither ever hides a status, and both keep the server's order.
 ///
 /// **Drawn in the app's own shapes.** Every card is the same white with the same faint border,
 /// and every number is the app's teal: tinting the urgent ones turned the board into a
@@ -68,7 +69,7 @@ IconData boardGroupIcon(String key) => switch (key) {
 /// board's overdue card, whose number is drawn in the error colour, as it always was.
 ///
 /// What is open, the mode and the tab live in this board's own [StatusBoardLayout], kept alive
-/// while home scrolls, so they last as long as the screen does — as the selected tab did before.
+/// while home scrolls, and saved through [store] so they outlast the app being closed.
 ///
 /// **Who may tap what is the old home's rule.** A booking status counting nothing opens nothing;
 /// an instant status opens whatever it counts. A null callback leaves the board readable and
@@ -83,6 +84,7 @@ class OrderStatusBoard extends StatefulWidget {
     this.onOpenLate,
     this.instantOnly = false,
     this.layout,
+    this.store,
     super.key,
   });
 
@@ -103,6 +105,10 @@ class OrderStatusBoard extends StatefulWidget {
   /// A layout to read and drive, for tests. The board owns its own otherwise.
   final StatusBoardLayout? layout;
 
+  /// Where the board's own layout is saved, for the signed-in employee. Without one, the layout
+  /// lasts only as long as the board does.
+  final StatusBoardLayoutStore? store;
+
   @override
   State<OrderStatusBoard> createState() => _OrderStatusBoardState();
 }
@@ -110,7 +116,17 @@ class OrderStatusBoard extends StatefulWidget {
 class _OrderStatusBoardState extends State<OrderStatusBoard> with AutomaticKeepAliveClientMixin {
   StatusBoardLayout? _own;
 
-  StatusBoardLayout get _layout => widget.layout ?? (_own ??= StatusBoardLayout());
+  StatusBoardLayout get _layout => widget.layout ?? (_own ??= _restore());
+
+  /// The employee's saved layout, or the default; every change after this is written back.
+  StatusBoardLayout _restore() {
+    final store = widget.store;
+    final saved = store?.read();
+    final layout = saved == null ? StatusBoardLayout() : StatusBoardLayout.fromJson(saved);
+    if (store != null) layout.addListener(() => store.write(layout.toJson()));
+
+    return layout;
+  }
 
   /// Kept while the reader scrolls home up and back, so the folds and the tab are still theirs.
   @override

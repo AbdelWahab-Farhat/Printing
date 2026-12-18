@@ -3,6 +3,7 @@ import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/widgets/status_board.dart';
+import 'package:dayaa/features/home/repositories/status_board_layout_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -20,6 +21,7 @@ class InstantBoardSection extends StatelessWidget {
     required this.onNewOrder,
     required this.onOpenStatus,
     required this.onOpenLate,
+    this.store,
     this.showCounters = true,
     super.key,
   });
@@ -28,6 +30,9 @@ class InstantBoardSection extends StatelessWidget {
   final VoidCallback onNewOrder;
   final ValueChanged<OrderStatusCount> onOpenStatus;
   final VoidCallback onOpenLate;
+
+  /// Where the counters' layout is saved for the signed-in employee.
+  final StatusBoardLayoutStore? store;
 
   /// Whether the instant counters are drawn under the button.
   final bool showCounters;
@@ -66,6 +71,7 @@ class InstantBoardSection extends StatelessWidget {
             instantOnly: true,
             onOpenInstantStatus: onOpenStatus,
             onOpenLate: onOpenLate,
+            store: store,
           ),
       ],
     );
