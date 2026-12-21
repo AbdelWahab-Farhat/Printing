@@ -287,6 +287,7 @@ abstract interface class PurchaseOrderRepository {
 
   /// Hands goods back to the vendor. [refundMode] is `item_price`, `with_cost_share` or `custom`;
   /// [amount] is sent for `custom` alone. [clientToken] makes a double tap one record.
+  /// [lossBorneBy] is `fund` or `company`, and is left out when none of the fund's goods go back.
   Future<Either<Failure, PurchaseOrder>> createReturn(
     int purchaseOrderId, {
     required int warehouseId,
@@ -296,6 +297,7 @@ abstract interface class PurchaseOrderRepository {
     required String reason,
     required String clientToken,
     ReturnCashRefund? cashRefund,
+    String? lossBorneBy,
   });
 
   /// Takes a return back: the goods return to the shelf and the debt stands again.

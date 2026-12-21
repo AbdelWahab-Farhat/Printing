@@ -7,6 +7,7 @@ namespace App\Domain\PurchaseOrder\Models;
 use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Identity\Models\User;
 use App\Domain\Inventory\Models\Warehouse;
+use App\Domain\PurchaseOrder\Enums\ReturnLossBearer;
 use App\Domain\PurchaseOrder\Enums\ReturnRefundMode;
 use App\Domain\Treasury\Enums\Currency;
 use Illuminate\Database\Eloquent\Model;
@@ -35,10 +36,12 @@ class PurchaseOrderReturn extends Model
     {
         return [
             'refund_mode' => ReturnRefundMode::class,
+            'loss_borne_by' => ReturnLossBearer::class,
             'currency' => Currency::class,
             'refund_amount' => 'decimal:2',
             'stock_value' => 'decimal:2',
             'lost_value' => 'decimal:2',
+            'fund_lost_value' => 'decimal:2',
             'rate' => 'decimal:4',
             'returned_at' => 'datetime',
             'reversed_at' => 'datetime',

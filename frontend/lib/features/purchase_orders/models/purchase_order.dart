@@ -469,6 +469,10 @@ abstract class PurchaseOrderReturn with _$PurchaseOrderReturn {
     /// Dinars: what left the shelf at layer cost, and what the return lost against it.
     @JsonKey(name: 'stock_value') @Default('0.00') String stockValue,
     @JsonKey(name: 'lost_value') @Default('0.00') String lostValue,
+
+    /// The part of it on the fund's goods, and who took it; null when the return held none.
+    @JsonKey(name: 'fund_lost_value') String? fundLostValue,
+    @JsonKey(name: 'loss_borne_by_label') String? lossBorneByLabel,
     String? rate,
     required String reason,
     @JsonKey(name: 'returned_at') DateTime? returnedAt,

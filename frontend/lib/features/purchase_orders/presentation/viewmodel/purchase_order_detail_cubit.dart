@@ -138,6 +138,7 @@ class PurchaseOrderDetailCubit extends Cubit<PurchaseOrderDetailState> {
     required String reason,
     required String clientToken,
     ReturnCashRefund? cashRefund,
+    String? lossBorneBy,
   }) {
     return _write(
       () => _returnToVendor(
@@ -149,6 +150,7 @@ class PurchaseOrderDetailCubit extends Cubit<PurchaseOrderDetailState> {
         reason: reason,
         clientToken: clientToken,
         cashRefund: cashRefund,
+        lossBorneBy: lossBorneBy,
       ),
     );
   }

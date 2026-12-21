@@ -36,8 +36,9 @@ the vendor, in one transaction.
    No running credit carried to the vendor's next order.
 3. **The refund amount** (§4): it starts at the **item price** of the returned units. A switch
    adds **a fair share of the costs on the vendor's own bill**. Or the user **types the amount**.
-4. **Lines funded by an investor deal or by the fund cannot be returned in version 1.** Later the
-   money should go back to the fund (backlog entry, §12).
+4. ~~Lines funded by an investor deal or by the fund cannot be returned in version 1.~~
+   **Changed 2026-12-21:** lines bought by the **fund** can be returned, and the money goes back to
+   the fund (§8.1). Lines funded by an **older investor deal** are still refused (§12).
 5. **Dollar orders work the same way**, refunded in dollars to a dollar drawer.
 6. **No offsetting between orders: wait for the cash.** When a vendor owes us on one order and we
    owe them on another, the vendor-wide "owed" nets the two, and paying the other order in full
@@ -65,7 +66,7 @@ A return is allowed only when all of these hold:
 |---|---|
 | The order is `completed` (it has a standing receipt) | Before receipt there is nothing on the shelf; the order is edited or cancelled instead |
 | The order does not `predate_treasury` | Its debt was never posted, so there is no account for the return to lower. Refused in v1 |
-| No returned line is funded (investor deal or fund) | Decision 4 |
+| No returned line is funded by an older investor deal (lines the fund bought are fine) | Decision 4 |
 | Per line: quantity ≤ what is **still on the shelf from this order's own layers** in the chosen warehouse | Units already used are costed into orders; nothing brings them back |
 | Quantity > 0 on at least one line, and every line belongs to the order | |
 | The return date is not inside a locked month (`guardNotLocked`) | |
@@ -279,6 +280,46 @@ A wrong return is fixed by reversing it and entering a new one. Returns are neve
 
 ---
 
+## 8.1 Lines the fund bought (2026-12-21)
+
+The goods belong to the fund, so the refund does too. The return writes to the fund's cash ledger
+(`investment_cash_entries`) in the same transaction, on the day the return is recorded. It does not
+wait for the vendor's cash: the vendor owes the company, and the company settles with the fund.
+
+| Row | When | Amount, in dinars |
+|---|---|---|
+| `vendor_return` «مرتجع للمورد» | the fund lines have a refund | that refund |
+| `return_loss_by_company` | the company takes the loss, and there is one | stock value − refund of the fund lines |
+
+**Who takes the loss** is chosen on the return (`loss_borne_by`):
+
+- `fund` (default): the fund gets the refund only. Its value falls by the difference, so the unit
+  price falls for the partners of that day.
+- `company`: the company adds the difference, and the fund ends where it started.
+
+The choice only covers the fund's own lines. A loss on the company's lines is the company's anyway,
+and a refund above the stock value is no loss: the fund keeps the gain either way.
+
+**A dollar order** pays the fund back at `funding_rate`, the rate it paid at, not today's rate.
+
+**Undoing the return** takes both rows back. On top of the rules in §8 it is refused when:
+
+- the fund no longer has the cash (it was withdrawn or spent since), or
+- a fund expense landed on these goods after the return and still stands. That expense was spread
+  over fewer units, so putting units back would misprice them. Reverse the expense first.
+
+**Reversing a fund expense** on goods is refused while a later return whose loss the company covered
+still stands. The company already paid the fund for that share, so the fund would get it twice. Undo
+the return first.
+
+**Extra costs refunded by the vendor** still go to the company, not to the fund (backlog).
+
+**Cancelling an order the fund paid for** returns the whole purchase to the fund as reversal rows.
+Orders cancelled before this existed are repaired by hand with
+`php artisan investment:return-cancelled-purchases`: it only lists them until `--apply` is given.
+
+---
+
 ## 9. Database
 
 **`purchase_order_returns`**
@@ -294,6 +335,8 @@ A wrong return is fixed by reversing it and entering a new one. Returns are neve
 | `stock_value` | decimal, dinars: what left the shelf at layer cost |
 | `lost_value` | decimal, dinars, may be negative |
 | `rate` | nullable, the rate used for a dollar order |
+| `loss_borne_by` | nullable, `fund` · `company`: who takes the loss on the fund's lines (§8.1); null when the return holds none |
+| `fund_lost_value` | nullable, decimal, dinars: the fund lines' part of `lost_value` |
 | `reason` | string(500), required |
 | `returned_at` | timestamp |
 | `recorded_by` | FK users, nullOnDelete |
@@ -330,7 +373,8 @@ column takes the two new values.
 `returnables` answers the sheet in one call: `refund_cap`, `currency`, `remaining` (the order's
 figure before any new return, null on an order that does not count), and per warehouse that
 still holds this order's layers, per line: `returnable_quantity`, `unit_price`, `unit_cost_share`,
-`is_funded`. The sheet switches warehouse locally.
+`is_funded` (an older investor deal funds it, so it cannot be returned) and `is_fund_line` (the
+fund bought it: returnable, and the refund goes to the fund). The sheet switches warehouse locally.
 
 Create body:
 
@@ -340,6 +384,7 @@ Create body:
   "lines": [{ "purchase_order_item_id": 41, "quantity": "20" }],
   "refund_mode": "item_price",
   "amount": null,
+  "loss_borne_by": "fund",
   "reason": "Wrong print colour",
   "returned_at": "2026-12-18",
   "client_token": "…",
@@ -347,7 +392,8 @@ Create body:
 }
 ```
 
-`cash_refund` is optional: §6, "Refund in the same step".
+`cash_refund` is optional: §6, "Refund in the same step". `loss_borne_by` is optional and defaults
+to `fund`: §8.1.
 
 Read side:
 
@@ -382,7 +428,9 @@ returnable and the `purchase_orders.return` permission. It opens a sheet:
                                    [تأكيد الإرجاع]
 ```
 
-- Funded lines are shown greyed with the reason, not hidden.
+- Lines of an older investor deal are shown greyed with the reason, not hidden.
+- Lines the fund bought can be picked and say so. When returning them loses money, the sheet asks
+  who takes the loss: «الصندوق» (chosen at first) or «الشركة».
 - After saving, if the order was paid, the payments section shows «للاسترداد ٢٠٠ د.ل» with
   «تسجيل استرداد» (drawer picker in the order's currency, amount pre-filled with the amount due).
 
@@ -390,8 +438,8 @@ returnable and the `purchase_orders.return` permission. It opens a sheet:
 
 ## 12. Out of scope for version 1 (backlog)
 
-- **Returning funded lines, with the money going back to the fund or the investor deal.** The
-  owner wants it; v1 refuses those lines.
+- **Returning lines funded by an older investor deal.** Fund lines are done (§8.1).
+- Paying the fund its part when the vendor refunds an extra cost.
 - Keeping a returned amount as credit toward the vendor's next order.
 - A «خسارة المرتجعات» line in the P&L losses section.
 - Returns on orders that predate the treasury.

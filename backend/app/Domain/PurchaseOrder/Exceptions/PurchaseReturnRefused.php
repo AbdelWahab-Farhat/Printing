@@ -31,9 +31,10 @@ final class PurchaseReturnRefused extends DomainException
         return new self("البند {$id} ليس من هذا الأمر", 'lines');
     }
 
+    /** An older investor deal's goods. The fund's own can go back. */
     public static function lineFunded(string $item): self
     {
-        return new self("«{$item}» ممول من مستثمر أو صندوق — لا يُرجَع", 'lines');
+        return new self("«{$item}» ممول من صفقة مستثمر — لا يُرجَع", 'lines');
     }
 
     public static function moreThanOnShelf(string $item, string $left): self
@@ -67,6 +68,12 @@ final class PurchaseReturnRefused extends DomainException
     public static function refundDependsOnIt(string $refunded): self
     {
         return new self("سُجّل استرداد نقدي بمبلغ {$refunded} على هذا الأمر — تراجع عنه أولاً", 'return');
+    }
+
+    /** The returned units would come back at a cost they never carried. */
+    public static function expenseLandedSince(): self
+    {
+        return new self('سُجّل مصروف على بضاعة هذا الأمر بعد المرتجع — تراجع عن المصروف أولاً', 'return');
     }
 
     /**

@@ -77,6 +77,34 @@ void main() {
       expect((captured.data as Map)['amount'], '12.50');
     });
 
+    test('createReturn sends loss_borne_by only when set', () async {
+      // Act — a return with none of the fund's goods
+      await repository.createReturn(
+        7,
+        warehouseId: 3,
+        lines: const [ReturnedLine(purchaseOrderItemId: 41, quantity: '20')],
+        refundMode: 'item_price',
+        reason: 'لون خطأ',
+        clientToken: 'tok-6',
+      );
+      final without = captured.data as Map;
+
+      // Act — the company takes the loss on the fund's, all the way from the use case
+      await ReturnToVendor(repository)(
+        7,
+        warehouseId: 3,
+        quantities: const {41: '20'},
+        refundMode: 'item_price',
+        reason: 'لون خطأ',
+        clientToken: 'tok-7',
+        lossBorneBy: 'company',
+      );
+
+      // Assert
+      expect(without.containsKey('loss_borne_by'), isFalse);
+      expect((captured.data as Map)['loss_borne_by'], 'company');
+    });
+
     test('createReturn sends cash_refund only when set', () async {
       // Act — later
       await repository.createReturn(
@@ -215,6 +243,9 @@ void main() {
               'refund_amount': '40.00',
               'stock_value': '38.00',
               'lost_value': '2.00',
+              'fund_lost_value': '1.50',
+              'loss_borne_by': 'company',
+              'loss_borne_by_label': 'الشركة',
               'rate': null,
               'reason': 'لون خطأ',
               'returned_at': '2026-12-18T10:00:00+02:00',
@@ -246,6 +277,8 @@ void main() {
         expect(order.returns.single.id, 9);
         expect(order.returns.single.refundAmount, '40.00');
         expect(order.returns.single.lostValue, '2.00');
+        expect(order.returns.single.fundLostValue, '1.50');
+        expect(order.returns.single.lossBorneByLabel, 'الشركة');
         expect(order.returns.single.items.single.quantity, '20.000');
         expect(order.returns.single.warehouse?.name, 'الرئيسي');
       },
@@ -292,6 +325,24 @@ void main() {
       expect(line.returnableQuantity, '20.000');
       expect(line.unitCostShare, '1.90000000');
       expect(line.isFunded, isTrue);
+    });
+
+    test('ReturnableLine reads is_fund_line, and false when absent', () {
+      // Arrange
+      const json = <String, dynamic>{
+        'purchase_order_item_id': 41,
+        'stock_item_id': 5,
+        'returnable_quantity': '20.000',
+        'unit_price': '2.0000',
+        'unit_cost_share': '0.00000000',
+      };
+
+      // Act and assert
+      expect(
+        ReturnableLine.fromJson(const {...json, 'is_fund_line': true}).isFundLine,
+        isTrue,
+      );
+      expect(ReturnableLine.fromJson(json).isFundLine, isFalse);
     });
 
     test('PurchaseOrderReturnables reads remaining, and null when absent', () {

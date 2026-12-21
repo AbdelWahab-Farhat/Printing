@@ -6,6 +6,7 @@ namespace App\Application\Api\V1\Requests\PurchaseOrder;
 
 use App\Domain\Identity\Enums\PermissionName;
 use App\Domain\Order\Enums\PaymentMethod;
+use App\Domain\PurchaseOrder\Enums\ReturnLossBearer;
 use App\Domain\PurchaseOrder\Enums\ReturnRefundMode;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -35,6 +36,8 @@ class CreatePurchaseReturnRequest extends FormRequest
             'lines.*.quantity' => ['required', 'numeric', 'decimal:0,3', 'min:0', 'max:1000000000'],
             'refund_mode' => ['required', Rule::enum(ReturnRefundMode::class)],
             'amount' => ['nullable', 'required_if:refund_mode,custom', 'numeric', 'decimal:0,2', 'min:0.01', 'max:1000000000'],
+            // Who takes the loss on the fund's goods. Absent: the fund.
+            'loss_borne_by' => ['nullable', Rule::enum(ReturnLossBearer::class)],
             'reason' => ['required', 'string', 'min:3', 'max:500'],
             'returned_at' => ['nullable', 'date', 'before_or_equal:today'],
             'client_token' => ['nullable', 'string', 'max:64'],
@@ -71,6 +74,7 @@ class CreatePurchaseReturnRequest extends FormRequest
             'amount.required_if' => 'المبلغ مطلوب',
             'amount.numeric' => 'المبلغ غير صحيح',
             'amount.min' => 'المبلغ يجب أن يكون أكبر من صفر',
+            'loss_borne_by.enum' => 'الخسارة على الصندوق أو على الشركة فقط',
             'reason.required' => 'سبب الإرجاع مطلوب',
             'reason.min' => 'سبب الإرجاع قصير جداً',
             'reason.max' => 'سبب الإرجاع طويل جداً',
@@ -96,6 +100,7 @@ class CreatePurchaseReturnRequest extends FormRequest
             'lines' => 'البنود',
             'refund_mode' => 'طريقة الاحتساب',
             'amount' => 'المبلغ',
+            'loss_borne_by' => 'من يتحمّل الخسارة',
             'reason' => 'سبب الإرجاع',
             'returned_at' => 'تاريخ الإرجاع',
         ];

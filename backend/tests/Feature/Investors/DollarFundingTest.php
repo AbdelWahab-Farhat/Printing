@@ -17,7 +17,9 @@ use App\Domain\Investor\Actions\DepositToFund;
 use App\Domain\Investor\Actions\OpenInvestmentPeriod;
 use App\Domain\Investor\Actions\RecordWalletEntry;
 use App\Domain\Investor\DTOs\WalletEntryData;
+use App\Domain\Investor\Enums\CashEntryType;
 use App\Domain\Investor\Enums\WalletEntryType;
+use App\Domain\Investor\Models\InvestmentCashEntry;
 use App\Domain\Investor\Models\Investor;
 use App\Domain\Investor\Models\InvestorDeal;
 use App\Domain\Investor\Queries\FundCash;
@@ -226,11 +228,13 @@ class DollarFundingTest extends TestCase
         // Act — another rate typed for the rolls.
         $this->fundBuys($order, $rolls, ['rate' => '9'])->assertOk();
 
-        // Assert — $200 at 7, not 9. (What the second purchase takes from the fund's cash is not
-        // asked here: `RecordCashEntry` keys a purchase by its order, so a second purchase on the
-        // same order writes none — dinars or dollars alike, and not this feature's to change.)
+        // Assert — $200 at 7, not 9, and each purchase left the fund's cash.
         $this->assertSame('7.0000', (string) $order->refresh()->funding_rate);
         $this->assertSame('1400.00', (string) $order->items()->where('stock_item_id', $rolls->id)->value('funded_cost'));
+        $this->assertSame(
+            ['7000.00', '1400.00'],
+            InvestmentCashEntry::query()->where('type', CashEntryType::Purchase)->orderBy('id')->pluck('amount')->all(),
+        );
     }
 
     // ── arrival ─────────────────────────────────────────────────────────────────────────

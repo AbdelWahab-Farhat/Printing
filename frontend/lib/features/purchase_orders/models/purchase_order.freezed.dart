@@ -1521,7 +1521,8 @@ mixin _$PurchaseOrderReturn {
  int get id; ArrivalRef? get warehouse;/// `item_price`, `with_cost_share` or `custom`.
 @JsonKey(name: 'refund_mode') String get refundMode;@JsonKey(name: 'refund_mode_label') String? get refundModeLabel;/// In the order's currency.
 @JsonKey(name: 'refund_amount') String get refundAmount;/// Dinars: what left the shelf at layer cost, and what the return lost against it.
-@JsonKey(name: 'stock_value') String get stockValue;@JsonKey(name: 'lost_value') String get lostValue; String? get rate; String get reason;@JsonKey(name: 'returned_at') DateTime? get returnedAt;@JsonKey(name: 'recorded_by_name') String? get recordedByName;@JsonKey(name: 'is_reversed') bool get isReversed;@JsonKey(name: 'reversal_reason') String? get reversalReason; List<PurchaseOrderReturnLine> get items;
+@JsonKey(name: 'stock_value') String get stockValue;@JsonKey(name: 'lost_value') String get lostValue;/// The part of it on the fund's goods, and who took it; null when the return held none.
+@JsonKey(name: 'fund_lost_value') String? get fundLostValue;@JsonKey(name: 'loss_borne_by_label') String? get lossBorneByLabel; String? get rate; String get reason;@JsonKey(name: 'returned_at') DateTime? get returnedAt;@JsonKey(name: 'recorded_by_name') String? get recordedByName;@JsonKey(name: 'is_reversed') bool get isReversed;@JsonKey(name: 'reversal_reason') String? get reversalReason; List<PurchaseOrderReturnLine> get items;
 /// Create a copy of PurchaseOrderReturn
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1535,20 +1536,20 @@ $PurchaseOrderReturnCopyWith<PurchaseOrderReturn> get copyWith => _$PurchaseOrde
 @override
 bool operator ==(Object other) {
   final _this = this as PurchaseOrderReturn;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PurchaseOrderReturn&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.warehouse, _this.warehouse) || other.warehouse == _this.warehouse)&&(identical(other.refundMode, _this.refundMode) || other.refundMode == _this.refundMode)&&(identical(other.refundModeLabel, _this.refundModeLabel) || other.refundModeLabel == _this.refundModeLabel)&&(identical(other.refundAmount, _this.refundAmount) || other.refundAmount == _this.refundAmount)&&(identical(other.stockValue, _this.stockValue) || other.stockValue == _this.stockValue)&&(identical(other.lostValue, _this.lostValue) || other.lostValue == _this.lostValue)&&(identical(other.rate, _this.rate) || other.rate == _this.rate)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&(identical(other.returnedAt, _this.returnedAt) || other.returnedAt == _this.returnedAt)&&(identical(other.recordedByName, _this.recordedByName) || other.recordedByName == _this.recordedByName)&&(identical(other.isReversed, _this.isReversed) || other.isReversed == _this.isReversed)&&(identical(other.reversalReason, _this.reversalReason) || other.reversalReason == _this.reversalReason)&&const DeepCollectionEquality().equals(other.items, _this.items));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PurchaseOrderReturn&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.warehouse, _this.warehouse) || other.warehouse == _this.warehouse)&&(identical(other.refundMode, _this.refundMode) || other.refundMode == _this.refundMode)&&(identical(other.refundModeLabel, _this.refundModeLabel) || other.refundModeLabel == _this.refundModeLabel)&&(identical(other.refundAmount, _this.refundAmount) || other.refundAmount == _this.refundAmount)&&(identical(other.stockValue, _this.stockValue) || other.stockValue == _this.stockValue)&&(identical(other.lostValue, _this.lostValue) || other.lostValue == _this.lostValue)&&(identical(other.fundLostValue, _this.fundLostValue) || other.fundLostValue == _this.fundLostValue)&&(identical(other.lossBorneByLabel, _this.lossBorneByLabel) || other.lossBorneByLabel == _this.lossBorneByLabel)&&(identical(other.rate, _this.rate) || other.rate == _this.rate)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&(identical(other.returnedAt, _this.returnedAt) || other.returnedAt == _this.returnedAt)&&(identical(other.recordedByName, _this.recordedByName) || other.recordedByName == _this.recordedByName)&&(identical(other.isReversed, _this.isReversed) || other.isReversed == _this.isReversed)&&(identical(other.reversalReason, _this.reversalReason) || other.reversalReason == _this.reversalReason)&&const DeepCollectionEquality().equals(other.items, _this.items));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PurchaseOrderReturn;
-  return Object.hash(runtimeType,_this.id,_this.warehouse,_this.refundMode,_this.refundModeLabel,_this.refundAmount,_this.stockValue,_this.lostValue,_this.rate,_this.reason,_this.returnedAt,_this.recordedByName,_this.isReversed,_this.reversalReason,const DeepCollectionEquality().hash(_this.items));
+  return Object.hash(runtimeType,_this.id,_this.warehouse,_this.refundMode,_this.refundModeLabel,_this.refundAmount,_this.stockValue,_this.lostValue,_this.fundLostValue,_this.lossBorneByLabel,_this.rate,_this.reason,_this.returnedAt,_this.recordedByName,_this.isReversed,_this.reversalReason,const DeepCollectionEquality().hash(_this.items));
 }
 
 @override
 String toString() {
   final _this = this as PurchaseOrderReturn;
-  return 'PurchaseOrderReturn(id: ${_this.id}, warehouse: ${_this.warehouse}, refundMode: ${_this.refundMode}, refundModeLabel: ${_this.refundModeLabel}, refundAmount: ${_this.refundAmount}, stockValue: ${_this.stockValue}, lostValue: ${_this.lostValue}, rate: ${_this.rate}, reason: ${_this.reason}, returnedAt: ${_this.returnedAt}, recordedByName: ${_this.recordedByName}, isReversed: ${_this.isReversed}, reversalReason: ${_this.reversalReason}, items: ${_this.items})';
+  return 'PurchaseOrderReturn(id: ${_this.id}, warehouse: ${_this.warehouse}, refundMode: ${_this.refundMode}, refundModeLabel: ${_this.refundModeLabel}, refundAmount: ${_this.refundAmount}, stockValue: ${_this.stockValue}, lostValue: ${_this.lostValue}, fundLostValue: ${_this.fundLostValue}, lossBorneByLabel: ${_this.lossBorneByLabel}, rate: ${_this.rate}, reason: ${_this.reason}, returnedAt: ${_this.returnedAt}, recordedByName: ${_this.recordedByName}, isReversed: ${_this.isReversed}, reversalReason: ${_this.reversalReason}, items: ${_this.items})';
 }
 
 
@@ -1559,7 +1560,7 @@ abstract mixin class $PurchaseOrderReturnCopyWith<$Res>  {
   factory $PurchaseOrderReturnCopyWith(PurchaseOrderReturn value, $Res Function(PurchaseOrderReturn) _then) = _$PurchaseOrderReturnCopyWithImpl;
 @useResult
 $Res call({
- int id, ArrivalRef? warehouse,@JsonKey(name: 'refund_mode') String refundMode,@JsonKey(name: 'refund_mode_label') String? refundModeLabel,@JsonKey(name: 'refund_amount') String refundAmount,@JsonKey(name: 'stock_value') String stockValue,@JsonKey(name: 'lost_value') String lostValue, String? rate, String reason,@JsonKey(name: 'returned_at') DateTime? returnedAt,@JsonKey(name: 'recorded_by_name') String? recordedByName,@JsonKey(name: 'is_reversed') bool isReversed,@JsonKey(name: 'reversal_reason') String? reversalReason, List<PurchaseOrderReturnLine> items
+ int id, ArrivalRef? warehouse,@JsonKey(name: 'refund_mode') String refundMode,@JsonKey(name: 'refund_mode_label') String? refundModeLabel,@JsonKey(name: 'refund_amount') String refundAmount,@JsonKey(name: 'stock_value') String stockValue,@JsonKey(name: 'lost_value') String lostValue,@JsonKey(name: 'fund_lost_value') String? fundLostValue,@JsonKey(name: 'loss_borne_by_label') String? lossBorneByLabel, String? rate, String reason,@JsonKey(name: 'returned_at') DateTime? returnedAt,@JsonKey(name: 'recorded_by_name') String? recordedByName,@JsonKey(name: 'is_reversed') bool isReversed,@JsonKey(name: 'reversal_reason') String? reversalReason, List<PurchaseOrderReturnLine> items
 });
 
 
@@ -1576,7 +1577,7 @@ class _$PurchaseOrderReturnCopyWithImpl<$Res>
 
 /// Create a copy of PurchaseOrderReturn
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? warehouse = freezed,Object? refundMode = null,Object? refundModeLabel = freezed,Object? refundAmount = null,Object? stockValue = null,Object? lostValue = null,Object? rate = freezed,Object? reason = null,Object? returnedAt = freezed,Object? recordedByName = freezed,Object? isReversed = null,Object? reversalReason = freezed,Object? items = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? warehouse = freezed,Object? refundMode = null,Object? refundModeLabel = freezed,Object? refundAmount = null,Object? stockValue = null,Object? lostValue = null,Object? fundLostValue = freezed,Object? lossBorneByLabel = freezed,Object? rate = freezed,Object? reason = null,Object? returnedAt = freezed,Object? recordedByName = freezed,Object? isReversed = null,Object? reversalReason = freezed,Object? items = null,}) {
   return _then(PurchaseOrderReturn(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,warehouse: freezed == warehouse ? _self.warehouse : warehouse // ignore: cast_nullable_to_non_nullable
@@ -1585,7 +1586,9 @@ as String,refundModeLabel: freezed == refundModeLabel ? _self.refundModeLabel : 
 as String?,refundAmount: null == refundAmount ? _self.refundAmount : refundAmount // ignore: cast_nullable_to_non_nullable
 as String,stockValue: null == stockValue ? _self.stockValue : stockValue // ignore: cast_nullable_to_non_nullable
 as String,lostValue: null == lostValue ? _self.lostValue : lostValue // ignore: cast_nullable_to_non_nullable
-as String,rate: freezed == rate ? _self.rate : rate // ignore: cast_nullable_to_non_nullable
+as String,fundLostValue: freezed == fundLostValue ? _self.fundLostValue : fundLostValue // ignore: cast_nullable_to_non_nullable
+as String?,lossBorneByLabel: freezed == lossBorneByLabel ? _self.lossBorneByLabel : lossBorneByLabel // ignore: cast_nullable_to_non_nullable
+as String?,rate: freezed == rate ? _self.rate : rate // ignore: cast_nullable_to_non_nullable
 as String?,reason: null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
 as String,returnedAt: freezed == returnedAt ? _self.returnedAt : returnedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,recordedByName: freezed == recordedByName ? _self.recordedByName : recordedByName // ignore: cast_nullable_to_non_nullable
@@ -1689,10 +1692,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  ArrivalRef? warehouse, @JsonKey(name: 'refund_mode')  String refundMode, @JsonKey(name: 'refund_mode_label')  String? refundModeLabel, @JsonKey(name: 'refund_amount')  String refundAmount, @JsonKey(name: 'stock_value')  String stockValue, @JsonKey(name: 'lost_value')  String lostValue,  String? rate,  String reason, @JsonKey(name: 'returned_at')  DateTime? returnedAt, @JsonKey(name: 'recorded_by_name')  String? recordedByName, @JsonKey(name: 'is_reversed')  bool isReversed, @JsonKey(name: 'reversal_reason')  String? reversalReason,  List<PurchaseOrderReturnLine> items)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  ArrivalRef? warehouse, @JsonKey(name: 'refund_mode')  String refundMode, @JsonKey(name: 'refund_mode_label')  String? refundModeLabel, @JsonKey(name: 'refund_amount')  String refundAmount, @JsonKey(name: 'stock_value')  String stockValue, @JsonKey(name: 'lost_value')  String lostValue, @JsonKey(name: 'fund_lost_value')  String? fundLostValue, @JsonKey(name: 'loss_borne_by_label')  String? lossBorneByLabel,  String? rate,  String reason, @JsonKey(name: 'returned_at')  DateTime? returnedAt, @JsonKey(name: 'recorded_by_name')  String? recordedByName, @JsonKey(name: 'is_reversed')  bool isReversed, @JsonKey(name: 'reversal_reason')  String? reversalReason,  List<PurchaseOrderReturnLine> items)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PurchaseOrderReturn() when $default != null:
-return $default(_that.id,_that.warehouse,_that.refundMode,_that.refundModeLabel,_that.refundAmount,_that.stockValue,_that.lostValue,_that.rate,_that.reason,_that.returnedAt,_that.recordedByName,_that.isReversed,_that.reversalReason,_that.items);case _:
+return $default(_that.id,_that.warehouse,_that.refundMode,_that.refundModeLabel,_that.refundAmount,_that.stockValue,_that.lostValue,_that.fundLostValue,_that.lossBorneByLabel,_that.rate,_that.reason,_that.returnedAt,_that.recordedByName,_that.isReversed,_that.reversalReason,_that.items);case _:
   return orElse();
 
 }
@@ -1710,10 +1713,10 @@ return $default(_that.id,_that.warehouse,_that.refundMode,_that.refundModeLabel,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  ArrivalRef? warehouse, @JsonKey(name: 'refund_mode')  String refundMode, @JsonKey(name: 'refund_mode_label')  String? refundModeLabel, @JsonKey(name: 'refund_amount')  String refundAmount, @JsonKey(name: 'stock_value')  String stockValue, @JsonKey(name: 'lost_value')  String lostValue,  String? rate,  String reason, @JsonKey(name: 'returned_at')  DateTime? returnedAt, @JsonKey(name: 'recorded_by_name')  String? recordedByName, @JsonKey(name: 'is_reversed')  bool isReversed, @JsonKey(name: 'reversal_reason')  String? reversalReason,  List<PurchaseOrderReturnLine> items)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  ArrivalRef? warehouse, @JsonKey(name: 'refund_mode')  String refundMode, @JsonKey(name: 'refund_mode_label')  String? refundModeLabel, @JsonKey(name: 'refund_amount')  String refundAmount, @JsonKey(name: 'stock_value')  String stockValue, @JsonKey(name: 'lost_value')  String lostValue, @JsonKey(name: 'fund_lost_value')  String? fundLostValue, @JsonKey(name: 'loss_borne_by_label')  String? lossBorneByLabel,  String? rate,  String reason, @JsonKey(name: 'returned_at')  DateTime? returnedAt, @JsonKey(name: 'recorded_by_name')  String? recordedByName, @JsonKey(name: 'is_reversed')  bool isReversed, @JsonKey(name: 'reversal_reason')  String? reversalReason,  List<PurchaseOrderReturnLine> items)  $default,) {final _that = this;
 switch (_that) {
 case _PurchaseOrderReturn():
-return $default(_that.id,_that.warehouse,_that.refundMode,_that.refundModeLabel,_that.refundAmount,_that.stockValue,_that.lostValue,_that.rate,_that.reason,_that.returnedAt,_that.recordedByName,_that.isReversed,_that.reversalReason,_that.items);case _:
+return $default(_that.id,_that.warehouse,_that.refundMode,_that.refundModeLabel,_that.refundAmount,_that.stockValue,_that.lostValue,_that.fundLostValue,_that.lossBorneByLabel,_that.rate,_that.reason,_that.returnedAt,_that.recordedByName,_that.isReversed,_that.reversalReason,_that.items);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1730,10 +1733,10 @@ return $default(_that.id,_that.warehouse,_that.refundMode,_that.refundModeLabel,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  ArrivalRef? warehouse, @JsonKey(name: 'refund_mode')  String refundMode, @JsonKey(name: 'refund_mode_label')  String? refundModeLabel, @JsonKey(name: 'refund_amount')  String refundAmount, @JsonKey(name: 'stock_value')  String stockValue, @JsonKey(name: 'lost_value')  String lostValue,  String? rate,  String reason, @JsonKey(name: 'returned_at')  DateTime? returnedAt, @JsonKey(name: 'recorded_by_name')  String? recordedByName, @JsonKey(name: 'is_reversed')  bool isReversed, @JsonKey(name: 'reversal_reason')  String? reversalReason,  List<PurchaseOrderReturnLine> items)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  ArrivalRef? warehouse, @JsonKey(name: 'refund_mode')  String refundMode, @JsonKey(name: 'refund_mode_label')  String? refundModeLabel, @JsonKey(name: 'refund_amount')  String refundAmount, @JsonKey(name: 'stock_value')  String stockValue, @JsonKey(name: 'lost_value')  String lostValue, @JsonKey(name: 'fund_lost_value')  String? fundLostValue, @JsonKey(name: 'loss_borne_by_label')  String? lossBorneByLabel,  String? rate,  String reason, @JsonKey(name: 'returned_at')  DateTime? returnedAt, @JsonKey(name: 'recorded_by_name')  String? recordedByName, @JsonKey(name: 'is_reversed')  bool isReversed, @JsonKey(name: 'reversal_reason')  String? reversalReason,  List<PurchaseOrderReturnLine> items)?  $default,) {final _that = this;
 switch (_that) {
 case _PurchaseOrderReturn() when $default != null:
-return $default(_that.id,_that.warehouse,_that.refundMode,_that.refundModeLabel,_that.refundAmount,_that.stockValue,_that.lostValue,_that.rate,_that.reason,_that.returnedAt,_that.recordedByName,_that.isReversed,_that.reversalReason,_that.items);case _:
+return $default(_that.id,_that.warehouse,_that.refundMode,_that.refundModeLabel,_that.refundAmount,_that.stockValue,_that.lostValue,_that.fundLostValue,_that.lossBorneByLabel,_that.rate,_that.reason,_that.returnedAt,_that.recordedByName,_that.isReversed,_that.reversalReason,_that.items);case _:
   return null;
 
 }
@@ -1745,7 +1748,7 @@ return $default(_that.id,_that.warehouse,_that.refundMode,_that.refundModeLabel,
 @JsonSerializable()
 
 class _PurchaseOrderReturn extends PurchaseOrderReturn {
-  const _PurchaseOrderReturn({required this.id, this.warehouse, @JsonKey(name: 'refund_mode') required this.refundMode, @JsonKey(name: 'refund_mode_label') this.refundModeLabel, @JsonKey(name: 'refund_amount') required this.refundAmount, @JsonKey(name: 'stock_value') this.stockValue = '0.00', @JsonKey(name: 'lost_value') this.lostValue = '0.00', this.rate, required this.reason, @JsonKey(name: 'returned_at') this.returnedAt, @JsonKey(name: 'recorded_by_name') this.recordedByName, @JsonKey(name: 'is_reversed') this.isReversed = false, @JsonKey(name: 'reversal_reason') this.reversalReason,  List<PurchaseOrderReturnLine> items = const <PurchaseOrderReturnLine>[]}): _items = items,super._();
+  const _PurchaseOrderReturn({required this.id, this.warehouse, @JsonKey(name: 'refund_mode') required this.refundMode, @JsonKey(name: 'refund_mode_label') this.refundModeLabel, @JsonKey(name: 'refund_amount') required this.refundAmount, @JsonKey(name: 'stock_value') this.stockValue = '0.00', @JsonKey(name: 'lost_value') this.lostValue = '0.00', @JsonKey(name: 'fund_lost_value') this.fundLostValue, @JsonKey(name: 'loss_borne_by_label') this.lossBorneByLabel, this.rate, required this.reason, @JsonKey(name: 'returned_at') this.returnedAt, @JsonKey(name: 'recorded_by_name') this.recordedByName, @JsonKey(name: 'is_reversed') this.isReversed = false, @JsonKey(name: 'reversal_reason') this.reversalReason,  List<PurchaseOrderReturnLine> items = const <PurchaseOrderReturnLine>[]}): _items = items,super._();
   factory _PurchaseOrderReturn.fromJson(Map<String, dynamic> json) => _$PurchaseOrderReturnFromJson(json);
 
 @override final  int id;
@@ -1758,6 +1761,9 @@ class _PurchaseOrderReturn extends PurchaseOrderReturn {
 /// Dinars: what left the shelf at layer cost, and what the return lost against it.
 @override@JsonKey(name: 'stock_value') final  String stockValue;
 @override@JsonKey(name: 'lost_value') final  String lostValue;
+/// The part of it on the fund's goods, and who took it; null when the return held none.
+@override@JsonKey(name: 'fund_lost_value') final  String? fundLostValue;
+@override@JsonKey(name: 'loss_borne_by_label') final  String? lossBorneByLabel;
 @override final  String? rate;
 @override final  String reason;
 @override@JsonKey(name: 'returned_at') final  DateTime? returnedAt;
@@ -1785,18 +1791,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PurchaseOrderReturn&&(identical(other.id, id) || other.id == id)&&(identical(other.warehouse, warehouse) || other.warehouse == warehouse)&&(identical(other.refundMode, refundMode) || other.refundMode == refundMode)&&(identical(other.refundModeLabel, refundModeLabel) || other.refundModeLabel == refundModeLabel)&&(identical(other.refundAmount, refundAmount) || other.refundAmount == refundAmount)&&(identical(other.stockValue, stockValue) || other.stockValue == stockValue)&&(identical(other.lostValue, lostValue) || other.lostValue == lostValue)&&(identical(other.rate, rate) || other.rate == rate)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.returnedAt, returnedAt) || other.returnedAt == returnedAt)&&(identical(other.recordedByName, recordedByName) || other.recordedByName == recordedByName)&&(identical(other.isReversed, isReversed) || other.isReversed == isReversed)&&(identical(other.reversalReason, reversalReason) || other.reversalReason == reversalReason)&&const DeepCollectionEquality().equals(other.items, _items));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PurchaseOrderReturn&&(identical(other.id, id) || other.id == id)&&(identical(other.warehouse, warehouse) || other.warehouse == warehouse)&&(identical(other.refundMode, refundMode) || other.refundMode == refundMode)&&(identical(other.refundModeLabel, refundModeLabel) || other.refundModeLabel == refundModeLabel)&&(identical(other.refundAmount, refundAmount) || other.refundAmount == refundAmount)&&(identical(other.stockValue, stockValue) || other.stockValue == stockValue)&&(identical(other.lostValue, lostValue) || other.lostValue == lostValue)&&(identical(other.fundLostValue, fundLostValue) || other.fundLostValue == fundLostValue)&&(identical(other.lossBorneByLabel, lossBorneByLabel) || other.lossBorneByLabel == lossBorneByLabel)&&(identical(other.rate, rate) || other.rate == rate)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.returnedAt, returnedAt) || other.returnedAt == returnedAt)&&(identical(other.recordedByName, recordedByName) || other.recordedByName == recordedByName)&&(identical(other.isReversed, isReversed) || other.isReversed == isReversed)&&(identical(other.reversalReason, reversalReason) || other.reversalReason == reversalReason)&&const DeepCollectionEquality().equals(other.items, _items));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,warehouse,refundMode,refundModeLabel,refundAmount,stockValue,lostValue,rate,reason,returnedAt,recordedByName,isReversed,reversalReason,const DeepCollectionEquality().hash(_items));
+    return Object.hash(runtimeType,id,warehouse,refundMode,refundModeLabel,refundAmount,stockValue,lostValue,fundLostValue,lossBorneByLabel,rate,reason,returnedAt,recordedByName,isReversed,reversalReason,const DeepCollectionEquality().hash(_items));
 }
 
 @override
 String toString() {
-    return 'PurchaseOrderReturn(id: $id, warehouse: $warehouse, refundMode: $refundMode, refundModeLabel: $refundModeLabel, refundAmount: $refundAmount, stockValue: $stockValue, lostValue: $lostValue, rate: $rate, reason: $reason, returnedAt: $returnedAt, recordedByName: $recordedByName, isReversed: $isReversed, reversalReason: $reversalReason, items: $items)';
+    return 'PurchaseOrderReturn(id: $id, warehouse: $warehouse, refundMode: $refundMode, refundModeLabel: $refundModeLabel, refundAmount: $refundAmount, stockValue: $stockValue, lostValue: $lostValue, fundLostValue: $fundLostValue, lossBorneByLabel: $lossBorneByLabel, rate: $rate, reason: $reason, returnedAt: $returnedAt, recordedByName: $recordedByName, isReversed: $isReversed, reversalReason: $reversalReason, items: $items)';
 }
 
 
@@ -1807,7 +1813,7 @@ abstract mixin class _$PurchaseOrderReturnCopyWith<$Res> implements $PurchaseOrd
   factory _$PurchaseOrderReturnCopyWith(_PurchaseOrderReturn value, $Res Function(_PurchaseOrderReturn) _then) = __$PurchaseOrderReturnCopyWithImpl;
 @override @useResult
 $Res call({
- int id, ArrivalRef? warehouse,@JsonKey(name: 'refund_mode') String refundMode,@JsonKey(name: 'refund_mode_label') String? refundModeLabel,@JsonKey(name: 'refund_amount') String refundAmount,@JsonKey(name: 'stock_value') String stockValue,@JsonKey(name: 'lost_value') String lostValue, String? rate, String reason,@JsonKey(name: 'returned_at') DateTime? returnedAt,@JsonKey(name: 'recorded_by_name') String? recordedByName,@JsonKey(name: 'is_reversed') bool isReversed,@JsonKey(name: 'reversal_reason') String? reversalReason, List<PurchaseOrderReturnLine> items
+ int id, ArrivalRef? warehouse,@JsonKey(name: 'refund_mode') String refundMode,@JsonKey(name: 'refund_mode_label') String? refundModeLabel,@JsonKey(name: 'refund_amount') String refundAmount,@JsonKey(name: 'stock_value') String stockValue,@JsonKey(name: 'lost_value') String lostValue,@JsonKey(name: 'fund_lost_value') String? fundLostValue,@JsonKey(name: 'loss_borne_by_label') String? lossBorneByLabel, String? rate, String reason,@JsonKey(name: 'returned_at') DateTime? returnedAt,@JsonKey(name: 'recorded_by_name') String? recordedByName,@JsonKey(name: 'is_reversed') bool isReversed,@JsonKey(name: 'reversal_reason') String? reversalReason, List<PurchaseOrderReturnLine> items
 });
 
 
@@ -1824,7 +1830,7 @@ class __$PurchaseOrderReturnCopyWithImpl<$Res>
 
 /// Create a copy of PurchaseOrderReturn
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? warehouse = freezed,Object? refundMode = null,Object? refundModeLabel = freezed,Object? refundAmount = null,Object? stockValue = null,Object? lostValue = null,Object? rate = freezed,Object? reason = null,Object? returnedAt = freezed,Object? recordedByName = freezed,Object? isReversed = null,Object? reversalReason = freezed,Object? items = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? warehouse = freezed,Object? refundMode = null,Object? refundModeLabel = freezed,Object? refundAmount = null,Object? stockValue = null,Object? lostValue = null,Object? fundLostValue = freezed,Object? lossBorneByLabel = freezed,Object? rate = freezed,Object? reason = null,Object? returnedAt = freezed,Object? recordedByName = freezed,Object? isReversed = null,Object? reversalReason = freezed,Object? items = null,}) {
   return _then(_PurchaseOrderReturn(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,warehouse: freezed == warehouse ? _self.warehouse : warehouse // ignore: cast_nullable_to_non_nullable
@@ -1833,7 +1839,9 @@ as String,refundModeLabel: freezed == refundModeLabel ? _self.refundModeLabel : 
 as String?,refundAmount: null == refundAmount ? _self.refundAmount : refundAmount // ignore: cast_nullable_to_non_nullable
 as String,stockValue: null == stockValue ? _self.stockValue : stockValue // ignore: cast_nullable_to_non_nullable
 as String,lostValue: null == lostValue ? _self.lostValue : lostValue // ignore: cast_nullable_to_non_nullable
-as String,rate: freezed == rate ? _self.rate : rate // ignore: cast_nullable_to_non_nullable
+as String,fundLostValue: freezed == fundLostValue ? _self.fundLostValue : fundLostValue // ignore: cast_nullable_to_non_nullable
+as String?,lossBorneByLabel: freezed == lossBorneByLabel ? _self.lossBorneByLabel : lossBorneByLabel // ignore: cast_nullable_to_non_nullable
+as String?,rate: freezed == rate ? _self.rate : rate // ignore: cast_nullable_to_non_nullable
 as String?,reason: null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
 as String,returnedAt: freezed == returnedAt ? _self.returnedAt : returnedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,recordedByName: freezed == recordedByName ? _self.recordedByName : recordedByName // ignore: cast_nullable_to_non_nullable

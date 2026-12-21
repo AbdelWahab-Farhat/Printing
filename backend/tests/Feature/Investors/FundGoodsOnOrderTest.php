@@ -223,6 +223,23 @@ class FundGoodsOnOrderTest extends TestCase
             ->assertJsonPath('data.valuation.total', '20000.00');
     }
 
+    public function test_a_second_purchase_on_the_same_order_is_paid_for_too(): void
+    {
+        // Arrange — the fund takes the bags today and the rolls of the same order later.
+        $headers = $this->manager();
+        $this->fundHolding('20000.00');
+        [$order, $bags, $rolls] = $this->purchaseOrder();
+
+        // Act
+        $this->fundBuys($headers, $order, $bags);
+        $this->fundBuys($headers, $order, $rolls);
+
+        // Assert — 12,500 and 2,000 both left the cash, so the value did not move.
+        $value = app(FundValuation::class)();
+        $this->assertSame('5500.00', $value['cash']);
+        $this->assertSame('20000.00', $value['total']);
+    }
+
     public function test_a_partner_who_joins_while_the_lorry_is_on_its_way_pays_the_full_price(): void
     {
         // Arrange — العيبُ الذي كشفته بياناتُ المالك التجريبية: داخلٌ يكتتب والبضاعةُ في الطريق
@@ -298,8 +315,8 @@ class FundGoodsOnOrderTest extends TestCase
         // Act
         app(CancelPurchaseOrder::class)($order->refresh());
 
-        // Assert — لا يُعدّ بضاعةً قادمة. وما خرج من الخزينة له لا يعود بالإلغاء وحده — سؤالٌ
-        // مفتوحٌ للمالك، لا يُحسم هنا بأن يُعدَّ ما لن يأتي.
+        // Assert — not goods on their way. What the fund paid went back to its cash instead: see
+        // CancelFundedPurchaseOrderTest.
         $this->assertSame('0.00', $this->onOrder());
     }
 

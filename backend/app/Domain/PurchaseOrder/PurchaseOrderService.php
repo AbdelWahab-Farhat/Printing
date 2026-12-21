@@ -117,9 +117,9 @@ class PurchaseOrderService
         return ($this->sendPurchaseOrder)($order);
     }
 
-    public function cancel(PurchaseOrder $order): PurchaseOrder
+    public function cancel(PurchaseOrder $order, ?int $actorId = null): PurchaseOrder
     {
-        return ($this->cancelPurchaseOrder)($order);
+        return ($this->cancelPurchaseOrder)($order, $actorId);
     }
 
     /**

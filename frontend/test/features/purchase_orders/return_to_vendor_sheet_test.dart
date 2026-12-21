@@ -310,6 +310,106 @@ void main() {
     expect(find.textContaining('ممول — لا يُرجَع'), findsOneWidget);
   });
 
+  group('the fund goods', () {
+    /// Line 41 is the company's, line 43 the fund's.
+    final withFund = returnables.copyWith(
+      warehouses: [
+        returnables.warehouses.single.copyWith(
+          lines: [
+            returnables.warehouses.single.lines.first,
+            returnables.warehouses.single.lines.first.copyWith(
+              purchaseOrderItemId: 43,
+              stockItemId: 7,
+              isFundLine: true,
+            ),
+          ],
+        ),
+      ],
+    );
+    final loss = find.byKey(const Key('return-loss-company'));
+
+    Future<List<ReturnDraft>> openWithFund(WidgetTester tester) async {
+      final sent = <ReturnDraft>[];
+      useTallScreen(tester);
+      await tester.pumpWidget(
+        host(
+          data: withFund,
+          onConfirm: (draft) async {
+            sent.add(draft);
+
+            return null;
+          },
+          onClosed: (_) {},
+        ),
+      );
+      await open(tester);
+
+      return sent;
+    }
+
+    Future<void> confirm(WidgetTester tester) async {
+      await type(tester, 'return-reason', 'لون الطباعة خطأ');
+      await tester.tap(find.byKey(const Key('return-confirm')));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('can go back, and the line says where the money goes', (
+      tester,
+    ) async {
+      // Act
+      await openWithFund(tester);
+
+      // Assert
+      expect(find.byKey(const Key('return-line-43')), findsOneWidget);
+      expect(
+        find.text('بضاعة الصندوق — المبلغ المسترد يدخل نقد الصندوق'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('who takes the loss is asked only once a fund line is typed', (
+      tester,
+    ) async {
+      // Arrange
+      final sent = await openWithFund(tester);
+
+      // Act — the company's own line
+      await type(tester, 'return-line-41', '20');
+
+      // Assert
+      expect(loss, findsNothing);
+      await confirm(tester);
+      expect(sent.single.lossBorneBy, isNull);
+    });
+
+    testWidgets('the loss is on the fund unless changed', (tester) async {
+      // Arrange
+      final sent = await openWithFund(tester);
+
+      // Act
+      await type(tester, 'return-line-43', '20');
+      expect(loss, findsOneWidget);
+      await confirm(tester);
+
+      // Assert
+      expect(sent.single.lossBorneBy, 'fund');
+    });
+
+    testWidgets('the loss can be put on the company', (tester) async {
+      // Arrange
+      final sent = await openWithFund(tester);
+
+      // Act
+      await type(tester, 'return-line-43', '20');
+      await tester.tap(loss);
+      await tester.pump();
+      await confirm(tester);
+
+      // Assert
+      expect(sent.single.lossBorneBy, 'company');
+    });
+  });
+
   testWidgets('an empty reason blocks the confirm', (tester) async {
     // Arrange
     useTallScreen(tester);

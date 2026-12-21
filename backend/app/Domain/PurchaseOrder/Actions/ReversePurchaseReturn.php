@@ -6,6 +6,7 @@ namespace App\Domain\PurchaseOrder\Actions;
 
 use App\Domain\Inventory\DTOs\StockMovementData;
 use App\Domain\Inventory\InventoryService;
+use App\Domain\Investor\InvestorService;
 use App\Domain\PurchaseOrder\Enums\VendorPaymentType;
 use App\Domain\PurchaseOrder\Exceptions\PurchaseReturnRefused;
 use App\Domain\PurchaseOrder\Models\PurchaseOrder;
@@ -27,6 +28,9 @@ use Illuminate\Support\Facades\DB;
  * payment never blocks it; but if the vendor already handed back money that only this return made
  * due, undoing the return would leave that cash with nothing to cover it.
  *
+ * **A return of the fund's goods also gives the fund's money back.** That is refused when the fund
+ * has spent it since, or when a fund expense has raised the cost of those goods after they left.
+ *
  * @throws PurchaseReturnRefused
  */
 final class ReversePurchaseReturn
@@ -35,6 +39,7 @@ final class ReversePurchaseReturn
         private readonly InventoryService $inventory,
         private readonly TreasuryService $treasury,
         private readonly VendorPaymentSummary $summary,
+        private readonly InvestorService $investors,
     ) {}
 
     public function __invoke(PurchaseOrder $order, PurchaseOrderReturn $return, string $reason, int $actorId): PurchaseOrderReturn
@@ -69,6 +74,17 @@ final class ReversePurchaseReturn
                     (int) $locked->getKey(),
                     $actorId,
                 ));
+            }
+
+            // Set on every return that holds the fund's goods.
+            if ($locked->loss_borne_by !== null) {
+                // Asked after the stock moved: those rows' locks are the ones an expense takes
+                // before it lands, so none can slip in between the answer and the write.
+                if ($this->investors->fundExpenseLandedAfterReturn((int) $locked->getKey())) {
+                    throw PurchaseReturnRefused::expenseLandedSince();
+                }
+
+                $this->investors->undoFundVendorReturn((int) $locked->getKey(), $reason, $actorId);
             }
 
             $row = $locked->vendorPayment()->first();

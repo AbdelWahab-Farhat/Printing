@@ -258,6 +258,7 @@ class PurchaseOrderRepositoryImpl implements PurchaseOrderRepository {
     required String reason,
     required String clientToken,
     ReturnCashRefund? cashRefund,
+    String? lossBorneBy,
   }) {
     return safeRequest<PurchaseOrder>(
       () => _dio.post(
@@ -268,6 +269,8 @@ class PurchaseOrderRepositoryImpl implements PurchaseOrderRepository {
           'refund_mode': refundMode,
           // Only a custom refund types an amount; the server reckons the other two itself.
           'amount': ?amount,
+          // Only asked when some of the fund's goods go back.
+          'loss_borne_by': ?lossBorneBy,
           'reason': reason,
           'client_token': clientToken,
           // Absent: the vendor's cash, if any, is recorded later on the payments section.

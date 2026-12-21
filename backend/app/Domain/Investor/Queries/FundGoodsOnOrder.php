@@ -7,6 +7,7 @@ namespace App\Domain\Investor\Queries;
 use App\Domain\Audit\Enums\AuditSubject;
 use App\Domain\Catalog\Enums\PricingUnit;
 use App\Domain\Investor\Actions\PurchaseFromFund;
+use App\Domain\Investor\Actions\ReturnCancelledFundPurchase;
 use App\Domain\Investor\Support\Money;
 use App\Domain\PurchaseOrder\Actions\ReceivePurchaseOrder;
 use App\Domain\PurchaseOrder\Enums\PurchaseOrderStatus;
@@ -48,8 +49,8 @@ use Illuminate\Support\Facades\DB;
  * **وسقوطُه من هنا يُنقص القيمةَ بثمنه** — وهو الصحيح: ما لن يصل خسارةٌ يحملها حمَلةُ الوحدات
  * يومَ يُقفل الأمر. وما يُسمّي الخسارةَ على فترتها بندٌ في `Docs/BACKLOG.md`.
  *
- * **والأمرُ الملغى لا يُعدّ** كذلك: لن يصل منه شيء. وما خرج له من الخزينة لا يعود بالإلغاء وحده —
- * `CancelPurchaseOrder` لا يعرف الصندوق — وهو سؤالٌ للمالك لا يُحسم هنا بعدِّ ما لن يأتي.
+ * **والأمرُ الملغى لا يُعدّ** كذلك: لن يصل منه شيء. وما خرج له من الخزينة
+ * يعود إليها بالإلغاء نفسِه — {@see ReturnCancelledFundPurchase}.
  */
 final class FundGoodsOnOrder
 {

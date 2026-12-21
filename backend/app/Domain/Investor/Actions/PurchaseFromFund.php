@@ -8,6 +8,7 @@ use App\Domain\Audit\Enums\AuditSubject;
 use App\Domain\Investor\Enums\CashEntryType;
 use App\Domain\Investor\Exceptions\FundHasNotGotTheCash;
 use App\Domain\Investor\Exceptions\PurchaseOrderCannotBeFunded;
+use App\Domain\Investor\Models\InvestmentCashEntry;
 use App\Domain\Investor\Models\InvestorDeal;
 use App\Domain\Investor\Models\InvestorDealSupply;
 use App\Domain\Investor\Queries\FundCash;
@@ -119,6 +120,7 @@ final class PurchaseFromFund
                 sourceType: AuditSubject::PurchaseOrder->value,
                 sourceId: $purchaseOrderId,
                 actorId: $actorId,
+                sourceSequence: $this->nextSequence($purchaseOrderId),
             );
 
             // A dollar order: the rate the fund paid at, and each line's dinars at it — what its
@@ -132,6 +134,19 @@ final class PurchaseFromFund
 
             return $deal->load('items.stockItem');
         });
+    }
+
+    /**
+     * Its own sequence for each purchase on the order: the fund may take one line today and another
+     * tomorrow, and `RecordCashEntry` writes nothing for a key it already holds. A repeated request
+     * never gets here, because its lines are already claimed.
+     */
+    private function nextSequence(int $purchaseOrderId): int
+    {
+        return 1 + (int) InvestmentCashEntry::query()
+            ->where('source_type', AuditSubject::PurchaseOrder->value)
+            ->where('source_id', $purchaseOrderId)
+            ->max('source_sequence');
     }
 
     /**

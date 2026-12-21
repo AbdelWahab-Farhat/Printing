@@ -8,10 +8,12 @@ use App\Domain\Identity\Models\User;
 use App\Domain\Inventory\DTOs\StockMovementData;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\Models\StockBatchConsumption;
+use App\Domain\Investor\InvestorService;
 use App\Domain\PurchaseOrder\DTOs\CreatePurchaseReturnData;
 use App\Domain\PurchaseOrder\DTOs\ReturnCashRefund;
 use App\Domain\PurchaseOrder\DTOs\VendorPaymentData;
 use App\Domain\PurchaseOrder\Enums\PurchaseOrderStatus;
+use App\Domain\PurchaseOrder\Enums\ReturnLossBearer;
 use App\Domain\PurchaseOrder\Enums\ReturnRefundMode;
 use App\Domain\PurchaseOrder\Enums\VendorPaymentType;
 use App\Domain\PurchaseOrder\Exceptions\PurchaseReturnRefused;
@@ -48,6 +50,10 @@ use Illuminate\Support\Facades\DB;
  * comes into the named drawer as a `refund` row in the same transaction, so a refused refund
  * leaves no return behind.
  *
+ * **The fund's lines pay the fund.** Their part of the refund goes back into the fund's cash in the
+ * same transaction, at the rate the fund bought at; and when the request puts the loss on the
+ * company, so does what the refund fell short of their cost.
+ *
  * @throws PurchaseReturnRefused
  */
 final class CreatePurchaseReturn
@@ -59,6 +65,7 @@ final class CreatePurchaseReturn
         private readonly PostVendorPaymentToPayable $postToPayable,
         private readonly VendorPaymentSummary $summary,
         private readonly RecordVendorPayment $recordPayment,
+        private readonly InvestorService $investors,
     ) {}
 
     public function __invoke(PurchaseOrder $order, CreatePurchaseReturnData $data): PurchaseOrderReturn
@@ -109,6 +116,8 @@ final class CreatePurchaseReturn
             $return->save();
 
             $stockValue = '0';
+            $fundStockValue = '0';
+            $fundRefund = '0';
 
             foreach ($parts as $itemId => $part) {
                 $movement = $this->inventory->recordMovement(StockMovementData::purchaseReturn(
@@ -138,16 +147,30 @@ final class CreatePurchaseReturn
                 $line->save();
 
                 $stockValue = bcadd($stockValue, $lineValue, 2);
+
+                if ($part['is_fund_line']) {
+                    $fundStockValue = bcadd($fundStockValue, $lineValue, 2);
+                    $fundRefund = bcadd($fundRefund, $refunds[$itemId], 2);
+                }
             }
 
-            // The refund is in the order's currency; what the shelf lost is in dinars.
-            $refundInDinars = $locked->isDollar()
-                ? Money::round(bcmul((string) $return->refund_amount, (string) $locked->arrival_rate, 8))
-                : (string) $return->refund_amount;
+            $hasFundLines = in_array(true, array_column($parts, 'is_fund_line'), true);
+
+            // The refund is in the order's currency; what the shelf lost is in dinars. The fund's
+            // goods opened at the rate it bought at, the company's at the arrival's.
+            $companyRefund = bcsub((string) $return->refund_amount, $fundRefund, 2);
+            $fundRefund = $this->inDinars($locked, $fundRefund, $locked->funding_rate ?? $locked->arrival_rate);
+            $refundInDinars = bcadd($this->inDinars($locked, $companyRefund, $locked->arrival_rate), $fundRefund, 2);
 
             $return->stock_value = $stockValue;
             $return->lost_value = bcsub($stockValue, $refundInDinars, 2);
+            $return->loss_borne_by = $hasFundLines ? $data->lossBorneBy : null;
+            $return->fund_lost_value = $hasFundLines ? bcsub($fundStockValue, $fundRefund, 2) : null;
             $return->save();
+
+            if ($hasFundLines) {
+                $this->payTheFund($return, $fundStockValue, $fundRefund, $data);
+            }
 
             if (bccomp((string) $return->refund_amount, '0', 2) > 0) {
                 $this->lowerTheDebt($locked, $vendor, $return, $data);
@@ -161,6 +184,34 @@ final class CreatePurchaseReturn
         });
     }
 
+    private function inDinars(PurchaseOrder $order, string $amount, mixed $rate): string
+    {
+        return $order->isDollar() ? Money::round(bcmul($amount, (string) $rate, 8)) : $amount;
+    }
+
+    /** The fund's part of the refund into its cash, and the loss with it when the company takes it. */
+    private function payTheFund(PurchaseOrderReturn $return, string $stockValue, string $refund, CreatePurchaseReturnData $data): void
+    {
+        $loss = bcsub($stockValue, $refund, 2);
+        $lost = bccomp($loss, '0', 2) > 0;
+        $onCompany = $lost && $data->lossBorneBy === ReturnLossBearer::Company;
+
+        $notes = "بضاعة بتكلفة {$stockValue} د.ل";
+
+        if ($lost) {
+            $notes .= $onCompany ? " — خسارة على الشركة {$loss} د.ل" : " — خسارة على الصندوق {$loss} د.ل";
+        }
+
+        $this->investors->recordFundVendorReturn(
+            (int) $return->getKey(),
+            $refund,
+            $onCompany ? $loss : '0.00',
+            $data->returnedAt,
+            $notes,
+            $data->recordedBy,
+        );
+    }
+
     private function alreadySent(PurchaseOrder $order, ?string $clientToken): ?PurchaseOrderReturn
     {
         return $clientToken === null ? null : PurchaseOrderReturn::query()
@@ -172,7 +223,7 @@ final class CreatePurchaseReturn
     /**
      * Every asked line, checked against what is still on the shelf under the lock.
      *
-     * @return array<int, array{stock_item_id: int, quantity: string, unit_price: string, unit_cost_share: string}>
+     * @return array<int, array{stock_item_id: int, quantity: string, unit_price: string, unit_cost_share: string, is_fund_line: bool}>
      *
      * @throws PurchaseReturnRefused
      */
@@ -208,6 +259,7 @@ final class CreatePurchaseReturn
                 'quantity' => $quantity,
                 'unit_price' => $line['unit_price'],
                 'unit_cost_share' => $line['unit_cost_share'],
+                'is_fund_line' => $line['is_fund_line'],
             ];
         }
 
@@ -221,7 +273,7 @@ final class CreatePurchaseReturn
     /**
      * Each line's part of the refund, in the order's currency, adding up to the whole exactly.
      *
-     * @param  array<int, array{stock_item_id: int, quantity: string, unit_price: string, unit_cost_share: string}>  $parts
+     * @param  array<int, array{stock_item_id: int, quantity: string, unit_price: string, unit_cost_share: string, is_fund_line: bool}>  $parts
      * @return array<int, string>
      *
      * @throws PurchaseReturnRefused

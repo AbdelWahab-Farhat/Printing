@@ -90,7 +90,10 @@ final class PurchaseOrderReturnables
     /**
      * The lines with something on the shelf in one warehouse, keyed by order line id.
      *
-     * @return array<int, array{purchase_order_item_id: int, stock_item_id: int, returnable_quantity: string, unit_price: string, unit_cost_share: string, is_funded: bool}>
+     * `is_funded` is an older investor deal's line, which cannot go back: such a deal has no cash
+     * ledger to pay. `is_fund_line` is the fund's, which can — its refund goes to the fund's cash.
+     *
+     * @return array<int, array{purchase_order_item_id: int, stock_item_id: int, returnable_quantity: string, unit_price: string, unit_cost_share: string, is_funded: bool, is_fund_line: bool}>
      */
     public function linesIn(PurchaseOrder $order, int $warehouseId): array
     {
@@ -119,6 +122,8 @@ final class PurchaseOrderReturnables
 
             $received = (string) $item->quantity_received;
             $share = $shares[(int) $item->stock_item_id] ?? '0';
+            $dealId = $this->investors->dealForSupply((int) $order->getKey(), (int) $item->stock_item_id)?->dealId;
+            $isFundLine = $dealId !== null && $this->investors->isFund($dealId);
 
             $lines[(int) $item->getKey()] = [
                 'purchase_order_item_id' => (int) $item->getKey(),
@@ -126,7 +131,8 @@ final class PurchaseOrderReturnables
                 'returnable_quantity' => bcadd($quantity, '0', 3),
                 'unit_price' => (string) $item->base_unit_cost,
                 'unit_cost_share' => bccomp($received, '0', 3) > 0 ? bcdiv($share, $received, 8) : '0.00000000',
-                'is_funded' => $this->investors->dealForSupply((int) $order->getKey(), (int) $item->stock_item_id) !== null,
+                'is_funded' => $dealId !== null && ! $isFundLine,
+                'is_fund_line' => $isFundLine,
             ];
         }
 

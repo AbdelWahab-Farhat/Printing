@@ -154,8 +154,8 @@ final class RecordStockMovement
         }
 
         if ($data->toWarehouseId !== null && $data->movementType === MovementType::ReturnReversal) {
-            // Credits the layers the return drew; no StockCreditedBack, since funded layers
-            // never reach a purchase return.
+            // Credits the layers the return drew; no StockCreditedBack, since a return is never
+            // charged as a consumer of the fund's layers.
             $this->applyStockChange->creditBack(
                 $data->toWarehouseId, $data->stockItemId, $unit, $data->reversedMovementId,
             );

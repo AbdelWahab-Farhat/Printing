@@ -219,6 +219,8 @@ _PurchaseOrderReturn _$PurchaseOrderReturnFromJson(Map<String, dynamic> json) =>
       refundAmount: json['refund_amount'] as String,
       stockValue: json['stock_value'] as String? ?? '0.00',
       lostValue: json['lost_value'] as String? ?? '0.00',
+      fundLostValue: json['fund_lost_value'] as String?,
+      lossBorneByLabel: json['loss_borne_by_label'] as String?,
       rate: json['rate'] as String?,
       reason: json['reason'] as String,
       returnedAt: json['returned_at'] == null
@@ -247,6 +249,8 @@ Map<String, dynamic> _$PurchaseOrderReturnToJson(
   'refund_amount': instance.refundAmount,
   'stock_value': instance.stockValue,
   'lost_value': instance.lostValue,
+  'fund_lost_value': instance.fundLostValue,
+  'loss_borne_by_label': instance.lossBorneByLabel,
   'rate': instance.rate,
   'reason': instance.reason,
   'returned_at': instance.returnedAt?.toIso8601String(),

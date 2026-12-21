@@ -38976,7 +38976,7 @@
         "/v1/purchase-orders/{purchaseOrder}/returnables": {
             "get": {
                 "operationId": "purchase-orders.returnables",
-                "description": "Per warehouse, each line's quantity still on the order's own cost layers, its item price,\nits share of the costs on the vendor's bill, and whether it was funded; plus the most money\nthe returns together may take back. Empty until the order is completed.",
+                "description": "Per warehouse, each line's quantity still on the order's own cost layers, its item price,\nits share of the costs on the vendor's bill, whether an older investor deal funded it (`is_funded`: it cannot be returned) and\nwhether the fund bought it (`is_fund_line`: the refund goes to the fund); plus the most money\nthe returns together may take back. Empty until the order is completed.",
                 "summary": "What an order can return",
                 "tags": [
                     "PurchaseOrderReturn"
@@ -39082,7 +39082,7 @@
         "/v1/purchase-orders/{purchaseOrder}/returns": {
             "post": {
                 "operationId": "purchase-orders.returns.store",
-                "description": "Takes the chosen units off the shelf from the order's own cost layers and settles the money:\nthe vendor's debt goes down by the refund. Refused for an order not yet received, one from\nbefore the treasury, a funded line, or more than is left on the order's layers in that\nwarehouse. A repeated `client_token` returns the first return.",
+                "description": "Takes the chosen units off the shelf from the order's own cost layers and settles the money:\nthe vendor's debt goes down by the refund. Refused for an order not yet received, one from\nbefore the treasury, a line an older investor deal funded, or more than is left on the order's layers in that\nwarehouse. A repeated `client_token` returns the first return.",
                 "summary": "Return goods to the vendor",
                 "tags": [
                     "PurchaseOrderReturn"
@@ -57701,6 +57701,18 @@
                         "minimum": 0.01,
                         "maximum": 1000000000
                     },
+                    "loss_borne_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Who takes the loss on the lines the fund bought. Absent: the fund.",
+                        "enum": [
+                            "fund",
+                            "company",
+                            null
+                        ]
+                    },
                     "reason": {
                         "type": "string",
                         "minLength": 3,
@@ -68397,6 +68409,36 @@
                     "lost_value": {
                         "type": "string"
                     },
+                    "fund_lost_value": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Dinars: the part of `lost_value` on the lines the fund bought; null when the return held none."
+                    },
+                    "loss_borne_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Who took the loss on the lines the fund bought; null when the return held none.",
+                        "enum": [
+                            "fund",
+                            "company",
+                            null
+                        ]
+                    },
+                    "loss_borne_by_label": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "\u0627\u0644\u0635\u0646\u062f\u0648\u0642",
+                            "\u0627\u0644\u0634\u0631\u0643\u0629",
+                            null
+                        ]
+                    },
                     "rate": {
                         "type": [
                             "string",
@@ -68462,6 +68504,9 @@
                     "refund_amount",
                     "stock_value",
                     "lost_value",
+                    "fund_lost_value",
+                    "loss_borne_by",
+                    "loss_borne_by_label",
                     "rate",
                     "reason",
                     "returned_at",

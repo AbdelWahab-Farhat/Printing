@@ -591,8 +591,9 @@ mixin _$ReturnableLine {
 
 @JsonKey(name: 'purchase_order_item_id') int get purchaseOrderItemId;@JsonKey(name: 'stock_item_id') int get stockItemId;@JsonKey(name: 'returnable_quantity') String get returnableQuantity;/// What the vendor billed per unit.
 @JsonKey(name: 'unit_price') String get unitPrice;/// The line's fair share of the bill's costs per unit, at eight decimals.
-@JsonKey(name: 'unit_cost_share') String get unitCostShare;/// Whether investors financed this line.
-@JsonKey(name: 'is_funded') bool get isFunded;
+@JsonKey(name: 'unit_cost_share') String get unitCostShare;/// An older investor deal's line: it cannot go back.
+@JsonKey(name: 'is_funded') bool get isFunded;/// The investment fund's line: it can go back, and its refund goes to the fund's cash.
+@JsonKey(name: 'is_fund_line') bool get isFundLine;
 /// Create a copy of ReturnableLine
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -606,20 +607,20 @@ $ReturnableLineCopyWith<ReturnableLine> get copyWith => _$ReturnableLineCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as ReturnableLine;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ReturnableLine&&(identical(other.purchaseOrderItemId, _this.purchaseOrderItemId) || other.purchaseOrderItemId == _this.purchaseOrderItemId)&&(identical(other.stockItemId, _this.stockItemId) || other.stockItemId == _this.stockItemId)&&(identical(other.returnableQuantity, _this.returnableQuantity) || other.returnableQuantity == _this.returnableQuantity)&&(identical(other.unitPrice, _this.unitPrice) || other.unitPrice == _this.unitPrice)&&(identical(other.unitCostShare, _this.unitCostShare) || other.unitCostShare == _this.unitCostShare)&&(identical(other.isFunded, _this.isFunded) || other.isFunded == _this.isFunded));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ReturnableLine&&(identical(other.purchaseOrderItemId, _this.purchaseOrderItemId) || other.purchaseOrderItemId == _this.purchaseOrderItemId)&&(identical(other.stockItemId, _this.stockItemId) || other.stockItemId == _this.stockItemId)&&(identical(other.returnableQuantity, _this.returnableQuantity) || other.returnableQuantity == _this.returnableQuantity)&&(identical(other.unitPrice, _this.unitPrice) || other.unitPrice == _this.unitPrice)&&(identical(other.unitCostShare, _this.unitCostShare) || other.unitCostShare == _this.unitCostShare)&&(identical(other.isFunded, _this.isFunded) || other.isFunded == _this.isFunded)&&(identical(other.isFundLine, _this.isFundLine) || other.isFundLine == _this.isFundLine));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ReturnableLine;
-  return Object.hash(runtimeType,_this.purchaseOrderItemId,_this.stockItemId,_this.returnableQuantity,_this.unitPrice,_this.unitCostShare,_this.isFunded);
+  return Object.hash(runtimeType,_this.purchaseOrderItemId,_this.stockItemId,_this.returnableQuantity,_this.unitPrice,_this.unitCostShare,_this.isFunded,_this.isFundLine);
 }
 
 @override
 String toString() {
   final _this = this as ReturnableLine;
-  return 'ReturnableLine(purchaseOrderItemId: ${_this.purchaseOrderItemId}, stockItemId: ${_this.stockItemId}, returnableQuantity: ${_this.returnableQuantity}, unitPrice: ${_this.unitPrice}, unitCostShare: ${_this.unitCostShare}, isFunded: ${_this.isFunded})';
+  return 'ReturnableLine(purchaseOrderItemId: ${_this.purchaseOrderItemId}, stockItemId: ${_this.stockItemId}, returnableQuantity: ${_this.returnableQuantity}, unitPrice: ${_this.unitPrice}, unitCostShare: ${_this.unitCostShare}, isFunded: ${_this.isFunded}, isFundLine: ${_this.isFundLine})';
 }
 
 
@@ -630,7 +631,7 @@ abstract mixin class $ReturnableLineCopyWith<$Res>  {
   factory $ReturnableLineCopyWith(ReturnableLine value, $Res Function(ReturnableLine) _then) = _$ReturnableLineCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'purchase_order_item_id') int purchaseOrderItemId,@JsonKey(name: 'stock_item_id') int stockItemId,@JsonKey(name: 'returnable_quantity') String returnableQuantity,@JsonKey(name: 'unit_price') String unitPrice,@JsonKey(name: 'unit_cost_share') String unitCostShare,@JsonKey(name: 'is_funded') bool isFunded
+@JsonKey(name: 'purchase_order_item_id') int purchaseOrderItemId,@JsonKey(name: 'stock_item_id') int stockItemId,@JsonKey(name: 'returnable_quantity') String returnableQuantity,@JsonKey(name: 'unit_price') String unitPrice,@JsonKey(name: 'unit_cost_share') String unitCostShare,@JsonKey(name: 'is_funded') bool isFunded,@JsonKey(name: 'is_fund_line') bool isFundLine
 });
 
 
@@ -647,7 +648,7 @@ class _$ReturnableLineCopyWithImpl<$Res>
 
 /// Create a copy of ReturnableLine
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? purchaseOrderItemId = null,Object? stockItemId = null,Object? returnableQuantity = null,Object? unitPrice = null,Object? unitCostShare = null,Object? isFunded = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? purchaseOrderItemId = null,Object? stockItemId = null,Object? returnableQuantity = null,Object? unitPrice = null,Object? unitCostShare = null,Object? isFunded = null,Object? isFundLine = null,}) {
   return _then(ReturnableLine(
 purchaseOrderItemId: null == purchaseOrderItemId ? _self.purchaseOrderItemId : purchaseOrderItemId // ignore: cast_nullable_to_non_nullable
 as int,stockItemId: null == stockItemId ? _self.stockItemId : stockItemId // ignore: cast_nullable_to_non_nullable
@@ -655,6 +656,7 @@ as int,returnableQuantity: null == returnableQuantity ? _self.returnableQuantity
 as String,unitPrice: null == unitPrice ? _self.unitPrice : unitPrice // ignore: cast_nullable_to_non_nullable
 as String,unitCostShare: null == unitCostShare ? _self.unitCostShare : unitCostShare // ignore: cast_nullable_to_non_nullable
 as String,isFunded: null == isFunded ? _self.isFunded : isFunded // ignore: cast_nullable_to_non_nullable
+as bool,isFundLine: null == isFundLine ? _self.isFundLine : isFundLine // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -740,10 +742,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'purchase_order_item_id')  int purchaseOrderItemId, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'returnable_quantity')  String returnableQuantity, @JsonKey(name: 'unit_price')  String unitPrice, @JsonKey(name: 'unit_cost_share')  String unitCostShare, @JsonKey(name: 'is_funded')  bool isFunded)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'purchase_order_item_id')  int purchaseOrderItemId, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'returnable_quantity')  String returnableQuantity, @JsonKey(name: 'unit_price')  String unitPrice, @JsonKey(name: 'unit_cost_share')  String unitCostShare, @JsonKey(name: 'is_funded')  bool isFunded, @JsonKey(name: 'is_fund_line')  bool isFundLine)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ReturnableLine() when $default != null:
-return $default(_that.purchaseOrderItemId,_that.stockItemId,_that.returnableQuantity,_that.unitPrice,_that.unitCostShare,_that.isFunded);case _:
+return $default(_that.purchaseOrderItemId,_that.stockItemId,_that.returnableQuantity,_that.unitPrice,_that.unitCostShare,_that.isFunded,_that.isFundLine);case _:
   return orElse();
 
 }
@@ -761,10 +763,10 @@ return $default(_that.purchaseOrderItemId,_that.stockItemId,_that.returnableQuan
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'purchase_order_item_id')  int purchaseOrderItemId, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'returnable_quantity')  String returnableQuantity, @JsonKey(name: 'unit_price')  String unitPrice, @JsonKey(name: 'unit_cost_share')  String unitCostShare, @JsonKey(name: 'is_funded')  bool isFunded)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'purchase_order_item_id')  int purchaseOrderItemId, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'returnable_quantity')  String returnableQuantity, @JsonKey(name: 'unit_price')  String unitPrice, @JsonKey(name: 'unit_cost_share')  String unitCostShare, @JsonKey(name: 'is_funded')  bool isFunded, @JsonKey(name: 'is_fund_line')  bool isFundLine)  $default,) {final _that = this;
 switch (_that) {
 case _ReturnableLine():
-return $default(_that.purchaseOrderItemId,_that.stockItemId,_that.returnableQuantity,_that.unitPrice,_that.unitCostShare,_that.isFunded);case _:
+return $default(_that.purchaseOrderItemId,_that.stockItemId,_that.returnableQuantity,_that.unitPrice,_that.unitCostShare,_that.isFunded,_that.isFundLine);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -781,10 +783,10 @@ return $default(_that.purchaseOrderItemId,_that.stockItemId,_that.returnableQuan
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'purchase_order_item_id')  int purchaseOrderItemId, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'returnable_quantity')  String returnableQuantity, @JsonKey(name: 'unit_price')  String unitPrice, @JsonKey(name: 'unit_cost_share')  String unitCostShare, @JsonKey(name: 'is_funded')  bool isFunded)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'purchase_order_item_id')  int purchaseOrderItemId, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'returnable_quantity')  String returnableQuantity, @JsonKey(name: 'unit_price')  String unitPrice, @JsonKey(name: 'unit_cost_share')  String unitCostShare, @JsonKey(name: 'is_funded')  bool isFunded, @JsonKey(name: 'is_fund_line')  bool isFundLine)?  $default,) {final _that = this;
 switch (_that) {
 case _ReturnableLine() when $default != null:
-return $default(_that.purchaseOrderItemId,_that.stockItemId,_that.returnableQuantity,_that.unitPrice,_that.unitCostShare,_that.isFunded);case _:
+return $default(_that.purchaseOrderItemId,_that.stockItemId,_that.returnableQuantity,_that.unitPrice,_that.unitCostShare,_that.isFunded,_that.isFundLine);case _:
   return null;
 
 }
@@ -796,7 +798,7 @@ return $default(_that.purchaseOrderItemId,_that.stockItemId,_that.returnableQuan
 @JsonSerializable()
 
 class _ReturnableLine implements ReturnableLine {
-  const _ReturnableLine({@JsonKey(name: 'purchase_order_item_id') required this.purchaseOrderItemId, @JsonKey(name: 'stock_item_id') required this.stockItemId, @JsonKey(name: 'returnable_quantity') required this.returnableQuantity, @JsonKey(name: 'unit_price') required this.unitPrice, @JsonKey(name: 'unit_cost_share') required this.unitCostShare, @JsonKey(name: 'is_funded') this.isFunded = false});
+  const _ReturnableLine({@JsonKey(name: 'purchase_order_item_id') required this.purchaseOrderItemId, @JsonKey(name: 'stock_item_id') required this.stockItemId, @JsonKey(name: 'returnable_quantity') required this.returnableQuantity, @JsonKey(name: 'unit_price') required this.unitPrice, @JsonKey(name: 'unit_cost_share') required this.unitCostShare, @JsonKey(name: 'is_funded') this.isFunded = false, @JsonKey(name: 'is_fund_line') this.isFundLine = false});
   factory _ReturnableLine.fromJson(Map<String, dynamic> json) => _$ReturnableLineFromJson(json);
 
 @override@JsonKey(name: 'purchase_order_item_id') final  int purchaseOrderItemId;
@@ -806,8 +808,10 @@ class _ReturnableLine implements ReturnableLine {
 @override@JsonKey(name: 'unit_price') final  String unitPrice;
 /// The line's fair share of the bill's costs per unit, at eight decimals.
 @override@JsonKey(name: 'unit_cost_share') final  String unitCostShare;
-/// Whether investors financed this line.
+/// An older investor deal's line: it cannot go back.
 @override@JsonKey(name: 'is_funded') final  bool isFunded;
+/// The investment fund's line: it can go back, and its refund goes to the fund's cash.
+@override@JsonKey(name: 'is_fund_line') final  bool isFundLine;
 
 /// Create a copy of ReturnableLine
 /// with the given fields replaced by the non-null parameter values.
@@ -822,18 +826,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ReturnableLine&&(identical(other.purchaseOrderItemId, purchaseOrderItemId) || other.purchaseOrderItemId == purchaseOrderItemId)&&(identical(other.stockItemId, stockItemId) || other.stockItemId == stockItemId)&&(identical(other.returnableQuantity, returnableQuantity) || other.returnableQuantity == returnableQuantity)&&(identical(other.unitPrice, unitPrice) || other.unitPrice == unitPrice)&&(identical(other.unitCostShare, unitCostShare) || other.unitCostShare == unitCostShare)&&(identical(other.isFunded, isFunded) || other.isFunded == isFunded));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ReturnableLine&&(identical(other.purchaseOrderItemId, purchaseOrderItemId) || other.purchaseOrderItemId == purchaseOrderItemId)&&(identical(other.stockItemId, stockItemId) || other.stockItemId == stockItemId)&&(identical(other.returnableQuantity, returnableQuantity) || other.returnableQuantity == returnableQuantity)&&(identical(other.unitPrice, unitPrice) || other.unitPrice == unitPrice)&&(identical(other.unitCostShare, unitCostShare) || other.unitCostShare == unitCostShare)&&(identical(other.isFunded, isFunded) || other.isFunded == isFunded)&&(identical(other.isFundLine, isFundLine) || other.isFundLine == isFundLine));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,purchaseOrderItemId,stockItemId,returnableQuantity,unitPrice,unitCostShare,isFunded);
+    return Object.hash(runtimeType,purchaseOrderItemId,stockItemId,returnableQuantity,unitPrice,unitCostShare,isFunded,isFundLine);
 }
 
 @override
 String toString() {
-    return 'ReturnableLine(purchaseOrderItemId: $purchaseOrderItemId, stockItemId: $stockItemId, returnableQuantity: $returnableQuantity, unitPrice: $unitPrice, unitCostShare: $unitCostShare, isFunded: $isFunded)';
+    return 'ReturnableLine(purchaseOrderItemId: $purchaseOrderItemId, stockItemId: $stockItemId, returnableQuantity: $returnableQuantity, unitPrice: $unitPrice, unitCostShare: $unitCostShare, isFunded: $isFunded, isFundLine: $isFundLine)';
 }
 
 
@@ -844,7 +848,7 @@ abstract mixin class _$ReturnableLineCopyWith<$Res> implements $ReturnableLineCo
   factory _$ReturnableLineCopyWith(_ReturnableLine value, $Res Function(_ReturnableLine) _then) = __$ReturnableLineCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'purchase_order_item_id') int purchaseOrderItemId,@JsonKey(name: 'stock_item_id') int stockItemId,@JsonKey(name: 'returnable_quantity') String returnableQuantity,@JsonKey(name: 'unit_price') String unitPrice,@JsonKey(name: 'unit_cost_share') String unitCostShare,@JsonKey(name: 'is_funded') bool isFunded
+@JsonKey(name: 'purchase_order_item_id') int purchaseOrderItemId,@JsonKey(name: 'stock_item_id') int stockItemId,@JsonKey(name: 'returnable_quantity') String returnableQuantity,@JsonKey(name: 'unit_price') String unitPrice,@JsonKey(name: 'unit_cost_share') String unitCostShare,@JsonKey(name: 'is_funded') bool isFunded,@JsonKey(name: 'is_fund_line') bool isFundLine
 });
 
 
@@ -861,7 +865,7 @@ class __$ReturnableLineCopyWithImpl<$Res>
 
 /// Create a copy of ReturnableLine
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? purchaseOrderItemId = null,Object? stockItemId = null,Object? returnableQuantity = null,Object? unitPrice = null,Object? unitCostShare = null,Object? isFunded = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? purchaseOrderItemId = null,Object? stockItemId = null,Object? returnableQuantity = null,Object? unitPrice = null,Object? unitCostShare = null,Object? isFunded = null,Object? isFundLine = null,}) {
   return _then(_ReturnableLine(
 purchaseOrderItemId: null == purchaseOrderItemId ? _self.purchaseOrderItemId : purchaseOrderItemId // ignore: cast_nullable_to_non_nullable
 as int,stockItemId: null == stockItemId ? _self.stockItemId : stockItemId // ignore: cast_nullable_to_non_nullable
@@ -869,6 +873,7 @@ as int,returnableQuantity: null == returnableQuantity ? _self.returnableQuantity
 as String,unitPrice: null == unitPrice ? _self.unitPrice : unitPrice // ignore: cast_nullable_to_non_nullable
 as String,unitCostShare: null == unitCostShare ? _self.unitCostShare : unitCostShare // ignore: cast_nullable_to_non_nullable
 as String,isFunded: null == isFunded ? _self.isFunded : isFunded // ignore: cast_nullable_to_non_nullable
+as bool,isFundLine: null == isFundLine ? _self.isFundLine : isFundLine // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

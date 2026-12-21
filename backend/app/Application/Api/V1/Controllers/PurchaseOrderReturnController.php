@@ -50,8 +50,10 @@ class PurchaseOrderReturnController extends Controller
      * the vendor's debt goes down by the refund. With `cash_refund` the vendor's cash also comes
      * into the named drawer in the same step (needs `vendors.payments.record`), up to what the
      * return leaves the vendor owing back; a refused refund saves no return. Refused for an order
-     * not yet received, one from before the treasury, a funded line, or more than is left on the
-     * order's layers in that warehouse. A repeated `client_token` returns the first return.
+     * not yet received, one from before the treasury, a line an older investor deal funded, or more
+     * than is left on the order's layers in that warehouse. The refund on lines the fund bought goes
+     * back to the fund, and `loss_borne_by` says who takes their loss. A repeated
+     * `client_token` returns the first return.
      */
     public function store(CreatePurchaseReturnRequest $request, PurchaseOrder $purchaseOrder): JsonResponse
     {

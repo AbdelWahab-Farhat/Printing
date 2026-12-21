@@ -13,7 +13,9 @@ use App\Domain\Investor\Actions\PostDealEarningsForOrder;
 use App\Domain\Investor\Actions\PostDealStockPurchases;
 use App\Domain\Investor\Actions\RecordDealExpense;
 use App\Domain\Investor\Actions\RecordFundExpense;
+use App\Domain\Investor\Actions\RecordFundVendorReturn;
 use App\Domain\Investor\Actions\RecordWalletEntry;
+use App\Domain\Investor\Actions\ReturnCancelledFundPurchase;
 use App\Domain\Investor\Actions\ReverseDealExpense;
 use App\Domain\Investor\Actions\SetAutoReinvest;
 use App\Domain\Investor\Actions\SetInvestorActivation;
@@ -24,6 +26,7 @@ use App\Domain\Investor\DTOs\FundPurchaseOrderData;
 use App\Domain\Investor\DTOs\InvestorData;
 use App\Domain\Investor\DTOs\SupplyFunding;
 use App\Domain\Investor\DTOs\WalletEntryData;
+use App\Domain\Investor\Exceptions\FundHasNotGotTheCash;
 use App\Domain\Investor\Models\Investor;
 use App\Domain\Investor\Models\InvestorDeal;
 use App\Domain\Investor\Models\InvestorDealExpense;
@@ -37,11 +40,13 @@ use App\Domain\Investor\Queries\InvestorBalances;
 use App\Domain\Investor\Queries\InvestorListQuery;
 use App\Domain\Investor\Queries\OrderInvestorSharesQuery;
 use App\Domain\Investor\Queries\PurchaseOrderFundingQuery;
+use App\Domain\Investor\Queries\ReturnsAndGoodsExpenses;
 use App\Domain\Investor\Support\FundDeal;
 use App\Domain\Investor\Support\Money;
 use App\Domain\Order\Events\OrderProfitUnwound;
 use App\Domain\Order\Events\OrderStockDrawn;
 use App\Domain\Settings\SettingsService;
+use DateTimeInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
@@ -64,6 +69,9 @@ final class InvestorService
         private readonly RecordWalletEntry $recordEntry,
         private readonly RecordDealExpense $recordExpense,
         private readonly RecordFundExpense $recordFundExpense,
+        private readonly RecordFundVendorReturn $recordFundVendorReturn,
+        private readonly ReturnsAndGoodsExpenses $returnsAndExpenses,
+        private readonly ReturnCancelledFundPurchase $returnFundPurchase,
         private readonly FundDeal $fund,
         private readonly ReverseDealExpense $reverseExpense,
         private readonly PostDealEarningsForOrder $postEarnings,
@@ -412,6 +420,56 @@ final class InvestorService
             // asking twice would be two reads of one row for one decision.
             printingSalePrice: $price === null ? null : (string) $price,
         );
+    }
+
+    /** Whether a deal is the fund itself, which has a cash ledger, and not one of the older deals. */
+    public function isFund(int $dealId): bool
+    {
+        return $this->fund->idOrNull() === $dealId;
+    }
+
+    /**
+     * The fund's goods went back to the vendor — put their money back in the fund's cash.
+     *
+     * Called from `CreatePurchaseReturn`, inside its transaction. `$coveredByCompany` is what the
+     * company adds when it takes the loss, `'0.00'` when the fund does.
+     */
+    public function recordFundVendorReturn(
+        int $returnId,
+        string $refund,
+        string $coveredByCompany,
+        DateTimeInterface $returnedAt,
+        string $notes,
+        ?int $actorId,
+    ): void {
+        ($this->recordFundVendorReturn)($returnId, $refund, $coveredByCompany, $returnedAt, $notes, $actorId);
+    }
+
+    /**
+     * A return of the fund's goods was undone — take back out what it brought.
+     *
+     * @throws FundHasNotGotTheCash when the fund has spent it since
+     */
+    public function undoFundVendorReturn(int $returnId, string $reason, ?int $actorId): void
+    {
+        $this->recordFundVendorReturn->undo($returnId, $reason, $actorId);
+    }
+
+    /** Whether an expense still standing landed on the order's goods after this return. */
+    public function fundExpenseLandedAfterReturn(int $returnId): bool
+    {
+        return $this->returnsAndExpenses->expenseLandedAfter($returnId);
+    }
+
+    /**
+     * A purchase order was cancelled — give the fund back whatever it paid on it.
+     *
+     * Called from `CancelPurchaseOrder`, inside its transaction. Returns the amount, `'0.00'` for
+     * an order the fund never bought from.
+     */
+    public function returnFundPurchase(int $purchaseOrderId, string $reason, ?int $actorId): string
+    {
+        return ($this->returnFundPurchase)($purchaseOrderId, $reason, $actorId);
     }
 
     /**

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\PurchaseOrder\DTOs;
 
 use App\Domain\Order\Enums\PaymentMethod;
+use App\Domain\PurchaseOrder\Enums\ReturnLossBearer;
 use App\Domain\PurchaseOrder\Enums\ReturnRefundMode;
 use App\Domain\PurchaseOrder\Support\Money;
 use Illuminate\Support\Carbon;
@@ -31,6 +32,8 @@ final readonly class CreatePurchaseReturnData
         public ?string $clientToken,
         /** Set when the vendor's cash comes back in the same step; null leaves it for later. */
         public ?ReturnCashRefund $cashRefund = null,
+        /** Who takes the loss on the fund's lines. Means nothing on a return without any. */
+        public ReturnLossBearer $lossBorneBy = ReturnLossBearer::Fund,
     ) {}
 
     /**
@@ -59,6 +62,9 @@ final readonly class CreatePurchaseReturnData
             recordedBy: $actorId,
             clientToken: isset($validated['client_token']) ? (string) $validated['client_token'] : null,
             cashRefund: self::cashRefundFrom($validated['cash_refund'] ?? null),
+            lossBorneBy: isset($validated['loss_borne_by'])
+                ? ReturnLossBearer::from((string) $validated['loss_borne_by'])
+                : ReturnLossBearer::Fund,
         );
     }
 

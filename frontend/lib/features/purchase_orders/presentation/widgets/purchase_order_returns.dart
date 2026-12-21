@@ -95,6 +95,7 @@ class _ReturnBlock extends StatelessWidget {
     );
     final byWhom = entry.recordedByName;
     final lossValue = double.tryParse(entry.lostValue) ?? 0;
+    final fundLoss = double.tryParse(entry.fundLostValue ?? '') ?? 0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,6 +127,10 @@ class _ReturnBlock extends StatelessWidget {
             ?entry.refundModeLabel,
             if (lossValue != 0)
               'الخسارة ${withCurrency(groupedDecimal(entry.lostValue), Currency.lyd)}',
+            // Its own clause: the figure above also counts the company's own goods.
+            if (fundLoss > 0)
+              if (entry.lossBorneByLabel case final bearer?)
+                'خسارة بضاعة الصندوق على $bearer',
           ].join(' · '),
           style: muted,
         ),

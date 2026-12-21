@@ -196,6 +196,40 @@ void main() {
       expect(find.byKey(const ValueKey('return-reverse-9')), findsOneWidget);
     });
 
+    testWidgets('says who took the loss on the fund goods, when there was one', (
+      tester,
+    ) async {
+      // Arrange
+      final onCompany = standing.copyWith(
+        lossBorneByLabel: 'الشركة',
+        fundLostValue: '60.00',
+      );
+
+      // Act and assert — a loss the company took
+      await tester.pumpWidget(
+        host(order.copyWith(returns: [onCompany]), onReverse: (_) {}),
+      );
+      expect(
+        find.textContaining('خسارة بضاعة الصندوق على الشركة'),
+        findsOneWidget,
+      );
+
+      // Act and assert — the loss was all on the company's own goods
+      await tester.pumpWidget(
+        host(
+          order.copyWith(returns: [onCompany.copyWith(fundLostValue: '0.00')]),
+          onReverse: (_) {},
+        ),
+      );
+      expect(find.textContaining('خسارة بضاعة الصندوق'), findsNothing);
+
+      // Act and assert — none of the fund's goods in it
+      await tester.pumpWidget(
+        host(order.copyWith(returns: const [standing]), onReverse: (_) {}),
+      );
+      expect(find.textContaining('خسارة بضاعة الصندوق'), findsNothing);
+    });
+
     testWidgets('a reversed return cannot be reversed again', (tester) async {
       // Arrange
       final reversed = standing.copyWith(

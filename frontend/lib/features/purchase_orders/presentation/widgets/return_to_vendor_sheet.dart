@@ -31,6 +31,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// western digits. [amount] is set for the `custom` mode alone. [clientToken] is made once when
 /// the sheet opens, so a double tap on the confirm button is one return on the server.
 /// [cashRefund] is set when the vendor's cash comes back now («الآن»), and null for «لاحقاً».
+/// [lossBorneBy] is `fund` or `company`, and null when none of the fund's goods go back.
 class ReturnDraft {
   const ReturnDraft({
     required this.warehouseId,
@@ -40,6 +41,7 @@ class ReturnDraft {
     required this.clientToken,
     this.amount,
     this.cashRefund,
+    this.lossBorneBy,
   });
 
   final int warehouseId;
@@ -51,6 +53,7 @@ class ReturnDraft {
   final String reason;
   final String clientToken;
   final ReturnCashRefund? cashRefund;
+  final String? lossBorneBy;
 }
 
 /// What the two computed refund modes would pay, worked out with the server's rounding.
@@ -220,6 +223,11 @@ class _ReturnToVendorSheetState extends State<_ReturnToVendorSheet> {
 
   String _mode = _itemPrice;
 
+  /// Who takes the loss on the fund's goods if the vendor gives back less than they cost.
+  static const _onFund = 'fund';
+  static const _onCompany = 'company';
+  String _lossBorneBy = _onFund;
+
   /// «الآن»: the vendor's cash is taken in with the return. Off is «لاحقاً», today's flow.
   bool _cashNow = false;
 
@@ -277,6 +285,9 @@ class _ReturnToVendorSheetState extends State<_ReturnToVendorSheet> {
           ),
     ];
   }
+
+  /// Whether any of the fund's goods are going back — what makes the loss worth asking about.
+  bool get _returnsFundGoods => _typed.any((typed) => typed.line.isFundLine);
 
   bool get _inDollars => widget.order.currency == Currency.usd;
 
@@ -375,6 +386,7 @@ class _ReturnToVendorSheetState extends State<_ReturnToVendorSheet> {
                 reference: reference.isEmpty ? null : reference,
               )
             : null,
+        lossBorneBy: _returnsFundGoods ? _lossBorneBy : null,
       ),
     );
 
@@ -390,6 +402,38 @@ class _ReturnToVendorSheetState extends State<_ReturnToVendorSheet> {
     }
 
     Navigator.of(context).pop(true);
+  }
+
+  /// «الصندوق / الشركة». Asked without a figure: the goods' cost is known only once the server
+  /// has drawn them, so the loss itself shows in the returns list afterwards.
+  Widget _lossSection(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'إن قلّ المبلغ عن تكلفة بضاعة الصندوق، فالخسارة على:',
+          style: context.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        SizedBox(height: 8.h),
+        Wrap(
+          spacing: 8.w,
+          children: [
+            for (final (bearer, label) in const [
+              (_onFund, 'الصندوق'),
+              (_onCompany, 'الشركة'),
+            ])
+              ChoiceChip(
+                key: Key('return-loss-$bearer'),
+                label: Text(label),
+                selected: _lossBorneBy == bearer,
+                onSelected: (_) => setState(() => _lossBorneBy = bearer),
+              ),
+          ],
+        ),
+      ],
+    );
   }
 
   /// «لاحقاً / الآن» for the vendor's cash, and with «الآن» how and where it came in.
@@ -683,6 +727,10 @@ class _ReturnToVendorSheetState extends State<_ReturnToVendorSheet> {
                     color: scheme.outline,
                   ),
                 ),
+                if (_returnsFundGoods) ...[
+                  SizedBox(height: 16.h),
+                  _lossSection(context),
+                ],
                 if (_cashDue case final due?) ...[
                   SizedBox(height: 16.h),
                   _cashSection(context, due),
@@ -733,7 +781,8 @@ class _ReturnToVendorSheetState extends State<_ReturnToVendorSheet> {
   }
 }
 
-/// One line: what can go back, and the box. A funded line is greyed with the reason.
+/// One line: what can go back, and the box. An older deal's line is greyed with the reason; the
+/// fund's says where its money goes.
 class _LineBox extends StatelessWidget {
   const _LineBox({
     required this.line,
@@ -789,6 +838,15 @@ class _LineBox extends StatelessWidget {
                 color: scheme.onSurfaceVariant,
               ),
             ),
+            if (line.isFundLine) ...[
+              SizedBox(height: 2.h),
+              Text(
+                'بضاعة الصندوق — المبلغ المسترد يدخل نقد الصندوق',
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: scheme.primary,
+                ),
+              ),
+            ],
             SizedBox(height: 8.h),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,

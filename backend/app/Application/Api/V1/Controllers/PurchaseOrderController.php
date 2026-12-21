@@ -161,7 +161,7 @@ class PurchaseOrderController extends Controller
     {
         $updated = match ($target = $request->status()) {
             PurchaseOrderStatus::Arrived => $this->purchaseOrders->send($purchaseOrder),
-            PurchaseOrderStatus::Cancelled => $this->purchaseOrders->cancel($purchaseOrder),
+            PurchaseOrderStatus::Cancelled => $this->purchaseOrders->cancel($purchaseOrder, (int) $request->user()->id),
             // Unreachable while ChangePurchaseOrderStatusRequest keeps restricting the input to
             // the two cases above — kept so a future third manual target fails loudly with a
             // readable message instead of an UnhandledMatchError leaking as a raw 500.

@@ -50,8 +50,11 @@ abstract class ReturnableLine with _$ReturnableLine {
     /// The line's fair share of the bill's costs per unit, at eight decimals.
     @JsonKey(name: 'unit_cost_share') required String unitCostShare,
 
-    /// Whether investors financed this line.
+    /// An older investor deal's line: it cannot go back.
     @JsonKey(name: 'is_funded') @Default(false) bool isFunded,
+
+    /// The investment fund's line: it can go back, and its refund goes to the fund's cash.
+    @JsonKey(name: 'is_fund_line') @Default(false) bool isFundLine,
   }) = _ReturnableLine;
 
   factory ReturnableLine.fromJson(Map<String, dynamic> json) =>

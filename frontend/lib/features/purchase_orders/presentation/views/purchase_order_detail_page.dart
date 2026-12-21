@@ -228,6 +228,7 @@ class _PurchaseOrderDetailViewState extends State<_PurchaseOrderDetailView> {
         reason: draft.reason,
         clientToken: draft.clientToken,
         cashRefund: draft.cashRefund,
+        lossBorneBy: draft.lossBorneBy,
       ),
     );
 

@@ -332,6 +332,7 @@ class ReturnToVendor {
     required String reason,
     required String clientToken,
     ReturnCashRefund? cashRefund,
+    String? lossBorneBy,
   }) {
     final reference = cashRefund?.reference?.trim();
     final lines = [
@@ -361,6 +362,7 @@ class ReturnToVendor {
                   ? null
                   : reference,
             ),
+      lossBorneBy: lossBorneBy,
     );
   }
 }

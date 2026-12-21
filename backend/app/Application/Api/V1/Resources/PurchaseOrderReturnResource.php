@@ -32,6 +32,10 @@ class PurchaseOrderReturnResource extends JsonResource
             // Dinars: what left the shelf at layer cost, and what the return lost against it.
             'stock_value' => (string) $this->stock_value,
             'lost_value' => (string) $this->lost_value,
+            // The part of it on the fund's goods, and who took it; null when the return held none.
+            'fund_lost_value' => $this->fund_lost_value === null ? null : (string) $this->fund_lost_value,
+            'loss_borne_by' => $this->loss_borne_by?->value,
+            'loss_borne_by_label' => $this->loss_borne_by?->label(),
             'rate' => $this->rate === null ? null : (string) $this->rate,
             'reason' => $this->reason,
             'returned_at' => $this->returned_at?->toIso8601String(),

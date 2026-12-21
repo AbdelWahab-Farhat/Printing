@@ -706,6 +706,8 @@ final class AuditAttributeLabels
             'refund_amount' => 'مبلغ الاسترداد',
             'stock_value' => 'قيمة البضاعة',
             'lost_value' => 'الخسارة',
+            'loss_borne_by' => 'من يتحمّل الخسارة',
+            'fund_lost_value' => 'خسارة بضاعة الصندوق',
             'rate' => 'سعر الصرف',
             'reason' => 'سبب الإرجاع',
             'returned_at' => 'تاريخ الإرجاع',

@@ -55,6 +55,7 @@ _ReturnableLine _$ReturnableLineFromJson(Map<String, dynamic> json) =>
       unitPrice: json['unit_price'] as String,
       unitCostShare: json['unit_cost_share'] as String,
       isFunded: json['is_funded'] as bool? ?? false,
+      isFundLine: json['is_fund_line'] as bool? ?? false,
     );
 
 Map<String, dynamic> _$ReturnableLineToJson(_ReturnableLine instance) =>
@@ -65,4 +66,5 @@ Map<String, dynamic> _$ReturnableLineToJson(_ReturnableLine instance) =>
       'unit_price': instance.unitPrice,
       'unit_cost_share': instance.unitCostShare,
       'is_funded': instance.isFunded,
+      'is_fund_line': instance.isFundLine,
     };
