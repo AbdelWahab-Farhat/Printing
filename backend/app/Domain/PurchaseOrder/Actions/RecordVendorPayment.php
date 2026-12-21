@@ -71,7 +71,9 @@ final class RecordVendorPayment
 
             $currency = $this->currencyOf($order, $data);
 
-            if ($data->type !== VendorPaymentType::OpeningDebt) {
+            if ($data->type === VendorPaymentType::Refund) {
+                $this->guardRefund($order, $data->amount);
+            } elseif ($data->type !== VendorPaymentType::OpeningDebt) {
                 $this->guardNoAdvance($locked, $order, $data->amount, $currency);
             }
 
@@ -95,18 +97,25 @@ final class RecordVendorPayment
             $account = null;
 
             if ($data->type->movesMoney()) {
-                // A dollar debt from a named dollar account alone, a dinar one from dinars.
+                $isRefund = $data->type === VendorPaymentType::Refund;
+
+                // A dollar debt from a named dollar account alone, a dinar one from dinars. A
+                // refund is the vendor's cash coming in, so the account is one that takes money.
                 $account = $this->treasury->accountFor(
                     $data->method->value,
                     $actorId,
                     $data->treasuryAccountId,
-                    incoming: false,
+                    incoming: $isRefund,
                     currency: $currency,
                 );
 
                 // ولا قبل آخر جردٍ للدرج الذي خرجت منه — الجردُ يشهد بما كان فيه يومها.
                 $this->treasury->guardAfterCheckpoint($account, $data->paidAt, 'paid_at');
-                $this->treasury->guardCanSpend($account, $data->amount, actorId: $actorId);
+
+                // Only money leaving a drawer needs it to hold the amount.
+                if (! $isRefund) {
+                    $this->treasury->guardCanSpend($account, $data->amount, actorId: $actorId);
+                }
 
                 $payment->treasury_account_id = $account->getKey();
             }
@@ -132,12 +141,21 @@ final class RecordVendorPayment
             $payable = $this->treasury->payableForVendor((int) $locked->getKey(), (string) $locked->name, $currency);
 
             if ($account !== null) {
-                $this->post($payment, $account, MovementDirection::Out, MovementKind::VendorPayment, "دفعة للمورد {$locked->name}{$about}", $actorId, $payable);
+                $this->post(
+                    $payment,
+                    $account,
+                    $payment->type === VendorPaymentType::Refund ? MovementDirection::In : MovementDirection::Out,
+                    $payment->type === VendorPaymentType::Refund ? MovementKind::VendorRefund : MovementKind::VendorPayment,
+                    $payment->type === VendorPaymentType::Refund ? "استرداد من المورد {$locked->name}{$about}" : "دفعة للمورد {$locked->name}{$about}",
+                    $actorId,
+                    $payable,
+                );
             }
 
             [$direction, $kind, $notes] = match ($data->type) {
                 VendorPaymentType::Payment => [MovementDirection::In, MovementKind::VendorPayment, "دفعة من «{$account?->name}»{$about}"],
                 VendorPaymentType::Credit => [MovementDirection::In, MovementKind::VendorCredit, "خصم من المورد{$about}"],
+                VendorPaymentType::Refund => [MovementDirection::Out, MovementKind::VendorRefund, "استرداد إلى «{$account?->name}»{$about}"],
                 default => [MovementDirection::Out, MovementKind::Opening, 'دَين افتتاحي'],
             };
 
@@ -201,7 +219,14 @@ final class RecordVendorPayment
             return;
         }
 
-        $remaining = $order === null ? null : $this->summary->forPurchaseOrder($order)['remaining'];
+        $figures = $order === null ? null : $this->summary->forPurchaseOrder($order);
+
+        // A returned order the vendor still owes cash on: paying it makes no sense, the refund does.
+        if ($figures !== null && bccomp($figures['refund_due'], '0', 2) > 0) {
+            throw VendorPaymentRefused::refundDueOnThisOrder('#'.$order?->getKey(), $figures['refund_due']);
+        }
+
+        $remaining = $figures['remaining'] ?? null;
 
         if ($remaining !== null && bccomp($amount, $remaining, 2) > 0) {
             throw VendorPaymentRefused::exceedsOrder('#'.$order?->getKey(), $remaining);
@@ -210,8 +235,45 @@ final class RecordVendorPayment
         $owed = $this->summary->forVendor((int) $vendor->getKey(), $currency)['owed'];
 
         if (bccomp($amount, $owed, 2) > 0) {
+            // A refund still due on another order is what keeps the vendor-wide figure down —
+            // say so, naming the oldest such order.
+            $due = $this->summary->refundsDue((int) $vendor->getKey(), $currency);
+
+            // Only when the refund is what stands between the amount and the orders: past even
+            // that, the amount is simply too much.
+            if ($due !== [] && bccomp($amount, bcadd($owed, $this->sum($due), 2), 2) <= 0) {
+                $first = array_key_first($due);
+
+                throw VendorPaymentRefused::refundDueFirst('#'.$first, $due[$first]);
+            }
+
             throw VendorPaymentRefused::exceedsOwed((string) $vendor->name, $owed);
         }
+    }
+
+    /**
+     * A refund names an order and is never more than that order's vendor still owes back. Read
+     * under the vendor's lock, so two refunds cannot each take the last of the due.
+     *
+     * @throws VendorPaymentRefused
+     */
+    private function guardRefund(?PurchaseOrder $order, string $amount): void
+    {
+        if ($order === null) {
+            throw VendorPaymentRefused::refundNeedsOrder();
+        }
+
+        $due = $this->summary->forPurchaseOrder($order)['refund_due'];
+
+        if (bccomp($amount, $due, 2) > 0) {
+            throw VendorPaymentRefused::refundExceedsDue('#'.$order->getKey(), $due);
+        }
+    }
+
+    /** @param  array<int, string>  $amounts */
+    private function sum(array $amounts): string
+    {
+        return array_reduce($amounts, fn (string $total, string $amount) => bcadd($total, $amount, 2), '0.00');
     }
 
     private function post(

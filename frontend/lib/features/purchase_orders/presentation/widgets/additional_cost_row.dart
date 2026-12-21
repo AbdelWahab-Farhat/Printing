@@ -8,7 +8,8 @@ import 'package:dayaa/core/utils/validators.dart';
 import 'package:dayaa/core/widgets/app_text_field.dart';
 import 'package:dayaa/features/purchase_orders/models/purchase_order.dart';
 import 'package:dayaa/features/purchase_orders/usecases/purchase_order_usecases.dart';
-import 'package:dayaa/features/treasury/models/treasury_models.dart' show Currency;
+import 'package:dayaa/features/treasury/models/treasury_models.dart'
+    show Currency;
 import 'package:dayaa/features/treasury/presentation/widgets/treasury_account_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -31,7 +32,9 @@ class AdditionalCostDraft {
        amount = TextEditingController(text: amount);
 
   /// تكلفةٌ عند الخادم، فُتحت للتصحيح.
-  factory AdditionalCostDraft.of(PurchaseOrderAdditionalCost cost) => AdditionalCostDraft(
+  factory AdditionalCostDraft.of(
+    PurchaseOrderAdditionalCost cost,
+  ) => AdditionalCostDraft(
     id: cost.id,
     name: cost.name,
     amount: trimDecimals(cost.amount),
@@ -104,15 +107,17 @@ class AdditionalCostRow extends StatelessWidget {
   final Currency currency;
 
   /// What the amount is typed in, as things stand on the row.
-  Currency get _typedIn =>
-      cost.treasuryAccountId == null ? currency : (cost.accountCurrency ?? Currency.lyd);
+  Currency get _typedIn => cost.treasuryAccountId == null
+      ? currency
+      : (cost.accountCurrency ?? Currency.lyd);
 
   /// تكلفةٌ عند الوصول شيءٌ دُفع — فالصفر يُرفض. والمخطّطة قد تكون صفراً: رسمٌ أُعفي منه يستحق
   /// أن يبقى على الأمر.
   final bool requirePositive;
 
   bool get _mayNameAnAccount =>
-      sl.isRegistered<Session>() && sl<Session>().can(AppPermission.recordTreasuryOperations);
+      sl.isRegistered<Session>() &&
+      sl<Session>().can(AppPermission.recordTreasuryOperations);
 
   @override
   Widget build(BuildContext context) {
@@ -160,7 +165,9 @@ class AdditionalCostRow extends StatelessWidget {
             AppTextField(
               controller: cost.amount,
               label: 'القيمة (${_typedIn.symbol})',
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹.,]')),
               ],
@@ -195,7 +202,8 @@ class AdditionalCostRow extends StatelessWidget {
                 value: cost.treasuryAccountId,
                 dollars: currency == Currency.usd,
                 onChanged: (id) => setState(() => cost.treasuryAccountId = id),
-                onPicked: (option) => setState(() => cost.accountCurrency = option?.currency),
+                onPicked: (option) =>
+                    setState(() => cost.accountCurrency = option?.currency),
               ),
             ]
             // تكلفةٌ يقول الخادم إنها دُفعت من حساب تبقى تقول ذلك، وحسابها يعود كما هو عند الحفظ.
@@ -212,7 +220,9 @@ class AdditionalCostRow extends StatelessWidget {
               Text(
                 'على فاتورة المورد، بالدولار',
                 key: const ValueKey('dollar-cost-on-bill'),
-                style: context.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
               ),
             ],
           ],

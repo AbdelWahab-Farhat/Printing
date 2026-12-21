@@ -72,7 +72,11 @@ mixin _$PurchaseOrder {
 ///
 /// **Defaults to `false`, and that default is the point.** The list omits the key, and a
 /// missing answer has to read as «no» rather than as «unknown, so offer the button».
-@JsonKey(name: 'can_reverse_receipt') bool get canReverseReceipt;@JsonKey(name: 'created_at') DateTime? get createdAt;@JsonKey(name: 'updated_at') DateTime? get updatedAt;
+@JsonKey(name: 'can_reverse_receipt') bool get canReverseReceipt;/// Goods handed back to the vendor, newest first — the ones taken back too.
+ List<PurchaseOrderReturn> get returns;/// `none`, `partial` or `full` — read off the server, never recounted here.
+@JsonKey(name: 'return_state') String get returnState;/// Whether this caller may hand goods back right now. Defaults to `false`: the list omits it,
+/// and a missing answer reads as «no» rather than «unknown, so offer the button».
+@JsonKey(name: 'can_return') bool get canReturn;@JsonKey(name: 'created_at') DateTime? get createdAt;@JsonKey(name: 'updated_at') DateTime? get updatedAt;
 /// Create a copy of PurchaseOrder
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -86,20 +90,20 @@ $PurchaseOrderCopyWith<PurchaseOrder> get copyWith => _$PurchaseOrderCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as PurchaseOrder;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PurchaseOrder&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.vendorId, _this.vendorId) || other.vendorId == _this.vendorId)&&(identical(other.vendor, _this.vendor) || other.vendor == _this.vendor)&&(identical(other.warehouseId, _this.warehouseId) || other.warehouseId == _this.warehouseId)&&(identical(other.warehouse, _this.warehouse) || other.warehouse == _this.warehouse)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.statusLabel, _this.statusLabel) || other.statusLabel == _this.statusLabel)&&(identical(other.currencyCode, _this.currencyCode) || other.currencyCode == _this.currencyCode)&&(identical(other.arrivalRate, _this.arrivalRate) || other.arrivalRate == _this.arrivalRate)&&(identical(other.systemUsdRate, _this.systemUsdRate) || other.systemUsdRate == _this.systemUsdRate)&&(identical(other.fundingRate, _this.fundingRate) || other.fundingRate == _this.fundingRate)&&(identical(other.rateDifference, _this.rateDifference) || other.rateDifference == _this.rateDifference)&&(identical(other.orderDate, _this.orderDate) || other.orderDate == _this.orderDate)&&(identical(other.expectedDate, _this.expectedDate) || other.expectedDate == _this.expectedDate)&&(identical(other.notes, _this.notes) || other.notes == _this.notes)&&(identical(other.totalAmount, _this.totalAmount) || other.totalAmount == _this.totalAmount)&&(identical(other.totalAdditionalCost, _this.totalAdditionalCost) || other.totalAdditionalCost == _this.totalAdditionalCost)&&(identical(other.vendorAmount, _this.vendorAmount) || other.vendorAmount == _this.vendorAmount)&&const DeepCollectionEquality().equals(other.additionalCosts, _this.additionalCosts)&&const DeepCollectionEquality().equals(other.items, _this.items)&&const DeepCollectionEquality().equals(other.investorFunding, _this.investorFunding)&&(identical(other.defaultInvestorProfitSharePercent, _this.defaultInvestorProfitSharePercent) || other.defaultInvestorProfitSharePercent == _this.defaultInvestorProfitSharePercent)&&(identical(other.receiptReversibleUntil, _this.receiptReversibleUntil) || other.receiptReversibleUntil == _this.receiptReversibleUntil)&&(identical(other.canReverseReceipt, _this.canReverseReceipt) || other.canReverseReceipt == _this.canReverseReceipt)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PurchaseOrder&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.vendorId, _this.vendorId) || other.vendorId == _this.vendorId)&&(identical(other.vendor, _this.vendor) || other.vendor == _this.vendor)&&(identical(other.warehouseId, _this.warehouseId) || other.warehouseId == _this.warehouseId)&&(identical(other.warehouse, _this.warehouse) || other.warehouse == _this.warehouse)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.statusLabel, _this.statusLabel) || other.statusLabel == _this.statusLabel)&&(identical(other.currencyCode, _this.currencyCode) || other.currencyCode == _this.currencyCode)&&(identical(other.arrivalRate, _this.arrivalRate) || other.arrivalRate == _this.arrivalRate)&&(identical(other.systemUsdRate, _this.systemUsdRate) || other.systemUsdRate == _this.systemUsdRate)&&(identical(other.fundingRate, _this.fundingRate) || other.fundingRate == _this.fundingRate)&&(identical(other.rateDifference, _this.rateDifference) || other.rateDifference == _this.rateDifference)&&(identical(other.orderDate, _this.orderDate) || other.orderDate == _this.orderDate)&&(identical(other.expectedDate, _this.expectedDate) || other.expectedDate == _this.expectedDate)&&(identical(other.notes, _this.notes) || other.notes == _this.notes)&&(identical(other.totalAmount, _this.totalAmount) || other.totalAmount == _this.totalAmount)&&(identical(other.totalAdditionalCost, _this.totalAdditionalCost) || other.totalAdditionalCost == _this.totalAdditionalCost)&&(identical(other.vendorAmount, _this.vendorAmount) || other.vendorAmount == _this.vendorAmount)&&const DeepCollectionEquality().equals(other.additionalCosts, _this.additionalCosts)&&const DeepCollectionEquality().equals(other.items, _this.items)&&const DeepCollectionEquality().equals(other.investorFunding, _this.investorFunding)&&(identical(other.defaultInvestorProfitSharePercent, _this.defaultInvestorProfitSharePercent) || other.defaultInvestorProfitSharePercent == _this.defaultInvestorProfitSharePercent)&&(identical(other.receiptReversibleUntil, _this.receiptReversibleUntil) || other.receiptReversibleUntil == _this.receiptReversibleUntil)&&(identical(other.canReverseReceipt, _this.canReverseReceipt) || other.canReverseReceipt == _this.canReverseReceipt)&&const DeepCollectionEquality().equals(other.returns, _this.returns)&&(identical(other.returnState, _this.returnState) || other.returnState == _this.returnState)&&(identical(other.canReturn, _this.canReturn) || other.canReturn == _this.canReturn)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PurchaseOrder;
-  return Object.hashAll([runtimeType,_this.id,_this.vendorId,_this.vendor,_this.warehouseId,_this.warehouse,_this.status,_this.statusLabel,_this.currencyCode,_this.arrivalRate,_this.systemUsdRate,_this.fundingRate,_this.rateDifference,_this.orderDate,_this.expectedDate,_this.notes,_this.totalAmount,_this.totalAdditionalCost,_this.vendorAmount,const DeepCollectionEquality().hash(_this.additionalCosts),const DeepCollectionEquality().hash(_this.items),const DeepCollectionEquality().hash(_this.investorFunding),_this.defaultInvestorProfitSharePercent,_this.receiptReversibleUntil,_this.canReverseReceipt,_this.createdAt,_this.updatedAt]);
+  return Object.hashAll([runtimeType,_this.id,_this.vendorId,_this.vendor,_this.warehouseId,_this.warehouse,_this.status,_this.statusLabel,_this.currencyCode,_this.arrivalRate,_this.systemUsdRate,_this.fundingRate,_this.rateDifference,_this.orderDate,_this.expectedDate,_this.notes,_this.totalAmount,_this.totalAdditionalCost,_this.vendorAmount,const DeepCollectionEquality().hash(_this.additionalCosts),const DeepCollectionEquality().hash(_this.items),const DeepCollectionEquality().hash(_this.investorFunding),_this.defaultInvestorProfitSharePercent,_this.receiptReversibleUntil,_this.canReverseReceipt,const DeepCollectionEquality().hash(_this.returns),_this.returnState,_this.canReturn,_this.createdAt,_this.updatedAt]);
 }
 
 @override
 String toString() {
   final _this = this as PurchaseOrder;
-  return 'PurchaseOrder(id: ${_this.id}, vendorId: ${_this.vendorId}, vendor: ${_this.vendor}, warehouseId: ${_this.warehouseId}, warehouse: ${_this.warehouse}, status: ${_this.status}, statusLabel: ${_this.statusLabel}, currencyCode: ${_this.currencyCode}, arrivalRate: ${_this.arrivalRate}, systemUsdRate: ${_this.systemUsdRate}, fundingRate: ${_this.fundingRate}, rateDifference: ${_this.rateDifference}, orderDate: ${_this.orderDate}, expectedDate: ${_this.expectedDate}, notes: ${_this.notes}, totalAmount: ${_this.totalAmount}, totalAdditionalCost: ${_this.totalAdditionalCost}, vendorAmount: ${_this.vendorAmount}, additionalCosts: ${_this.additionalCosts}, items: ${_this.items}, investorFunding: ${_this.investorFunding}, defaultInvestorProfitSharePercent: ${_this.defaultInvestorProfitSharePercent}, receiptReversibleUntil: ${_this.receiptReversibleUntil}, canReverseReceipt: ${_this.canReverseReceipt}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt})';
+  return 'PurchaseOrder(id: ${_this.id}, vendorId: ${_this.vendorId}, vendor: ${_this.vendor}, warehouseId: ${_this.warehouseId}, warehouse: ${_this.warehouse}, status: ${_this.status}, statusLabel: ${_this.statusLabel}, currencyCode: ${_this.currencyCode}, arrivalRate: ${_this.arrivalRate}, systemUsdRate: ${_this.systemUsdRate}, fundingRate: ${_this.fundingRate}, rateDifference: ${_this.rateDifference}, orderDate: ${_this.orderDate}, expectedDate: ${_this.expectedDate}, notes: ${_this.notes}, totalAmount: ${_this.totalAmount}, totalAdditionalCost: ${_this.totalAdditionalCost}, vendorAmount: ${_this.vendorAmount}, additionalCosts: ${_this.additionalCosts}, items: ${_this.items}, investorFunding: ${_this.investorFunding}, defaultInvestorProfitSharePercent: ${_this.defaultInvestorProfitSharePercent}, receiptReversibleUntil: ${_this.receiptReversibleUntil}, canReverseReceipt: ${_this.canReverseReceipt}, returns: ${_this.returns}, returnState: ${_this.returnState}, canReturn: ${_this.canReturn}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt})';
 }
 
 
@@ -110,7 +114,7 @@ abstract mixin class $PurchaseOrderCopyWith<$Res>  {
   factory $PurchaseOrderCopyWith(PurchaseOrder value, $Res Function(PurchaseOrder) _then) = _$PurchaseOrderCopyWithImpl;
 @useResult
 $Res call({
- int id,@JsonKey(name: 'vendor_id') int vendorId, ArrivalRef? vendor,@JsonKey(name: 'warehouse_id') int? warehouseId, ArrivalRef? warehouse,@JsonKey(unknownEnumValue: PurchaseOrderStatus.unknown) PurchaseOrderStatus status,@JsonKey(name: 'status_label') String statusLabel,@JsonKey(name: 'currency') String currencyCode,@JsonKey(name: 'arrival_rate') String? arrivalRate,@JsonKey(name: 'system_usd_rate') String? systemUsdRate,@JsonKey(name: 'funding_rate') String? fundingRate,@JsonKey(name: 'rate_difference') PurchaseOrderRateDifference? rateDifference,@JsonKey(name: 'order_date') String orderDate,@JsonKey(name: 'expected_date') String? expectedDate, String? notes,@JsonKey(name: 'total_amount') String? totalAmount,@JsonKey(name: 'total_additional_cost') String? totalAdditionalCost,@JsonKey(name: 'vendor_amount') String? vendorAmount,@JsonKey(name: 'additional_costs') List<PurchaseOrderAdditionalCost> additionalCosts, List<PurchaseOrderItem> items,@JsonKey(name: 'investor_funding') List<PurchaseOrderFunding> investorFunding,@JsonKey(name: 'default_investor_profit_share_percent') String? defaultInvestorProfitSharePercent,@JsonKey(name: 'receipt_reversible_until') DateTime? receiptReversibleUntil,@JsonKey(name: 'can_reverse_receipt') bool canReverseReceipt,@JsonKey(name: 'created_at') DateTime? createdAt,@JsonKey(name: 'updated_at') DateTime? updatedAt
+ int id,@JsonKey(name: 'vendor_id') int vendorId, ArrivalRef? vendor,@JsonKey(name: 'warehouse_id') int? warehouseId, ArrivalRef? warehouse,@JsonKey(unknownEnumValue: PurchaseOrderStatus.unknown) PurchaseOrderStatus status,@JsonKey(name: 'status_label') String statusLabel,@JsonKey(name: 'currency') String currencyCode,@JsonKey(name: 'arrival_rate') String? arrivalRate,@JsonKey(name: 'system_usd_rate') String? systemUsdRate,@JsonKey(name: 'funding_rate') String? fundingRate,@JsonKey(name: 'rate_difference') PurchaseOrderRateDifference? rateDifference,@JsonKey(name: 'order_date') String orderDate,@JsonKey(name: 'expected_date') String? expectedDate, String? notes,@JsonKey(name: 'total_amount') String? totalAmount,@JsonKey(name: 'total_additional_cost') String? totalAdditionalCost,@JsonKey(name: 'vendor_amount') String? vendorAmount,@JsonKey(name: 'additional_costs') List<PurchaseOrderAdditionalCost> additionalCosts, List<PurchaseOrderItem> items,@JsonKey(name: 'investor_funding') List<PurchaseOrderFunding> investorFunding,@JsonKey(name: 'default_investor_profit_share_percent') String? defaultInvestorProfitSharePercent,@JsonKey(name: 'receipt_reversible_until') DateTime? receiptReversibleUntil,@JsonKey(name: 'can_reverse_receipt') bool canReverseReceipt, List<PurchaseOrderReturn> returns,@JsonKey(name: 'return_state') String returnState,@JsonKey(name: 'can_return') bool canReturn,@JsonKey(name: 'created_at') DateTime? createdAt,@JsonKey(name: 'updated_at') DateTime? updatedAt
 });
 
 
@@ -127,7 +131,7 @@ class _$PurchaseOrderCopyWithImpl<$Res>
 
 /// Create a copy of PurchaseOrder
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? vendorId = null,Object? vendor = freezed,Object? warehouseId = freezed,Object? warehouse = freezed,Object? status = null,Object? statusLabel = null,Object? currencyCode = null,Object? arrivalRate = freezed,Object? systemUsdRate = freezed,Object? fundingRate = freezed,Object? rateDifference = freezed,Object? orderDate = null,Object? expectedDate = freezed,Object? notes = freezed,Object? totalAmount = freezed,Object? totalAdditionalCost = freezed,Object? vendorAmount = freezed,Object? additionalCosts = null,Object? items = null,Object? investorFunding = null,Object? defaultInvestorProfitSharePercent = freezed,Object? receiptReversibleUntil = freezed,Object? canReverseReceipt = null,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? vendorId = null,Object? vendor = freezed,Object? warehouseId = freezed,Object? warehouse = freezed,Object? status = null,Object? statusLabel = null,Object? currencyCode = null,Object? arrivalRate = freezed,Object? systemUsdRate = freezed,Object? fundingRate = freezed,Object? rateDifference = freezed,Object? orderDate = null,Object? expectedDate = freezed,Object? notes = freezed,Object? totalAmount = freezed,Object? totalAdditionalCost = freezed,Object? vendorAmount = freezed,Object? additionalCosts = null,Object? items = null,Object? investorFunding = null,Object? defaultInvestorProfitSharePercent = freezed,Object? receiptReversibleUntil = freezed,Object? canReverseReceipt = null,Object? returns = null,Object? returnState = null,Object? canReturn = null,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
   return _then(PurchaseOrder(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,vendorId: null == vendorId ? _self.vendorId : vendorId // ignore: cast_nullable_to_non_nullable
@@ -153,6 +157,9 @@ as List<PurchaseOrderItem>,investorFunding: null == investorFunding ? _self.inve
 as List<PurchaseOrderFunding>,defaultInvestorProfitSharePercent: freezed == defaultInvestorProfitSharePercent ? _self.defaultInvestorProfitSharePercent : defaultInvestorProfitSharePercent // ignore: cast_nullable_to_non_nullable
 as String?,receiptReversibleUntil: freezed == receiptReversibleUntil ? _self.receiptReversibleUntil : receiptReversibleUntil // ignore: cast_nullable_to_non_nullable
 as DateTime?,canReverseReceipt: null == canReverseReceipt ? _self.canReverseReceipt : canReverseReceipt // ignore: cast_nullable_to_non_nullable
+as bool,returns: null == returns ? _self.returns : returns // ignore: cast_nullable_to_non_nullable
+as List<PurchaseOrderReturn>,returnState: null == returnState ? _self.returnState : returnState // ignore: cast_nullable_to_non_nullable
+as String,canReturn: null == canReturn ? _self.canReturn : canReturn // ignore: cast_nullable_to_non_nullable
 as bool,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
@@ -276,10 +283,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id, @JsonKey(name: 'vendor_id')  int vendorId,  ArrivalRef? vendor, @JsonKey(name: 'warehouse_id')  int? warehouseId,  ArrivalRef? warehouse, @JsonKey(unknownEnumValue: PurchaseOrderStatus.unknown)  PurchaseOrderStatus status, @JsonKey(name: 'status_label')  String statusLabel, @JsonKey(name: 'currency')  String currencyCode, @JsonKey(name: 'arrival_rate')  String? arrivalRate, @JsonKey(name: 'system_usd_rate')  String? systemUsdRate, @JsonKey(name: 'funding_rate')  String? fundingRate, @JsonKey(name: 'rate_difference')  PurchaseOrderRateDifference? rateDifference, @JsonKey(name: 'order_date')  String orderDate, @JsonKey(name: 'expected_date')  String? expectedDate,  String? notes, @JsonKey(name: 'total_amount')  String? totalAmount, @JsonKey(name: 'total_additional_cost')  String? totalAdditionalCost, @JsonKey(name: 'vendor_amount')  String? vendorAmount, @JsonKey(name: 'additional_costs')  List<PurchaseOrderAdditionalCost> additionalCosts,  List<PurchaseOrderItem> items, @JsonKey(name: 'investor_funding')  List<PurchaseOrderFunding> investorFunding, @JsonKey(name: 'default_investor_profit_share_percent')  String? defaultInvestorProfitSharePercent, @JsonKey(name: 'receipt_reversible_until')  DateTime? receiptReversibleUntil, @JsonKey(name: 'can_reverse_receipt')  bool canReverseReceipt, @JsonKey(name: 'created_at')  DateTime? createdAt, @JsonKey(name: 'updated_at')  DateTime? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id, @JsonKey(name: 'vendor_id')  int vendorId,  ArrivalRef? vendor, @JsonKey(name: 'warehouse_id')  int? warehouseId,  ArrivalRef? warehouse, @JsonKey(unknownEnumValue: PurchaseOrderStatus.unknown)  PurchaseOrderStatus status, @JsonKey(name: 'status_label')  String statusLabel, @JsonKey(name: 'currency')  String currencyCode, @JsonKey(name: 'arrival_rate')  String? arrivalRate, @JsonKey(name: 'system_usd_rate')  String? systemUsdRate, @JsonKey(name: 'funding_rate')  String? fundingRate, @JsonKey(name: 'rate_difference')  PurchaseOrderRateDifference? rateDifference, @JsonKey(name: 'order_date')  String orderDate, @JsonKey(name: 'expected_date')  String? expectedDate,  String? notes, @JsonKey(name: 'total_amount')  String? totalAmount, @JsonKey(name: 'total_additional_cost')  String? totalAdditionalCost, @JsonKey(name: 'vendor_amount')  String? vendorAmount, @JsonKey(name: 'additional_costs')  List<PurchaseOrderAdditionalCost> additionalCosts,  List<PurchaseOrderItem> items, @JsonKey(name: 'investor_funding')  List<PurchaseOrderFunding> investorFunding, @JsonKey(name: 'default_investor_profit_share_percent')  String? defaultInvestorProfitSharePercent, @JsonKey(name: 'receipt_reversible_until')  DateTime? receiptReversibleUntil, @JsonKey(name: 'can_reverse_receipt')  bool canReverseReceipt,  List<PurchaseOrderReturn> returns, @JsonKey(name: 'return_state')  String returnState, @JsonKey(name: 'can_return')  bool canReturn, @JsonKey(name: 'created_at')  DateTime? createdAt, @JsonKey(name: 'updated_at')  DateTime? updatedAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PurchaseOrder() when $default != null:
-return $default(_that.id,_that.vendorId,_that.vendor,_that.warehouseId,_that.warehouse,_that.status,_that.statusLabel,_that.currencyCode,_that.arrivalRate,_that.systemUsdRate,_that.fundingRate,_that.rateDifference,_that.orderDate,_that.expectedDate,_that.notes,_that.totalAmount,_that.totalAdditionalCost,_that.vendorAmount,_that.additionalCosts,_that.items,_that.investorFunding,_that.defaultInvestorProfitSharePercent,_that.receiptReversibleUntil,_that.canReverseReceipt,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.vendorId,_that.vendor,_that.warehouseId,_that.warehouse,_that.status,_that.statusLabel,_that.currencyCode,_that.arrivalRate,_that.systemUsdRate,_that.fundingRate,_that.rateDifference,_that.orderDate,_that.expectedDate,_that.notes,_that.totalAmount,_that.totalAdditionalCost,_that.vendorAmount,_that.additionalCosts,_that.items,_that.investorFunding,_that.defaultInvestorProfitSharePercent,_that.receiptReversibleUntil,_that.canReverseReceipt,_that.returns,_that.returnState,_that.canReturn,_that.createdAt,_that.updatedAt);case _:
   return orElse();
 
 }
@@ -297,10 +304,10 @@ return $default(_that.id,_that.vendorId,_that.vendor,_that.warehouseId,_that.war
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id, @JsonKey(name: 'vendor_id')  int vendorId,  ArrivalRef? vendor, @JsonKey(name: 'warehouse_id')  int? warehouseId,  ArrivalRef? warehouse, @JsonKey(unknownEnumValue: PurchaseOrderStatus.unknown)  PurchaseOrderStatus status, @JsonKey(name: 'status_label')  String statusLabel, @JsonKey(name: 'currency')  String currencyCode, @JsonKey(name: 'arrival_rate')  String? arrivalRate, @JsonKey(name: 'system_usd_rate')  String? systemUsdRate, @JsonKey(name: 'funding_rate')  String? fundingRate, @JsonKey(name: 'rate_difference')  PurchaseOrderRateDifference? rateDifference, @JsonKey(name: 'order_date')  String orderDate, @JsonKey(name: 'expected_date')  String? expectedDate,  String? notes, @JsonKey(name: 'total_amount')  String? totalAmount, @JsonKey(name: 'total_additional_cost')  String? totalAdditionalCost, @JsonKey(name: 'vendor_amount')  String? vendorAmount, @JsonKey(name: 'additional_costs')  List<PurchaseOrderAdditionalCost> additionalCosts,  List<PurchaseOrderItem> items, @JsonKey(name: 'investor_funding')  List<PurchaseOrderFunding> investorFunding, @JsonKey(name: 'default_investor_profit_share_percent')  String? defaultInvestorProfitSharePercent, @JsonKey(name: 'receipt_reversible_until')  DateTime? receiptReversibleUntil, @JsonKey(name: 'can_reverse_receipt')  bool canReverseReceipt, @JsonKey(name: 'created_at')  DateTime? createdAt, @JsonKey(name: 'updated_at')  DateTime? updatedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id, @JsonKey(name: 'vendor_id')  int vendorId,  ArrivalRef? vendor, @JsonKey(name: 'warehouse_id')  int? warehouseId,  ArrivalRef? warehouse, @JsonKey(unknownEnumValue: PurchaseOrderStatus.unknown)  PurchaseOrderStatus status, @JsonKey(name: 'status_label')  String statusLabel, @JsonKey(name: 'currency')  String currencyCode, @JsonKey(name: 'arrival_rate')  String? arrivalRate, @JsonKey(name: 'system_usd_rate')  String? systemUsdRate, @JsonKey(name: 'funding_rate')  String? fundingRate, @JsonKey(name: 'rate_difference')  PurchaseOrderRateDifference? rateDifference, @JsonKey(name: 'order_date')  String orderDate, @JsonKey(name: 'expected_date')  String? expectedDate,  String? notes, @JsonKey(name: 'total_amount')  String? totalAmount, @JsonKey(name: 'total_additional_cost')  String? totalAdditionalCost, @JsonKey(name: 'vendor_amount')  String? vendorAmount, @JsonKey(name: 'additional_costs')  List<PurchaseOrderAdditionalCost> additionalCosts,  List<PurchaseOrderItem> items, @JsonKey(name: 'investor_funding')  List<PurchaseOrderFunding> investorFunding, @JsonKey(name: 'default_investor_profit_share_percent')  String? defaultInvestorProfitSharePercent, @JsonKey(name: 'receipt_reversible_until')  DateTime? receiptReversibleUntil, @JsonKey(name: 'can_reverse_receipt')  bool canReverseReceipt,  List<PurchaseOrderReturn> returns, @JsonKey(name: 'return_state')  String returnState, @JsonKey(name: 'can_return')  bool canReturn, @JsonKey(name: 'created_at')  DateTime? createdAt, @JsonKey(name: 'updated_at')  DateTime? updatedAt)  $default,) {final _that = this;
 switch (_that) {
 case _PurchaseOrder():
-return $default(_that.id,_that.vendorId,_that.vendor,_that.warehouseId,_that.warehouse,_that.status,_that.statusLabel,_that.currencyCode,_that.arrivalRate,_that.systemUsdRate,_that.fundingRate,_that.rateDifference,_that.orderDate,_that.expectedDate,_that.notes,_that.totalAmount,_that.totalAdditionalCost,_that.vendorAmount,_that.additionalCosts,_that.items,_that.investorFunding,_that.defaultInvestorProfitSharePercent,_that.receiptReversibleUntil,_that.canReverseReceipt,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.vendorId,_that.vendor,_that.warehouseId,_that.warehouse,_that.status,_that.statusLabel,_that.currencyCode,_that.arrivalRate,_that.systemUsdRate,_that.fundingRate,_that.rateDifference,_that.orderDate,_that.expectedDate,_that.notes,_that.totalAmount,_that.totalAdditionalCost,_that.vendorAmount,_that.additionalCosts,_that.items,_that.investorFunding,_that.defaultInvestorProfitSharePercent,_that.receiptReversibleUntil,_that.canReverseReceipt,_that.returns,_that.returnState,_that.canReturn,_that.createdAt,_that.updatedAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -317,10 +324,10 @@ return $default(_that.id,_that.vendorId,_that.vendor,_that.warehouseId,_that.war
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id, @JsonKey(name: 'vendor_id')  int vendorId,  ArrivalRef? vendor, @JsonKey(name: 'warehouse_id')  int? warehouseId,  ArrivalRef? warehouse, @JsonKey(unknownEnumValue: PurchaseOrderStatus.unknown)  PurchaseOrderStatus status, @JsonKey(name: 'status_label')  String statusLabel, @JsonKey(name: 'currency')  String currencyCode, @JsonKey(name: 'arrival_rate')  String? arrivalRate, @JsonKey(name: 'system_usd_rate')  String? systemUsdRate, @JsonKey(name: 'funding_rate')  String? fundingRate, @JsonKey(name: 'rate_difference')  PurchaseOrderRateDifference? rateDifference, @JsonKey(name: 'order_date')  String orderDate, @JsonKey(name: 'expected_date')  String? expectedDate,  String? notes, @JsonKey(name: 'total_amount')  String? totalAmount, @JsonKey(name: 'total_additional_cost')  String? totalAdditionalCost, @JsonKey(name: 'vendor_amount')  String? vendorAmount, @JsonKey(name: 'additional_costs')  List<PurchaseOrderAdditionalCost> additionalCosts,  List<PurchaseOrderItem> items, @JsonKey(name: 'investor_funding')  List<PurchaseOrderFunding> investorFunding, @JsonKey(name: 'default_investor_profit_share_percent')  String? defaultInvestorProfitSharePercent, @JsonKey(name: 'receipt_reversible_until')  DateTime? receiptReversibleUntil, @JsonKey(name: 'can_reverse_receipt')  bool canReverseReceipt, @JsonKey(name: 'created_at')  DateTime? createdAt, @JsonKey(name: 'updated_at')  DateTime? updatedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id, @JsonKey(name: 'vendor_id')  int vendorId,  ArrivalRef? vendor, @JsonKey(name: 'warehouse_id')  int? warehouseId,  ArrivalRef? warehouse, @JsonKey(unknownEnumValue: PurchaseOrderStatus.unknown)  PurchaseOrderStatus status, @JsonKey(name: 'status_label')  String statusLabel, @JsonKey(name: 'currency')  String currencyCode, @JsonKey(name: 'arrival_rate')  String? arrivalRate, @JsonKey(name: 'system_usd_rate')  String? systemUsdRate, @JsonKey(name: 'funding_rate')  String? fundingRate, @JsonKey(name: 'rate_difference')  PurchaseOrderRateDifference? rateDifference, @JsonKey(name: 'order_date')  String orderDate, @JsonKey(name: 'expected_date')  String? expectedDate,  String? notes, @JsonKey(name: 'total_amount')  String? totalAmount, @JsonKey(name: 'total_additional_cost')  String? totalAdditionalCost, @JsonKey(name: 'vendor_amount')  String? vendorAmount, @JsonKey(name: 'additional_costs')  List<PurchaseOrderAdditionalCost> additionalCosts,  List<PurchaseOrderItem> items, @JsonKey(name: 'investor_funding')  List<PurchaseOrderFunding> investorFunding, @JsonKey(name: 'default_investor_profit_share_percent')  String? defaultInvestorProfitSharePercent, @JsonKey(name: 'receipt_reversible_until')  DateTime? receiptReversibleUntil, @JsonKey(name: 'can_reverse_receipt')  bool canReverseReceipt,  List<PurchaseOrderReturn> returns, @JsonKey(name: 'return_state')  String returnState, @JsonKey(name: 'can_return')  bool canReturn, @JsonKey(name: 'created_at')  DateTime? createdAt, @JsonKey(name: 'updated_at')  DateTime? updatedAt)?  $default,) {final _that = this;
 switch (_that) {
 case _PurchaseOrder() when $default != null:
-return $default(_that.id,_that.vendorId,_that.vendor,_that.warehouseId,_that.warehouse,_that.status,_that.statusLabel,_that.currencyCode,_that.arrivalRate,_that.systemUsdRate,_that.fundingRate,_that.rateDifference,_that.orderDate,_that.expectedDate,_that.notes,_that.totalAmount,_that.totalAdditionalCost,_that.vendorAmount,_that.additionalCosts,_that.items,_that.investorFunding,_that.defaultInvestorProfitSharePercent,_that.receiptReversibleUntil,_that.canReverseReceipt,_that.createdAt,_that.updatedAt);case _:
+return $default(_that.id,_that.vendorId,_that.vendor,_that.warehouseId,_that.warehouse,_that.status,_that.statusLabel,_that.currencyCode,_that.arrivalRate,_that.systemUsdRate,_that.fundingRate,_that.rateDifference,_that.orderDate,_that.expectedDate,_that.notes,_that.totalAmount,_that.totalAdditionalCost,_that.vendorAmount,_that.additionalCosts,_that.items,_that.investorFunding,_that.defaultInvestorProfitSharePercent,_that.receiptReversibleUntil,_that.canReverseReceipt,_that.returns,_that.returnState,_that.canReturn,_that.createdAt,_that.updatedAt);case _:
   return null;
 
 }
@@ -332,7 +339,7 @@ return $default(_that.id,_that.vendorId,_that.vendor,_that.warehouseId,_that.war
 @JsonSerializable()
 
 class _PurchaseOrder extends PurchaseOrder {
-  const _PurchaseOrder({required this.id, @JsonKey(name: 'vendor_id') required this.vendorId, this.vendor, @JsonKey(name: 'warehouse_id') this.warehouseId, this.warehouse, @JsonKey(unknownEnumValue: PurchaseOrderStatus.unknown) required this.status, @JsonKey(name: 'status_label') required this.statusLabel, @JsonKey(name: 'currency') this.currencyCode = 'LYD', @JsonKey(name: 'arrival_rate') this.arrivalRate, @JsonKey(name: 'system_usd_rate') this.systemUsdRate, @JsonKey(name: 'funding_rate') this.fundingRate, @JsonKey(name: 'rate_difference') this.rateDifference, @JsonKey(name: 'order_date') required this.orderDate, @JsonKey(name: 'expected_date') this.expectedDate, this.notes, @JsonKey(name: 'total_amount') this.totalAmount, @JsonKey(name: 'total_additional_cost') this.totalAdditionalCost, @JsonKey(name: 'vendor_amount') this.vendorAmount, @JsonKey(name: 'additional_costs')  List<PurchaseOrderAdditionalCost> additionalCosts = const <PurchaseOrderAdditionalCost>[],  List<PurchaseOrderItem> items = const <PurchaseOrderItem>[], @JsonKey(name: 'investor_funding')  List<PurchaseOrderFunding> investorFunding = const <PurchaseOrderFunding>[], @JsonKey(name: 'default_investor_profit_share_percent') this.defaultInvestorProfitSharePercent, @JsonKey(name: 'receipt_reversible_until') this.receiptReversibleUntil, @JsonKey(name: 'can_reverse_receipt') this.canReverseReceipt = false, @JsonKey(name: 'created_at') this.createdAt, @JsonKey(name: 'updated_at') this.updatedAt}): _additionalCosts = additionalCosts,_items = items,_investorFunding = investorFunding,super._();
+  const _PurchaseOrder({required this.id, @JsonKey(name: 'vendor_id') required this.vendorId, this.vendor, @JsonKey(name: 'warehouse_id') this.warehouseId, this.warehouse, @JsonKey(unknownEnumValue: PurchaseOrderStatus.unknown) required this.status, @JsonKey(name: 'status_label') required this.statusLabel, @JsonKey(name: 'currency') this.currencyCode = 'LYD', @JsonKey(name: 'arrival_rate') this.arrivalRate, @JsonKey(name: 'system_usd_rate') this.systemUsdRate, @JsonKey(name: 'funding_rate') this.fundingRate, @JsonKey(name: 'rate_difference') this.rateDifference, @JsonKey(name: 'order_date') required this.orderDate, @JsonKey(name: 'expected_date') this.expectedDate, this.notes, @JsonKey(name: 'total_amount') this.totalAmount, @JsonKey(name: 'total_additional_cost') this.totalAdditionalCost, @JsonKey(name: 'vendor_amount') this.vendorAmount, @JsonKey(name: 'additional_costs')  List<PurchaseOrderAdditionalCost> additionalCosts = const <PurchaseOrderAdditionalCost>[],  List<PurchaseOrderItem> items = const <PurchaseOrderItem>[], @JsonKey(name: 'investor_funding')  List<PurchaseOrderFunding> investorFunding = const <PurchaseOrderFunding>[], @JsonKey(name: 'default_investor_profit_share_percent') this.defaultInvestorProfitSharePercent, @JsonKey(name: 'receipt_reversible_until') this.receiptReversibleUntil, @JsonKey(name: 'can_reverse_receipt') this.canReverseReceipt = false,  List<PurchaseOrderReturn> returns = const <PurchaseOrderReturn>[], @JsonKey(name: 'return_state') this.returnState = 'none', @JsonKey(name: 'can_return') this.canReturn = false, @JsonKey(name: 'created_at') this.createdAt, @JsonKey(name: 'updated_at') this.updatedAt}): _additionalCosts = additionalCosts,_items = items,_investorFunding = investorFunding,_returns = returns,super._();
   factory _PurchaseOrder.fromJson(Map<String, dynamic> json) => _$PurchaseOrderFromJson(json);
 
 @override final  int id;
@@ -444,6 +451,20 @@ class _PurchaseOrder extends PurchaseOrder {
 /// **Defaults to `false`, and that default is the point.** The list omits the key, and a
 /// missing answer has to read as «no» rather than as «unknown, so offer the button».
 @override@JsonKey(name: 'can_reverse_receipt') final  bool canReverseReceipt;
+/// Goods handed back to the vendor, newest first — the ones taken back too.
+ final  List<PurchaseOrderReturn> _returns;
+/// Goods handed back to the vendor, newest first — the ones taken back too.
+@override@JsonKey() List<PurchaseOrderReturn> get returns {
+  if (_returns is EqualUnmodifiableListView) return _returns;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_returns);
+}
+
+/// `none`, `partial` or `full` — read off the server, never recounted here.
+@override@JsonKey(name: 'return_state') final  String returnState;
+/// Whether this caller may hand goods back right now. Defaults to `false`: the list omits it,
+/// and a missing answer reads as «no» rather than «unknown, so offer the button».
+@override@JsonKey(name: 'can_return') final  bool canReturn;
 @override@JsonKey(name: 'created_at') final  DateTime? createdAt;
 @override@JsonKey(name: 'updated_at') final  DateTime? updatedAt;
 
@@ -460,18 +481,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PurchaseOrder&&(identical(other.id, id) || other.id == id)&&(identical(other.vendorId, vendorId) || other.vendorId == vendorId)&&(identical(other.vendor, vendor) || other.vendor == vendor)&&(identical(other.warehouseId, warehouseId) || other.warehouseId == warehouseId)&&(identical(other.warehouse, warehouse) || other.warehouse == warehouse)&&(identical(other.status, status) || other.status == status)&&(identical(other.statusLabel, statusLabel) || other.statusLabel == statusLabel)&&(identical(other.currencyCode, currencyCode) || other.currencyCode == currencyCode)&&(identical(other.arrivalRate, arrivalRate) || other.arrivalRate == arrivalRate)&&(identical(other.systemUsdRate, systemUsdRate) || other.systemUsdRate == systemUsdRate)&&(identical(other.fundingRate, fundingRate) || other.fundingRate == fundingRate)&&(identical(other.rateDifference, rateDifference) || other.rateDifference == rateDifference)&&(identical(other.orderDate, orderDate) || other.orderDate == orderDate)&&(identical(other.expectedDate, expectedDate) || other.expectedDate == expectedDate)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.totalAdditionalCost, totalAdditionalCost) || other.totalAdditionalCost == totalAdditionalCost)&&(identical(other.vendorAmount, vendorAmount) || other.vendorAmount == vendorAmount)&&const DeepCollectionEquality().equals(other.additionalCosts, _additionalCosts)&&const DeepCollectionEquality().equals(other.items, _items)&&const DeepCollectionEquality().equals(other.investorFunding, _investorFunding)&&(identical(other.defaultInvestorProfitSharePercent, defaultInvestorProfitSharePercent) || other.defaultInvestorProfitSharePercent == defaultInvestorProfitSharePercent)&&(identical(other.receiptReversibleUntil, receiptReversibleUntil) || other.receiptReversibleUntil == receiptReversibleUntil)&&(identical(other.canReverseReceipt, canReverseReceipt) || other.canReverseReceipt == canReverseReceipt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PurchaseOrder&&(identical(other.id, id) || other.id == id)&&(identical(other.vendorId, vendorId) || other.vendorId == vendorId)&&(identical(other.vendor, vendor) || other.vendor == vendor)&&(identical(other.warehouseId, warehouseId) || other.warehouseId == warehouseId)&&(identical(other.warehouse, warehouse) || other.warehouse == warehouse)&&(identical(other.status, status) || other.status == status)&&(identical(other.statusLabel, statusLabel) || other.statusLabel == statusLabel)&&(identical(other.currencyCode, currencyCode) || other.currencyCode == currencyCode)&&(identical(other.arrivalRate, arrivalRate) || other.arrivalRate == arrivalRate)&&(identical(other.systemUsdRate, systemUsdRate) || other.systemUsdRate == systemUsdRate)&&(identical(other.fundingRate, fundingRate) || other.fundingRate == fundingRate)&&(identical(other.rateDifference, rateDifference) || other.rateDifference == rateDifference)&&(identical(other.orderDate, orderDate) || other.orderDate == orderDate)&&(identical(other.expectedDate, expectedDate) || other.expectedDate == expectedDate)&&(identical(other.notes, notes) || other.notes == notes)&&(identical(other.totalAmount, totalAmount) || other.totalAmount == totalAmount)&&(identical(other.totalAdditionalCost, totalAdditionalCost) || other.totalAdditionalCost == totalAdditionalCost)&&(identical(other.vendorAmount, vendorAmount) || other.vendorAmount == vendorAmount)&&const DeepCollectionEquality().equals(other.additionalCosts, _additionalCosts)&&const DeepCollectionEquality().equals(other.items, _items)&&const DeepCollectionEquality().equals(other.investorFunding, _investorFunding)&&(identical(other.defaultInvestorProfitSharePercent, defaultInvestorProfitSharePercent) || other.defaultInvestorProfitSharePercent == defaultInvestorProfitSharePercent)&&(identical(other.receiptReversibleUntil, receiptReversibleUntil) || other.receiptReversibleUntil == receiptReversibleUntil)&&(identical(other.canReverseReceipt, canReverseReceipt) || other.canReverseReceipt == canReverseReceipt)&&const DeepCollectionEquality().equals(other.returns, _returns)&&(identical(other.returnState, returnState) || other.returnState == returnState)&&(identical(other.canReturn, canReturn) || other.canReturn == canReturn)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,id,vendorId,vendor,warehouseId,warehouse,status,statusLabel,currencyCode,arrivalRate,systemUsdRate,fundingRate,rateDifference,orderDate,expectedDate,notes,totalAmount,totalAdditionalCost,vendorAmount,const DeepCollectionEquality().hash(_additionalCosts),const DeepCollectionEquality().hash(_items),const DeepCollectionEquality().hash(_investorFunding),defaultInvestorProfitSharePercent,receiptReversibleUntil,canReverseReceipt,createdAt,updatedAt]);
+    return Object.hashAll([runtimeType,id,vendorId,vendor,warehouseId,warehouse,status,statusLabel,currencyCode,arrivalRate,systemUsdRate,fundingRate,rateDifference,orderDate,expectedDate,notes,totalAmount,totalAdditionalCost,vendorAmount,const DeepCollectionEquality().hash(_additionalCosts),const DeepCollectionEquality().hash(_items),const DeepCollectionEquality().hash(_investorFunding),defaultInvestorProfitSharePercent,receiptReversibleUntil,canReverseReceipt,const DeepCollectionEquality().hash(_returns),returnState,canReturn,createdAt,updatedAt]);
 }
 
 @override
 String toString() {
-    return 'PurchaseOrder(id: $id, vendorId: $vendorId, vendor: $vendor, warehouseId: $warehouseId, warehouse: $warehouse, status: $status, statusLabel: $statusLabel, currencyCode: $currencyCode, arrivalRate: $arrivalRate, systemUsdRate: $systemUsdRate, fundingRate: $fundingRate, rateDifference: $rateDifference, orderDate: $orderDate, expectedDate: $expectedDate, notes: $notes, totalAmount: $totalAmount, totalAdditionalCost: $totalAdditionalCost, vendorAmount: $vendorAmount, additionalCosts: $additionalCosts, items: $items, investorFunding: $investorFunding, defaultInvestorProfitSharePercent: $defaultInvestorProfitSharePercent, receiptReversibleUntil: $receiptReversibleUntil, canReverseReceipt: $canReverseReceipt, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'PurchaseOrder(id: $id, vendorId: $vendorId, vendor: $vendor, warehouseId: $warehouseId, warehouse: $warehouse, status: $status, statusLabel: $statusLabel, currencyCode: $currencyCode, arrivalRate: $arrivalRate, systemUsdRate: $systemUsdRate, fundingRate: $fundingRate, rateDifference: $rateDifference, orderDate: $orderDate, expectedDate: $expectedDate, notes: $notes, totalAmount: $totalAmount, totalAdditionalCost: $totalAdditionalCost, vendorAmount: $vendorAmount, additionalCosts: $additionalCosts, items: $items, investorFunding: $investorFunding, defaultInvestorProfitSharePercent: $defaultInvestorProfitSharePercent, receiptReversibleUntil: $receiptReversibleUntil, canReverseReceipt: $canReverseReceipt, returns: $returns, returnState: $returnState, canReturn: $canReturn, createdAt: $createdAt, updatedAt: $updatedAt)';
 }
 
 
@@ -482,7 +503,7 @@ abstract mixin class _$PurchaseOrderCopyWith<$Res> implements $PurchaseOrderCopy
   factory _$PurchaseOrderCopyWith(_PurchaseOrder value, $Res Function(_PurchaseOrder) _then) = __$PurchaseOrderCopyWithImpl;
 @override @useResult
 $Res call({
- int id,@JsonKey(name: 'vendor_id') int vendorId, ArrivalRef? vendor,@JsonKey(name: 'warehouse_id') int? warehouseId, ArrivalRef? warehouse,@JsonKey(unknownEnumValue: PurchaseOrderStatus.unknown) PurchaseOrderStatus status,@JsonKey(name: 'status_label') String statusLabel,@JsonKey(name: 'currency') String currencyCode,@JsonKey(name: 'arrival_rate') String? arrivalRate,@JsonKey(name: 'system_usd_rate') String? systemUsdRate,@JsonKey(name: 'funding_rate') String? fundingRate,@JsonKey(name: 'rate_difference') PurchaseOrderRateDifference? rateDifference,@JsonKey(name: 'order_date') String orderDate,@JsonKey(name: 'expected_date') String? expectedDate, String? notes,@JsonKey(name: 'total_amount') String? totalAmount,@JsonKey(name: 'total_additional_cost') String? totalAdditionalCost,@JsonKey(name: 'vendor_amount') String? vendorAmount,@JsonKey(name: 'additional_costs') List<PurchaseOrderAdditionalCost> additionalCosts, List<PurchaseOrderItem> items,@JsonKey(name: 'investor_funding') List<PurchaseOrderFunding> investorFunding,@JsonKey(name: 'default_investor_profit_share_percent') String? defaultInvestorProfitSharePercent,@JsonKey(name: 'receipt_reversible_until') DateTime? receiptReversibleUntil,@JsonKey(name: 'can_reverse_receipt') bool canReverseReceipt,@JsonKey(name: 'created_at') DateTime? createdAt,@JsonKey(name: 'updated_at') DateTime? updatedAt
+ int id,@JsonKey(name: 'vendor_id') int vendorId, ArrivalRef? vendor,@JsonKey(name: 'warehouse_id') int? warehouseId, ArrivalRef? warehouse,@JsonKey(unknownEnumValue: PurchaseOrderStatus.unknown) PurchaseOrderStatus status,@JsonKey(name: 'status_label') String statusLabel,@JsonKey(name: 'currency') String currencyCode,@JsonKey(name: 'arrival_rate') String? arrivalRate,@JsonKey(name: 'system_usd_rate') String? systemUsdRate,@JsonKey(name: 'funding_rate') String? fundingRate,@JsonKey(name: 'rate_difference') PurchaseOrderRateDifference? rateDifference,@JsonKey(name: 'order_date') String orderDate,@JsonKey(name: 'expected_date') String? expectedDate, String? notes,@JsonKey(name: 'total_amount') String? totalAmount,@JsonKey(name: 'total_additional_cost') String? totalAdditionalCost,@JsonKey(name: 'vendor_amount') String? vendorAmount,@JsonKey(name: 'additional_costs') List<PurchaseOrderAdditionalCost> additionalCosts, List<PurchaseOrderItem> items,@JsonKey(name: 'investor_funding') List<PurchaseOrderFunding> investorFunding,@JsonKey(name: 'default_investor_profit_share_percent') String? defaultInvestorProfitSharePercent,@JsonKey(name: 'receipt_reversible_until') DateTime? receiptReversibleUntil,@JsonKey(name: 'can_reverse_receipt') bool canReverseReceipt, List<PurchaseOrderReturn> returns,@JsonKey(name: 'return_state') String returnState,@JsonKey(name: 'can_return') bool canReturn,@JsonKey(name: 'created_at') DateTime? createdAt,@JsonKey(name: 'updated_at') DateTime? updatedAt
 });
 
 
@@ -499,7 +520,7 @@ class __$PurchaseOrderCopyWithImpl<$Res>
 
 /// Create a copy of PurchaseOrder
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? vendorId = null,Object? vendor = freezed,Object? warehouseId = freezed,Object? warehouse = freezed,Object? status = null,Object? statusLabel = null,Object? currencyCode = null,Object? arrivalRate = freezed,Object? systemUsdRate = freezed,Object? fundingRate = freezed,Object? rateDifference = freezed,Object? orderDate = null,Object? expectedDate = freezed,Object? notes = freezed,Object? totalAmount = freezed,Object? totalAdditionalCost = freezed,Object? vendorAmount = freezed,Object? additionalCosts = null,Object? items = null,Object? investorFunding = null,Object? defaultInvestorProfitSharePercent = freezed,Object? receiptReversibleUntil = freezed,Object? canReverseReceipt = null,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? vendorId = null,Object? vendor = freezed,Object? warehouseId = freezed,Object? warehouse = freezed,Object? status = null,Object? statusLabel = null,Object? currencyCode = null,Object? arrivalRate = freezed,Object? systemUsdRate = freezed,Object? fundingRate = freezed,Object? rateDifference = freezed,Object? orderDate = null,Object? expectedDate = freezed,Object? notes = freezed,Object? totalAmount = freezed,Object? totalAdditionalCost = freezed,Object? vendorAmount = freezed,Object? additionalCosts = null,Object? items = null,Object? investorFunding = null,Object? defaultInvestorProfitSharePercent = freezed,Object? receiptReversibleUntil = freezed,Object? canReverseReceipt = null,Object? returns = null,Object? returnState = null,Object? canReturn = null,Object? createdAt = freezed,Object? updatedAt = freezed,}) {
   return _then(_PurchaseOrder(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,vendorId: null == vendorId ? _self.vendorId : vendorId // ignore: cast_nullable_to_non_nullable
@@ -525,6 +546,9 @@ as List<PurchaseOrderItem>,investorFunding: null == investorFunding ? _self._inv
 as List<PurchaseOrderFunding>,defaultInvestorProfitSharePercent: freezed == defaultInvestorProfitSharePercent ? _self.defaultInvestorProfitSharePercent : defaultInvestorProfitSharePercent // ignore: cast_nullable_to_non_nullable
 as String?,receiptReversibleUntil: freezed == receiptReversibleUntil ? _self.receiptReversibleUntil : receiptReversibleUntil // ignore: cast_nullable_to_non_nullable
 as DateTime?,canReverseReceipt: null == canReverseReceipt ? _self.canReverseReceipt : canReverseReceipt // ignore: cast_nullable_to_non_nullable
+as bool,returns: null == returns ? _self._returns : returns // ignore: cast_nullable_to_non_nullable
+as List<PurchaseOrderReturn>,returnState: null == returnState ? _self.returnState : returnState // ignore: cast_nullable_to_non_nullable
+as String,canReturn: null == canReturn ? _self.canReturn : canReturn // ignore: cast_nullable_to_non_nullable
 as bool,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
@@ -1492,6 +1516,633 @@ as String?,
 
 
 /// @nodoc
+mixin _$PurchaseOrderReturn {
+
+ int get id; ArrivalRef? get warehouse;/// `item_price`, `with_cost_share` or `custom`.
+@JsonKey(name: 'refund_mode') String get refundMode;@JsonKey(name: 'refund_mode_label') String? get refundModeLabel;/// In the order's currency.
+@JsonKey(name: 'refund_amount') String get refundAmount;/// Dinars: what left the shelf at layer cost, and what the return lost against it.
+@JsonKey(name: 'stock_value') String get stockValue;@JsonKey(name: 'lost_value') String get lostValue; String? get rate; String get reason;@JsonKey(name: 'returned_at') DateTime? get returnedAt;@JsonKey(name: 'recorded_by_name') String? get recordedByName;@JsonKey(name: 'is_reversed') bool get isReversed;@JsonKey(name: 'reversal_reason') String? get reversalReason; List<PurchaseOrderReturnLine> get items;
+/// Create a copy of PurchaseOrderReturn
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PurchaseOrderReturnCopyWith<PurchaseOrderReturn> get copyWith => _$PurchaseOrderReturnCopyWithImpl<PurchaseOrderReturn>(this as PurchaseOrderReturn, _$identity);
+
+  /// Serializes this PurchaseOrderReturn to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PurchaseOrderReturn;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PurchaseOrderReturn&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.warehouse, _this.warehouse) || other.warehouse == _this.warehouse)&&(identical(other.refundMode, _this.refundMode) || other.refundMode == _this.refundMode)&&(identical(other.refundModeLabel, _this.refundModeLabel) || other.refundModeLabel == _this.refundModeLabel)&&(identical(other.refundAmount, _this.refundAmount) || other.refundAmount == _this.refundAmount)&&(identical(other.stockValue, _this.stockValue) || other.stockValue == _this.stockValue)&&(identical(other.lostValue, _this.lostValue) || other.lostValue == _this.lostValue)&&(identical(other.rate, _this.rate) || other.rate == _this.rate)&&(identical(other.reason, _this.reason) || other.reason == _this.reason)&&(identical(other.returnedAt, _this.returnedAt) || other.returnedAt == _this.returnedAt)&&(identical(other.recordedByName, _this.recordedByName) || other.recordedByName == _this.recordedByName)&&(identical(other.isReversed, _this.isReversed) || other.isReversed == _this.isReversed)&&(identical(other.reversalReason, _this.reversalReason) || other.reversalReason == _this.reversalReason)&&const DeepCollectionEquality().equals(other.items, _this.items));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as PurchaseOrderReturn;
+  return Object.hash(runtimeType,_this.id,_this.warehouse,_this.refundMode,_this.refundModeLabel,_this.refundAmount,_this.stockValue,_this.lostValue,_this.rate,_this.reason,_this.returnedAt,_this.recordedByName,_this.isReversed,_this.reversalReason,const DeepCollectionEquality().hash(_this.items));
+}
+
+@override
+String toString() {
+  final _this = this as PurchaseOrderReturn;
+  return 'PurchaseOrderReturn(id: ${_this.id}, warehouse: ${_this.warehouse}, refundMode: ${_this.refundMode}, refundModeLabel: ${_this.refundModeLabel}, refundAmount: ${_this.refundAmount}, stockValue: ${_this.stockValue}, lostValue: ${_this.lostValue}, rate: ${_this.rate}, reason: ${_this.reason}, returnedAt: ${_this.returnedAt}, recordedByName: ${_this.recordedByName}, isReversed: ${_this.isReversed}, reversalReason: ${_this.reversalReason}, items: ${_this.items})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PurchaseOrderReturnCopyWith<$Res>  {
+  factory $PurchaseOrderReturnCopyWith(PurchaseOrderReturn value, $Res Function(PurchaseOrderReturn) _then) = _$PurchaseOrderReturnCopyWithImpl;
+@useResult
+$Res call({
+ int id, ArrivalRef? warehouse,@JsonKey(name: 'refund_mode') String refundMode,@JsonKey(name: 'refund_mode_label') String? refundModeLabel,@JsonKey(name: 'refund_amount') String refundAmount,@JsonKey(name: 'stock_value') String stockValue,@JsonKey(name: 'lost_value') String lostValue, String? rate, String reason,@JsonKey(name: 'returned_at') DateTime? returnedAt,@JsonKey(name: 'recorded_by_name') String? recordedByName,@JsonKey(name: 'is_reversed') bool isReversed,@JsonKey(name: 'reversal_reason') String? reversalReason, List<PurchaseOrderReturnLine> items
+});
+
+
+$ArrivalRefCopyWith<$Res>? get warehouse;
+
+}
+/// @nodoc
+class _$PurchaseOrderReturnCopyWithImpl<$Res>
+    implements $PurchaseOrderReturnCopyWith<$Res> {
+  _$PurchaseOrderReturnCopyWithImpl(this._self, this._then);
+
+  final PurchaseOrderReturn _self;
+  final $Res Function(PurchaseOrderReturn) _then;
+
+/// Create a copy of PurchaseOrderReturn
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? warehouse = freezed,Object? refundMode = null,Object? refundModeLabel = freezed,Object? refundAmount = null,Object? stockValue = null,Object? lostValue = null,Object? rate = freezed,Object? reason = null,Object? returnedAt = freezed,Object? recordedByName = freezed,Object? isReversed = null,Object? reversalReason = freezed,Object? items = null,}) {
+  return _then(PurchaseOrderReturn(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as int,warehouse: freezed == warehouse ? _self.warehouse : warehouse // ignore: cast_nullable_to_non_nullable
+as ArrivalRef?,refundMode: null == refundMode ? _self.refundMode : refundMode // ignore: cast_nullable_to_non_nullable
+as String,refundModeLabel: freezed == refundModeLabel ? _self.refundModeLabel : refundModeLabel // ignore: cast_nullable_to_non_nullable
+as String?,refundAmount: null == refundAmount ? _self.refundAmount : refundAmount // ignore: cast_nullable_to_non_nullable
+as String,stockValue: null == stockValue ? _self.stockValue : stockValue // ignore: cast_nullable_to_non_nullable
+as String,lostValue: null == lostValue ? _self.lostValue : lostValue // ignore: cast_nullable_to_non_nullable
+as String,rate: freezed == rate ? _self.rate : rate // ignore: cast_nullable_to_non_nullable
+as String?,reason: null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as String,returnedAt: freezed == returnedAt ? _self.returnedAt : returnedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,recordedByName: freezed == recordedByName ? _self.recordedByName : recordedByName // ignore: cast_nullable_to_non_nullable
+as String?,isReversed: null == isReversed ? _self.isReversed : isReversed // ignore: cast_nullable_to_non_nullable
+as bool,reversalReason: freezed == reversalReason ? _self.reversalReason : reversalReason // ignore: cast_nullable_to_non_nullable
+as String?,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
+as List<PurchaseOrderReturnLine>,
+  ));
+}
+/// Create a copy of PurchaseOrderReturn
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ArrivalRefCopyWith<$Res>? get warehouse {
+    if (_self.warehouse == null) {
+    return null;
+  }
+
+  return $ArrivalRefCopyWith<$Res>(_self.warehouse!, (value) {
+    return _then(_self.copyWith(warehouse: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [PurchaseOrderReturn].
+extension PurchaseOrderReturnPatterns on PurchaseOrderReturn {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PurchaseOrderReturn value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PurchaseOrderReturn() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PurchaseOrderReturn value)  $default,){
+final _that = this;
+switch (_that) {
+case _PurchaseOrderReturn():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PurchaseOrderReturn value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PurchaseOrderReturn() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  ArrivalRef? warehouse, @JsonKey(name: 'refund_mode')  String refundMode, @JsonKey(name: 'refund_mode_label')  String? refundModeLabel, @JsonKey(name: 'refund_amount')  String refundAmount, @JsonKey(name: 'stock_value')  String stockValue, @JsonKey(name: 'lost_value')  String lostValue,  String? rate,  String reason, @JsonKey(name: 'returned_at')  DateTime? returnedAt, @JsonKey(name: 'recorded_by_name')  String? recordedByName, @JsonKey(name: 'is_reversed')  bool isReversed, @JsonKey(name: 'reversal_reason')  String? reversalReason,  List<PurchaseOrderReturnLine> items)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PurchaseOrderReturn() when $default != null:
+return $default(_that.id,_that.warehouse,_that.refundMode,_that.refundModeLabel,_that.refundAmount,_that.stockValue,_that.lostValue,_that.rate,_that.reason,_that.returnedAt,_that.recordedByName,_that.isReversed,_that.reversalReason,_that.items);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  ArrivalRef? warehouse, @JsonKey(name: 'refund_mode')  String refundMode, @JsonKey(name: 'refund_mode_label')  String? refundModeLabel, @JsonKey(name: 'refund_amount')  String refundAmount, @JsonKey(name: 'stock_value')  String stockValue, @JsonKey(name: 'lost_value')  String lostValue,  String? rate,  String reason, @JsonKey(name: 'returned_at')  DateTime? returnedAt, @JsonKey(name: 'recorded_by_name')  String? recordedByName, @JsonKey(name: 'is_reversed')  bool isReversed, @JsonKey(name: 'reversal_reason')  String? reversalReason,  List<PurchaseOrderReturnLine> items)  $default,) {final _that = this;
+switch (_that) {
+case _PurchaseOrderReturn():
+return $default(_that.id,_that.warehouse,_that.refundMode,_that.refundModeLabel,_that.refundAmount,_that.stockValue,_that.lostValue,_that.rate,_that.reason,_that.returnedAt,_that.recordedByName,_that.isReversed,_that.reversalReason,_that.items);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  ArrivalRef? warehouse, @JsonKey(name: 'refund_mode')  String refundMode, @JsonKey(name: 'refund_mode_label')  String? refundModeLabel, @JsonKey(name: 'refund_amount')  String refundAmount, @JsonKey(name: 'stock_value')  String stockValue, @JsonKey(name: 'lost_value')  String lostValue,  String? rate,  String reason, @JsonKey(name: 'returned_at')  DateTime? returnedAt, @JsonKey(name: 'recorded_by_name')  String? recordedByName, @JsonKey(name: 'is_reversed')  bool isReversed, @JsonKey(name: 'reversal_reason')  String? reversalReason,  List<PurchaseOrderReturnLine> items)?  $default,) {final _that = this;
+switch (_that) {
+case _PurchaseOrderReturn() when $default != null:
+return $default(_that.id,_that.warehouse,_that.refundMode,_that.refundModeLabel,_that.refundAmount,_that.stockValue,_that.lostValue,_that.rate,_that.reason,_that.returnedAt,_that.recordedByName,_that.isReversed,_that.reversalReason,_that.items);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _PurchaseOrderReturn extends PurchaseOrderReturn {
+  const _PurchaseOrderReturn({required this.id, this.warehouse, @JsonKey(name: 'refund_mode') required this.refundMode, @JsonKey(name: 'refund_mode_label') this.refundModeLabel, @JsonKey(name: 'refund_amount') required this.refundAmount, @JsonKey(name: 'stock_value') this.stockValue = '0.00', @JsonKey(name: 'lost_value') this.lostValue = '0.00', this.rate, required this.reason, @JsonKey(name: 'returned_at') this.returnedAt, @JsonKey(name: 'recorded_by_name') this.recordedByName, @JsonKey(name: 'is_reversed') this.isReversed = false, @JsonKey(name: 'reversal_reason') this.reversalReason,  List<PurchaseOrderReturnLine> items = const <PurchaseOrderReturnLine>[]}): _items = items,super._();
+  factory _PurchaseOrderReturn.fromJson(Map<String, dynamic> json) => _$PurchaseOrderReturnFromJson(json);
+
+@override final  int id;
+@override final  ArrivalRef? warehouse;
+/// `item_price`, `with_cost_share` or `custom`.
+@override@JsonKey(name: 'refund_mode') final  String refundMode;
+@override@JsonKey(name: 'refund_mode_label') final  String? refundModeLabel;
+/// In the order's currency.
+@override@JsonKey(name: 'refund_amount') final  String refundAmount;
+/// Dinars: what left the shelf at layer cost, and what the return lost against it.
+@override@JsonKey(name: 'stock_value') final  String stockValue;
+@override@JsonKey(name: 'lost_value') final  String lostValue;
+@override final  String? rate;
+@override final  String reason;
+@override@JsonKey(name: 'returned_at') final  DateTime? returnedAt;
+@override@JsonKey(name: 'recorded_by_name') final  String? recordedByName;
+@override@JsonKey(name: 'is_reversed') final  bool isReversed;
+@override@JsonKey(name: 'reversal_reason') final  String? reversalReason;
+ final  List<PurchaseOrderReturnLine> _items;
+@override@JsonKey() List<PurchaseOrderReturnLine> get items {
+  if (_items is EqualUnmodifiableListView) return _items;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_items);
+}
+
+
+/// Create a copy of PurchaseOrderReturn
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PurchaseOrderReturnCopyWith<_PurchaseOrderReturn> get copyWith => __$PurchaseOrderReturnCopyWithImpl<_PurchaseOrderReturn>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$PurchaseOrderReturnToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PurchaseOrderReturn&&(identical(other.id, id) || other.id == id)&&(identical(other.warehouse, warehouse) || other.warehouse == warehouse)&&(identical(other.refundMode, refundMode) || other.refundMode == refundMode)&&(identical(other.refundModeLabel, refundModeLabel) || other.refundModeLabel == refundModeLabel)&&(identical(other.refundAmount, refundAmount) || other.refundAmount == refundAmount)&&(identical(other.stockValue, stockValue) || other.stockValue == stockValue)&&(identical(other.lostValue, lostValue) || other.lostValue == lostValue)&&(identical(other.rate, rate) || other.rate == rate)&&(identical(other.reason, reason) || other.reason == reason)&&(identical(other.returnedAt, returnedAt) || other.returnedAt == returnedAt)&&(identical(other.recordedByName, recordedByName) || other.recordedByName == recordedByName)&&(identical(other.isReversed, isReversed) || other.isReversed == isReversed)&&(identical(other.reversalReason, reversalReason) || other.reversalReason == reversalReason)&&const DeepCollectionEquality().equals(other.items, _items));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,id,warehouse,refundMode,refundModeLabel,refundAmount,stockValue,lostValue,rate,reason,returnedAt,recordedByName,isReversed,reversalReason,const DeepCollectionEquality().hash(_items));
+}
+
+@override
+String toString() {
+    return 'PurchaseOrderReturn(id: $id, warehouse: $warehouse, refundMode: $refundMode, refundModeLabel: $refundModeLabel, refundAmount: $refundAmount, stockValue: $stockValue, lostValue: $lostValue, rate: $rate, reason: $reason, returnedAt: $returnedAt, recordedByName: $recordedByName, isReversed: $isReversed, reversalReason: $reversalReason, items: $items)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PurchaseOrderReturnCopyWith<$Res> implements $PurchaseOrderReturnCopyWith<$Res> {
+  factory _$PurchaseOrderReturnCopyWith(_PurchaseOrderReturn value, $Res Function(_PurchaseOrderReturn) _then) = __$PurchaseOrderReturnCopyWithImpl;
+@override @useResult
+$Res call({
+ int id, ArrivalRef? warehouse,@JsonKey(name: 'refund_mode') String refundMode,@JsonKey(name: 'refund_mode_label') String? refundModeLabel,@JsonKey(name: 'refund_amount') String refundAmount,@JsonKey(name: 'stock_value') String stockValue,@JsonKey(name: 'lost_value') String lostValue, String? rate, String reason,@JsonKey(name: 'returned_at') DateTime? returnedAt,@JsonKey(name: 'recorded_by_name') String? recordedByName,@JsonKey(name: 'is_reversed') bool isReversed,@JsonKey(name: 'reversal_reason') String? reversalReason, List<PurchaseOrderReturnLine> items
+});
+
+
+@override $ArrivalRefCopyWith<$Res>? get warehouse;
+
+}
+/// @nodoc
+class __$PurchaseOrderReturnCopyWithImpl<$Res>
+    implements _$PurchaseOrderReturnCopyWith<$Res> {
+  __$PurchaseOrderReturnCopyWithImpl(this._self, this._then);
+
+  final _PurchaseOrderReturn _self;
+  final $Res Function(_PurchaseOrderReturn) _then;
+
+/// Create a copy of PurchaseOrderReturn
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? warehouse = freezed,Object? refundMode = null,Object? refundModeLabel = freezed,Object? refundAmount = null,Object? stockValue = null,Object? lostValue = null,Object? rate = freezed,Object? reason = null,Object? returnedAt = freezed,Object? recordedByName = freezed,Object? isReversed = null,Object? reversalReason = freezed,Object? items = null,}) {
+  return _then(_PurchaseOrderReturn(
+id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
+as int,warehouse: freezed == warehouse ? _self.warehouse : warehouse // ignore: cast_nullable_to_non_nullable
+as ArrivalRef?,refundMode: null == refundMode ? _self.refundMode : refundMode // ignore: cast_nullable_to_non_nullable
+as String,refundModeLabel: freezed == refundModeLabel ? _self.refundModeLabel : refundModeLabel // ignore: cast_nullable_to_non_nullable
+as String?,refundAmount: null == refundAmount ? _self.refundAmount : refundAmount // ignore: cast_nullable_to_non_nullable
+as String,stockValue: null == stockValue ? _self.stockValue : stockValue // ignore: cast_nullable_to_non_nullable
+as String,lostValue: null == lostValue ? _self.lostValue : lostValue // ignore: cast_nullable_to_non_nullable
+as String,rate: freezed == rate ? _self.rate : rate // ignore: cast_nullable_to_non_nullable
+as String?,reason: null == reason ? _self.reason : reason // ignore: cast_nullable_to_non_nullable
+as String,returnedAt: freezed == returnedAt ? _self.returnedAt : returnedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,recordedByName: freezed == recordedByName ? _self.recordedByName : recordedByName // ignore: cast_nullable_to_non_nullable
+as String?,isReversed: null == isReversed ? _self.isReversed : isReversed // ignore: cast_nullable_to_non_nullable
+as bool,reversalReason: freezed == reversalReason ? _self.reversalReason : reversalReason // ignore: cast_nullable_to_non_nullable
+as String?,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
+as List<PurchaseOrderReturnLine>,
+  ));
+}
+
+/// Create a copy of PurchaseOrderReturn
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$ArrivalRefCopyWith<$Res>? get warehouse {
+    if (_self.warehouse == null) {
+    return null;
+  }
+
+  return $ArrivalRefCopyWith<$Res>(_self.warehouse!, (value) {
+    return _then(_self.copyWith(warehouse: value));
+  });
+}
+}
+
+
+/// @nodoc
+mixin _$PurchaseOrderReturnLine {
+
+@JsonKey(name: 'purchase_order_item_id') int get purchaseOrderItemId;@JsonKey(name: 'stock_item_id') int get stockItemId;@JsonKey(name: 'stock_item_name') String? get stockItemName; String get quantity;@JsonKey(name: 'refund_amount') String get refundAmount;
+/// Create a copy of PurchaseOrderReturnLine
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$PurchaseOrderReturnLineCopyWith<PurchaseOrderReturnLine> get copyWith => _$PurchaseOrderReturnLineCopyWithImpl<PurchaseOrderReturnLine>(this as PurchaseOrderReturnLine, _$identity);
+
+  /// Serializes this PurchaseOrderReturnLine to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as PurchaseOrderReturnLine;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PurchaseOrderReturnLine&&(identical(other.purchaseOrderItemId, _this.purchaseOrderItemId) || other.purchaseOrderItemId == _this.purchaseOrderItemId)&&(identical(other.stockItemId, _this.stockItemId) || other.stockItemId == _this.stockItemId)&&(identical(other.stockItemName, _this.stockItemName) || other.stockItemName == _this.stockItemName)&&(identical(other.quantity, _this.quantity) || other.quantity == _this.quantity)&&(identical(other.refundAmount, _this.refundAmount) || other.refundAmount == _this.refundAmount));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as PurchaseOrderReturnLine;
+  return Object.hash(runtimeType,_this.purchaseOrderItemId,_this.stockItemId,_this.stockItemName,_this.quantity,_this.refundAmount);
+}
+
+@override
+String toString() {
+  final _this = this as PurchaseOrderReturnLine;
+  return 'PurchaseOrderReturnLine(purchaseOrderItemId: ${_this.purchaseOrderItemId}, stockItemId: ${_this.stockItemId}, stockItemName: ${_this.stockItemName}, quantity: ${_this.quantity}, refundAmount: ${_this.refundAmount})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $PurchaseOrderReturnLineCopyWith<$Res>  {
+  factory $PurchaseOrderReturnLineCopyWith(PurchaseOrderReturnLine value, $Res Function(PurchaseOrderReturnLine) _then) = _$PurchaseOrderReturnLineCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(name: 'purchase_order_item_id') int purchaseOrderItemId,@JsonKey(name: 'stock_item_id') int stockItemId,@JsonKey(name: 'stock_item_name') String? stockItemName, String quantity,@JsonKey(name: 'refund_amount') String refundAmount
+});
+
+
+
+
+}
+/// @nodoc
+class _$PurchaseOrderReturnLineCopyWithImpl<$Res>
+    implements $PurchaseOrderReturnLineCopyWith<$Res> {
+  _$PurchaseOrderReturnLineCopyWithImpl(this._self, this._then);
+
+  final PurchaseOrderReturnLine _self;
+  final $Res Function(PurchaseOrderReturnLine) _then;
+
+/// Create a copy of PurchaseOrderReturnLine
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? purchaseOrderItemId = null,Object? stockItemId = null,Object? stockItemName = freezed,Object? quantity = null,Object? refundAmount = null,}) {
+  return _then(PurchaseOrderReturnLine(
+purchaseOrderItemId: null == purchaseOrderItemId ? _self.purchaseOrderItemId : purchaseOrderItemId // ignore: cast_nullable_to_non_nullable
+as int,stockItemId: null == stockItemId ? _self.stockItemId : stockItemId // ignore: cast_nullable_to_non_nullable
+as int,stockItemName: freezed == stockItemName ? _self.stockItemName : stockItemName // ignore: cast_nullable_to_non_nullable
+as String?,quantity: null == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
+as String,refundAmount: null == refundAmount ? _self.refundAmount : refundAmount // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [PurchaseOrderReturnLine].
+extension PurchaseOrderReturnLinePatterns on PurchaseOrderReturnLine {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _PurchaseOrderReturnLine value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _PurchaseOrderReturnLine() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _PurchaseOrderReturnLine value)  $default,){
+final _that = this;
+switch (_that) {
+case _PurchaseOrderReturnLine():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _PurchaseOrderReturnLine value)?  $default,){
+final _that = this;
+switch (_that) {
+case _PurchaseOrderReturnLine() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'purchase_order_item_id')  int purchaseOrderItemId, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'stock_item_name')  String? stockItemName,  String quantity, @JsonKey(name: 'refund_amount')  String refundAmount)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _PurchaseOrderReturnLine() when $default != null:
+return $default(_that.purchaseOrderItemId,_that.stockItemId,_that.stockItemName,_that.quantity,_that.refundAmount);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'purchase_order_item_id')  int purchaseOrderItemId, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'stock_item_name')  String? stockItemName,  String quantity, @JsonKey(name: 'refund_amount')  String refundAmount)  $default,) {final _that = this;
+switch (_that) {
+case _PurchaseOrderReturnLine():
+return $default(_that.purchaseOrderItemId,_that.stockItemId,_that.stockItemName,_that.quantity,_that.refundAmount);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'purchase_order_item_id')  int purchaseOrderItemId, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'stock_item_name')  String? stockItemName,  String quantity, @JsonKey(name: 'refund_amount')  String refundAmount)?  $default,) {final _that = this;
+switch (_that) {
+case _PurchaseOrderReturnLine() when $default != null:
+return $default(_that.purchaseOrderItemId,_that.stockItemId,_that.stockItemName,_that.quantity,_that.refundAmount);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _PurchaseOrderReturnLine implements PurchaseOrderReturnLine {
+  const _PurchaseOrderReturnLine({@JsonKey(name: 'purchase_order_item_id') required this.purchaseOrderItemId, @JsonKey(name: 'stock_item_id') required this.stockItemId, @JsonKey(name: 'stock_item_name') this.stockItemName, required this.quantity, @JsonKey(name: 'refund_amount') required this.refundAmount});
+  factory _PurchaseOrderReturnLine.fromJson(Map<String, dynamic> json) => _$PurchaseOrderReturnLineFromJson(json);
+
+@override@JsonKey(name: 'purchase_order_item_id') final  int purchaseOrderItemId;
+@override@JsonKey(name: 'stock_item_id') final  int stockItemId;
+@override@JsonKey(name: 'stock_item_name') final  String? stockItemName;
+@override final  String quantity;
+@override@JsonKey(name: 'refund_amount') final  String refundAmount;
+
+/// Create a copy of PurchaseOrderReturnLine
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$PurchaseOrderReturnLineCopyWith<_PurchaseOrderReturnLine> get copyWith => __$PurchaseOrderReturnLineCopyWithImpl<_PurchaseOrderReturnLine>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$PurchaseOrderReturnLineToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PurchaseOrderReturnLine&&(identical(other.purchaseOrderItemId, purchaseOrderItemId) || other.purchaseOrderItemId == purchaseOrderItemId)&&(identical(other.stockItemId, stockItemId) || other.stockItemId == stockItemId)&&(identical(other.stockItemName, stockItemName) || other.stockItemName == stockItemName)&&(identical(other.quantity, quantity) || other.quantity == quantity)&&(identical(other.refundAmount, refundAmount) || other.refundAmount == refundAmount));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,purchaseOrderItemId,stockItemId,stockItemName,quantity,refundAmount);
+}
+
+@override
+String toString() {
+    return 'PurchaseOrderReturnLine(purchaseOrderItemId: $purchaseOrderItemId, stockItemId: $stockItemId, stockItemName: $stockItemName, quantity: $quantity, refundAmount: $refundAmount)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$PurchaseOrderReturnLineCopyWith<$Res> implements $PurchaseOrderReturnLineCopyWith<$Res> {
+  factory _$PurchaseOrderReturnLineCopyWith(_PurchaseOrderReturnLine value, $Res Function(_PurchaseOrderReturnLine) _then) = __$PurchaseOrderReturnLineCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(name: 'purchase_order_item_id') int purchaseOrderItemId,@JsonKey(name: 'stock_item_id') int stockItemId,@JsonKey(name: 'stock_item_name') String? stockItemName, String quantity,@JsonKey(name: 'refund_amount') String refundAmount
+});
+
+
+
+
+}
+/// @nodoc
+class __$PurchaseOrderReturnLineCopyWithImpl<$Res>
+    implements _$PurchaseOrderReturnLineCopyWith<$Res> {
+  __$PurchaseOrderReturnLineCopyWithImpl(this._self, this._then);
+
+  final _PurchaseOrderReturnLine _self;
+  final $Res Function(_PurchaseOrderReturnLine) _then;
+
+/// Create a copy of PurchaseOrderReturnLine
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? purchaseOrderItemId = null,Object? stockItemId = null,Object? stockItemName = freezed,Object? quantity = null,Object? refundAmount = null,}) {
+  return _then(_PurchaseOrderReturnLine(
+purchaseOrderItemId: null == purchaseOrderItemId ? _self.purchaseOrderItemId : purchaseOrderItemId // ignore: cast_nullable_to_non_nullable
+as int,stockItemId: null == stockItemId ? _self.stockItemId : stockItemId // ignore: cast_nullable_to_non_nullable
+as int,stockItemName: freezed == stockItemName ? _self.stockItemName : stockItemName // ignore: cast_nullable_to_non_nullable
+as String?,quantity: null == quantity ? _self.quantity : quantity // ignore: cast_nullable_to_non_nullable
+as String,refundAmount: null == refundAmount ? _self.refundAmount : refundAmount // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
 mixin _$PurchaseOrderItem {
 
  int get id;@JsonKey(name: 'stock_item_id') int get stockItemId;/// The shelf itself, in the six fields the server flattens it into — **borrowed from the
@@ -1531,7 +2182,8 @@ mixin _$PurchaseOrderItem {
 @JsonKey(name: 'final_unit_cost') String? get finalUnitCost;@JsonKey(name: 'final_total_cost') String? get finalTotalCost;/// Null until received. The line's share of the costs typed on the receive screen, and the
 /// unit cost its stock actually entered at — over what **arrived**, so it can differ from
 /// [finalUnitCost] on a short or an over shipment.
-@JsonKey(name: 'arrival_additional_cost') String? get arrivalAdditionalCost;@JsonKey(name: 'landed_unit_cost') String? get landedUnitCost;/// What this line is counted in, snapshotted from the **stock item** when the line was
+@JsonKey(name: 'arrival_additional_cost') String? get arrivalAdditionalCost;@JsonKey(name: 'landed_unit_cost') String? get landedUnitCost;/// Handed back to the vendor and not taken back since. `'0'` where the server sends none.
+@JsonKey(name: 'quantity_returned') String get quantityReturned;/// What this line is counted in, snapshotted from the **stock item** when the line was
 /// written — `CreatePurchaseOrder` force-fills it from `stockItem->unit` and never trusts a
 /// unit sent by a client, so a request cannot post one the shelf disagrees with.
 ///
@@ -1551,20 +2203,20 @@ $PurchaseOrderItemCopyWith<PurchaseOrderItem> get copyWith => _$PurchaseOrderIte
 @override
 bool operator ==(Object other) {
   final _this = this as PurchaseOrderItem;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PurchaseOrderItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.stockItemId, _this.stockItemId) || other.stockItemId == _this.stockItemId)&&(identical(other.stockItem, _this.stockItem) || other.stockItem == _this.stockItem)&&(identical(other.quantityOrdered, _this.quantityOrdered) || other.quantityOrdered == _this.quantityOrdered)&&(identical(other.quantityReceived, _this.quantityReceived) || other.quantityReceived == _this.quantityReceived)&&(identical(other.quantityRemaining, _this.quantityRemaining) || other.quantityRemaining == _this.quantityRemaining)&&(identical(other.quantityOverReceived, _this.quantityOverReceived) || other.quantityOverReceived == _this.quantityOverReceived)&&(identical(other.baseTotalCost, _this.baseTotalCost) || other.baseTotalCost == _this.baseTotalCost)&&(identical(other.baseUnitCost, _this.baseUnitCost) || other.baseUnitCost == _this.baseUnitCost)&&(identical(other.allocatedAdditionalCost, _this.allocatedAdditionalCost) || other.allocatedAdditionalCost == _this.allocatedAdditionalCost)&&(identical(other.finalUnitCost, _this.finalUnitCost) || other.finalUnitCost == _this.finalUnitCost)&&(identical(other.finalTotalCost, _this.finalTotalCost) || other.finalTotalCost == _this.finalTotalCost)&&(identical(other.arrivalAdditionalCost, _this.arrivalAdditionalCost) || other.arrivalAdditionalCost == _this.arrivalAdditionalCost)&&(identical(other.landedUnitCost, _this.landedUnitCost) || other.landedUnitCost == _this.landedUnitCost)&&(identical(other.unit, _this.unit) || other.unit == _this.unit)&&(identical(other.unitLabel, _this.unitLabel) || other.unitLabel == _this.unitLabel));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PurchaseOrderItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.stockItemId, _this.stockItemId) || other.stockItemId == _this.stockItemId)&&(identical(other.stockItem, _this.stockItem) || other.stockItem == _this.stockItem)&&(identical(other.quantityOrdered, _this.quantityOrdered) || other.quantityOrdered == _this.quantityOrdered)&&(identical(other.quantityReceived, _this.quantityReceived) || other.quantityReceived == _this.quantityReceived)&&(identical(other.quantityRemaining, _this.quantityRemaining) || other.quantityRemaining == _this.quantityRemaining)&&(identical(other.quantityOverReceived, _this.quantityOverReceived) || other.quantityOverReceived == _this.quantityOverReceived)&&(identical(other.baseTotalCost, _this.baseTotalCost) || other.baseTotalCost == _this.baseTotalCost)&&(identical(other.baseUnitCost, _this.baseUnitCost) || other.baseUnitCost == _this.baseUnitCost)&&(identical(other.allocatedAdditionalCost, _this.allocatedAdditionalCost) || other.allocatedAdditionalCost == _this.allocatedAdditionalCost)&&(identical(other.finalUnitCost, _this.finalUnitCost) || other.finalUnitCost == _this.finalUnitCost)&&(identical(other.finalTotalCost, _this.finalTotalCost) || other.finalTotalCost == _this.finalTotalCost)&&(identical(other.arrivalAdditionalCost, _this.arrivalAdditionalCost) || other.arrivalAdditionalCost == _this.arrivalAdditionalCost)&&(identical(other.landedUnitCost, _this.landedUnitCost) || other.landedUnitCost == _this.landedUnitCost)&&(identical(other.quantityReturned, _this.quantityReturned) || other.quantityReturned == _this.quantityReturned)&&(identical(other.unit, _this.unit) || other.unit == _this.unit)&&(identical(other.unitLabel, _this.unitLabel) || other.unitLabel == _this.unitLabel));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PurchaseOrderItem;
-  return Object.hash(runtimeType,_this.id,_this.stockItemId,_this.stockItem,_this.quantityOrdered,_this.quantityReceived,_this.quantityRemaining,_this.quantityOverReceived,_this.baseTotalCost,_this.baseUnitCost,_this.allocatedAdditionalCost,_this.finalUnitCost,_this.finalTotalCost,_this.arrivalAdditionalCost,_this.landedUnitCost,_this.unit,_this.unitLabel);
+  return Object.hash(runtimeType,_this.id,_this.stockItemId,_this.stockItem,_this.quantityOrdered,_this.quantityReceived,_this.quantityRemaining,_this.quantityOverReceived,_this.baseTotalCost,_this.baseUnitCost,_this.allocatedAdditionalCost,_this.finalUnitCost,_this.finalTotalCost,_this.arrivalAdditionalCost,_this.landedUnitCost,_this.quantityReturned,_this.unit,_this.unitLabel);
 }
 
 @override
 String toString() {
   final _this = this as PurchaseOrderItem;
-  return 'PurchaseOrderItem(id: ${_this.id}, stockItemId: ${_this.stockItemId}, stockItem: ${_this.stockItem}, quantityOrdered: ${_this.quantityOrdered}, quantityReceived: ${_this.quantityReceived}, quantityRemaining: ${_this.quantityRemaining}, quantityOverReceived: ${_this.quantityOverReceived}, baseTotalCost: ${_this.baseTotalCost}, baseUnitCost: ${_this.baseUnitCost}, allocatedAdditionalCost: ${_this.allocatedAdditionalCost}, finalUnitCost: ${_this.finalUnitCost}, finalTotalCost: ${_this.finalTotalCost}, arrivalAdditionalCost: ${_this.arrivalAdditionalCost}, landedUnitCost: ${_this.landedUnitCost}, unit: ${_this.unit}, unitLabel: ${_this.unitLabel})';
+  return 'PurchaseOrderItem(id: ${_this.id}, stockItemId: ${_this.stockItemId}, stockItem: ${_this.stockItem}, quantityOrdered: ${_this.quantityOrdered}, quantityReceived: ${_this.quantityReceived}, quantityRemaining: ${_this.quantityRemaining}, quantityOverReceived: ${_this.quantityOverReceived}, baseTotalCost: ${_this.baseTotalCost}, baseUnitCost: ${_this.baseUnitCost}, allocatedAdditionalCost: ${_this.allocatedAdditionalCost}, finalUnitCost: ${_this.finalUnitCost}, finalTotalCost: ${_this.finalTotalCost}, arrivalAdditionalCost: ${_this.arrivalAdditionalCost}, landedUnitCost: ${_this.landedUnitCost}, quantityReturned: ${_this.quantityReturned}, unit: ${_this.unit}, unitLabel: ${_this.unitLabel})';
 }
 
 
@@ -1575,7 +2227,7 @@ abstract mixin class $PurchaseOrderItemCopyWith<$Res>  {
   factory $PurchaseOrderItemCopyWith(PurchaseOrderItem value, $Res Function(PurchaseOrderItem) _then) = _$PurchaseOrderItemCopyWithImpl;
 @useResult
 $Res call({
- int id,@JsonKey(name: 'stock_item_id') int stockItemId,@JsonKey(name: 'stock_item') StockItemRef? stockItem,@JsonKey(name: 'quantity_ordered') String quantityOrdered,@JsonKey(name: 'quantity_received') String quantityReceived,@JsonKey(name: 'quantity_remaining') String quantityRemaining,@JsonKey(name: 'quantity_over_received') String quantityOverReceived,@JsonKey(name: 'base_total_cost') String? baseTotalCost,@JsonKey(name: 'base_unit_cost') String? baseUnitCost,@JsonKey(name: 'allocated_additional_cost') String? allocatedAdditionalCost,@JsonKey(name: 'final_unit_cost') String? finalUnitCost,@JsonKey(name: 'final_total_cost') String? finalTotalCost,@JsonKey(name: 'arrival_additional_cost') String? arrivalAdditionalCost,@JsonKey(name: 'landed_unit_cost') String? landedUnitCost, String? unit,@JsonKey(name: 'unit_label') String? unitLabel
+ int id,@JsonKey(name: 'stock_item_id') int stockItemId,@JsonKey(name: 'stock_item') StockItemRef? stockItem,@JsonKey(name: 'quantity_ordered') String quantityOrdered,@JsonKey(name: 'quantity_received') String quantityReceived,@JsonKey(name: 'quantity_remaining') String quantityRemaining,@JsonKey(name: 'quantity_over_received') String quantityOverReceived,@JsonKey(name: 'base_total_cost') String? baseTotalCost,@JsonKey(name: 'base_unit_cost') String? baseUnitCost,@JsonKey(name: 'allocated_additional_cost') String? allocatedAdditionalCost,@JsonKey(name: 'final_unit_cost') String? finalUnitCost,@JsonKey(name: 'final_total_cost') String? finalTotalCost,@JsonKey(name: 'arrival_additional_cost') String? arrivalAdditionalCost,@JsonKey(name: 'landed_unit_cost') String? landedUnitCost,@JsonKey(name: 'quantity_returned') String quantityReturned, String? unit,@JsonKey(name: 'unit_label') String? unitLabel
 });
 
 
@@ -1592,7 +2244,7 @@ class _$PurchaseOrderItemCopyWithImpl<$Res>
 
 /// Create a copy of PurchaseOrderItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? stockItemId = null,Object? stockItem = freezed,Object? quantityOrdered = null,Object? quantityReceived = null,Object? quantityRemaining = null,Object? quantityOverReceived = null,Object? baseTotalCost = freezed,Object? baseUnitCost = freezed,Object? allocatedAdditionalCost = freezed,Object? finalUnitCost = freezed,Object? finalTotalCost = freezed,Object? arrivalAdditionalCost = freezed,Object? landedUnitCost = freezed,Object? unit = freezed,Object? unitLabel = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? stockItemId = null,Object? stockItem = freezed,Object? quantityOrdered = null,Object? quantityReceived = null,Object? quantityRemaining = null,Object? quantityOverReceived = null,Object? baseTotalCost = freezed,Object? baseUnitCost = freezed,Object? allocatedAdditionalCost = freezed,Object? finalUnitCost = freezed,Object? finalTotalCost = freezed,Object? arrivalAdditionalCost = freezed,Object? landedUnitCost = freezed,Object? quantityReturned = null,Object? unit = freezed,Object? unitLabel = freezed,}) {
   return _then(PurchaseOrderItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,stockItemId: null == stockItemId ? _self.stockItemId : stockItemId // ignore: cast_nullable_to_non_nullable
@@ -1608,7 +2260,8 @@ as String?,finalUnitCost: freezed == finalUnitCost ? _self.finalUnitCost : final
 as String?,finalTotalCost: freezed == finalTotalCost ? _self.finalTotalCost : finalTotalCost // ignore: cast_nullable_to_non_nullable
 as String?,arrivalAdditionalCost: freezed == arrivalAdditionalCost ? _self.arrivalAdditionalCost : arrivalAdditionalCost // ignore: cast_nullable_to_non_nullable
 as String?,landedUnitCost: freezed == landedUnitCost ? _self.landedUnitCost : landedUnitCost // ignore: cast_nullable_to_non_nullable
-as String?,unit: freezed == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
+as String?,quantityReturned: null == quantityReturned ? _self.quantityReturned : quantityReturned // ignore: cast_nullable_to_non_nullable
+as String,unit: freezed == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as String?,unitLabel: freezed == unitLabel ? _self.unitLabel : unitLabel // ignore: cast_nullable_to_non_nullable
 as String?,
   ));
@@ -1707,10 +2360,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'stock_item')  StockItemRef? stockItem, @JsonKey(name: 'quantity_ordered')  String quantityOrdered, @JsonKey(name: 'quantity_received')  String quantityReceived, @JsonKey(name: 'quantity_remaining')  String quantityRemaining, @JsonKey(name: 'quantity_over_received')  String quantityOverReceived, @JsonKey(name: 'base_total_cost')  String? baseTotalCost, @JsonKey(name: 'base_unit_cost')  String? baseUnitCost, @JsonKey(name: 'allocated_additional_cost')  String? allocatedAdditionalCost, @JsonKey(name: 'final_unit_cost')  String? finalUnitCost, @JsonKey(name: 'final_total_cost')  String? finalTotalCost, @JsonKey(name: 'arrival_additional_cost')  String? arrivalAdditionalCost, @JsonKey(name: 'landed_unit_cost')  String? landedUnitCost,  String? unit, @JsonKey(name: 'unit_label')  String? unitLabel)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'stock_item')  StockItemRef? stockItem, @JsonKey(name: 'quantity_ordered')  String quantityOrdered, @JsonKey(name: 'quantity_received')  String quantityReceived, @JsonKey(name: 'quantity_remaining')  String quantityRemaining, @JsonKey(name: 'quantity_over_received')  String quantityOverReceived, @JsonKey(name: 'base_total_cost')  String? baseTotalCost, @JsonKey(name: 'base_unit_cost')  String? baseUnitCost, @JsonKey(name: 'allocated_additional_cost')  String? allocatedAdditionalCost, @JsonKey(name: 'final_unit_cost')  String? finalUnitCost, @JsonKey(name: 'final_total_cost')  String? finalTotalCost, @JsonKey(name: 'arrival_additional_cost')  String? arrivalAdditionalCost, @JsonKey(name: 'landed_unit_cost')  String? landedUnitCost, @JsonKey(name: 'quantity_returned')  String quantityReturned,  String? unit, @JsonKey(name: 'unit_label')  String? unitLabel)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PurchaseOrderItem() when $default != null:
-return $default(_that.id,_that.stockItemId,_that.stockItem,_that.quantityOrdered,_that.quantityReceived,_that.quantityRemaining,_that.quantityOverReceived,_that.baseTotalCost,_that.baseUnitCost,_that.allocatedAdditionalCost,_that.finalUnitCost,_that.finalTotalCost,_that.arrivalAdditionalCost,_that.landedUnitCost,_that.unit,_that.unitLabel);case _:
+return $default(_that.id,_that.stockItemId,_that.stockItem,_that.quantityOrdered,_that.quantityReceived,_that.quantityRemaining,_that.quantityOverReceived,_that.baseTotalCost,_that.baseUnitCost,_that.allocatedAdditionalCost,_that.finalUnitCost,_that.finalTotalCost,_that.arrivalAdditionalCost,_that.landedUnitCost,_that.quantityReturned,_that.unit,_that.unitLabel);case _:
   return orElse();
 
 }
@@ -1728,10 +2381,10 @@ return $default(_that.id,_that.stockItemId,_that.stockItem,_that.quantityOrdered
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'stock_item')  StockItemRef? stockItem, @JsonKey(name: 'quantity_ordered')  String quantityOrdered, @JsonKey(name: 'quantity_received')  String quantityReceived, @JsonKey(name: 'quantity_remaining')  String quantityRemaining, @JsonKey(name: 'quantity_over_received')  String quantityOverReceived, @JsonKey(name: 'base_total_cost')  String? baseTotalCost, @JsonKey(name: 'base_unit_cost')  String? baseUnitCost, @JsonKey(name: 'allocated_additional_cost')  String? allocatedAdditionalCost, @JsonKey(name: 'final_unit_cost')  String? finalUnitCost, @JsonKey(name: 'final_total_cost')  String? finalTotalCost, @JsonKey(name: 'arrival_additional_cost')  String? arrivalAdditionalCost, @JsonKey(name: 'landed_unit_cost')  String? landedUnitCost,  String? unit, @JsonKey(name: 'unit_label')  String? unitLabel)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'stock_item')  StockItemRef? stockItem, @JsonKey(name: 'quantity_ordered')  String quantityOrdered, @JsonKey(name: 'quantity_received')  String quantityReceived, @JsonKey(name: 'quantity_remaining')  String quantityRemaining, @JsonKey(name: 'quantity_over_received')  String quantityOverReceived, @JsonKey(name: 'base_total_cost')  String? baseTotalCost, @JsonKey(name: 'base_unit_cost')  String? baseUnitCost, @JsonKey(name: 'allocated_additional_cost')  String? allocatedAdditionalCost, @JsonKey(name: 'final_unit_cost')  String? finalUnitCost, @JsonKey(name: 'final_total_cost')  String? finalTotalCost, @JsonKey(name: 'arrival_additional_cost')  String? arrivalAdditionalCost, @JsonKey(name: 'landed_unit_cost')  String? landedUnitCost, @JsonKey(name: 'quantity_returned')  String quantityReturned,  String? unit, @JsonKey(name: 'unit_label')  String? unitLabel)  $default,) {final _that = this;
 switch (_that) {
 case _PurchaseOrderItem():
-return $default(_that.id,_that.stockItemId,_that.stockItem,_that.quantityOrdered,_that.quantityReceived,_that.quantityRemaining,_that.quantityOverReceived,_that.baseTotalCost,_that.baseUnitCost,_that.allocatedAdditionalCost,_that.finalUnitCost,_that.finalTotalCost,_that.arrivalAdditionalCost,_that.landedUnitCost,_that.unit,_that.unitLabel);case _:
+return $default(_that.id,_that.stockItemId,_that.stockItem,_that.quantityOrdered,_that.quantityReceived,_that.quantityRemaining,_that.quantityOverReceived,_that.baseTotalCost,_that.baseUnitCost,_that.allocatedAdditionalCost,_that.finalUnitCost,_that.finalTotalCost,_that.arrivalAdditionalCost,_that.landedUnitCost,_that.quantityReturned,_that.unit,_that.unitLabel);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1748,10 +2401,10 @@ return $default(_that.id,_that.stockItemId,_that.stockItem,_that.quantityOrdered
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'stock_item')  StockItemRef? stockItem, @JsonKey(name: 'quantity_ordered')  String quantityOrdered, @JsonKey(name: 'quantity_received')  String quantityReceived, @JsonKey(name: 'quantity_remaining')  String quantityRemaining, @JsonKey(name: 'quantity_over_received')  String quantityOverReceived, @JsonKey(name: 'base_total_cost')  String? baseTotalCost, @JsonKey(name: 'base_unit_cost')  String? baseUnitCost, @JsonKey(name: 'allocated_additional_cost')  String? allocatedAdditionalCost, @JsonKey(name: 'final_unit_cost')  String? finalUnitCost, @JsonKey(name: 'final_total_cost')  String? finalTotalCost, @JsonKey(name: 'arrival_additional_cost')  String? arrivalAdditionalCost, @JsonKey(name: 'landed_unit_cost')  String? landedUnitCost,  String? unit, @JsonKey(name: 'unit_label')  String? unitLabel)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id, @JsonKey(name: 'stock_item_id')  int stockItemId, @JsonKey(name: 'stock_item')  StockItemRef? stockItem, @JsonKey(name: 'quantity_ordered')  String quantityOrdered, @JsonKey(name: 'quantity_received')  String quantityReceived, @JsonKey(name: 'quantity_remaining')  String quantityRemaining, @JsonKey(name: 'quantity_over_received')  String quantityOverReceived, @JsonKey(name: 'base_total_cost')  String? baseTotalCost, @JsonKey(name: 'base_unit_cost')  String? baseUnitCost, @JsonKey(name: 'allocated_additional_cost')  String? allocatedAdditionalCost, @JsonKey(name: 'final_unit_cost')  String? finalUnitCost, @JsonKey(name: 'final_total_cost')  String? finalTotalCost, @JsonKey(name: 'arrival_additional_cost')  String? arrivalAdditionalCost, @JsonKey(name: 'landed_unit_cost')  String? landedUnitCost, @JsonKey(name: 'quantity_returned')  String quantityReturned,  String? unit, @JsonKey(name: 'unit_label')  String? unitLabel)?  $default,) {final _that = this;
 switch (_that) {
 case _PurchaseOrderItem() when $default != null:
-return $default(_that.id,_that.stockItemId,_that.stockItem,_that.quantityOrdered,_that.quantityReceived,_that.quantityRemaining,_that.quantityOverReceived,_that.baseTotalCost,_that.baseUnitCost,_that.allocatedAdditionalCost,_that.finalUnitCost,_that.finalTotalCost,_that.arrivalAdditionalCost,_that.landedUnitCost,_that.unit,_that.unitLabel);case _:
+return $default(_that.id,_that.stockItemId,_that.stockItem,_that.quantityOrdered,_that.quantityReceived,_that.quantityRemaining,_that.quantityOverReceived,_that.baseTotalCost,_that.baseUnitCost,_that.allocatedAdditionalCost,_that.finalUnitCost,_that.finalTotalCost,_that.arrivalAdditionalCost,_that.landedUnitCost,_that.quantityReturned,_that.unit,_that.unitLabel);case _:
   return null;
 
 }
@@ -1763,7 +2416,7 @@ return $default(_that.id,_that.stockItemId,_that.stockItem,_that.quantityOrdered
 @JsonSerializable()
 
 class _PurchaseOrderItem extends PurchaseOrderItem {
-  const _PurchaseOrderItem({required this.id, @JsonKey(name: 'stock_item_id') required this.stockItemId, @JsonKey(name: 'stock_item') this.stockItem, @JsonKey(name: 'quantity_ordered') required this.quantityOrdered, @JsonKey(name: 'quantity_received') required this.quantityReceived, @JsonKey(name: 'quantity_remaining') required this.quantityRemaining, @JsonKey(name: 'quantity_over_received') this.quantityOverReceived = '0.000', @JsonKey(name: 'base_total_cost') this.baseTotalCost, @JsonKey(name: 'base_unit_cost') this.baseUnitCost, @JsonKey(name: 'allocated_additional_cost') this.allocatedAdditionalCost, @JsonKey(name: 'final_unit_cost') this.finalUnitCost, @JsonKey(name: 'final_total_cost') this.finalTotalCost, @JsonKey(name: 'arrival_additional_cost') this.arrivalAdditionalCost, @JsonKey(name: 'landed_unit_cost') this.landedUnitCost, this.unit, @JsonKey(name: 'unit_label') this.unitLabel}): super._();
+  const _PurchaseOrderItem({required this.id, @JsonKey(name: 'stock_item_id') required this.stockItemId, @JsonKey(name: 'stock_item') this.stockItem, @JsonKey(name: 'quantity_ordered') required this.quantityOrdered, @JsonKey(name: 'quantity_received') required this.quantityReceived, @JsonKey(name: 'quantity_remaining') required this.quantityRemaining, @JsonKey(name: 'quantity_over_received') this.quantityOverReceived = '0.000', @JsonKey(name: 'base_total_cost') this.baseTotalCost, @JsonKey(name: 'base_unit_cost') this.baseUnitCost, @JsonKey(name: 'allocated_additional_cost') this.allocatedAdditionalCost, @JsonKey(name: 'final_unit_cost') this.finalUnitCost, @JsonKey(name: 'final_total_cost') this.finalTotalCost, @JsonKey(name: 'arrival_additional_cost') this.arrivalAdditionalCost, @JsonKey(name: 'landed_unit_cost') this.landedUnitCost, @JsonKey(name: 'quantity_returned') this.quantityReturned = '0', this.unit, @JsonKey(name: 'unit_label') this.unitLabel}): super._();
   factory _PurchaseOrderItem.fromJson(Map<String, dynamic> json) => _$PurchaseOrderItemFromJson(json);
 
 @override final  int id;
@@ -1817,6 +2470,8 @@ class _PurchaseOrderItem extends PurchaseOrderItem {
 /// [finalUnitCost] on a short or an over shipment.
 @override@JsonKey(name: 'arrival_additional_cost') final  String? arrivalAdditionalCost;
 @override@JsonKey(name: 'landed_unit_cost') final  String? landedUnitCost;
+/// Handed back to the vendor and not taken back since. `'0'` where the server sends none.
+@override@JsonKey(name: 'quantity_returned') final  String quantityReturned;
 /// What this line is counted in, snapshotted from the **stock item** when the line was
 /// written — `CreatePurchaseOrder` force-fills it from `stockItem->unit` and never trusts a
 /// unit sent by a client, so a request cannot post one the shelf disagrees with.
@@ -1839,18 +2494,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PurchaseOrderItem&&(identical(other.id, id) || other.id == id)&&(identical(other.stockItemId, stockItemId) || other.stockItemId == stockItemId)&&(identical(other.stockItem, stockItem) || other.stockItem == stockItem)&&(identical(other.quantityOrdered, quantityOrdered) || other.quantityOrdered == quantityOrdered)&&(identical(other.quantityReceived, quantityReceived) || other.quantityReceived == quantityReceived)&&(identical(other.quantityRemaining, quantityRemaining) || other.quantityRemaining == quantityRemaining)&&(identical(other.quantityOverReceived, quantityOverReceived) || other.quantityOverReceived == quantityOverReceived)&&(identical(other.baseTotalCost, baseTotalCost) || other.baseTotalCost == baseTotalCost)&&(identical(other.baseUnitCost, baseUnitCost) || other.baseUnitCost == baseUnitCost)&&(identical(other.allocatedAdditionalCost, allocatedAdditionalCost) || other.allocatedAdditionalCost == allocatedAdditionalCost)&&(identical(other.finalUnitCost, finalUnitCost) || other.finalUnitCost == finalUnitCost)&&(identical(other.finalTotalCost, finalTotalCost) || other.finalTotalCost == finalTotalCost)&&(identical(other.arrivalAdditionalCost, arrivalAdditionalCost) || other.arrivalAdditionalCost == arrivalAdditionalCost)&&(identical(other.landedUnitCost, landedUnitCost) || other.landedUnitCost == landedUnitCost)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.unitLabel, unitLabel) || other.unitLabel == unitLabel));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PurchaseOrderItem&&(identical(other.id, id) || other.id == id)&&(identical(other.stockItemId, stockItemId) || other.stockItemId == stockItemId)&&(identical(other.stockItem, stockItem) || other.stockItem == stockItem)&&(identical(other.quantityOrdered, quantityOrdered) || other.quantityOrdered == quantityOrdered)&&(identical(other.quantityReceived, quantityReceived) || other.quantityReceived == quantityReceived)&&(identical(other.quantityRemaining, quantityRemaining) || other.quantityRemaining == quantityRemaining)&&(identical(other.quantityOverReceived, quantityOverReceived) || other.quantityOverReceived == quantityOverReceived)&&(identical(other.baseTotalCost, baseTotalCost) || other.baseTotalCost == baseTotalCost)&&(identical(other.baseUnitCost, baseUnitCost) || other.baseUnitCost == baseUnitCost)&&(identical(other.allocatedAdditionalCost, allocatedAdditionalCost) || other.allocatedAdditionalCost == allocatedAdditionalCost)&&(identical(other.finalUnitCost, finalUnitCost) || other.finalUnitCost == finalUnitCost)&&(identical(other.finalTotalCost, finalTotalCost) || other.finalTotalCost == finalTotalCost)&&(identical(other.arrivalAdditionalCost, arrivalAdditionalCost) || other.arrivalAdditionalCost == arrivalAdditionalCost)&&(identical(other.landedUnitCost, landedUnitCost) || other.landedUnitCost == landedUnitCost)&&(identical(other.quantityReturned, quantityReturned) || other.quantityReturned == quantityReturned)&&(identical(other.unit, unit) || other.unit == unit)&&(identical(other.unitLabel, unitLabel) || other.unitLabel == unitLabel));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,stockItemId,stockItem,quantityOrdered,quantityReceived,quantityRemaining,quantityOverReceived,baseTotalCost,baseUnitCost,allocatedAdditionalCost,finalUnitCost,finalTotalCost,arrivalAdditionalCost,landedUnitCost,unit,unitLabel);
+    return Object.hash(runtimeType,id,stockItemId,stockItem,quantityOrdered,quantityReceived,quantityRemaining,quantityOverReceived,baseTotalCost,baseUnitCost,allocatedAdditionalCost,finalUnitCost,finalTotalCost,arrivalAdditionalCost,landedUnitCost,quantityReturned,unit,unitLabel);
 }
 
 @override
 String toString() {
-    return 'PurchaseOrderItem(id: $id, stockItemId: $stockItemId, stockItem: $stockItem, quantityOrdered: $quantityOrdered, quantityReceived: $quantityReceived, quantityRemaining: $quantityRemaining, quantityOverReceived: $quantityOverReceived, baseTotalCost: $baseTotalCost, baseUnitCost: $baseUnitCost, allocatedAdditionalCost: $allocatedAdditionalCost, finalUnitCost: $finalUnitCost, finalTotalCost: $finalTotalCost, arrivalAdditionalCost: $arrivalAdditionalCost, landedUnitCost: $landedUnitCost, unit: $unit, unitLabel: $unitLabel)';
+    return 'PurchaseOrderItem(id: $id, stockItemId: $stockItemId, stockItem: $stockItem, quantityOrdered: $quantityOrdered, quantityReceived: $quantityReceived, quantityRemaining: $quantityRemaining, quantityOverReceived: $quantityOverReceived, baseTotalCost: $baseTotalCost, baseUnitCost: $baseUnitCost, allocatedAdditionalCost: $allocatedAdditionalCost, finalUnitCost: $finalUnitCost, finalTotalCost: $finalTotalCost, arrivalAdditionalCost: $arrivalAdditionalCost, landedUnitCost: $landedUnitCost, quantityReturned: $quantityReturned, unit: $unit, unitLabel: $unitLabel)';
 }
 
 
@@ -1861,7 +2516,7 @@ abstract mixin class _$PurchaseOrderItemCopyWith<$Res> implements $PurchaseOrder
   factory _$PurchaseOrderItemCopyWith(_PurchaseOrderItem value, $Res Function(_PurchaseOrderItem) _then) = __$PurchaseOrderItemCopyWithImpl;
 @override @useResult
 $Res call({
- int id,@JsonKey(name: 'stock_item_id') int stockItemId,@JsonKey(name: 'stock_item') StockItemRef? stockItem,@JsonKey(name: 'quantity_ordered') String quantityOrdered,@JsonKey(name: 'quantity_received') String quantityReceived,@JsonKey(name: 'quantity_remaining') String quantityRemaining,@JsonKey(name: 'quantity_over_received') String quantityOverReceived,@JsonKey(name: 'base_total_cost') String? baseTotalCost,@JsonKey(name: 'base_unit_cost') String? baseUnitCost,@JsonKey(name: 'allocated_additional_cost') String? allocatedAdditionalCost,@JsonKey(name: 'final_unit_cost') String? finalUnitCost,@JsonKey(name: 'final_total_cost') String? finalTotalCost,@JsonKey(name: 'arrival_additional_cost') String? arrivalAdditionalCost,@JsonKey(name: 'landed_unit_cost') String? landedUnitCost, String? unit,@JsonKey(name: 'unit_label') String? unitLabel
+ int id,@JsonKey(name: 'stock_item_id') int stockItemId,@JsonKey(name: 'stock_item') StockItemRef? stockItem,@JsonKey(name: 'quantity_ordered') String quantityOrdered,@JsonKey(name: 'quantity_received') String quantityReceived,@JsonKey(name: 'quantity_remaining') String quantityRemaining,@JsonKey(name: 'quantity_over_received') String quantityOverReceived,@JsonKey(name: 'base_total_cost') String? baseTotalCost,@JsonKey(name: 'base_unit_cost') String? baseUnitCost,@JsonKey(name: 'allocated_additional_cost') String? allocatedAdditionalCost,@JsonKey(name: 'final_unit_cost') String? finalUnitCost,@JsonKey(name: 'final_total_cost') String? finalTotalCost,@JsonKey(name: 'arrival_additional_cost') String? arrivalAdditionalCost,@JsonKey(name: 'landed_unit_cost') String? landedUnitCost,@JsonKey(name: 'quantity_returned') String quantityReturned, String? unit,@JsonKey(name: 'unit_label') String? unitLabel
 });
 
 
@@ -1878,7 +2533,7 @@ class __$PurchaseOrderItemCopyWithImpl<$Res>
 
 /// Create a copy of PurchaseOrderItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? stockItemId = null,Object? stockItem = freezed,Object? quantityOrdered = null,Object? quantityReceived = null,Object? quantityRemaining = null,Object? quantityOverReceived = null,Object? baseTotalCost = freezed,Object? baseUnitCost = freezed,Object? allocatedAdditionalCost = freezed,Object? finalUnitCost = freezed,Object? finalTotalCost = freezed,Object? arrivalAdditionalCost = freezed,Object? landedUnitCost = freezed,Object? unit = freezed,Object? unitLabel = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? stockItemId = null,Object? stockItem = freezed,Object? quantityOrdered = null,Object? quantityReceived = null,Object? quantityRemaining = null,Object? quantityOverReceived = null,Object? baseTotalCost = freezed,Object? baseUnitCost = freezed,Object? allocatedAdditionalCost = freezed,Object? finalUnitCost = freezed,Object? finalTotalCost = freezed,Object? arrivalAdditionalCost = freezed,Object? landedUnitCost = freezed,Object? quantityReturned = null,Object? unit = freezed,Object? unitLabel = freezed,}) {
   return _then(_PurchaseOrderItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,stockItemId: null == stockItemId ? _self.stockItemId : stockItemId // ignore: cast_nullable_to_non_nullable
@@ -1894,7 +2549,8 @@ as String?,finalUnitCost: freezed == finalUnitCost ? _self.finalUnitCost : final
 as String?,finalTotalCost: freezed == finalTotalCost ? _self.finalTotalCost : finalTotalCost // ignore: cast_nullable_to_non_nullable
 as String?,arrivalAdditionalCost: freezed == arrivalAdditionalCost ? _self.arrivalAdditionalCost : arrivalAdditionalCost // ignore: cast_nullable_to_non_nullable
 as String?,landedUnitCost: freezed == landedUnitCost ? _self.landedUnitCost : landedUnitCost // ignore: cast_nullable_to_non_nullable
-as String?,unit: freezed == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
+as String?,quantityReturned: null == quantityReturned ? _self.quantityReturned : quantityReturned // ignore: cast_nullable_to_non_nullable
+as String,unit: freezed == unit ? _self.unit : unit // ignore: cast_nullable_to_non_nullable
 as String?,unitLabel: freezed == unitLabel ? _self.unitLabel : unitLabel // ignore: cast_nullable_to_non_nullable
 as String?,
   ));

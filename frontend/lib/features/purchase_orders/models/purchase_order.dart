@@ -1,6 +1,7 @@
 import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/features/orders/models/order_payment.dart';
-import 'package:dayaa/features/treasury/models/treasury_models.dart' show Currency;
+import 'package:dayaa/features/treasury/models/treasury_models.dart'
+    show Currency;
 import 'package:dayaa/features/vendors/models/stock_arrival.dart';
 import 'package:dayaa/features/warehouses/models/warehouse_stock.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -196,7 +197,8 @@ abstract class PurchaseOrder with _$PurchaseOrder {
 
     /// The funding rate and the arrival rate disagree. Nothing is booked for it — the owner's
     /// decision of 2026-11-10 — so this is what the order's screen says.
-    @JsonKey(name: 'rate_difference') PurchaseOrderRateDifference? rateDifference,
+    @JsonKey(name: 'rate_difference')
+    PurchaseOrderRateDifference? rateDifference,
 
     /// Plain `YYYY-MM-DD`, not a timestamp — the day the order was placed, not an instant.
     @JsonKey(name: 'order_date') required String orderDate,
@@ -264,7 +266,19 @@ abstract class PurchaseOrder with _$PurchaseOrder {
     ///
     /// **Defaults to `false`, and that default is the point.** The list omits the key, and a
     /// missing answer has to read as «no» rather than as «unknown, so offer the button».
-    @JsonKey(name: 'can_reverse_receipt') @Default(false) bool canReverseReceipt,
+    @JsonKey(name: 'can_reverse_receipt')
+    @Default(false)
+    bool canReverseReceipt,
+
+    /// Goods handed back to the vendor, newest first — the ones taken back too.
+    @Default(<PurchaseOrderReturn>[]) List<PurchaseOrderReturn> returns,
+
+    /// `none`, `partial` or `full` — read off the server, never recounted here.
+    @JsonKey(name: 'return_state') @Default('none') String returnState,
+
+    /// Whether this caller may hand goods back right now. Defaults to `false`: the list omits it,
+    /// and a missing answer reads as «no» rather than «unknown, so offer the button».
+    @JsonKey(name: 'can_return') @Default(false) bool canReturn,
 
     @JsonKey(name: 'created_at') DateTime? createdAt,
     @JsonKey(name: 'updated_at') DateTime? updatedAt,
@@ -291,6 +305,12 @@ abstract class PurchaseOrder with _$PurchaseOrder {
   /// Whether anything at all has been booked in against it yet.
   bool get hasReceipts => items.any((item) => item.hasReceipts);
 
+  /// Some, but not all, of what arrived has gone back to the vendor.
+  bool get isPartlyReturned => returnState == 'partial';
+
+  /// Everything that arrived has gone back.
+  bool get isFullyReturned => returnState == 'full';
+
   /// Whether anything beyond the goods was charged on this order.
   ///
   /// Read off the list rather than off [totalAdditionalCost]: most orders have none, and a
@@ -299,16 +319,21 @@ abstract class PurchaseOrder with _$PurchaseOrder {
   bool get hasAdditionalCosts => additionalCosts.isNotEmpty;
 
   /// The costs typed when the order was raised.
-  List<PurchaseOrderAdditionalCost> get plannedCosts =>
-      [for (final cost in additionalCosts) if (!cost.isArrivalCost) cost];
+  List<PurchaseOrderAdditionalCost> get plannedCosts => [
+    for (final cost in additionalCosts)
+      if (!cost.isArrivalCost) cost,
+  ];
 
   /// The costs typed on the receive screen — «تكاليف الوصول».
-  List<PurchaseOrderAdditionalCost> get arrivalCosts =>
-      [for (final cost in additionalCosts) if (cost.isArrivalCost) cost];
+  List<PurchaseOrderAdditionalCost> get arrivalCosts => [
+    for (final cost in additionalCosts)
+      if (cost.isArrivalCost) cost,
+  ];
 
   /// Whether some of its costs were paid to somebody other than the vendor, so what the vendor
   /// is owed differs from the order's total and is worth its own row.
-  bool get hasCostsPaidElsewhere => additionalCosts.any((cost) => !cost.isOnVendorBill);
+  bool get hasCostsPaidElsewhere =>
+      additionalCosts.any((cost) => !cost.isOnVendorBill);
 }
 
 /// A dollar order funded at one rate and received at another — USD-ACCOUNTS.md §٥.
@@ -392,7 +417,8 @@ abstract class PurchaseOrderAdditionalCost with _$PurchaseOrderAdditionalCost {
   bool get isOwedToPayable => treasuryAccount?.kind == 'payable';
 
   /// Whether any of it is still out of its account.
-  bool get hasRefundableAmount => (double.tryParse(refundableAmount ?? '') ?? 0) > 0;
+  bool get hasRefundableAmount =>
+      (double.tryParse(refundableAmount ?? '') ?? 0) > 0;
 
   /// «على فاتورة المورد» · «دُفعت من الخزنة» · «علينا لـ المخلّص».
   String get paidByLabel {
@@ -423,6 +449,56 @@ abstract class PurchaseOrderCostRefund with _$PurchaseOrderCostRefund {
       _$PurchaseOrderCostRefundFromJson(json);
 
   String get amountLabel => groupedDecimal(amount);
+}
+
+/// Goods handed back to the vendor, and how the money was reckoned. Taken back by stamping, so a
+/// reversed return stays on the list.
+@freezed
+abstract class PurchaseOrderReturn with _$PurchaseOrderReturn {
+  const factory PurchaseOrderReturn({
+    required int id,
+    ArrivalRef? warehouse,
+
+    /// `item_price`, `with_cost_share` or `custom`.
+    @JsonKey(name: 'refund_mode') required String refundMode,
+    @JsonKey(name: 'refund_mode_label') String? refundModeLabel,
+
+    /// In the order's currency.
+    @JsonKey(name: 'refund_amount') required String refundAmount,
+
+    /// Dinars: what left the shelf at layer cost, and what the return lost against it.
+    @JsonKey(name: 'stock_value') @Default('0.00') String stockValue,
+    @JsonKey(name: 'lost_value') @Default('0.00') String lostValue,
+    String? rate,
+    required String reason,
+    @JsonKey(name: 'returned_at') DateTime? returnedAt,
+    @JsonKey(name: 'recorded_by_name') String? recordedByName,
+    @JsonKey(name: 'is_reversed') @Default(false) bool isReversed,
+    @JsonKey(name: 'reversal_reason') String? reversalReason,
+    @Default(<PurchaseOrderReturnLine>[]) List<PurchaseOrderReturnLine> items,
+  }) = _PurchaseOrderReturn;
+
+  const PurchaseOrderReturn._();
+
+  factory PurchaseOrderReturn.fromJson(Map<String, dynamic> json) =>
+      _$PurchaseOrderReturnFromJson(json);
+
+  String get refundAmountLabel => groupedDecimal(refundAmount);
+}
+
+/// One line of a return: which shelf, how many, and its share of the money.
+@freezed
+abstract class PurchaseOrderReturnLine with _$PurchaseOrderReturnLine {
+  const factory PurchaseOrderReturnLine({
+    @JsonKey(name: 'purchase_order_item_id') required int purchaseOrderItemId,
+    @JsonKey(name: 'stock_item_id') required int stockItemId,
+    @JsonKey(name: 'stock_item_name') String? stockItemName,
+    required String quantity,
+    @JsonKey(name: 'refund_amount') required String refundAmount,
+  }) = _PurchaseOrderReturnLine;
+
+  factory PurchaseOrderReturnLine.fromJson(Map<String, dynamic> json) =>
+      _$PurchaseOrderReturnLineFromJson(json);
 }
 
 /// One line: a shelf, how much was ordered, and how much of it has turned up.
@@ -498,6 +574,9 @@ abstract class PurchaseOrderItem with _$PurchaseOrderItem {
     @JsonKey(name: 'arrival_additional_cost') String? arrivalAdditionalCost,
     @JsonKey(name: 'landed_unit_cost') String? landedUnitCost,
 
+    /// Handed back to the vendor and not taken back since. `'0'` where the server sends none.
+    @JsonKey(name: 'quantity_returned') @Default('0') String quantityReturned,
+
     /// What this line is counted in, snapshotted from the **stock item** when the line was
     /// written — `CreatePurchaseOrder` force-fills it from `stockItem->unit` and never trusts a
     /// unit sent by a client, so a request cannot post one the shelf disagrees with.
@@ -555,6 +634,13 @@ abstract class PurchaseOrderItem with _$PurchaseOrderItem {
 
   bool get hasReceipts => (double.tryParse(quantityReceived) ?? 0) > 0;
 
+  /// Whether any of this line has gone back to the vendor.
+  bool get hasReturns => (double.tryParse(quantityReturned) ?? 0) > 0;
+
+  /// «٢٠ كجم» — what went back, with the line's unit.
+  String get returnedWithUnit =>
+      lineUnit.amount(groupedDecimal(quantityReturned));
+
   bool get isOutstanding => (double.tryParse(quantityRemaining) ?? 0) > 0;
 
   /// Whether more of this line turned up than was ever ordered.
@@ -585,7 +671,8 @@ abstract class PurchaseOrderItem with _$PurchaseOrderItem {
   /// the price printed above it.
   bool get landedDiffersFromPlanned =>
       landedUnitCost != null &&
-      double.tryParse(landedUnitCost!) != double.tryParse(finalUnitCost ?? baseUnitCost ?? '');
+      double.tryParse(landedUnitCost!) !=
+          double.tryParse(finalUnitCost ?? baseUnitCost ?? '');
 
   /// What the whole line really cost, on the same rule as [unitCostLabel].
   String get totalCostLabel =>
@@ -695,9 +782,7 @@ abstract class PurchaseOrderFunding with _$PurchaseOrderFunding {
     required String investorProfitSharePercent,
 
     /// The order's lines this deal paid for. A deal that took the whole lorry names them all.
-    @JsonKey(name: 'stock_item_ids')
-    @Default(<int>[])
-    List<int> stockItemIds,
+    @JsonKey(name: 'stock_item_ids') @Default(<int>[]) List<int> stockItemIds,
 
     @Default(<PurchaseOrderFunder>[]) List<PurchaseOrderFunder> investors,
   }) = _PurchaseOrderFunding;

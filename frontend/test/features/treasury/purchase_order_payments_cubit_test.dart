@@ -47,6 +47,7 @@ void main() {
       payVendor: PayVendor(repository),
       reversePayment: ReverseVendorPayment(repository),
       creditVendor: CreditVendor(repository),
+      refundFromVendor: RefundFromVendor(repository),
       countAsDebt: CountOldOrderAsDebt(repository),
     );
 
@@ -176,6 +177,86 @@ void main() {
       // Assert
       expect: () => <PurchaseOrderPaymentsState>[],
       verify: (_) => expect(answered?.message, 'الرصيد لا يكفي'),
+    );
+
+    blocTest<PurchaseOrderPaymentsCubit, PurchaseOrderPaymentsState>(
+      'a refund that succeeded reloads the section, since refund due and remaining both move',
+      // Arrange
+      setUp: () {
+        when(
+          () => repository.refundFromVendor(
+            vendorId: 9,
+            purchaseOrderId: 4,
+            amount: '100.00',
+            method: 'cash',
+            accountId: 2,
+            clientToken: 'token-3',
+          ),
+        ).thenAnswer(
+          (_) async => const Right(
+            VendorPayment(
+              id: 10,
+              type: 'refund',
+              typeLabel: 'استرداد',
+              amount: '100.00',
+              isReversed: false,
+              isReversible: true,
+            ),
+          ),
+        );
+        when(
+          () => repository.purchaseOrderPayments(4),
+        ).thenAnswer((_) async => const Right(summary));
+      },
+      build: build,
+      seed: () => const PurchaseOrderPaymentsLoaded(summary),
+      // Act
+      act: (cubit) async {
+        answered = await cubit.refund(
+          amount: '100.00',
+          method: 'cash',
+          accountId: 2,
+          clientToken: 'token-3',
+        );
+      },
+      // Assert
+      expect: () => [isA<PurchaseOrderPaymentsLoaded>()],
+      verify: (_) {
+        expect(answered, isNull);
+        verify(() => repository.purchaseOrderPayments(4)).called(1);
+      },
+    );
+
+    blocTest<PurchaseOrderPaymentsCubit, PurchaseOrderPaymentsState>(
+      'a refund that was refused returns the refusal and does not reload',
+      // Arrange
+      setUp: () => when(
+        () => repository.refundFromVendor(
+          vendorId: 9,
+          purchaseOrderId: 4,
+          amount: '900.00',
+          method: 'cash',
+          accountId: 2,
+          clientToken: 'token-4',
+        ),
+      ).thenAnswer((_) async => const Left(Failure.server(message: 'أكبر من المستحق'))),
+      build: build,
+      seed: () => const PurchaseOrderPaymentsLoaded(summary),
+      // Act
+      act: (cubit) async {
+        answered = await cubit.refund(
+          amount: '900.00',
+          method: 'cash',
+          accountId: 2,
+          clientToken: 'token-4',
+        );
+      },
+      // Assert
+      expect: () => <PurchaseOrderPaymentsState>[],
+      verify: (_) {
+        expect(answered?.message, 'أكبر من المستحق');
+        verifyNever(() => repository.purchaseOrderPayments(any()));
+      },
     );
   });
 }

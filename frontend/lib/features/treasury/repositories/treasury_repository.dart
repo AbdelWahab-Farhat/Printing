@@ -174,6 +174,19 @@ abstract interface class TreasuryRepository {
     String? clientToken,
   });
 
+  /// Cash from the vendor into a drawer after a return; sent as `type: refund`. Returns the row
+  /// the server wrote.
+  Future<Either<Failure, VendorPayment>> refundFromVendor({
+    required int vendorId,
+    required int purchaseOrderId,
+    required String amount,
+    required String method,
+    required int accountId,
+    String? reference,
+    String? notes,
+    String? clientToken,
+  });
+
   /// تعود بصف العكس.
   Future<Either<Failure, VendorPayment>> reverseVendorPayment({
     required int vendorId,

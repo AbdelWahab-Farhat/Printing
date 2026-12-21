@@ -66,6 +66,8 @@ enum Currency: string
             MovementKind::Purchase,
             MovementKind::VendorPayment,
             MovementKind::VendorCredit,
+            MovementKind::VendorReturn,
+            MovementKind::VendorRefund,
             // Phase 5: an expense in dollars, which carries its dinar figure (`dinar_amount`).
             MovementKind::Expense,
         ];

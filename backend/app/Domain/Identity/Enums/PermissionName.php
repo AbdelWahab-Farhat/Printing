@@ -342,6 +342,9 @@ enum PermissionName: string
     // once the stock has moved or been repriced are arithmetic, and no grant reaches them.
     case ReverseReceiptAnyTime = 'purchase_orders.reverse_receipt_any_time';
 
+    /** Hand received goods back to the vendor and settle the money. */
+    case ReturnPurchaseOrders = 'purchase_orders.return';
+
     // Investors. Reading and administering the deals is the usual pair; the three money verbs
     // are split off it for the same reason `orders.payments.*` splits three ways — recording a
     // deposit, paying an investor out and undoing either are different levels of trust, and the
@@ -611,6 +614,7 @@ enum PermissionName: string
             self::ViewPurchaseOrders => 'عرض أوامر الشراء',
             self::ManagePurchaseOrders => 'إنشاء وتعديل أوامر الشراء وإرسالها وإلغاؤها',
             self::ReverseReceiptAnyTime => 'التراجع عن استلام شحنة بعد انتهاء مهلة الـ٢٤ ساعة',
+            self::ReturnPurchaseOrders => 'إرجاع بضاعة للمورد',
             self::ViewInvestors => 'عرض المستثمرين وصفقاتهم',
             self::ManageInvestors => 'إضافة وتعديل المستثمرين والصفقات',
             self::RecordInvestorMoney => 'تسجيل إيداع أو تمويل أو سحب لمستثمر',
@@ -737,7 +741,7 @@ enum PermissionName: string
             self::RevalueStock, self::ViewStockCost => 'المخازن والمخزون',
             self::ViewVendors, self::ManageVendors => 'الموردون',
             self::ViewPurchaseOrders, self::ManagePurchaseOrders,
-            self::ReverseReceiptAnyTime => 'أوامر الشراء',
+            self::ReverseReceiptAnyTime, self::ReturnPurchaseOrders => 'أوامر الشراء',
             self::ViewInvestors, self::ManageInvestors,
             self::RecordInvestorMoney, self::ReverseInvestorMoney,
             self::RecordDealExpenses, self::ViewInvestorPortal => 'المستثمرون',

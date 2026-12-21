@@ -77,6 +77,12 @@ final readonly class StockMovementData
          * which is undoing the draw rather than writing off a sale.
          */
         public bool $purchasedLayersBelongToTheCompany = false,
+        /**
+         * The arrival whose own cost layers a `purchaseReturn()` draws from. Not persisted: the
+         * return's link to the arrival lives on the purchase order side, and `reverses_movement_id`
+         * must stay free because several returns may draw on one arrival.
+         */
+        public ?int $drawsOnMovementId = null,
     ) {}
 
     /**
@@ -230,6 +236,57 @@ final readonly class StockMovementData
             quantity: self::quantity($quantity),
             fromWarehouseId: $warehouseId,
             toWarehouseId: null,
+            employeeId: $employeeId,
+            referenceId: $referenceId,
+            reversedMovementId: $reversedMovementId,
+        );
+    }
+
+    /**
+     * Received goods handed back to the vendor: no destination, and the quantity comes off the
+     * layers of the named arrival only.
+     *
+     * Deliberately leaves `reversedMovementId` null — the partial UNIQUE on that column would
+     * allow only one return per arrival.
+     */
+    public static function purchaseReturn(
+        int $stockItemId,
+        int $warehouseId,
+        string $quantity,
+        int $arrivalMovementId,
+        int $referenceId,
+        int $employeeId,
+    ): self {
+        return new self(
+            stockItemId: $stockItemId,
+            movementType: MovementType::PurchaseReturn,
+            quantity: self::quantity($quantity),
+            fromWarehouseId: $warehouseId,
+            toWarehouseId: null,
+            employeeId: $employeeId,
+            referenceId: $referenceId,
+            drawsOnMovementId: $arrivalMovementId,
+        );
+    }
+
+    /**
+     * A purchase return that was a mistake: the layers it drew go back on the shelf, in the
+     * warehouse they came from.
+     */
+    public static function returnReversal(
+        int $stockItemId,
+        int $warehouseId,
+        string $quantity,
+        int $reversedMovementId,
+        int $referenceId,
+        int $employeeId,
+    ): self {
+        return new self(
+            stockItemId: $stockItemId,
+            movementType: MovementType::ReturnReversal,
+            quantity: self::quantity($quantity),
+            fromWarehouseId: null,
+            toWarehouseId: $warehouseId,
             employeeId: $employeeId,
             referenceId: $referenceId,
             reversedMovementId: $reversedMovementId,

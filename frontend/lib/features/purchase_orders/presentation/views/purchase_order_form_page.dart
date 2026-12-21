@@ -144,9 +144,7 @@ class _PurchaseOrderFormViewState extends State<_PurchaseOrderFormView> {
         // The *base* total, not the landed one: this box is the figure the buyer typed, and
         // seeding it with the line's share of delivery folded in would add that share again on
         // every save.
-        baseTotalCost: item.baseTotalCost == null
-            ? ''
-            : trimDecimals(item.baseTotalCost!),
+        baseTotalCost: item.baseTotalCost == null ? '' : trimDecimals(item.baseTotalCost!),
       ),
   ];
 
@@ -156,9 +154,7 @@ class _PurchaseOrderFormViewState extends State<_PurchaseOrderFormView> {
   /// wholesale, so a cost left out of this list is deleted — which is exactly what removing a
   /// row on screen should mean, and exactly what must not happen by accident.
   late final List<AdditionalCostDraft> _additionalCosts = [
-    for (final cost
-        in widget.order?.additionalCosts ??
-            const <PurchaseOrderAdditionalCost>[])
+    for (final cost in widget.order?.additionalCosts ?? const <PurchaseOrderAdditionalCost>[])
       AdditionalCostDraft.of(cost),
   ];
 
@@ -253,9 +249,7 @@ class _PurchaseOrderFormViewState extends State<_PurchaseOrderFormView> {
   }
 
   Future<void> _pickDate({required bool isExpected}) async {
-    final initial = DateTime.tryParse(
-      (isExpected ? _expectedDate : _orderDate) ?? _orderDate,
-    );
+    final initial = DateTime.tryParse((isExpected ? _expectedDate : _orderDate) ?? _orderDate);
 
     final picked = await showDatePicker(
       context: context,
@@ -380,10 +374,7 @@ class _PurchaseOrderFormViewState extends State<_PurchaseOrderFormView> {
 
   /// ما كُتب في حقلِ مالٍ، رقماً — بأرقامٍ عربيةٍ كانت أو لاتينية.
   double _amount(String text) =>
-      double.tryParse(
-        Validators.toWesternDigits(text).replaceAll(',', '.').trim(),
-      ) ??
-      0;
+      double.tryParse(Validators.toWesternDigits(text).replaceAll(',', '.').trim()) ?? 0;
 
   /// تكلفةُ رفٍّ واحدٍ **واصلةً**: ما كُتب في سطره، وحصّتُه من توصيلِ الأمر وجماركه.
   ///
@@ -444,9 +435,7 @@ class _PurchaseOrderFormViewState extends State<_PurchaseOrderFormView> {
   /// A blank row, rather than a dialog: there is nothing to pick from — the name is whatever the
   /// supplier called it on the invoice — so a sheet would be one more tap around an empty box.
   void _addAdditionalCost() {
-    setState(
-      () => _additionalCosts.add(AdditionalCostDraft(name: '', amount: '')),
-    );
+    setState(() => _additionalCosts.add(AdditionalCostDraft(name: '', amount: '')));
   }
 
   void _removeAdditionalCost(AdditionalCostDraft cost) {
@@ -481,11 +470,8 @@ class _PurchaseOrderFormViewState extends State<_PurchaseOrderFormView> {
     //
     // والشكوى هنا **قبل** الضغطة يراها فوق: الشريطُ الأحمر مرسومٌ بالقاعدة نفسها
     // ({@link fundCannotCover})، وهذه الجملةُ تقول ما يُفعَل به.
-    if (_fundBuys &&
-        fundCannotCover(cash: _standing?.valuation.cash, cost: _fundedCost)) {
-      context.showInfo(
-        'نقد الصندوق لا يكفي — أزل رفّاً أو ارفع الصحَّ عن «يشتريه الصندوق بماله»',
-      );
+    if (_fundBuys && fundCannotCover(cash: _standing?.valuation.cash, cost: _fundedCost)) {
+      context.showInfo('نقد الصندوق لا يكفي — أزل رفّاً أو ارفع الصحَّ عن «يشتريه الصندوق بماله»');
 
       return;
     }
@@ -512,17 +498,14 @@ class _PurchaseOrderFormViewState extends State<_PurchaseOrderFormView> {
       ],
       // The whole current list every time, including when it is empty — that is how the server
       // is told the last one was removed.
-      additionalCosts: [
-        for (final cost in _additionalCosts) cost.toDraft(),
-      ],
+      additionalCosts: [for (final cost in _additionalCosts) cost.toDraft()],
       // فعلٌ ثانٍ في الضغطة نفسها، برقمِ الأمر الذي يعود من الأوّل — وسعرُ السادة يُكتب هنا أو
       // لا يُكتب أبداً: يُجمَّد على السطر لحظةَ المطالبة به.
       funding: _fundBuys
           ? (
               stockItemIds: _fundedShelves.toList(),
               printingSalePrices: fundPricesFrom({
-                for (final line in _lines)
-                  line.stockItemId: line.printingSalePrice,
+                for (final line in _lines) line.stockItemId: line.printingSalePrice,
               }, _fundedShelves),
             )
           : null,
@@ -545,11 +528,7 @@ class _PurchaseOrderFormViewState extends State<_PurchaseOrderFormView> {
   /// **[fundingFailure] يُقال في حوارٍ لا في شريطٍ عابر.** الأمرُ كُتب والتمويلُ لم يقع: رسالةٌ
   /// تمرّ في ثانيتين على شاشةٍ تُغلق تترك صاحبَها يظنّ أن الصندوق اشترى. والبابُ يبقى مفتوحاً
   /// على تفصيل الأمر، فالجملةُ تقول أين.
-  Future<void> _leave(
-    BuildContext context,
-    PurchaseOrder order,
-    Failure? fundingFailure,
-  ) async {
+  Future<void> _leave(BuildContext context, PurchaseOrder order, Failure? fundingFailure) async {
     if (fundingFailure != null) {
       await showCustomDialog(
         context: context,
@@ -569,14 +548,12 @@ class _PurchaseOrderFormViewState extends State<_PurchaseOrderFormView> {
     // بطلبٍ ثانٍ.
     Navigator.of(context).pop(order);
 
-    context.showSuccess(
-      switch ((_isEditing, _fundBuys && fundingFailure == null)) {
-        (true, true) => 'تم حفظ أمر الشراء واشتراه الصندوق',
-        (true, false) => 'تم حفظ أمر الشراء',
-        (false, true) => 'تم إنشاء أمر الشراء واشتراه الصندوق',
-        (false, false) => 'تم إنشاء أمر الشراء',
-      },
-    );
+    context.showSuccess(switch ((_isEditing, _fundBuys && fundingFailure == null)) {
+      (true, true) => 'تم حفظ أمر الشراء واشتراه الصندوق',
+      (true, false) => 'تم حفظ أمر الشراء',
+      (false, true) => 'تم إنشاء أمر الشراء واشتراه الصندوق',
+      (false, false) => 'تم إنشاء أمر الشراء',
+    });
   }
 
   @override
@@ -586,8 +563,7 @@ class _PurchaseOrderFormViewState extends State<_PurchaseOrderFormView> {
         switch (state) {
           case SavePurchaseOrderSuccess(:final order, :final fundingFailure):
             await _leave(context, order, fundingFailure);
-          case SavePurchaseOrderFailure(:final failure)
-              when state.hasUnrenderedErrors:
+          case SavePurchaseOrderFailure(:final failure) when state.hasUnrenderedErrors:
             context.showFailure(failure);
           case _:
             break;
@@ -597,9 +573,7 @@ class _PurchaseOrderFormViewState extends State<_PurchaseOrderFormView> {
         final cubit = context.read<SavePurchaseOrderCubit>();
 
         return Scaffold(
-          appBar: AppBar(
-            title: Text(_isEditing ? 'تعديل أمر الشراء' : 'أمر شراء جديد'),
-          ),
+          appBar: AppBar(title: Text(_isEditing ? 'تعديل أمر الشراء' : 'أمر شراء جديد')),
           body: SafeArea(
             child: Form(
               key: _formKey,
@@ -613,9 +587,7 @@ class _PurchaseOrderFormViewState extends State<_PurchaseOrderFormView> {
                     hint: 'اختر المورد',
                     error: state.vendorError,
                     // Locked while editing, and said rather than merely greyed.
-                    lockedNote: _mayPickVendor
-                        ? null
-                        : 'المورد لا يتغيّر بعد إنشاء الأمر',
+                    lockedNote: _mayPickVendor ? null : 'المورد لا يتغيّر بعد إنشاء الأمر',
                     onTap: _mayPickVendor ? _pickVendor : null,
                   ),
                   SizedBox(height: 12.h),
@@ -753,8 +725,7 @@ class _PurchaseOrderFormViewState extends State<_PurchaseOrderFormView> {
                         shelves: _shelves,
                         chosen: _fundedShelves,
                         prices: {
-                          for (final line in _lines)
-                            line.stockItemId: line.printingSalePrice,
+                          for (final line in _lines) line.stockItemId: line.printingSalePrice,
                         },
                         onToggle: (stockItemId, chosen) => setState(() {
                           if (chosen) {
@@ -892,18 +863,13 @@ class _ListHeader extends StatelessWidget {
             const Spacer(),
             Text(
               count == 0 ? emptyLabel : count.grouped,
-              style: context.textTheme.bodySmall?.copyWith(
-                color: scheme.onSurfaceVariant,
-              ),
+              style: context.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
         ),
         if (error case final message?) ...[
           SizedBox(height: 6.h),
-          Text(
-            message,
-            style: context.textTheme.bodySmall?.copyWith(color: scheme.error),
-          ),
+          Text(message, style: context.textTheme.bodySmall?.copyWith(color: scheme.error)),
         ],
       ],
     );
@@ -951,9 +917,7 @@ class _LineRow extends StatelessWidget {
                       line.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: context.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
                     ),
                     // Under the name and quieter than it: the code identifies the shelf on the
                     // phone to the supplier, and it is what stands where the product's name and
@@ -986,17 +950,11 @@ class _LineRow extends StatelessWidget {
             controller: line.quantity,
             label: line.unit.quantityField,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹.,]')),
-            ],
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹.,]'))],
             validator: (value) {
-              final parsed = double.tryParse(
-                (value ?? '').replaceAll(',', '.').trim(),
-              );
+              final parsed = double.tryParse((value ?? '').replaceAll(',', '.').trim());
 
-              return parsed == null || parsed <= 0
-                  ? 'أدخل كمية أكبر من صفر'
-                  : null;
+              return parsed == null || parsed <= 0 ? 'أدخل كمية أكبر من صفر' : null;
             },
             onChanged: onChanged,
           ),
@@ -1009,14 +967,10 @@ class _LineRow extends StatelessWidget {
             // The server divides by the quantity above to get the per-unit figure.
             label: 'تكلفة البند الإجمالية (${currency.symbol})',
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            inputFormatters: [
-              FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹.,]')),
-            ],
+            inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩۰-۹.,]'))],
             validator: (value) {
               final parsed = double.tryParse(
-                Validators.toWesternDigits(
-                  value ?? '',
-                ).replaceAll(',', '.').trim(),
+                Validators.toWesternDigits(value ?? '').replaceAll(',', '.').trim(),
               );
 
               // **Zero passes.** A vendor replacing a bad batch for nothing is a real cost of
@@ -1143,8 +1097,7 @@ class _PickerTile extends StatelessWidget {
                       ],
                     ),
                   ),
-                  if (onTap != null)
-                    Icon(AppIcons.forward, size: 18.sp, color: scheme.outline),
+                  if (onTap != null) Icon(AppIcons.forward, size: 18.sp, color: scheme.outline),
                 ],
               ),
             ),
@@ -1152,19 +1105,11 @@ class _PickerTile extends StatelessWidget {
         ),
         if (lockedNote case final note?) ...[
           SizedBox(height: 4.h),
-          Text(
-            note,
-            style: context.textTheme.bodySmall?.copyWith(
-              color: scheme.onSurfaceVariant,
-            ),
-          ),
+          Text(note, style: context.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
         ],
         if (error case final message?) ...[
           SizedBox(height: 4.h),
-          Text(
-            message,
-            style: context.textTheme.bodySmall?.copyWith(color: scheme.error),
-          ),
+          Text(message, style: context.textTheme.bodySmall?.copyWith(color: scheme.error)),
         ],
       ],
     );

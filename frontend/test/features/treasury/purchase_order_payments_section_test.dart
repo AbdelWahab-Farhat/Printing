@@ -121,6 +121,7 @@ void main() {
       ..registerLazySingleton(() => PayVendor(repository))
       ..registerLazySingleton(() => ReverseVendorPayment(repository))
       ..registerLazySingleton(() => CreditVendor(repository))
+      ..registerLazySingleton(() => RefundFromVendor(repository))
       ..registerLazySingleton(() => CountOldOrderAsDebt(repository))
       ..registerLazySingleton(() => GetAccountOptions(repository))
       ..registerLazySingleton(() => GetTreasuryAccounts(repository));
@@ -193,6 +194,266 @@ void main() {
     await tester.tap(button);
     await tester.pumpAndSettle();
   }
+
+  // A return took more off the bill than was paid: the vendor owes 100 back.
+  const refundOwed = PurchaseOrderPayments(
+    total: '1000.00',
+    paid: '400.00',
+    returned: '500.00',
+    remaining: '-100.00',
+    refundDue: '100.00',
+    payableUpTo: '0.00',
+    predatesTreasury: false,
+    payments: [
+      paid,
+      VendorPayment(
+        id: 9,
+        type: 'return',
+        typeLabel: 'مرتجع',
+        amount: '500.00',
+        isReversed: false,
+        isReversible: false,
+      ),
+    ],
+  );
+
+  const refundRow = VendorPayment(
+    id: 10,
+    type: 'refund',
+    typeLabel: 'استرداد',
+    amount: '100.00',
+    isReversed: false,
+    isReversible: true,
+  );
+
+  void answerRefund(Either<Failure, VendorPayment> answer) => when(
+    () => repository.refundFromVendor(
+      vendorId: any(named: 'vendorId'),
+      purchaseOrderId: any(named: 'purchaseOrderId'),
+      amount: any(named: 'amount'),
+      method: any(named: 'method'),
+      accountId: any(named: 'accountId'),
+      clientToken: any(named: 'clientToken'),
+    ),
+  ).thenAnswer((_) async => answer);
+
+  group('history signs', () {
+    Future<void> showRows(WidgetTester tester, List<VendorPayment> rows) async {
+      when(() => repository.purchaseOrderPayments(4)).thenAnswer(
+        (_) async => Right(
+          PurchaseOrderPayments(
+            total: '1000.00',
+            paid: '0.00',
+            remaining: '1000.00',
+            predatesTreasury: false,
+            payments: rows,
+          ),
+        ),
+      );
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+    }
+
+    Color? colorOf(WidgetTester tester, String text) =>
+        tester.widget<Text>(find.text(text)).style?.color;
+
+    testWidgets('a return moved no money: unsigned and muted', (tester) async {
+      // Act
+      await showRows(tester, const [
+        VendorPayment(
+          id: 1,
+          type: 'return',
+          typeLabel: 'مرتجع',
+          amount: '70.00',
+          isReversed: false,
+          isReversible: false,
+        ),
+      ]);
+
+      // Assert
+      expect(find.text('70 د.ل'), findsOneWidget);
+      expect(find.text('−70 د.ل'), findsNothing);
+      final scheme = Theme.of(tester.element(find.text('70 د.ل'))).colorScheme;
+      expect(colorOf(tester, '70 د.ل'), scheme.onSurfaceVariant);
+    });
+
+    testWidgets('a refund is money in: plus, primary tone', (tester) async {
+      // Act
+      await showRows(tester, const [refundRow]);
+
+      // Assert
+      expect(find.text('+100 د.ل'), findsOneWidget);
+      final scheme = Theme.of(tester.element(find.text('+100 د.ل'))).colorScheme;
+      expect(colorOf(tester, '+100 د.ل'), scheme.primary);
+    });
+
+    testWidgets('a reversed refund is money out: minus, error tone', (tester) async {
+      // Act
+      await showRows(tester, const [
+        VendorPayment(
+          id: 11,
+          type: 'reversal',
+          typeLabel: 'عكس استرداد',
+          amount: '100.00',
+          isReversed: false,
+          isReversible: false,
+          reversesPaymentId: 10,
+        ),
+        VendorPayment(
+          id: 10,
+          type: 'refund',
+          typeLabel: 'استرداد',
+          amount: '100.00',
+          isReversed: true,
+          isReversible: false,
+        ),
+      ]);
+
+      // Assert
+      expect(find.text('−100 د.ل'), findsOneWidget);
+      final scheme = Theme.of(tester.element(find.text('−100 د.ل'))).colorScheme;
+      expect(colorOf(tester, '−100 د.ل'), scheme.error);
+    });
+
+    testWidgets('a payment is still money out', (tester) async {
+      // Act
+      await showRows(tester, const [paid]);
+
+      // Assert
+      expect(find.text('−400 د.ل'), findsOneWidget);
+    });
+  });
+
+  group('refund due', () {
+    setUp(() {
+      when(
+        () => repository.purchaseOrderPayments(4),
+      ).thenAnswer((_) async => const Right(refundOwed));
+    });
+
+    testWidgets('shows the refund emphasis and the button, and hides pay and credit', (
+      tester,
+    ) async {
+      // Act
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('للاسترداد من المورد'), findsOneWidget);
+      expect(find.text('المتبقي للمورد'), findsNothing);
+      expect(find.text('المرتجع'), findsOneWidget);
+      expect(find.text('المسترد'), findsNothing);
+      expect(find.text('تسجيل استرداد'), findsOneWidget);
+      expect(find.text('دفعة للمورد'), findsNothing);
+      expect(find.text('خصم من المورد'), findsNothing);
+    });
+
+    testWidgets('shows «المسترد» once a refund was taken', (tester) async {
+      // Arrange — 40 of the 100 came back
+      when(() => repository.purchaseOrderPayments(4)).thenAnswer(
+        (_) async => const Right(
+          PurchaseOrderPayments(
+            total: '1000.00',
+            paid: '400.00',
+            returned: '500.00',
+            refunded: '40.00',
+            remaining: '-60.00',
+            refundDue: '60.00',
+            payableUpTo: '0.00',
+            predatesTreasury: false,
+            payments: [],
+          ),
+        ),
+      );
+
+      // Act
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('المسترد'), findsOneWidget);
+      expect(find.text('المرتجع'), findsOneWidget);
+    });
+
+    testWidgets('a return row has a label and no reverse action', (tester) async {
+      // Act
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+
+      // Assert — only the plain payment row carries «...».
+      expect(find.text('مرتجع'), findsOneWidget);
+      expect(find.byTooltip('خيارات الدفعة'), findsOneWidget);
+    });
+
+    testWidgets('the form is pre-filled, posts the drawer, and reloads', (
+      tester,
+    ) async {
+      // Arrange
+      answerRefund(const Right(refundRow));
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('تسجيل استرداد'));
+      await tester.pumpAndSettle();
+
+      // Act
+      final amount = tester.widget<TextField>(find.byType(TextField).first);
+      final prefilled = amount.controller?.text;
+      await choose(tester, find.byType(AppDropdown<AccountOption>), 'مصرف علي');
+      final button = find.text('تسجيل الاسترداد');
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(prefilled, '100.00');
+      final sent = verify(
+        () => repository.refundFromVendor(
+          vendorId: 9,
+          purchaseOrderId: 4,
+          amount: '100.00',
+          method: any(named: 'method'),
+          accountId: captureAny(named: 'accountId'),
+          clientToken: any(named: 'clientToken'),
+        ),
+      ).captured;
+      expect(sent, [5]);
+      // The section reloads (the server moves refund due), and the sheet closed.
+      verify(() => repository.purchaseOrderPayments(4)).called(2);
+      expect(find.text('تسجيل الاسترداد'), findsNothing);
+    });
+
+    testWidgets('a 422 on the amount shows under the field', (tester) async {
+      // Arrange
+      answerRefund(
+        const Left(
+          Failure.server(
+            message: 'x',
+            statusCode: 422,
+            fieldErrors: {
+              'amount': ['المبلغ أكبر من المستحق'],
+            },
+          ),
+        ),
+      );
+      await tester.pumpWidget(host());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('تسجيل استرداد'));
+      await tester.pumpAndSettle();
+
+      // Act
+      await choose(tester, find.byType(AppDropdown<AccountOption>), 'مصرف علي');
+      final button = find.text('تسجيل الاسترداد');
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('المبلغ أكبر من المستحق'), findsOneWidget);
+    });
+  });
 
   testWidgets('switching the method clears the drawer picked for the old one', (tester) async {
     // Arrange

@@ -629,6 +629,17 @@ abstract final class PurchaseOrderEndpoints {
   /// Taking such a refund back. The same grant.
   static String costRefundReversal(int purchaseOrderId, int costId, int refundId) =>
       '${costRefunds(purchaseOrderId, costId)}/$refundId/reversal';
+
+  /// What may still go back to the vendor, per warehouse. Needs `purchase_orders.return`.
+  static String returnables(int purchaseOrderId) =>
+      '/purchase-orders/$purchaseOrderId/returnables';
+
+  /// Handing received goods back (POST).
+  static String returns(int purchaseOrderId) => '/purchase-orders/$purchaseOrderId/returns';
+
+  /// Taking a return back.
+  static String returnReversal(int purchaseOrderId, int returnId) =>
+      '${returns(purchaseOrderId)}/$returnId/reversal';
 }
 
 /// معدلات تكلفة التصنيع — the standing prices an order is charged when it enters printing.

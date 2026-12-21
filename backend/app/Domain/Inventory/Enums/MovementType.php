@@ -74,6 +74,15 @@ enum MovementType: string
      */
     case OwnershipTransfer = 'ownership_transfer';
 
+    /**
+     * Received goods handed back to the vendor. Draws the exact cost layers of the arrival it
+     * names, never FIFO, so the shelf keeps the cost of what stays.
+     */
+    case PurchaseReturn = 'purchase_return';
+
+    /** A purchase return that was itself a mistake: the layers it drew go back on the shelf. */
+    case ReturnReversal = 'return_reversal';
+
     public function label(): string
     {
         return match ($this) {
@@ -85,6 +94,8 @@ enum MovementType: string
             self::ScrapLoss => 'تلف أثناء الإنتاج',
             self::ArrivalReversal => 'إلغاء استلام شحنة',
             self::OwnershipTransfer => 'نقل ملكية',
+            self::PurchaseReturn => 'مرتجع للمورد',
+            self::ReturnReversal => 'إلغاء مرتجع للمورد',
         };
     }
 
@@ -99,9 +110,9 @@ enum MovementType: string
     {
         return match ($this) {
             self::InternalTransfer, self::OrderFulfillment, self::ScrapLoss,
-            self::ArrivalReversal => true,
+            self::ArrivalReversal, self::PurchaseReturn => true,
             self::PurchaseArrival, self::Adjustment, self::OrderReversal,
-            self::OwnershipTransfer => false,
+            self::OwnershipTransfer, self::ReturnReversal => false,
         };
     }
 
@@ -111,9 +122,10 @@ enum MovementType: string
     public function requiresDestination(): bool
     {
         return match ($this) {
-            self::PurchaseArrival, self::InternalTransfer, self::OrderReversal => true,
+            self::PurchaseArrival, self::InternalTransfer, self::OrderReversal,
+            self::ReturnReversal => true,
             self::OrderFulfillment, self::Adjustment, self::ScrapLoss,
-            self::ArrivalReversal, self::OwnershipTransfer => false,
+            self::ArrivalReversal, self::OwnershipTransfer, self::PurchaseReturn => false,
         };
     }
 

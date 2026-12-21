@@ -28,7 +28,11 @@ use Illuminate\Support\Collection;
 final class VendorPaymentSummary
 {
     /**
-     * @return array{currency: string, total: ?string, paid: string, credited: string, remaining: ?string, predates_treasury: bool, payable_up_to: ?string}
+     * `remaining` is the total less paid, credited and returned, plus refunded — **negative** when
+     * the vendor holds less than they should (a return after payment); `refund_due` is that
+     * shortfall, and `payable_up_to` never goes below zero.
+     *
+     * @return array{currency: string, total: ?string, paid: string, credited: string, returned: string, refunded: string, remaining: ?string, refund_due: string, predates_treasury: bool, payable_up_to: ?string}
      */
     public function forPurchaseOrder(PurchaseOrder $order): array
     {
@@ -36,10 +40,15 @@ final class VendorPaymentSummary
 
         $paid = $this->net($rows, VendorPaymentType::Payment);
         $credited = $this->net($rows, VendorPaymentType::Credit);
+        $returned = $this->net($rows, VendorPaymentType::Return);
+        $refunded = $this->net($rows, VendorPaymentType::Refund);
         $total = $order->vendor_amount === null ? null : (string) $order->vendor_amount;
         $counts = ! $order->predates_treasury && $order->status !== PurchaseOrderStatus::Cancelled && $total !== null;
 
-        $remaining = $counts ? Money::round(bcsub(bcsub($total, $paid, 8), $credited, 8)) : null;
+        $remaining = $counts
+            ? Money::round(bcadd(bcsub(bcsub(bcsub($total, $paid, 8), $credited, 8), $returned, 8), $refunded, 8))
+            : null;
+        $refundDue = $remaining !== null && bccomp($remaining, '0', 2) < 0 ? Money::round(bcmul($remaining, '-1', 8)) : '0.00';
 
         return [
             // Every figure here is in it — USD-ACCOUNTS.md §٤.
@@ -47,14 +56,17 @@ final class VendorPaymentSummary
             'total' => $total,
             'paid' => $paid,
             'credited' => $credited,
+            'returned' => $returned,
+            'refunded' => $refunded,
             'remaining' => $remaining,
+            'refund_due' => $refundDue,
             'predates_treasury' => (bool) $order->predates_treasury,
             // The most one payment may be: what is left, or on an order from before the treasury
             // its total less what was paid on it since (§٢٠). Null on a cancelled order.
             'payable_up_to' => match (true) {
                 $order->status === PurchaseOrderStatus::Cancelled => null,
                 (bool) $order->predates_treasury => $this->leftOnOldOrder($order),
-                default => $remaining,
+                default => $remaining !== null && bccomp($remaining, '0', 2) < 0 ? '0.00' : $remaining,
             },
         ];
     }
@@ -71,7 +83,10 @@ final class VendorPaymentSummary
      * the vendor's dollar «علينا» (USD-ACCOUNTS.md §٤, §٦); added to the dinars it would be
      * dollars read as dinars. Every order from before the treasury is dinars.
      *
-     * @return array{ordered: string, opening_debt: string, paid: string, credited: string, owed: string, paid_on_old_orders: string}
+     * Returns lower it and refunds put back what a return took off, so
+     * `owed = ordered + opening_debt - paid - credited - returned + refunded`.
+     *
+     * @return array{ordered: string, opening_debt: string, paid: string, credited: string, returned: string, refunded: string, owed: string, paid_on_old_orders: string}
      */
     public function forVendor(int $vendorId, Currency $currency = Currency::Lyd): array
     {
@@ -88,13 +103,21 @@ final class VendorPaymentSummary
         $paid = $this->net($counted, VendorPaymentType::Payment);
         $credited = $this->net($counted, VendorPaymentType::Credit);
         $debt = $this->net($counted, VendorPaymentType::OpeningDebt);
+        $returned = $this->net($counted, VendorPaymentType::Return);
+        $refunded = $this->net($counted, VendorPaymentType::Refund);
 
         return [
             'ordered' => Money::round($ordered),
             'opening_debt' => $debt,
             'paid' => $paid,
             'credited' => $credited,
-            'owed' => Money::round(bcsub(bcsub(bcadd($ordered, $debt, 8), $paid, 8), $credited, 8)),
+            'returned' => $returned,
+            'refunded' => $refunded,
+            'owed' => Money::round(bcadd(
+                bcsub(bcsub(bcsub(bcadd($ordered, $debt, 8), $paid, 8), $credited, 8), $returned, 8),
+                $refunded,
+                8,
+            )),
             'paid_on_old_orders' => Money::round(bcadd(
                 $this->net($old, VendorPaymentType::Payment),
                 $this->net($old, VendorPaymentType::Credit),
@@ -107,11 +130,40 @@ final class VendorPaymentSummary
      * What the company owes this vendor in dollars, on the vendor's dollar «علينا» — the same
      * figures as {@see forVendor()}, in dollars (USD-ACCOUNTS.md §٤, §٦).
      *
-     * @return array{ordered: string, opening_debt: string, paid: string, credited: string, owed: string, paid_on_old_orders: string}
+     * @return array{ordered: string, opening_debt: string, paid: string, credited: string, returned: string, refunded: string, owed: string, paid_on_old_orders: string}
      */
     public function dollarsForVendor(int $vendorId): array
     {
         return $this->forVendor($vendorId, Currency::Usd);
+    }
+
+    /**
+     * The orders of a vendor on which the vendor still owes the company money after a return,
+     * oldest first: order id to the amount due. Only orders with something due.
+     *
+     * @return array<int, string>
+     */
+    public function refundsDue(int $vendorId, Currency $currency): array
+    {
+        $due = [];
+
+        PurchaseOrder::query()
+            ->where('vendor_id', $vendorId)
+            ->where('currency', $currency->value)
+            ->where('predates_treasury', false)
+            ->where('status', '<>', PurchaseOrderStatus::Cancelled->value)
+            ->whereIn('id', VendorPayment::query()->select('purchase_order_id')->where('type', VendorPaymentType::Return->value))
+            ->orderBy('id')
+            ->get()
+            ->each(function (PurchaseOrder $order) use (&$due): void {
+                $amount = $this->forPurchaseOrder($order)['refund_due'];
+
+                if (bccomp($amount, '0', 2) > 0) {
+                    $due[(int) $order->getKey()] = $amount;
+                }
+            });
+
+        return $due;
     }
 
     /** Every live order's `vendor_amount` in one currency, from the treasury on. */

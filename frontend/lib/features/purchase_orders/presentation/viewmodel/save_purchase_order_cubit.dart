@@ -2,7 +2,8 @@ import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/features/investment_fund/usecases/investment_fund_usecases.dart';
 import 'package:dayaa/features/purchase_orders/models/purchase_order.dart';
 import 'package:dayaa/features/purchase_orders/usecases/purchase_order_usecases.dart';
-import 'package:dayaa/features/treasury/models/treasury_models.dart' show Currency;
+import 'package:dayaa/features/treasury/models/treasury_models.dart'
+    show Currency;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 

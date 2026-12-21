@@ -190,6 +190,7 @@ void main() {
         ..registerLazySingleton(() => PayVendor(repository))
         ..registerLazySingleton(() => ReverseVendorPayment(repository))
         ..registerLazySingleton(() => CreditVendor(repository))
+        ..registerLazySingleton(() => RefundFromVendor(repository))
         ..registerLazySingleton(() => CountOldOrderAsDebt(repository))
         ..registerLazySingleton(() => GetAccountOptions(repository))
         ..registerLazySingleton(() => GetTreasuryAccounts(repository));

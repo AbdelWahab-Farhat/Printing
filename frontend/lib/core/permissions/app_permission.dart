@@ -126,6 +126,10 @@ enum AppPermission {
     'التراجع عن استلام شحنة بعد انتهاء مهلة الـ٢٤ ساعة',
   ),
 
+  // Handing received goods back to the vendor: it takes stock off the shelf and moves money, so
+  // it is its own grant rather than part of `purchase_orders.manage`.
+  returnPurchaseOrders('purchase_orders.return', 'إرجاع بضاعة للمورد'),
+
   // Orders. One permission per status the workflow can move *into*, so the business composes
   // a designer, a printer and a delivery coordinator out of this list without any of those
   // jobs being named in code. The two dispatch statuses share one permission on purpose; the

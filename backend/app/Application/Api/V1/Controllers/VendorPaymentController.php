@@ -49,6 +49,11 @@ class VendorPaymentController extends Controller
             // what is owed in dollars, and its account. `summary` above is dinars alone.
             'usd_summary' => $this->orders->vendorDollarSummary((int) $vendor->getKey()),
             'usd_treasury_account_id' => $this->treasury->payableIdOfVendor((int) $vendor->getKey(), Currency::Usd),
+            // Orders on which the vendor still owes a refund after a return, in this currency
+            // (dinars) — why the figure above is lower than the orders alone say.
+            'refunds_due' => $this->refundsDue((int) $vendor->getKey()),
+            // The same in dollars, beside `usd_summary`.
+            'usd_refunds_due' => $this->refundsDue((int) $vendor->getKey(), Currency::Usd),
             'payments' => VendorPaymentResource::collection(
                 VendorPayment::query()
                     ->where('vendor_id', $vendor->getKey())
@@ -58,6 +63,20 @@ class VendorPaymentController extends Controller
                     ->get(),
             ),
         ]);
+    }
+
+    /**
+     * @return list<array{purchase_order_id: int, amount: string}>
+     */
+    private function refundsDue(int $vendorId, Currency $currency = Currency::Lyd): array
+    {
+        $list = [];
+
+        foreach ($this->orders->refundsDue($vendorId, $currency) as $orderId => $amount) {
+            $list[] = ['purchase_order_id' => $orderId, 'amount' => $amount];
+        }
+
+        return $list;
     }
 
     public function forPurchaseOrder(PurchaseOrder $purchaseOrder): JsonResponse

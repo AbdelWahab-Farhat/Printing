@@ -9,14 +9,17 @@ use App\Domain\Inventory\InventoryService;
 use App\Domain\PurchaseOrder\Actions\CancelPurchaseOrder;
 use App\Domain\PurchaseOrder\Actions\CountOldOrderAsDebt;
 use App\Domain\PurchaseOrder\Actions\CreatePurchaseOrder;
+use App\Domain\PurchaseOrder\Actions\CreatePurchaseReturn;
 use App\Domain\PurchaseOrder\Actions\ReceivePurchaseOrder;
 use App\Domain\PurchaseOrder\Actions\RecordVendorPayment;
 use App\Domain\PurchaseOrder\Actions\RefundAdditionalCost;
 use App\Domain\PurchaseOrder\Actions\ReverseCostRefund;
 use App\Domain\PurchaseOrder\Actions\ReversePurchaseOrderReceipt;
+use App\Domain\PurchaseOrder\Actions\ReversePurchaseReturn;
 use App\Domain\PurchaseOrder\Actions\ReverseVendorPayment;
 use App\Domain\PurchaseOrder\Actions\SendPurchaseOrder;
 use App\Domain\PurchaseOrder\Actions\UpdatePurchaseOrder;
+use App\Domain\PurchaseOrder\DTOs\CreatePurchaseReturnData;
 use App\Domain\PurchaseOrder\DTOs\PurchaseOrderData;
 use App\Domain\PurchaseOrder\DTOs\ReceivePurchaseOrderData;
 use App\Domain\PurchaseOrder\DTOs\RefundAdditionalCostData;
@@ -25,11 +28,13 @@ use App\Domain\PurchaseOrder\DTOs\VendorPaymentData;
 use App\Domain\PurchaseOrder\Models\PurchaseOrder;
 use App\Domain\PurchaseOrder\Models\PurchaseOrderAdditionalCost;
 use App\Domain\PurchaseOrder\Models\PurchaseOrderCostRefund;
+use App\Domain\PurchaseOrder\Models\PurchaseOrderReturn;
 use App\Domain\PurchaseOrder\Models\VendorPayment;
 use App\Domain\PurchaseOrder\Queries\PurchaseOrderFilters;
 use App\Domain\PurchaseOrder\Queries\PurchaseOrderListQuery;
 use App\Domain\PurchaseOrder\Queries\PurchaseOrderStatusCountsQuery;
 use App\Domain\PurchaseOrder\Queries\VendorPaymentSummary;
+use App\Domain\Treasury\Enums\Currency;
 use App\Domain\Vendor\Models\StockArrival;
 use App\Domain\Vendor\Models\Vendor;
 use App\Domain\Vendor\VendorService;
@@ -61,6 +66,8 @@ class PurchaseOrderService
         private readonly CountOldOrderAsDebt $countOldOrderAsDebt,
         private readonly RefundAdditionalCost $refundAdditionalCost,
         private readonly ReverseCostRefund $reverseRefund,
+        private readonly CreatePurchaseReturn $createPurchaseReturn,
+        private readonly ReversePurchaseReturn $reversePurchaseReturn,
     ) {}
 
     /**
@@ -90,6 +97,7 @@ class PurchaseOrderService
             ->with([
                 'vendor', 'warehouse', 'items.stockItem', 'stockArrivals',
                 'additionalCosts.treasuryAccount', 'additionalCosts.standingExpenses', 'additionalCosts.refunds.recorder',
+                'items.standingReturnItems', 'returns.items.stockItem', 'returns.recorder', 'returns.warehouse',
             ])
             ->findOrFail($id);
     }
@@ -146,6 +154,24 @@ class PurchaseOrderService
         return ($this->refundAdditionalCost)($order, $cost, $data);
     }
 
+    /**
+     * Hands received goods back to the vendor, takes them off the shelf from the order's own cost
+     * layers and settles the money. See {@see CreatePurchaseReturn}.
+     */
+    public function createReturn(PurchaseOrder $order, CreatePurchaseReturnData $data): PurchaseOrderReturn
+    {
+        return ($this->createPurchaseReturn)($order, $data);
+    }
+
+    /**
+     * Undoes a return: the stock goes back on its layers and the debt is restored. See
+     * {@see ReversePurchaseReturn}.
+     */
+    public function reverseReturn(PurchaseOrder $order, PurchaseOrderReturn $return, string $reason, int $actorId): PurchaseOrderReturn
+    {
+        return ($this->reversePurchaseReturn)($order, $return, $reason, $actorId);
+    }
+
     /** Takes back a refund recorded in error — {@see ReverseCostRefund}. */
     public function reverseCostRefund(
         PurchaseOrder $order,
@@ -176,7 +202,7 @@ class PurchaseOrderService
     }
 
     /**
-     * @return array{ordered: string, opening_debt: string, paid: string, credited: string, owed: string, paid_on_old_orders: string}
+     * @return array{ordered: string, opening_debt: string, paid: string, credited: string, returned: string, refunded: string, owed: string, paid_on_old_orders: string}
      */
     public function vendorPaymentSummary(int $vendorId): array
     {
@@ -186,7 +212,7 @@ class PurchaseOrderService
     /**
      * What the vendor is owed in dollars — USD-ACCOUNTS.md §٤.
      *
-     * @return array{ordered: string, opening_debt: string, paid: string, credited: string, owed: string, paid_on_old_orders: string}
+     * @return array{ordered: string, opening_debt: string, paid: string, credited: string, returned: string, refunded: string, owed: string, paid_on_old_orders: string}
      */
     public function vendorDollarSummary(int $vendorId): array
     {
@@ -194,10 +220,20 @@ class PurchaseOrderService
     }
 
     /**
-     * @return array{total: ?string, paid: string, remaining: ?string, predates_treasury: bool}
+     * @return array{currency: string, total: ?string, paid: string, credited: string, returned: string, refunded: string, remaining: ?string, refund_due: string, predates_treasury: bool, payable_up_to: ?string}
      */
     public function purchaseOrderPaymentSummary(PurchaseOrder $order): array
     {
         return $this->vendorPaymentSummary->forPurchaseOrder($order);
+    }
+
+    /**
+     * Orders on which the vendor still owes a refund after a return — order id to amount due.
+     *
+     * @return array<int, string>
+     */
+    public function refundsDue(int $vendorId, Currency $currency): array
+    {
+        return $this->vendorPaymentSummary->refundsDue($vendorId, $currency);
     }
 }

@@ -56,6 +56,7 @@ use App\Application\Api\V1\Controllers\ProductImageController;
 use App\Application\Api\V1\Controllers\ProfitAndLossController;
 use App\Application\Api\V1\Controllers\PurchaseOrderController;
 use App\Application\Api\V1\Controllers\PurchaseOrderCostRefundController;
+use App\Application\Api\V1\Controllers\PurchaseOrderReturnController;
 use App\Application\Api\V1\Controllers\RealtimeAuthController;
 use App\Application\Api\V1\Controllers\RegionController;
 use App\Application\Api\V1\Controllers\RoleController;
@@ -1148,6 +1149,16 @@ Route::prefix('v1')->group(function (): void {
             ->scopeBindings()
             ->middleware(['can:treasury.reverse', 'can:purchase_orders.view'])
             ->name('purchase-orders.additional-costs.refunds.reversal');
+
+        // Returning received goods to the vendor — PURCHASE-ORDER-RETURNS.md §10. What may go back, and at what price.
+        Route::get('purchase-orders/{purchase_order}/returnables', [PurchaseOrderReturnController::class, 'returnables'])
+            ->middleware(['can:purchase_orders.return', 'can:purchase_orders.view'])->name('purchase-orders.returnables');
+        Route::post('purchase-orders/{purchase_order}/returns', [PurchaseOrderReturnController::class, 'store'])
+            ->middleware(['can:purchase_orders.return', 'can:purchase_orders.view'])->name('purchase-orders.returns.store');
+        // Scoped, so a return of another order is a 404.
+        Route::post('purchase-orders/{purchase_order}/returns/{return}/reversal', [PurchaseOrderReturnController::class, 'reverse'])
+            ->scopeBindings()
+            ->middleware(['can:purchase_orders.return', 'can:purchase_orders.view'])->name('purchase-orders.returns.reversal');
 
         // ── دفعات الموردين — TREASURY-DESIGN §٨ ────────────────────────────────────────────
         // Money out to a vendor, from a drawer that must hold it. Its own trio of grants: seeing

@@ -357,6 +357,33 @@ class PayVendor {
   );
 }
 
+/// Cash coming back from the vendor after a return.
+class RefundFromVendor {
+  const RefundFromVendor(this._repository);
+
+  final TreasuryRepository _repository;
+
+  Future<Either<Failure, VendorPayment>> call({
+    required int vendorId,
+    required int purchaseOrderId,
+    required String amount,
+    required String method,
+    required int accountId,
+    String? reference,
+    String? notes,
+    String? clientToken,
+  }) => _repository.refundFromVendor(
+    vendorId: vendorId,
+    purchaseOrderId: purchaseOrderId,
+    amount: amount,
+    method: method,
+    accountId: accountId,
+    reference: reference,
+    notes: notes,
+    clientToken: clientToken,
+  );
+}
+
 class ReverseVendorPayment {
   const ReverseVendorPayment(this._repository);
 

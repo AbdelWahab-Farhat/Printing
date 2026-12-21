@@ -43,6 +43,8 @@ final class PostVendorPaymentToPayable
         [$direction, $kind, $notes] = match ($payment->type) {
             VendorPaymentType::Payment => [MovementDirection::In, MovementKind::VendorPayment, "دفعة من «{$payment->treasuryAccount?->name}»{$about}"],
             VendorPaymentType::Credit => [MovementDirection::In, MovementKind::VendorCredit, "خصم من المورد{$about}"],
+            VendorPaymentType::Return => [MovementDirection::In, MovementKind::VendorReturn, "مرتجع للمورد{$about}"],
+            VendorPaymentType::Refund => [MovementDirection::Out, MovementKind::VendorRefund, "استرداد من المورد{$about}"],
             default => [MovementDirection::Out, MovementKind::Opening, 'دَين افتتاحي'],
         };
 

@@ -34,7 +34,10 @@ void main() {
         InterceptorsWrapper(
           onRequest: (options, handler) {
             captured = options;
-            handler.reject(DioException(requestOptions: options, message: 'captured'), true);
+            handler.reject(
+              DioException(requestOptions: options, message: 'captured'),
+              true,
+            );
           },
         ),
       );
@@ -50,7 +53,11 @@ void main() {
         7,
         quantities: {3: '10'},
         additionalCosts: const [
-          DraftAdditionalCost(name: ' نقل ', amount: '٣٠', treasuryAccountId: 5),
+          DraftAdditionalCost(
+            name: ' نقل ',
+            amount: '٣٠',
+            treasuryAccountId: 5,
+          ),
           DraftAdditionalCost(name: 'تحميل', amount: '20'),
           DraftAdditionalCost(name: '', amount: ' '),
         ],
@@ -70,30 +77,53 @@ void main() {
       await ReceivePurchaseOrderArrival(repository)(7, quantities: {3: '10'});
 
       // Assert — the request older servers took, unchanged.
-      expect((captured.data as Map<String, dynamic>).containsKey('additional_costs'), isFalse);
-    });
-
-    test('a planned cost carries who was paid, and null to put it back on the vendor', () async {
-      // Act
-      await SavePurchaseOrder(repository)(
-        id: 9,
-        vendorId: 1,
-        warehouseId: 2,
-        orderDate: '2026-10-11',
-        items: const [DraftLine(stockItemId: 3, quantity: '10', baseTotalCost: '100')],
-        additionalCosts: const [
-          DraftAdditionalCost(id: 4, name: 'توصيل', amount: '20', treasuryAccountId: 5),
-          DraftAdditionalCost(id: 6, name: 'جمارك', amount: '15'),
-        ],
+      expect(
+        (captured.data as Map<String, dynamic>).containsKey('additional_costs'),
+        isFalse,
       );
-
-      // Assert
-      final sent = (captured.data as Map<String, dynamic>)['additional_costs'] as List<dynamic>;
-
-      expect((sent.first as Map<String, dynamic>)['treasury_account_id'], 5);
-      expect((sent.last as Map<String, dynamic>).containsKey('treasury_account_id'), isTrue);
-      expect((sent.last as Map<String, dynamic>)['treasury_account_id'], isNull);
     });
+
+    test(
+      'a planned cost carries who was paid, and null to put it back on the vendor',
+      () async {
+        // Act
+        await SavePurchaseOrder(repository)(
+          id: 9,
+          vendorId: 1,
+          warehouseId: 2,
+          orderDate: '2026-10-11',
+          items: const [
+            DraftLine(stockItemId: 3, quantity: '10', baseTotalCost: '100'),
+          ],
+          additionalCosts: const [
+            DraftAdditionalCost(
+              id: 4,
+              name: 'توصيل',
+              amount: '20',
+              treasuryAccountId: 5,
+            ),
+            DraftAdditionalCost(id: 6, name: 'جمارك', amount: '15'),
+          ],
+        );
+
+        // Assert
+        final sent =
+            (captured.data as Map<String, dynamic>)['additional_costs']
+                as List<dynamic>;
+
+        expect((sent.first as Map<String, dynamic>)['treasury_account_id'], 5);
+        expect(
+          (sent.last as Map<String, dynamic>).containsKey(
+            'treasury_account_id',
+          ),
+          isTrue,
+        );
+        expect(
+          (sent.last as Map<String, dynamic>)['treasury_account_id'],
+          isNull,
+        );
+      },
+    );
   });
 
   group('reading an order', () {
@@ -113,7 +143,11 @@ void main() {
           'amount': '30.00',
           'stock_arrival_id': 40,
           'treasury_account_id': 5,
-          'treasury_account': {'id': 5, 'name': 'الخزنة الرئيسية', 'kind': 'cash'},
+          'treasury_account': {
+            'id': 5,
+            'name': 'الخزنة الرئيسية',
+            'kind': 'cash',
+          },
         },
         {
           'id': 3,
@@ -157,16 +191,19 @@ void main() {
       expect(order.additionalCosts[2].paidByLabel, 'علينا لـالمخلّص');
     });
 
-    test('a line tells what its stock entered at apart from the planned price', () {
-      // Arrange
-      final line = order.items.single;
+    test(
+      'a line tells what its stock entered at apart from the planned price',
+      () {
+        // Arrange
+        final line = order.items.single;
 
-      // Assert
-      expect(line.unitCostLabel, '12');
-      expect(line.landedDiffersFromPlanned, isTrue);
-      expect(line.landedCostLabel, '17.5');
-      expect(line.hasArrivalCost, isTrue);
-    });
+        // Assert
+        expect(line.unitCostLabel, '12');
+        expect(line.landedDiffersFromPlanned, isTrue);
+        expect(line.landedCostLabel, '17.5');
+        expect(line.hasArrivalCost, isTrue);
+      },
+    );
   });
 
   group('the receive sheet', () {
@@ -187,29 +224,37 @@ void main() {
       ],
     );
 
-    Widget host(void Function(ReceivedShipment? result) onClosed) => ScreenUtilInit(
-      designSize: const Size(430, 932),
-      builder: (context, _) => MaterialApp(
-        locale: const Locale('ar'),
-        supportedLocales: const [Locale('ar')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => TextButton(
-              onPressed: () async =>
-                  onClosed(await showReceiveArrivalSheet(context: context, order: order)),
-              child: const Text('افتح'),
+    Widget host(void Function(ReceivedShipment? result) onClosed) =>
+        ScreenUtilInit(
+          designSize: const Size(430, 932),
+          builder: (context, _) => MaterialApp(
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () async => onClosed(
+                    await showReceiveArrivalSheet(
+                      context: context,
+                      order: order,
+                    ),
+                  ),
+                  child: const Text('افتح'),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
-    );
+        );
 
-    Future<void> openAndAddACost(WidgetTester tester, {required String amount}) async {
+    Future<void> openAndAddACost(
+      WidgetTester tester, {
+      required String amount,
+    }) async {
       await tester.tap(find.text('افتح'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextFormField).at(0), '10');
@@ -223,7 +268,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('hands back the costs typed with the quantities', (tester) async {
+    testWidgets('hands back the costs typed with the quantities', (
+      tester,
+    ) async {
       // Arrange
       ReceivedShipment? result;
       await tester.pumpWidget(host((shipment) => result = shipment));
@@ -247,7 +294,11 @@ void main() {
         treasury = MockTreasuryRepository();
         when(() => treasury.accounts(activeOnly: true)).thenAnswer(
           (_) async => const Right(
-            TreasuryAccounts(accounts: [cashBox, alisBank], total: '400.00', canViewAll: true),
+            TreasuryAccounts(
+              accounts: [cashBox, alisBank],
+              total: '400.00',
+              canViewAll: true,
+            ),
           ),
         );
         sl
@@ -299,7 +350,9 @@ void main() {
         expect(result!.additionalCosts.single.treasuryAccountId, alisBank.id);
       });
 
-      testWidgets('without the grant to spend, no account is asked', (tester) async {
+      testWidgets('without the grant to spend, no account is asked', (
+        tester,
+      ) async {
         // Arrange
         signIn(mayRecordTreasury: false);
         await tester.pumpWidget(host((_) {}));
@@ -313,11 +366,15 @@ void main() {
 
         // Assert
         expect(find.byType(AppDropdown<AccountOption>), findsNothing);
-        verifyNever(() => treasury.accounts(activeOnly: any(named: 'activeOnly')));
+        verifyNever(
+          () => treasury.accounts(activeOnly: any(named: 'activeOnly')),
+        );
       });
     });
 
-    testWidgets('a cost of nothing paid on arrival is refused before sending', (tester) async {
+    testWidgets('a cost of nothing paid on arrival is refused before sending', (
+      tester,
+    ) async {
       // Arrange
       var closed = false;
       await tester.pumpWidget(host((_) => closed = true));

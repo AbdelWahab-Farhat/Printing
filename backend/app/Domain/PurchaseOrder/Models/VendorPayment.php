@@ -72,7 +72,9 @@ class VendorPayment extends Model implements HasAuditTrail
 
     public function isReversible(): bool
     {
-        return $this->type !== VendorPaymentType::Reversal && ! $this->isReversed();
+        return $this->type !== VendorPaymentType::Reversal
+            && ! $this->type->isWrittenBySystem()
+            && ! $this->isReversed();
     }
 
     public function hasReceipt(): bool

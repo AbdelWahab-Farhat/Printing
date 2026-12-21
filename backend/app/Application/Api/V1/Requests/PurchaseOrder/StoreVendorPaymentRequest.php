@@ -12,7 +12,8 @@ use Illuminate\Validation\Rule;
 /**
  * A payment to a vendor (`type=payment`, the default), what was owed on opening day
  * (`type=opening_debt`), or what the vendor knocked off (`type=credit`, «خصم من المورد»). The
- * last two take no method and no account — no money moved.
+ * last two take no method and no account — no money moved. A refund (`type=refund`) is the
+ * vendor's cash coming back into a drawer after a return: it names the order and the account.
  */
 class StoreVendorPaymentRequest extends FormRequest
 {
@@ -26,7 +27,7 @@ class StoreVendorPaymentRequest extends FormRequest
         $movesNoMoney = Rule::excludeIf(fn () => in_array($this->input('type'), ['opening_debt', 'credit'], true));
 
         return [
-            'type' => ['nullable', Rule::in(['payment', 'opening_debt', 'credit'])],
+            'type' => ['nullable', Rule::in(['payment', 'opening_debt', 'credit', 'refund'])],
             // خانتان عشريتان ودرهمٌ على الأقل — ما دون ذلك يُقرَّب صفراً فيصطدم بقيد القاعدة.
             'amount' => ['required', 'decimal:0,2', 'min:0.01', 'max:9999999999'],
             // A vendor is never paid out of a customer's wallet.
@@ -37,7 +38,7 @@ class StoreVendorPaymentRequest extends FormRequest
                 'integer',
                 Rule::exists('treasury_accounts', 'id')->whereNull('deleted_at'),
             ],
-            'purchase_order_id' => ['nullable', 'integer', Rule::exists('purchase_orders', 'id')->whereNull('deleted_at')],
+            'purchase_order_id' => ['nullable', 'required_if:type,refund', 'integer', Rule::exists('purchase_orders', 'id')->whereNull('deleted_at')],
             // The debt's currency (USD-ACCOUNTS.md §٦). Absent: the order's, or dinars on no
             // order. A dollar row's account is a dollar one.
             'currency' => ['nullable', Rule::enum(Currency::class)],
@@ -64,6 +65,7 @@ class StoreVendorPaymentRequest extends FormRequest
             'amount.min' => 'المبلغ يجب أن يكون 0.01 على الأقل',
             'method.required' => 'طريقة الدفع مطلوبة',
             'method.enum' => 'طريقة الدفع غير معروفة',
+            'purchase_order_id.required_if' => 'الاسترداد يكون على أمر شراء',
             'purchase_order_id.exists' => 'أمر الشراء غير موجود',
             'currency.enum' => 'العملة يجب أن تكون دينار أو دولار',
             'paid_at.before_or_equal' => 'تاريخ الدفع لا يكون في المستقبل',

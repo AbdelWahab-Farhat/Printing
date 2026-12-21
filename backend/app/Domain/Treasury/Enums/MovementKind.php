@@ -32,6 +32,12 @@ enum MovementKind: string
     /** «خصم من المورد»: the vendor knocked something off what is owed. No money moved. */
     case VendorCredit = 'vendor_credit';
 
+    /** «مرتجع للمورد»: goods handed back, so less is owed. No money moved. */
+    case VendorReturn = 'vendor_return';
+
+    /** «استرداد من المورد»: the vendor's cash came back into a drawer. */
+    case VendorRefund = 'vendor_refund';
+
     /**
      * What a customer paid beyond their order, owed back to them — `out` on «مبالغ زائدة
      * للزبائن» when the payment is taken, `in` when a refund hands it back. The cash itself is
@@ -106,6 +112,8 @@ enum MovementKind: string
             self::SupplyPurchase => 'شراء نواقص',
             self::Purchase => 'أمر شراء',
             self::VendorCredit => 'خصم من المورد',
+            self::VendorReturn => 'مرتجع للمورد',
+            self::VendorRefund => 'استرداد من المورد',
             self::CustomerExcess => 'زائد لزبون',
             self::ExcessKept => 'زائد اعتُبر إيراداً',
             self::WalletTopup => 'شحن محفظة زبون',

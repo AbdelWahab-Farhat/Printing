@@ -4,8 +4,10 @@ import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/core/utils/validators.dart';
 import 'package:dayaa/features/purchase_orders/models/purchase_order.dart';
 import 'package:dayaa/features/purchase_orders/models/purchase_order_counts.dart';
+import 'package:dayaa/features/purchase_orders/models/purchase_order_returnables.dart';
 import 'package:dayaa/features/purchase_orders/repositories/purchase_order_repository.dart';
-import 'package:dayaa/features/treasury/models/treasury_models.dart' show Currency;
+import 'package:dayaa/features/treasury/models/treasury_models.dart'
+    show Currency;
 import 'package:dayaa/features/vendors/models/stock_arrival.dart';
 
 /// One page of the purchase orders list.
@@ -230,14 +232,10 @@ class ReceivePurchaseOrderArrival {
       additionalCosts: _costLines(additionalCosts),
       invoiceNumber: _blankToNull(invoiceNumber),
       notes: _blankToNull(notes),
-      arrivalRate: arrivalRate == null || arrivalRate.trim().isEmpty ? null : _number(arrivalRate),
+      arrivalRate: arrivalRate == null || arrivalRate.trim().isEmpty
+          ? null
+          : _number(arrivalRate),
     );
-  }
-
-  static bool _isPositive(String input) {
-    final parsed = double.tryParse(_number(input));
-
-    return parsed != null && parsed > 0;
   }
 }
 
@@ -304,6 +302,86 @@ class ReverseCostRefund {
   }
 }
 
+/// What may still go back to the vendor.
+class GetReturnables {
+  const GetReturnables(this._repository);
+
+  final PurchaseOrderRepository _repository;
+
+  Future<Either<Failure, PurchaseOrderReturnables>> call(int purchaseOrderId) =>
+      _repository.returnables(purchaseOrderId);
+}
+
+/// Hands received goods back to the vendor.
+///
+/// **Quantities and the amount are normalised like every figure in this file; lines with nothing
+/// in them are dropped** — the sheet opens with a box per returnable line. The reason is free
+/// text and only trimmed, see [ReverseReceipt].
+class ReturnToVendor {
+  const ReturnToVendor(this._repository);
+
+  final PurchaseOrderRepository _repository;
+
+  /// [quantities] is keyed by the **order line's id**, which is what the endpoint addresses.
+  Future<Either<Failure, PurchaseOrder>> call(
+    int purchaseOrderId, {
+    required int warehouseId,
+    required Map<int, String> quantities,
+    required String refundMode,
+    String? amount,
+    required String reason,
+    required String clientToken,
+    ReturnCashRefund? cashRefund,
+  }) {
+    final reference = cashRefund?.reference?.trim();
+    final lines = [
+      for (final entry in quantities.entries)
+        if (_isPositive(entry.value))
+          ReturnedLine(
+            purchaseOrderItemId: entry.key,
+            quantity: _number(entry.value),
+          ),
+    ];
+
+    return _repository.createReturn(
+      purchaseOrderId,
+      warehouseId: warehouseId,
+      lines: lines,
+      refundMode: refundMode,
+      amount: amount == null || amount.trim().isEmpty ? null : _number(amount),
+      reason: reason.trim(),
+      clientToken: clientToken,
+      cashRefund: cashRefund == null
+          ? null
+          : ReturnCashRefund(
+              method: cashRefund.method,
+              accountId: cashRefund.accountId,
+              amount: _number(cashRefund.amount),
+              reference: reference == null || reference.isEmpty
+                  ? null
+                  : reference,
+            ),
+    );
+  }
+}
+
+/// Takes a return back.
+class ReverseReturn {
+  const ReverseReturn(this._repository);
+
+  final PurchaseOrderRepository _repository;
+
+  Future<Either<Failure, PurchaseOrder>> call(
+    int purchaseOrderId,
+    int returnId, {
+    required String reason,
+  }) => _repository.reverseReturn(
+    purchaseOrderId,
+    returnId,
+    reason: reason.trim(),
+  );
+}
+
 /// Arabic-Indic digits to ASCII, and a comma to a decimal point.
 ///
 /// `٢٥` is what a Libyan keyboard produces and every numeric rule on the server is ASCII-only.
@@ -311,8 +389,17 @@ class ReverseCostRefund {
 String _number(String input) =>
     Validators.toWesternDigits(input.trim()).replaceAll(',', '.');
 
+/// Whether [input] reads as a number above zero.
+bool _isPositive(String input) {
+  final parsed = double.tryParse(_number(input));
+
+  return parsed != null && parsed > 0;
+}
+
 /// The costs worth sending: blank rows dropped, digits normalised, the name trimmed.
-List<PurchaseOrderAdditionalCostLine> _costLines(List<DraftAdditionalCost> costs) => [
+List<PurchaseOrderAdditionalCostLine> _costLines(
+  List<DraftAdditionalCost> costs,
+) => [
   for (final cost in costs)
     if (!cost.isBlank)
       PurchaseOrderAdditionalCostLine(

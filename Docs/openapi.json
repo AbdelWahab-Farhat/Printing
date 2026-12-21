@@ -115,6 +115,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -2152,6 +2154,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -4171,6 +4175,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -5145,6 +5151,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -5763,6 +5771,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -8844,6 +8854,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -11157,6 +11169,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -11656,6 +11670,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -16747,6 +16763,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -19729,6 +19747,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -21293,6 +21313,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -22312,6 +22334,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -23350,6 +23374,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -29586,6 +29612,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -31049,6 +31077,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -36177,6 +36207,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -37126,6 +37158,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -38057,6 +38091,7 @@
                                                         "warehouse",
                                                         "receipt_reversible_until",
                                                         "can_reverse_receipt",
+                                                        "returns",
                                                         "items",
                                                         "additional_costs"
                                                     ]
@@ -38525,6 +38560,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -38790,6 +38827,7 @@
                                                         "warehouse",
                                                         "receipt_reversible_until",
                                                         "can_reverse_receipt",
+                                                        "returns",
                                                         "items",
                                                         "additional_costs"
                                                     ]
@@ -38899,6 +38937,306 @@
                                                         "warehouse",
                                                         "receipt_reversible_until",
                                                         "can_reverse_receipt",
+                                                        "returns",
+                                                        "items",
+                                                        "additional_costs"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/purchase-orders/{purchaseOrder}/returnables": {
+            "get": {
+                "operationId": "purchase-orders.returnables",
+                "description": "Per warehouse, each line's quantity still on the order's own cost layers, its item price,\nits share of the costs on the vendor's bill, and whether it was funded; plus the most money\nthe returns together may take back. Empty until the order is completed.",
+                "summary": "What an order can return",
+                "tags": [
+                    "PurchaseOrderReturn"
+                ],
+                "parameters": [
+                    {
+                        "name": "purchaseOrder",
+                        "in": "path",
+                        "required": true,
+                        "description": "The purchase order ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u0628\u0646\u062c\u0627\u062d"
+                                        },
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "currency": {
+                                                    "type": "string"
+                                                },
+                                                "refund_cap": {
+                                                    "type": "string"
+                                                },
+                                                "remaining": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "warehouses": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "integer"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "lines": {
+                                                                "type": "array",
+                                                                "items": {}
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "name",
+                                                            "lines"
+                                                        ]
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "currency",
+                                                "refund_cap",
+                                                "remaining",
+                                                "warehouses"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/purchase-orders/{purchaseOrder}/returns": {
+            "post": {
+                "operationId": "purchase-orders.returns.store",
+                "description": "Takes the chosen units off the shelf from the order's own cost layers and settles the money:\nthe vendor's debt goes down by the refund. Refused for an order not yet received, one from\nbefore the treasury, a funded line, or more than is left on the order's layers in that\nwarehouse. A repeated `client_token` returns the first return.",
+                "summary": "Return goods to the vendor",
+                "tags": [
+                    "PurchaseOrderReturn"
+                ],
+                "parameters": [
+                    {
+                        "name": "purchaseOrder",
+                        "in": "path",
+                        "required": true,
+                        "description": "The purchase order ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreatePurchaseReturnRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u0645\u0631\u062a\u062c\u0639 \u0628\u0646\u062c\u0627\u062d"
+                                        },
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PurchaseOrderResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "vendor",
+                                                        "warehouse",
+                                                        "receipt_reversible_until",
+                                                        "can_reverse_receipt",
+                                                        "returns",
+                                                        "items",
+                                                        "additional_costs"
+                                                    ]
+                                                }
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "status",
+                                        "message",
+                                        "data",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/purchase-orders/{purchaseOrder}/returns/{return}/reversal": {
+            "post": {
+                "operationId": "purchase-orders.returns.reversal",
+                "description": "Puts the stock back on the layers it was drawn from and restores what the vendor is owed.\nRefused when already undone, or while a cash refund recorded on the order depends on it \u2014\nreverse that refund first. A later payment never blocks it. A reason is required.",
+                "summary": "Undo a return",
+                "tags": [
+                    "PurchaseOrderReturn"
+                ],
+                "parameters": [
+                    {
+                        "name": "purchaseOrder",
+                        "in": "path",
+                        "required": true,
+                        "description": "The purchase order ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "return",
+                        "in": "path",
+                        "required": true,
+                        "description": "The return ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReversePurchaseReturnRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "status": {
+                                            "type": "boolean"
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "const": "\u062a\u0645 \u0625\u0644\u063a\u0627\u0621 \u0627\u0644\u0645\u0631\u062a\u062c\u0639"
+                                        },
+                                        "data": {
+                                            "allOf": [
+                                                {
+                                                    "$ref": "#/components/schemas/PurchaseOrderResource"
+                                                },
+                                                {
+                                                    "type": "object",
+                                                    "required": [
+                                                        "vendor",
+                                                        "warehouse",
+                                                        "receipt_reversible_until",
+                                                        "can_reverse_receipt",
+                                                        "returns",
                                                         "items",
                                                         "additional_costs"
                                                     ]
@@ -39542,6 +39880,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -40188,6 +40528,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -41098,6 +41440,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -42516,6 +42860,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -43201,6 +43547,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -44241,6 +44589,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -44924,6 +45274,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -47340,6 +47692,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -48284,6 +48638,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -49128,6 +49484,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -50223,6 +50581,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -50777,6 +51137,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -51466,6 +51828,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -52084,6 +52448,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -52334,6 +52700,12 @@
                                                         "credited": {
                                                             "type": "string"
                                                         },
+                                                        "returned": {
+                                                            "type": "string"
+                                                        },
+                                                        "refunded": {
+                                                            "type": "string"
+                                                        },
                                                         "owed": {
                                                             "type": "string"
                                                         },
@@ -52346,6 +52718,8 @@
                                                         "opening_debt",
                                                         "paid",
                                                         "credited",
+                                                        "returned",
+                                                        "refunded",
                                                         "owed",
                                                         "paid_on_old_orders"
                                                     ]
@@ -52373,6 +52747,12 @@
                                                         "credited": {
                                                             "type": "string"
                                                         },
+                                                        "returned": {
+                                                            "type": "string"
+                                                        },
+                                                        "refunded": {
+                                                            "type": "string"
+                                                        },
                                                         "owed": {
                                                             "type": "string"
                                                         },
@@ -52385,6 +52765,8 @@
                                                         "opening_debt",
                                                         "paid",
                                                         "credited",
+                                                        "returned",
+                                                        "refunded",
                                                         "owed",
                                                         "paid_on_old_orders"
                                                     ]
@@ -52394,6 +52776,44 @@
                                                         "integer",
                                                         "null"
                                                     ]
+                                                },
+                                                "refunds_due": {
+                                                    "type": "array",
+                                                    "description": "Orders on which the vendor still owes a refund after a return, in this currency\n(dinars) \u2014 why the figure above is lower than the orders alone say.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "purchase_order_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "amount": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "purchase_order_id",
+                                                            "amount"
+                                                        ]
+                                                    }
+                                                },
+                                                "usd_refunds_due": {
+                                                    "type": "array",
+                                                    "description": "The same in dollars, beside `usd_summary`.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "purchase_order_id": {
+                                                                "type": "string"
+                                                            },
+                                                            "amount": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "purchase_order_id",
+                                                            "amount"
+                                                        ]
+                                                    }
                                                 },
                                                 "payments": {
                                                     "type": "array",
@@ -52418,6 +52838,8 @@
                                                 "treasury_account_id",
                                                 "usd_summary",
                                                 "usd_treasury_account_id",
+                                                "refunds_due",
+                                                "usd_refunds_due",
                                                 "payments"
                                             ]
                                         },
@@ -52721,11 +53143,20 @@
                                                         "credited": {
                                                             "type": "string"
                                                         },
+                                                        "returned": {
+                                                            "type": "string"
+                                                        },
+                                                        "refunded": {
+                                                            "type": "string"
+                                                        },
                                                         "remaining": {
                                                             "type": [
                                                                 "string",
                                                                 "null"
                                                             ]
+                                                        },
+                                                        "refund_due": {
+                                                            "type": "string"
                                                         },
                                                         "predates_treasury": {
                                                             "type": "boolean"
@@ -52743,7 +53174,10 @@
                                                         "total",
                                                         "paid",
                                                         "credited",
+                                                        "returned",
+                                                        "refunded",
                                                         "remaining",
+                                                        "refund_due",
                                                         "predates_treasury",
                                                         "payable_up_to"
                                                     ]
@@ -52852,11 +53286,20 @@
                                                         "credited": {
                                                             "type": "string"
                                                         },
+                                                        "returned": {
+                                                            "type": "string"
+                                                        },
+                                                        "refunded": {
+                                                            "type": "string"
+                                                        },
                                                         "remaining": {
                                                             "type": [
                                                                 "string",
                                                                 "null"
                                                             ]
+                                                        },
+                                                        "refund_due": {
+                                                            "type": "string"
                                                         },
                                                         "predates_treasury": {
                                                             "type": "boolean"
@@ -52874,7 +53317,10 @@
                                                         "total",
                                                         "paid",
                                                         "credited",
+                                                        "returned",
+                                                        "refunded",
                                                         "remaining",
+                                                        "refund_due",
                                                         "predates_treasury",
                                                         "payable_up_to"
                                                     ]
@@ -53027,6 +53473,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -54044,6 +54492,8 @@
                                 "purchase_order_item",
                                 "purchase_order_additional_cost",
                                 "purchase_order_cost_refund",
+                                "purchase_order_return",
+                                "purchase_order_return_item",
                                 "investor",
                                 "investor_deal",
                                 "investor_deal_item",
@@ -57211,6 +57661,110 @@
                     "sent"
                 ],
                 "title": "ConfirmVendorMessageRequest"
+            },
+            "CreatePurchaseReturnRequest": {
+                "type": "object",
+                "description": "Handing received goods back to the vendor. What each line may be, and what the money comes to,\nare the domain's to say \u2014 see `CreatePurchaseReturn`; this checks the shape alone.",
+                "properties": {
+                    "warehouse_id": {
+                        "type": "integer"
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "purchase_order_item_id": {
+                                    "type": "integer"
+                                },
+                                "quantity": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000000000
+                                }
+                            },
+                            "required": [
+                                "purchase_order_item_id",
+                                "quantity"
+                            ]
+                        },
+                        "minItems": 1
+                    },
+                    "refund_mode": {
+                        "$ref": "#/components/schemas/ReturnRefundMode"
+                    },
+                    "amount": {
+                        "type": [
+                            "number",
+                            "null"
+                        ],
+                        "minimum": 0.01,
+                        "maximum": 1000000000
+                    },
+                    "reason": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 500
+                    },
+                    "returned_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "client_token": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 64
+                    },
+                    "cash_refund": {
+                        "type": "object",
+                        "description": "The vendor's cash in the same step. Absent: it is recorded later, if at all.",
+                        "properties": {
+                            "method": {
+                                "type": "string",
+                                "description": "A vendor never refunds into a customer's wallet.",
+                                "enum": [
+                                    "cash",
+                                    "bank_transfer",
+                                    "bank_card",
+                                    "libyana"
+                                ]
+                            },
+                            "treasury_account_id": {
+                                "type": "integer"
+                            },
+                            "amount": {
+                                "type": "number",
+                                "minimum": 0.01,
+                                "maximum": 1000000000
+                            },
+                            "reference": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 100
+                            }
+                        },
+                        "required": [
+                            "method",
+                            "treasury_account_id",
+                            "amount",
+                            "reference"
+                        ]
+                    }
+                },
+                "required": [
+                    "warehouse_id",
+                    "lines",
+                    "refund_mode",
+                    "reason"
+                ],
+                "title": "CreatePurchaseReturnRequest"
             },
             "CreditEmployeeWalletRequest": {
                 "type": "object",
@@ -62047,7 +62601,7 @@
             },
             "MovementKind": {
                 "type": "string",
-                "description": "Why money moved. The direction says which way; this says what for. **A reversal keeps its original's kind** and flips the direction, so every total per kind is already net \u2014 \u00ab\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0625\u064a\u062f\u0627\u0639\u0627\u062a\u00bb subtracts a reversed deposit without anybody remembering to.\n| |\n|---|\n| `opening` <br/>  |\n| `payment` <br/>  |\n| `refund` <br/>  |\n| `deposit` <br/>  |\n| `withdrawal` <br/>  |\n| `expense` <br/>  |\n| `transfer` <br/>  |\n| `adjustment` <br/>  |\n| `settlement` <br/>  |\n| `vendor_payment` <br/>  |\n| `investor_deposit` <br/>  |\n| `investor_withdrawal` <br/>  |\n| `supply_purchase` <br/>  |\n| `purchase` <br/> A purchase order's total, owed to its vendor from the moment it is raised \u2014 \u00a7\u0662\u0660. |\n| `vendor_credit` <br/> \u00ab\u062e\u0635\u0645 \u0645\u0646 \u0627\u0644\u0645\u0648\u0631\u062f\u00bb: the vendor knocked something off what is owed. No money moved. |\n| `customer_excess` <br/> What a customer paid beyond their order, owed back to them \u2014 `out` on \u00ab\u0645\u0628\u0627\u0644\u063a \u0632\u0627\u0626\u062f\u0629 \u0644\u0644\u0632\u0628\u0627\u0626\u0646\u00bb when the payment is taken, `in` when a refund hands it back. The cash itself is the payment's own movement into the drawer; this is the debt that came with it. |\n| `excess_kept` <br/> \u00ab\u0627\u0639\u062a\u0628\u0627\u0631 \u0627\u0644\u0632\u0627\u0626\u062f \u0625\u064a\u0631\u0627\u062f\u0627\u064b\u00bb: the excess is the shop's now, and comes off \u00ab\u0639\u0644\u064a\u0646\u0627\u00bb. No money moved. |\n| `wallet_topup` <br/> \u00ab\u0634\u062d\u0646 \u0645\u062d\u0641\u0638\u0629\u00bb \u2014 a customer put money in their wallet: `in` on the account the money reached, and `out` on \u00ab\u0623\u0631\u0635\u062f\u0629 \u0645\u062d\u0627\u0641\u0638 \u0627\u0644\u0632\u0628\u0627\u0626\u0646\u00bb, the debt that came with it. CUSTOMER-WALLET \u00a7\u0664. |\n| `wallet_adjustment` <br/> \u00ab\u062a\u0639\u062f\u064a\u0644 \u0645\u062d\u0641\u0638\u0629\u00bb \u2014 a balance corrected by hand. On \u00ab\u0623\u0631\u0635\u062f\u0629 \u0645\u062d\u0627\u0641\u0638 \u0627\u0644\u0632\u0628\u0627\u0626\u0646\u00bb alone: no money moved. |\n| `employee_wallet_deposit` <br/> \u00ab\u0625\u064a\u062f\u0627\u0639 \u0645\u062d\u0641\u0638\u0629 \u0645\u0648\u0638\u0641\u00bb \u2014 \u0633\u0644\u0651\u0645 \u0645\u0648\u0638\u0641\u064c \u0645\u0627\u0644\u0627\u064b: `in` \u0639\u0644\u0649 \u0627\u0644\u062d\u0633\u0627\u0628 \u0627\u0644\u0630\u064a \u0648\u0635\u0644\u0647\u060c \u0648`out` \u0639\u0644\u0649 \u00ab\u0623\u0631\u0635\u062f\u0629 \u0645\u062d\u0627\u0641\u0638 \u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646\u00bb\u060c \u0627\u0644\u062f\u064e\u0651\u064a\u0646\u064f \u0627\u0644\u0630\u064a \u062c\u0627\u0621 \u0645\u0639\u0647. EMPLOYEE-WALLET-DESIGN \u00a7\u0663. |\n| `employee_wallet_withdrawal` <br/> \u00ab\u0633\u062d\u0628 \u0645\u062d\u0641\u0638\u0629 \u0645\u0648\u0638\u0641\u00bb \u2014 \u0642\u0628\u0636 \u0645\u0648\u0638\u0641\u064c \u0645\u0627\u0644\u0627\u064b: `out` \u0645\u0646 \u0627\u0644\u062d\u0633\u0627\u0628 \u0627\u0644\u0630\u064a \u062f\u0641\u0639\u060c \u0648`in` \u0639\u0644\u0649 \u0627\u0644\u0627\u0644\u062a\u0632\u0627\u0645. |\n| `employee_wallet_adjustment` <br/> \u00ab\u062a\u0639\u062f\u064a\u0644 \u0645\u062d\u0641\u0638\u0629 \u0645\u0648\u0638\u0641\u00bb \u2014 \u0639\u0644\u0649 \u00ab\u0623\u0631\u0635\u062f\u0629 \u0645\u062d\u0627\u0641\u0638 \u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646\u00bb \u0648\u062d\u062f\u0647: \u0644\u0627 \u0645\u0627\u0644 \u064a\u062a\u062d\u0631\u0643. |\n| `exchange` <br/> \u00ab\u0635\u0631\u0641 \u0639\u0645\u0644\u0629\u00bb \u2014 dinars changed into dollars or back: `out` in one currency from one account, `in` in the other to the second. The two amounts differ; the rate is on the operation. USD-ACCOUNTS.md \u00a7\u0663. |\n| `receivable_receipt` <br/> \u00ab\u0627\u0633\u062a\u0644\u0627\u0645 \u0645\u0646\u0647\u0645\u00bb \u2014 money in from a party, out of their receivable. TREASURY-DESIGN \u00a7\u0662\u0666. |\n| `receivable_payment` <br/> \u00ab\u062a\u062d\u0648\u064a\u0644 \u0625\u0644\u064a\u0647\u0645\u00bb \u2014 money out to a party, into their receivable. |\n| `receivable_charge` <br/> \u00ab\u062a\u0633\u062c\u064a\u0644 \u062f\u064a\u0646 \u0644\u0646\u0627\u00bb \u2014 the party owes us more. No money moved. |\n| `receivable_credit` <br/> \u00ab\u062a\u0633\u062c\u064a\u0644 \u062f\u064a\u0646 \u0639\u0644\u064a\u0646\u0627\u00bb against another receivable. No money moved. Against an expense category it is an expense bought on credit, and writes `expense` so \u00ab\u0627\u0644\u0645\u0635\u0627\u0631\u064a\u0641\u00bb counts it. |\n| `reclassification` <br/> \u00ab\u062a\u0635\u062d\u064a\u062d \u062d\u0631\u0643\u0629 \u0645\u0627\u0644\u064a\u0629\u00bb \u2014 money that reached a party, moved off the account it was entered in. |",
+                "description": "Why money moved. The direction says which way; this says what for. **A reversal keeps its original's kind** and flips the direction, so every total per kind is already net \u2014 \u00ab\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0625\u064a\u062f\u0627\u0639\u0627\u062a\u00bb subtracts a reversed deposit without anybody remembering to.\n| |\n|---|\n| `opening` <br/>  |\n| `payment` <br/>  |\n| `refund` <br/>  |\n| `deposit` <br/>  |\n| `withdrawal` <br/>  |\n| `expense` <br/>  |\n| `transfer` <br/>  |\n| `adjustment` <br/>  |\n| `settlement` <br/>  |\n| `vendor_payment` <br/>  |\n| `investor_deposit` <br/>  |\n| `investor_withdrawal` <br/>  |\n| `supply_purchase` <br/>  |\n| `purchase` <br/> A purchase order's total, owed to its vendor from the moment it is raised \u2014 \u00a7\u0662\u0660. |\n| `vendor_credit` <br/> \u00ab\u062e\u0635\u0645 \u0645\u0646 \u0627\u0644\u0645\u0648\u0631\u062f\u00bb: the vendor knocked something off what is owed. No money moved. |\n| `vendor_return` <br/> \u00ab\u0645\u0631\u062a\u062c\u0639 \u0644\u0644\u0645\u0648\u0631\u062f\u00bb: goods handed back, so less is owed. No money moved. |\n| `vendor_refund` <br/> \u00ab\u0627\u0633\u062a\u0631\u062f\u0627\u062f \u0645\u0646 \u0627\u0644\u0645\u0648\u0631\u062f\u00bb: the vendor's cash came back into a drawer. |\n| `customer_excess` <br/> What a customer paid beyond their order, owed back to them \u2014 `out` on \u00ab\u0645\u0628\u0627\u0644\u063a \u0632\u0627\u0626\u062f\u0629 \u0644\u0644\u0632\u0628\u0627\u0626\u0646\u00bb when the payment is taken, `in` when a refund hands it back. The cash itself is the payment's own movement into the drawer; this is the debt that came with it. |\n| `excess_kept` <br/> \u00ab\u0627\u0639\u062a\u0628\u0627\u0631 \u0627\u0644\u0632\u0627\u0626\u062f \u0625\u064a\u0631\u0627\u062f\u0627\u064b\u00bb: the excess is the shop's now, and comes off \u00ab\u0639\u0644\u064a\u0646\u0627\u00bb. No money moved. |\n| `wallet_topup` <br/> \u00ab\u0634\u062d\u0646 \u0645\u062d\u0641\u0638\u0629\u00bb \u2014 a customer put money in their wallet: `in` on the account the money reached, and `out` on \u00ab\u0623\u0631\u0635\u062f\u0629 \u0645\u062d\u0627\u0641\u0638 \u0627\u0644\u0632\u0628\u0627\u0626\u0646\u00bb, the debt that came with it. CUSTOMER-WALLET \u00a7\u0664. |\n| `wallet_adjustment` <br/> \u00ab\u062a\u0639\u062f\u064a\u0644 \u0645\u062d\u0641\u0638\u0629\u00bb \u2014 a balance corrected by hand. On \u00ab\u0623\u0631\u0635\u062f\u0629 \u0645\u062d\u0627\u0641\u0638 \u0627\u0644\u0632\u0628\u0627\u0626\u0646\u00bb alone: no money moved. |\n| `employee_wallet_deposit` <br/> \u00ab\u0625\u064a\u062f\u0627\u0639 \u0645\u062d\u0641\u0638\u0629 \u0645\u0648\u0638\u0641\u00bb \u2014 \u0633\u0644\u0651\u0645 \u0645\u0648\u0638\u0641\u064c \u0645\u0627\u0644\u0627\u064b: `in` \u0639\u0644\u0649 \u0627\u0644\u062d\u0633\u0627\u0628 \u0627\u0644\u0630\u064a \u0648\u0635\u0644\u0647\u060c \u0648`out` \u0639\u0644\u0649 \u00ab\u0623\u0631\u0635\u062f\u0629 \u0645\u062d\u0627\u0641\u0638 \u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646\u00bb\u060c \u0627\u0644\u062f\u064e\u0651\u064a\u0646\u064f \u0627\u0644\u0630\u064a \u062c\u0627\u0621 \u0645\u0639\u0647. EMPLOYEE-WALLET-DESIGN \u00a7\u0663. |\n| `employee_wallet_withdrawal` <br/> \u00ab\u0633\u062d\u0628 \u0645\u062d\u0641\u0638\u0629 \u0645\u0648\u0638\u0641\u00bb \u2014 \u0642\u0628\u0636 \u0645\u0648\u0638\u0641\u064c \u0645\u0627\u0644\u0627\u064b: `out` \u0645\u0646 \u0627\u0644\u062d\u0633\u0627\u0628 \u0627\u0644\u0630\u064a \u062f\u0641\u0639\u060c \u0648`in` \u0639\u0644\u0649 \u0627\u0644\u0627\u0644\u062a\u0632\u0627\u0645. |\n| `employee_wallet_adjustment` <br/> \u00ab\u062a\u0639\u062f\u064a\u0644 \u0645\u062d\u0641\u0638\u0629 \u0645\u0648\u0638\u0641\u00bb \u2014 \u0639\u0644\u0649 \u00ab\u0623\u0631\u0635\u062f\u0629 \u0645\u062d\u0627\u0641\u0638 \u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646\u00bb \u0648\u062d\u062f\u0647: \u0644\u0627 \u0645\u0627\u0644 \u064a\u062a\u062d\u0631\u0643. |\n| `exchange` <br/> \u00ab\u0635\u0631\u0641 \u0639\u0645\u0644\u0629\u00bb \u2014 dinars changed into dollars or back: `out` in one currency from one account, `in` in the other to the second. The two amounts differ; the rate is on the operation. USD-ACCOUNTS.md \u00a7\u0663. |\n| `receivable_receipt` <br/> \u00ab\u0627\u0633\u062a\u0644\u0627\u0645 \u0645\u0646\u0647\u0645\u00bb \u2014 money in from a party, out of their receivable. TREASURY-DESIGN \u00a7\u0662\u0666. |\n| `receivable_payment` <br/> \u00ab\u062a\u062d\u0648\u064a\u0644 \u0625\u0644\u064a\u0647\u0645\u00bb \u2014 money out to a party, into their receivable. |\n| `receivable_charge` <br/> \u00ab\u062a\u0633\u062c\u064a\u0644 \u062f\u064a\u0646 \u0644\u0646\u0627\u00bb \u2014 the party owes us more. No money moved. |\n| `receivable_credit` <br/> \u00ab\u062a\u0633\u062c\u064a\u0644 \u062f\u064a\u0646 \u0639\u0644\u064a\u0646\u0627\u00bb against another receivable. No money moved. Against an expense category it is an expense bought on credit, and writes `expense` so \u00ab\u0627\u0644\u0645\u0635\u0627\u0631\u064a\u0641\u00bb counts it. |\n| `reclassification` <br/> \u00ab\u062a\u0635\u062d\u064a\u062d \u062d\u0631\u0643\u0629 \u0645\u0627\u0644\u064a\u0629\u00bb \u2014 money that reached a party, moved off the account it was entered in. |",
                 "enum": [
                     "opening",
                     "payment",
@@ -62064,6 +62618,8 @@
                     "supply_purchase",
                     "purchase",
                     "vendor_credit",
+                    "vendor_return",
+                    "vendor_refund",
                     "customer_excess",
                     "excess_kept",
                     "wallet_topup",
@@ -66462,13 +67018,13 @@
                 "type": "object",
                 "properties": {
                     "id": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "position": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "order_id": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "order_code": {
                         "type": "string"
@@ -66527,10 +67083,16 @@
                         "type": "boolean"
                     },
                     "bags": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "kilos": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "carried_in": {
                         "type": "boolean"
@@ -66562,22 +67124,19 @@
                 "type": "object",
                 "properties": {
                     "id": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "number": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "status": {
                         "type": "string"
                     },
                     "version": {
-                        "type": "string"
+                        "type": "integer"
                     },
                     "opened_at": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
+                        "type": "string"
                     },
                     "opened_by": {
                         "type": [
@@ -67524,6 +68083,10 @@
                             "null"
                         ]
                     },
+                    "quantity_returned": {
+                        "type": "string",
+                        "description": "Handed back to the vendor and not taken back since; present where the lines were\nloaded with their returns."
+                    },
                     "unit": {
                         "type": "string"
                     },
@@ -67732,6 +68295,19 @@
                     "can_reverse_receipt": {
                         "type": "boolean"
                     },
+                    "returns": {
+                        "type": "array",
+                        "description": "Goods handed back to the vendor, newest first; the state and the affordance are read\noff the same loaded relations. PURCHASE-ORDER-RETURNS.md \u00a76.",
+                        "items": {
+                            "$ref": "#/components/schemas/PurchaseOrderReturnResource"
+                        }
+                    },
+                    "return_state": {
+                        "type": "string"
+                    },
+                    "can_return": {
+                        "type": "string"
+                    },
                     "items": {
                         "type": "array",
                         "items": {
@@ -67777,6 +68353,122 @@
                     "updated_at"
                 ],
                 "title": "PurchaseOrderResource"
+            },
+            "PurchaseOrderReturnResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "warehouse": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "refund_mode": {
+                        "type": "string"
+                    },
+                    "refund_mode_label": {
+                        "type": "string",
+                        "enum": [
+                            "\u0633\u0639\u0631 \u0627\u0644\u0635\u0646\u0641",
+                            "\u0633\u0639\u0631 \u0627\u0644\u0635\u0646\u0641 \u0645\u0639 \u062d\u0635\u062a\u0647 \u0645\u0646 \u0627\u0644\u062a\u0643\u0627\u0644\u064a\u0641",
+                            "\u0645\u0628\u0644\u063a \u0622\u062e\u0631"
+                        ]
+                    },
+                    "refund_amount": {
+                        "type": "string",
+                        "description": "In the order's currency."
+                    },
+                    "stock_value": {
+                        "type": "string",
+                        "description": "Dinars: what left the shelf at layer cost, and what the return lost against it."
+                    },
+                    "lost_value": {
+                        "type": "string"
+                    },
+                    "rate": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "returned_at": {
+                        "type": "string"
+                    },
+                    "recorded_by_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "is_reversed": {
+                        "type": "boolean"
+                    },
+                    "reversal_reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "purchase_order_item_id": {
+                                    "type": "integer"
+                                },
+                                "stock_item_id": {
+                                    "type": "integer"
+                                },
+                                "stock_item_name": {
+                                    "type": "string"
+                                },
+                                "quantity": {
+                                    "type": "string"
+                                },
+                                "refund_amount": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "purchase_order_item_id",
+                                "stock_item_id",
+                                "stock_item_name",
+                                "quantity",
+                                "refund_amount"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "refund_mode",
+                    "refund_mode_label",
+                    "refund_amount",
+                    "stock_value",
+                    "lost_value",
+                    "rate",
+                    "reason",
+                    "returned_at",
+                    "is_reversed",
+                    "reversal_reason"
+                ],
+                "title": "PurchaseOrderReturnResource"
             },
             "PushPreferenceGroupResource": {
                 "type": "object",
@@ -68841,6 +69533,16 @@
                 ],
                 "title": "RequestOrderRequest"
             },
+            "ReturnRefundMode": {
+                "type": "string",
+                "description": "How the money side of a purchase return is worked out.\n",
+                "enum": [
+                    "item_price",
+                    "with_cost_share",
+                    "custom"
+                ],
+                "title": "ReturnRefundMode"
+            },
             "RevalueStockBatchRequest": {
                 "type": "object",
                 "description": "Changing what a quantity of stock is carried at.\n\n**`quantity` is optional and is not checked against the layer here.** Omitting it means \"all of\n * what is left\", which is the common case. Naming a smaller figure splits the layer \u2014 and how\nmuch is left is a number that moves: an order going to print between this request being sent\nand the row being locked changes it. So the comparison belongs under the lock, as a business\nrefusal with both numbers in the sentence, not as a validation rule that was true a moment\nago. See `RevaluationExceedsRemaining`.\n\n**`reason` is required**, exactly as it is on a stocktake correction and for the same reason:\nthis changes the books with no physical event behind it, and a figure nobody can account for\nis what the field exists to prevent.",
@@ -68941,6 +69643,21 @@
                     "reason"
                 ],
                 "title": "ReversePurchaseOrderReceiptRequest"
+            },
+            "ReversePurchaseReturnRequest": {
+                "type": "object",
+                "description": "Undoing a return to the vendor. One required field, the reason: everything else is already\nknown from the return itself, and a reversal nobody has to account for would make the audit\ntrail decorative. Who may do it is the route's business; whether it may be done now is the\ndomain's.",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 500
+                    }
+                },
+                "required": [
+                    "reason"
+                ],
+                "title": "ReversePurchaseReturnRequest"
             },
             "ReverseShortageSupplyRequest": {
                 "type": "object",
@@ -70911,7 +71628,9 @@
                             "\u0625\u0631\u062c\u0627\u0639 \u0628\u0639\u062f \u0625\u0644\u063a\u0627\u0621 \u0637\u0644\u0628\u064a\u0629",
                             "\u062a\u0644\u0641 \u0623\u062b\u0646\u0627\u0621 \u0627\u0644\u0625\u0646\u062a\u0627\u062c",
                             "\u0625\u0644\u063a\u0627\u0621 \u0627\u0633\u062a\u0644\u0627\u0645 \u0634\u062d\u0646\u0629",
-                            "\u0646\u0642\u0644 \u0645\u0644\u0643\u064a\u0629"
+                            "\u0646\u0642\u0644 \u0645\u0644\u0643\u064a\u0629",
+                            "\u0645\u0631\u062a\u062c\u0639 \u0644\u0644\u0645\u0648\u0631\u062f",
+                            "\u0625\u0644\u063a\u0627\u0621 \u0645\u0631\u062a\u062c\u0639 \u0644\u0644\u0645\u0648\u0631\u062f"
                         ]
                     },
                     "adjustment_reason": {
@@ -73392,6 +74111,7 @@
                                 "purchase_orders.view",
                                 "purchase_orders.manage",
                                 "purchase_orders.reverse_receipt_any_time",
+                                "purchase_orders.return",
                                 "investors.view",
                                 "investors.manage",
                                 "investors.money.record",
@@ -73981,7 +74701,7 @@
             },
             "StoreVendorPaymentRequest": {
                 "type": "object",
-                "description": "A payment to a vendor (`type=payment`, the default), what was owed on opening day\n(`type=opening_debt`), or what the vendor knocked off (`type=credit`, \u00ab\u062e\u0635\u0645 \u0645\u0646 \u0627\u0644\u0645\u0648\u0631\u062f\u00bb). The\nlast two take no method and no account \u2014 no money moved.",
+                "description": "A payment to a vendor (`type=payment`, the default), what was owed on opening day\n(`type=opening_debt`), or what the vendor knocked off (`type=credit`, \u00ab\u062e\u0635\u0645 \u0645\u0646 \u0627\u0644\u0645\u0648\u0631\u062f\u00bb). The\nlast two take no method and no account \u2014 no money moved. A refund (`type=refund`) is the\nvendor's cash coming back into a drawer after a return: it names the order and the account.",
                 "properties": {
                     "type": {
                         "type": [
@@ -73992,6 +74712,7 @@
                             "payment",
                             "opening_debt",
                             "credit",
+                            "refund",
                             null
                         ]
                     },
@@ -74815,6 +75536,8 @@
                             "\u0634\u0631\u0627\u0621 \u0646\u0648\u0627\u0642\u0635",
                             "\u0623\u0645\u0631 \u0634\u0631\u0627\u0621",
                             "\u062e\u0635\u0645 \u0645\u0646 \u0627\u0644\u0645\u0648\u0631\u062f",
+                            "\u0645\u0631\u062a\u062c\u0639 \u0644\u0644\u0645\u0648\u0631\u062f",
+                            "\u0627\u0633\u062a\u0631\u062f\u0627\u062f \u0645\u0646 \u0627\u0644\u0645\u0648\u0631\u062f",
                             "\u0632\u0627\u0626\u062f \u0644\u0632\u0628\u0648\u0646",
                             "\u0632\u0627\u0626\u062f \u0627\u0639\u062a\u064f\u0628\u0631 \u0625\u064a\u0631\u0627\u062f\u0627\u064b",
                             "\u0634\u062d\u0646 \u0645\u062d\u0641\u0638\u0629 \u0632\u0628\u0648\u0646",
@@ -76973,6 +77696,7 @@
                                 "purchase_orders.view",
                                 "purchase_orders.manage",
                                 "purchase_orders.reverse_receipt_any_time",
+                                "purchase_orders.return",
                                 "investors.view",
                                 "investors.manage",
                                 "investors.money.record",
@@ -77597,7 +78321,9 @@
                             "\u062f\u0641\u0639\u0629",
                             "\u0625\u0644\u063a\u0627\u0621 \u0642\u064a\u062f",
                             "\u062f\u064e\u064a\u0646 \u0627\u0641\u062a\u062a\u0627\u062d\u064a",
-                            "\u062e\u0635\u0645 \u0645\u0646 \u0627\u0644\u0645\u0648\u0631\u062f"
+                            "\u062e\u0635\u0645 \u0645\u0646 \u0627\u0644\u0645\u0648\u0631\u062f",
+                            "\u0645\u0631\u062a\u062c\u0639 \u0644\u0644\u0645\u0648\u0631\u062f",
+                            "\u0627\u0633\u062a\u0631\u062f\u0627\u062f \u0645\u0646 \u0627\u0644\u0645\u0648\u0631\u062f"
                         ]
                     },
                     "amount": {

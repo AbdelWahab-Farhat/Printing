@@ -1021,6 +1021,7 @@ abstract final class Injector {
         () => GetPurchaseOrderPayments(sl<TreasuryRepository>()),
       )
       ..registerLazySingleton<PayVendor>(() => PayVendor(sl<TreasuryRepository>()))
+      ..registerLazySingleton<RefundFromVendor>(() => RefundFromVendor(sl<TreasuryRepository>()))
       ..registerLazySingleton<ReverseVendorPayment>(() => ReverseVendorPayment(sl<TreasuryRepository>()))
       ..registerLazySingleton<GetVendorAccount>(() => GetVendorAccount(sl<TreasuryRepository>()))
       ..registerLazySingleton<CreditVendor>(() => CreditVendor(sl<TreasuryRepository>()))
@@ -2336,6 +2337,15 @@ abstract final class Injector {
       ..registerLazySingleton<ReverseCostRefund>(
         () => ReverseCostRefund(sl<PurchaseOrderRepository>()),
       )
+      ..registerLazySingleton<GetReturnables>(
+        () => GetReturnables(sl<PurchaseOrderRepository>()),
+      )
+      ..registerLazySingleton<ReturnToVendor>(
+        () => ReturnToVendor(sl<PurchaseOrderRepository>()),
+      )
+      ..registerLazySingleton<ReverseReturn>(
+        () => ReverseReturn(sl<PurchaseOrderRepository>()),
+      )
       ..registerFactory<PurchaseOrdersCubit>(
         () => PurchaseOrdersCubit(getOrders: sl<GetPurchaseOrders>()),
       )
@@ -2349,6 +2359,9 @@ abstract final class Injector {
           reverseReceiptUseCase: sl<ReverseReceipt>(),
           refundCostUseCase: sl<RefundCost>(),
           reverseCostRefundUseCase: sl<ReverseCostRefund>(),
+          getReturnables: sl<GetReturnables>(),
+          returnToVendorUseCase: sl<ReturnToVendor>(),
+          reverseReturnUseCase: sl<ReverseReturn>(),
         ),
       )
       // **ويحمل بابَ الصندوق معه**: أمرٌ يُنشأ ليشتريه الصندوق يُموَّل في الضغطة نفسِها، فلا

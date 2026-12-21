@@ -57,6 +57,12 @@ class VendorPayment {
   /// «خصم من المورد» — نقصٌ في الشحنة أو تخفيض: يُنقص ما علينا ولا يحرّك مالاً، فلا إشارة له.
   bool get isCredit => type == 'credit';
 
+  /// A return: goods went back to the vendor. It lowers what we owe and moves no money.
+  bool get isReturn => type == 'return';
+
+  /// A refund: cash the vendor paid back into a drawer after a return.
+  bool get isRefund => type == 'refund';
+
   /// الدفعة نفسها بعد أن عُكست: مشطوبة، ولا تُعكس مرةً ثانية.
   VendorPayment markedReversed() => VendorPayment(
     id: id,
@@ -111,6 +117,9 @@ class PurchaseOrderPayments {
     this.total,
     this.remaining,
     this.credited = '0.00',
+    this.returned = '0.00',
+    this.refunded = '0.00',
+    this.refundDue = '0.00',
     this.payableUpTo,
     this.currency = Currency.lyd,
   });
@@ -130,16 +139,27 @@ class PurchaseOrderPayments {
 
   /// «خصم من المورد» — what the vendor knocked off this order: a short delivery, a discount.
   final String credited;
+
+  /// «مرتجع» — what goods handed back took off the debt.
+  final String returned;
+
+  /// What the vendor has paid back in cash after a return.
+  final String refunded;
+
+  /// What the vendor still owes back: the debt gone negative after a return on a paid order.
+  final String refundDue;
   final String? remaining;
   final bool predatesTreasury;
   final List<VendorPayment> payments;
 
-  /// بعد صفٍّ سجّله الخادم — دفعةٍ أو خصم: الصفُّ أعلى القائمة، والأرقامُ تتحرّك بمبلغه.
+  /// After a row the server recorded (payment, credit, return or refund): the row goes on top
+  /// and the figures move by its amount.
   ///
-  /// **جمعٌ على تعريف الخادم نفسه** (`VendorPaymentSummary`: المدفوع = الدفعات − عكوسها، والخصم
-  /// = الخصومات − عكوسها، والمتبقي = الإجمالي − المدفوع − الخصم، وما يُدفع = المتبقي أو — لأمرٍ
-  /// قبل الخزينة — إجماليه ناقصاً ما دُفع وخُصم منذ النظام)، فلا يحتاج الصفُّ الجديد إعادةَ قراءة
-  /// القسم كله. والدَّينُ الافتتاحي لا يمسّ أرقام الأمر.
+  /// **Mirrors the server's own formula** (`VendorPaymentSummary`):
+  /// `remaining = total - paid - credited - returned + refunded`, `refund_due` is the negative
+  /// part of it, and `payable_up_to = remaining` floored at zero (on a pre-treasury order: its
+  /// total less what was paid and credited since). So the new row needs no re-read of the
+  /// whole section. An opening debt never touches an order's figures.
   PurchaseOrderPayments withPayment(VendorPayment payment) =>
       _moved(payment, payment.amount, payments: [payment, ...payments]);
 
@@ -160,17 +180,38 @@ class PurchaseOrderPayments {
     String by, {
     required List<VendorPayment> payments,
   }) {
-    final settles = row.type == 'payment' || row.isCredit;
+    final settles = row.type == 'payment' || row.isCredit || row.isReturn;
 
-    String? less(String? value) =>
-        value == null || !settles ? value : _money(subtractDecimals(value, by));
+    // A refund puts back what a return took off, so it moves the remaining the other way.
+    String? less(String? value) => value == null
+        ? value
+        : row.isRefund
+        ? _money(addDecimals(value, by))
+        : settles
+        ? _money(subtractDecimals(value, by))
+        : value;
+
+    final nextRemaining = less(remaining);
+    final negative = nextRemaining != null && nextRemaining.startsWith('-');
 
     return PurchaseOrderPayments(
       total: total,
       paid: row.type == 'payment' ? _money(addDecimals(paid, by)) : paid,
       credited: row.isCredit ? _money(addDecimals(credited, by)) : credited,
-      remaining: less(remaining),
-      payableUpTo: less(payableUpTo),
+      returned: row.isReturn ? _money(addDecimals(returned, by)) : returned,
+      refunded: row.isRefund ? _money(addDecimals(refunded, by)) : refunded,
+      refundDue: nextRemaining == null
+          ? refundDue
+          : negative
+          ? _money(nextRemaining.substring(1))
+          : '0.00',
+      remaining: nextRemaining,
+      // The server floors it at zero once the remaining is negative (a return after payment).
+      payableUpTo: payableUpTo == null
+          ? null
+          : nextRemaining != null
+          ? (negative ? '0.00' : nextRemaining)
+          : (row.isRefund ? payableUpTo : less(payableUpTo)),
       predatesTreasury: predatesTreasury,
       payments: payments,
       currency: currency,
@@ -190,6 +231,9 @@ class PurchaseOrderPayments {
       total: summary['total']?.toString(),
       paid: summary['paid']?.toString() ?? '0.00',
       credited: summary['credited']?.toString() ?? '0.00',
+      returned: summary['returned']?.toString() ?? '0.00',
+      refunded: summary['refunded']?.toString() ?? '0.00',
+      refundDue: summary['refund_due']?.toString() ?? '0.00',
       remaining: summary['remaining']?.toString(),
       payableUpTo: summary['payable_up_to']?.toString(),
       predatesTreasury: summary['predates_treasury'] == true,
@@ -211,11 +255,21 @@ class VendorAccount {
     required this.credited,
     required this.owed,
     required this.payments,
+    this.returned = '0.00',
+    this.refunded = '0.00',
     this.treasuryAccountId,
     this.paidOnOldOrders = '0.00',
     this.dollars = const VendorDollarFigures(),
     this.dollarTreasuryAccountId,
+    this.refundsDue = const [],
+    this.usdRefundsDue = const [],
   });
+
+  /// Orders on which the vendor still owes cash back after a return, in dinars.
+  final List<RefundDue> refundsDue;
+
+  /// The same in dollars.
+  final List<RefundDue> usdRefundsDue;
 
   /// The vendor's dollar «علينا» — dollar orders, and what paid or credited them
   /// (USD-ACCOUNTS.md §٤, §٦). Everything else here is dinars.
@@ -238,6 +292,12 @@ class VendorAccount {
   final String openingDebt;
   final String paid;
   final String credited;
+
+  /// What goods handed back took off the debt, net of reversed returns.
+  final String returned;
+
+  /// Cash the vendor paid back into a drawer, which puts the debt up again.
+  final String refunded;
   final String owed;
   final List<VendorPayment> payments;
 
@@ -254,12 +314,24 @@ class VendorAccount {
         : const <String, dynamic>{};
     String figure(String key) => dollars[key]?.toString() ?? '0.00';
 
+    List<RefundDue> refunds(String key) => json[key] is List
+        ? (json[key] as List)
+              .whereType<Map<String, dynamic>>()
+              .map(RefundDue.tryFromJson)
+              .nonNulls
+              .toList(growable: false)
+        : const [];
+
     return VendorAccount(
+      refundsDue: refunds('refunds_due'),
+      usdRefundsDue: refunds('usd_refunds_due'),
       dollars: VendorDollarFigures(
         ordered: figure('ordered'),
         openingDebt: figure('opening_debt'),
         paid: figure('paid'),
         credited: figure('credited'),
+        returned: figure('returned'),
+        refunded: figure('refunded'),
         owed: figure('owed'),
       ),
       dollarTreasuryAccountId: (json['usd_treasury_account_id'] as num?)?.toInt(),
@@ -267,6 +339,8 @@ class VendorAccount {
       openingDebt: summary['opening_debt']?.toString() ?? '0.00',
       paid: summary['paid']?.toString() ?? '0.00',
       credited: summary['credited']?.toString() ?? '0.00',
+      returned: summary['returned']?.toString() ?? '0.00',
+      refunded: summary['refunded']?.toString() ?? '0.00',
       owed: summary['owed']?.toString() ?? '0.00',
       paidOnOldOrders: summary['paid_on_old_orders']?.toString() ?? '0.00',
       treasuryAccountId: (json['treasury_account_id'] as num?)?.toInt(),
@@ -278,6 +352,23 @@ class VendorAccount {
   }
 }
 
+/// One order on which the vendor owes cash back after a return.
+class RefundDue {
+  const RefundDue({required this.purchaseOrderId, required this.amount});
+
+  final int purchaseOrderId;
+  final String amount;
+
+  /// Null for an entry that names no order.
+  static RefundDue? tryFromJson(Map<String, dynamic> json) {
+    final id = (json['purchase_order_id'] as num?)?.toInt();
+
+    return id == null
+        ? null
+        : RefundDue(purchaseOrderId: id, amount: json['amount']?.toString() ?? '0.00');
+  }
+}
+
 /// The vendor's dollar «علينا» in figures, all in dollars — the server's `usd_summary`.
 class VendorDollarFigures {
   const VendorDollarFigures({
@@ -285,6 +376,8 @@ class VendorDollarFigures {
     this.openingDebt = '0.00',
     this.paid = '0.00',
     this.credited = '0.00',
+    this.returned = '0.00',
+    this.refunded = '0.00',
     this.owed = '0.00',
   });
 
@@ -292,5 +385,7 @@ class VendorDollarFigures {
   final String openingDebt;
   final String paid;
   final String credited;
+  final String returned;
+  final String refunded;
   final String owed;
 }

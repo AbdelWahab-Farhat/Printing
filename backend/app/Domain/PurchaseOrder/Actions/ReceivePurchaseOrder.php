@@ -20,6 +20,7 @@ use App\Domain\PurchaseOrder\Exceptions\StockItemNotOnPurchaseOrder;
 use App\Domain\PurchaseOrder\Models\PurchaseOrder;
 use App\Domain\PurchaseOrder\Models\PurchaseOrderAdditionalCost;
 use App\Domain\PurchaseOrder\Models\PurchaseOrderItem;
+use App\Domain\PurchaseOrder\Support\CostSplitWeights;
 use App\Domain\PurchaseOrder\Support\LargestRemainder;
 use App\Domain\PurchaseOrder\Support\Money;
 use App\Domain\PurchaseOrder\Support\PlannedDinarShares;
@@ -325,29 +326,12 @@ final class ReceivePurchaseOrder
      */
     private function splitArrivalCosts(array $costs, Collection $items, array $received): array
     {
-        $weights = [];
-
-        foreach ($received as $itemId => $quantity) {
-            $weights[$itemId] = LargestRemainder::toCents(Money::round($this->baseCostOf($items->get($itemId), $quantity) ?? '0'));
-        }
+        $weights = CostSplitWeights::arrival($items, $received);
 
         return array_map(
             fn (PurchaseOrderAdditionalCostData $cost) => LargestRemainder::split(LargestRemainder::toCents($cost->amount), $weights),
             array_values($costs),
         );
-    }
-
-    /**
-     * What the line's base cost comes to for `$quantity` — its `base_total_cost` scaled from what
-     * was ordered to what arrived. Null on a line priced before cost tracking.
-     */
-    private function baseCostOf(PurchaseOrderItem $item, string $quantity): ?string
-    {
-        if ($item->base_total_cost === null) {
-            return null;
-        }
-
-        return bcdiv(bcmul((string) $item->base_total_cost, $quantity, 10), (string) $item->quantity_ordered, 10);
     }
 
     /**
@@ -406,7 +390,7 @@ final class ReceivePurchaseOrder
         }
 
         $total = bcadd(
-            bcadd((string) $this->baseCostOf($item, $quantity), (string) ($item->allocated_additional_cost ?? '0'), 10),
+            bcadd((string) CostSplitWeights::baseCostOf($item, $quantity), (string) ($item->allocated_additional_cost ?? '0'), 10),
             $arrivalShare,
             10,
         );

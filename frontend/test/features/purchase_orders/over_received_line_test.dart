@@ -104,23 +104,26 @@ void main() {
       ),
     );
 
-    testWidgets('still offers a box on a line that has had everything it asked for', (tester) async {
-      // Arrange
-      tester.view
-        ..physicalSize = const Size(430 * 3, 932 * 3)
-        ..devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+    testWidgets(
+      'still offers a box on a line that has had everything it asked for',
+      (tester) async {
+        // Arrange
+        tester.view
+          ..physicalSize = const Size(430 * 3, 932 * 3)
+          ..devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(host());
+        await tester.pumpWidget(host());
 
-      // Act
-      await tester.tap(find.text('افتح'));
-      await tester.pumpAndSettle();
+        // Act
+        await tester.tap(find.text('افتح'));
+        await tester.pumpAndSettle();
 
-      // Assert — the line is drawn, said to be complete rather than «المتبقي ٠», and its box is
-      // there for the pallet that turned up anyway.
-      expect(find.text('اكتمل · وصل 1,000 من 1,000 كجم'), findsOneWidget);
-      expect(find.text('الكمية التي وصلت (كجم)'), findsOneWidget);
-    });
+        // Assert — the line is drawn, said to be complete rather than «المتبقي ٠», and its box is
+        // there for the pallet that turned up anyway.
+        expect(find.text('اكتمل · وصل 1,000 من 1,000 كجم'), findsOneWidget);
+        expect(find.text('الكمية التي وصلت (كجم)'), findsOneWidget);
+      },
+    );
   });
 }

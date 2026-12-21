@@ -58,6 +58,11 @@ final class ReversePurchaseOrderReceipt
             throw PurchaseOrderReceiptNotReversible::make($order->status);
         }
 
+        // A return, even a reversed one, leaves consumption rows behind, so the receipt stays pinned.
+        if ($order->returns()->exists()) {
+            throw PurchaseOrderReceiptNotReversible::hasReturn();
+        }
+
         return DB::transaction(function () use ($order, $data): PurchaseOrder {
             $arrival = $this->reversibleArrival($order);
 

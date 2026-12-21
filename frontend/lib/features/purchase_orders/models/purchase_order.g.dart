@@ -63,6 +63,13 @@ _PurchaseOrder _$PurchaseOrderFromJson(
       ? null
       : DateTime.parse(json['receipt_reversible_until'] as String),
   canReverseReceipt: json['can_reverse_receipt'] as bool? ?? false,
+  returns:
+      (json['returns'] as List<dynamic>?)
+          ?.map((e) => PurchaseOrderReturn.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <PurchaseOrderReturn>[],
+  returnState: json['return_state'] as String? ?? 'none',
+  canReturn: json['can_return'] as bool? ?? false,
   createdAt: json['created_at'] == null
       ? null
       : DateTime.parse(json['created_at'] as String),
@@ -100,6 +107,9 @@ Map<String, dynamic> _$PurchaseOrderToJson(
   'receipt_reversible_until': instance.receiptReversibleUntil
       ?.toIso8601String(),
   'can_reverse_receipt': instance.canReverseReceipt,
+  'returns': instance.returns.map((e) => e.toJson()).toList(),
+  'return_state': instance.returnState,
+  'can_return': instance.canReturn,
   'created_at': instance.createdAt?.toIso8601String(),
   'updated_at': instance.updatedAt?.toIso8601String(),
 };
@@ -198,6 +208,74 @@ Map<String, dynamic> _$PurchaseOrderCostRefundToJson(
   'reversal_reason': instance.reversalReason,
 };
 
+_PurchaseOrderReturn _$PurchaseOrderReturnFromJson(Map<String, dynamic> json) =>
+    _PurchaseOrderReturn(
+      id: (json['id'] as num).toInt(),
+      warehouse: json['warehouse'] == null
+          ? null
+          : ArrivalRef.fromJson(json['warehouse'] as Map<String, dynamic>),
+      refundMode: json['refund_mode'] as String,
+      refundModeLabel: json['refund_mode_label'] as String?,
+      refundAmount: json['refund_amount'] as String,
+      stockValue: json['stock_value'] as String? ?? '0.00',
+      lostValue: json['lost_value'] as String? ?? '0.00',
+      rate: json['rate'] as String?,
+      reason: json['reason'] as String,
+      returnedAt: json['returned_at'] == null
+          ? null
+          : DateTime.parse(json['returned_at'] as String),
+      recordedByName: json['recorded_by_name'] as String?,
+      isReversed: json['is_reversed'] as bool? ?? false,
+      reversalReason: json['reversal_reason'] as String?,
+      items:
+          (json['items'] as List<dynamic>?)
+              ?.map(
+                (e) =>
+                    PurchaseOrderReturnLine.fromJson(e as Map<String, dynamic>),
+              )
+              .toList() ??
+          const <PurchaseOrderReturnLine>[],
+    );
+
+Map<String, dynamic> _$PurchaseOrderReturnToJson(
+  _PurchaseOrderReturn instance,
+) => <String, dynamic>{
+  'id': instance.id,
+  'warehouse': instance.warehouse?.toJson(),
+  'refund_mode': instance.refundMode,
+  'refund_mode_label': instance.refundModeLabel,
+  'refund_amount': instance.refundAmount,
+  'stock_value': instance.stockValue,
+  'lost_value': instance.lostValue,
+  'rate': instance.rate,
+  'reason': instance.reason,
+  'returned_at': instance.returnedAt?.toIso8601String(),
+  'recorded_by_name': instance.recordedByName,
+  'is_reversed': instance.isReversed,
+  'reversal_reason': instance.reversalReason,
+  'items': instance.items.map((e) => e.toJson()).toList(),
+};
+
+_PurchaseOrderReturnLine _$PurchaseOrderReturnLineFromJson(
+  Map<String, dynamic> json,
+) => _PurchaseOrderReturnLine(
+  purchaseOrderItemId: (json['purchase_order_item_id'] as num).toInt(),
+  stockItemId: (json['stock_item_id'] as num).toInt(),
+  stockItemName: json['stock_item_name'] as String?,
+  quantity: json['quantity'] as String,
+  refundAmount: json['refund_amount'] as String,
+);
+
+Map<String, dynamic> _$PurchaseOrderReturnLineToJson(
+  _PurchaseOrderReturnLine instance,
+) => <String, dynamic>{
+  'purchase_order_item_id': instance.purchaseOrderItemId,
+  'stock_item_id': instance.stockItemId,
+  'stock_item_name': instance.stockItemName,
+  'quantity': instance.quantity,
+  'refund_amount': instance.refundAmount,
+};
+
 _PurchaseOrderItem _$PurchaseOrderItemFromJson(Map<String, dynamic> json) =>
     _PurchaseOrderItem(
       id: (json['id'] as num).toInt(),
@@ -217,6 +295,7 @@ _PurchaseOrderItem _$PurchaseOrderItemFromJson(Map<String, dynamic> json) =>
       finalTotalCost: json['final_total_cost'] as String?,
       arrivalAdditionalCost: json['arrival_additional_cost'] as String?,
       landedUnitCost: json['landed_unit_cost'] as String?,
+      quantityReturned: json['quantity_returned'] as String? ?? '0',
       unit: json['unit'] as String?,
       unitLabel: json['unit_label'] as String?,
     );
@@ -237,6 +316,7 @@ Map<String, dynamic> _$PurchaseOrderItemToJson(_PurchaseOrderItem instance) =>
       'final_total_cost': instance.finalTotalCost,
       'arrival_additional_cost': instance.arrivalAdditionalCost,
       'landed_unit_cost': instance.landedUnitCost,
+      'quantity_returned': instance.quantityReturned,
       'unit': instance.unit,
       'unit_label': instance.unitLabel,
     };
