@@ -8,6 +8,7 @@ import 'package:dayaa/features/order_bundles/usecases/order_bundles.dart';
 import 'package:dayaa/features/orders/models/delivery_payer_change.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/status_undo_plan.dart';
+import 'package:dayaa/features/orders/models/status_undo_result.dart';
 import 'package:dayaa/features/orders/usecases/archive_order.dart';
 import 'package:dayaa/features/orders/usecases/change_delivery_payer.dart';
 import 'package:dayaa/features/orders/usecases/change_order_compensation.dart';
@@ -218,13 +219,36 @@ class OrderDetailCubit extends Cubit<OrderDetailState> {
   /// The order comes back changed in more than its status — its transitions, its stock and its
   /// money may all differ — so the response replaces what is on screen rather than being
   /// followed by a re-read.
+  ///
+  /// The server's sentence about it is kept in [lastUndo] for the page's toast: the dialog's
+  /// contract is a failure or nothing, and the sentence is neither.
   Future<Failure?> undoStatus({
     required String fromStatus,
     required String reason,
     required Map<String, Object> answers,
-  }) => _write(
-    () => _undoOrderStatus(_orderId, fromStatus: fromStatus, reason: reason, answers: answers),
-  );
+  }) {
+    _lastUndo = null;
+
+    return _write(() async {
+      final result = await _undoOrderStatus(
+        _orderId,
+        fromStatus: fromStatus,
+        reason: reason,
+        answers: answers,
+      );
+
+      return result.map((done) {
+        _lastUndo = done;
+
+        return done.order;
+      });
+    });
+  }
+
+  StatusUndoResult? _lastUndo;
+
+  /// What the last successful [undoStatus] answered; `null` before one, or after a refusal.
+  StatusUndoResult? get lastUndo => _lastUndo;
 
   /// Archives the order, and keeps it on screen.
   ///

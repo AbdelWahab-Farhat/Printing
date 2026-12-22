@@ -32,6 +32,7 @@ use App\Domain\Carrier\Jobs\SyncNawrisGeographyJob;
 use App\Domain\Carrier\Models\NawrisGeographyChange;
 use App\Domain\Carrier\Models\NawrisGeographyRun;
 use App\Domain\Carrier\Models\NawrisParcel;
+use App\Domain\Carrier\Models\NawrisParcelOrder;
 use App\Domain\Carrier\Models\NawrisSettlementImport;
 use App\Domain\Carrier\Queries\OrdersAwaitingNawrisDestination;
 use App\Domain\Delivery\Enums\FulfilmentType;
@@ -61,6 +62,9 @@ use Throwable;
  */
 final class CarrierService
 {
+    /** Nawris's status code for a parcel deleted at their end — see {@see wasDeletedAtCarrier()}. */
+    private const REMOTE_STATUS_DELETED = 9;
+
     public function __construct(
         private readonly DispatchToNawris $dispatch,
         private readonly DeleteNawrisParcel $delete,
@@ -298,6 +302,56 @@ final class CarrierService
         $parcel = $this->openParcelFor($order);
 
         return $parcel !== null ? ($this->detach)($parcel) : null;
+    }
+
+    /**
+     * Take an order's open parcel off the road when «جاري التوصيل» is undone.
+     *
+     * **Deleted at Nawris, unless they deleted it already.** Their portal leaves a parcel at code
+     * 9 when somebody deletes it there; asking them to delete it again only earns an error, so
+     * that one is unlinked here with no call — the two buttons on the order screen, picked for
+     * the person. Answers `null` when there is nothing open.
+     *
+     * Throws whatever the call throws; the caller decides what a failure means, because by then
+     * the order has already moved back.
+     */
+    public function releaseParcelFor(Order $order): ?NawrisParcel
+    {
+        $parcel = $this->openParcelFor($order);
+
+        if ($parcel === null) {
+            return null;
+        }
+
+        return $this->wasDeletedAtCarrier($parcel) ? ($this->detach)($parcel) : ($this->delete)($parcel);
+    }
+
+    /**
+     * Whether Nawris's last word on the parcel is that it was deleted.
+     *
+     * Code 9 is left out of {@see NawrisStatusCode} on purpose: that enum moves orders, and a
+     * deletion moves none. Read here only to choose between deleting and unlinking.
+     */
+    public function wasDeletedAtCarrier(NawrisParcel $parcel): bool
+    {
+        return $parcel->remote_status_code === self::REMOTE_STATUS_DELETED;
+    }
+
+    /**
+     * The other orders lodged in the same parcel, lowest id first.
+     *
+     * @return list<int>
+     */
+    public function otherOrdersIn(NawrisParcel $parcel, Order $order): array
+    {
+        return NawrisParcelOrder::query()
+            ->where('nawris_parcel_id', $parcel->getKey())
+            ->where('order_id', '!=', $order->getKey())
+            ->orderBy('order_id')
+            ->pluck('order_id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
     }
 
     /**

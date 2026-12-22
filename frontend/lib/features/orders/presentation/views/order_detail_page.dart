@@ -907,7 +907,16 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
     final updated = cubit.state.order;
     if (updated == null) return;
 
-    context.showSuccess('رجعت الطلبية إلى «${updated.statusLabel}»');
+    // The server's sentence, not one composed here: undoing «جاري التوصيل» deletes the Nawris
+    // parcel too, and only the server saw whether the carrier agreed.
+    final done = cubit.lastUndo;
+    if (done == null) {
+      context.showSuccess('رجعت الطلبية إلى «${updated.statusLabel}»');
+    } else if (done.parcelLeftAtCarrier) {
+      context.showWarning(done.message);
+    } else {
+      context.showSuccess(done.message);
+    }
     context.handBack(updated);
   }
 

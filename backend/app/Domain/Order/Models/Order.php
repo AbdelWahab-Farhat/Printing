@@ -129,8 +129,8 @@ class Order extends Model implements HasAuditTrail
             // Strings, not floats: these are summed, and money that is summed must stay exact.
             'items_total' => 'decimal:2',
             'design_fee' => 'decimal:2',
-            // When a person decided «أجرة التصميم». Null while nobody has, which is what lets an
-            // approved ticket fill it from «أجرة المصمم» — see FillDesignFeeFromTickets.
+            // When a person decided «أجرة التصميم». Null while nobody has. «أجرة المصمم» of a
+            // ticket never feeds it: the two are separate (ORDER-DESIGN-FEE.md).
             'design_fee_set_at' => 'datetime',
             'delivery_price' => 'decimal:2',
             // Who pays the courier, and what that costs us — see DeliveryPayer. Both stay out of
@@ -1205,8 +1205,9 @@ class Order extends Model implements HasAuditTrail
     }
 
     /**
-     * A fee nobody decided: filled from «أجرة المصمم» by an approved ticket. It reads
-     * «تلقائية» until a person sets it.
+     * A fee nobody decided: an order whose fee an approved ticket filled from «أجرة المصمم»
+     * back when that existed. Nothing fills it any more; only those old orders still read
+     * «تلقائية», until a person sets the fee.
      */
     public function designFeeIsAutomatic(): bool
     {

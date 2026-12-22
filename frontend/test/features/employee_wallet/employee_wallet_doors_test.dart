@@ -35,6 +35,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -319,7 +320,11 @@ void main() {
       final unread = _MockGetUnreadCount();
       when(unread.call).thenAnswer((_) async => const Right(UnreadCount(count: 0)));
 
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+
       sl
+        ..registerSingleton<SharedPreferences>(prefs)
         ..registerSingleton<Session>(
           Session()
             ..adopt(

@@ -344,9 +344,23 @@ final class PlanStatusUndo
     private function planOutForDelivery(UndoContext $context, StatusUndoPlan $plan): void
     {
         if ($context->parcelOnTheRoad) {
-            $this->refuse($plan, OrderStatusUndoRefused::because('للطلبية طردٌ مفتوح لدى النورس — احذفه من شاشة الناقل أولاً.'));
+            $code = $context->parcelCode ?? '';
 
-            return;
+            if ($context->parcelSharedWith !== []) {
+                $others = implode('، ', array_map(fn (int $id): string => "#{$id}", $context->parcelSharedWith));
+                $this->refuse($plan, OrderStatusUndoRefused::because("شحنة النورس {$code} تضمّ أيضاً الطلبيات {$others} — حذفها يسحبها كلّها، فلا تُحذف تلقائياً."));
+
+                return;
+            }
+
+            // The parcel goes after the order has moved back, never before: deleted first and
+            // then refused, the order would be left on the road with nothing behind it.
+            if ($context->parcelGoneAtCarrier) {
+                $plan->consequences[] = "شحنة النورس {$code} محذوفة لديهم أصلاً — يُفكّ ربطها بالطلبية هنا.";
+            } else {
+                $plan->consequences[] = "تُحذف شحنة النورس {$code} لديهم تلقائياً.";
+                $plan->warnings[] = 'إن رفض النورس الحذف يتمّ التراجع مع ذلك وتبقى الشحنة لديهم — احذفها من قائمة ⋮ في الطلبية، وإلا قد تعيد تحديثاتهم الطلبية إلى «جاري التوصيل».';
+            }
         }
 
         $plan->consequences[] = 'تُمسح شركة التوصيل ورقم المندوب.';

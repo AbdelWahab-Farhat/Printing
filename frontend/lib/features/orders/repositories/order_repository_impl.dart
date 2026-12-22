@@ -22,6 +22,7 @@ import 'package:dayaa/features/orders/models/order_ticket.dart';
 import 'package:dayaa/features/orders/models/orders_sort.dart';
 import 'package:dayaa/features/orders/models/production_cost_entry.dart';
 import 'package:dayaa/features/orders/models/status_undo_plan.dart';
+import 'package:dayaa/features/orders/models/status_undo_result.dart';
 import 'package:dayaa/features/orders/repositories/order_repository.dart';
 import 'package:dayaa/features/orders/usecases/update_order_invoice.dart';
 import 'package:dio/dio.dart';
@@ -363,13 +364,13 @@ class OrderRepositoryImpl implements OrderRepository {
   }
 
   @override
-  Future<Either<Failure, Order>> undoStatus(
+  Future<Either<Failure, StatusUndoResult>> undoStatus(
     int orderId, {
     required String fromStatus,
     required String reason,
     required Map<String, Object> answers,
   }) {
-    return safeRequest<Order>(
+    return safeMessagedRequest<StatusUndoResult>(
       () async => _dio.post(
         OrderEndpoints.undoStatus(orderId),
         data: <String, dynamic>{
@@ -380,7 +381,8 @@ class OrderRepositoryImpl implements OrderRepository {
           if (answers.isNotEmpty) 'answers': answers,
         },
       ),
-      parse: (data) => Order.fromJson(data as Map<String, dynamic>),
+      parse: (data, message, meta) =>
+          StatusUndoResult.fromEnvelope(data as Map<String, dynamic>, message, meta),
     );
   }
 

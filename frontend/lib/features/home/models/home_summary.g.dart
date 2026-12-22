@@ -16,6 +16,11 @@ _HomeSummary _$HomeSummaryFromJson(Map<String, dynamic> json) => _HomeSummary(
           ?.map((e) => OrderStatusCount.fromJson(e as Map<String, dynamic>))
           .toList() ??
       const <OrderStatusCount>[],
+  statusGroups:
+      (json['status_groups'] as List<dynamic>?)
+          ?.map((e) => StatusGroup.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <StatusGroup>[],
   payments:
       (json['payments'] as List<dynamic>?)
           ?.map((e) => OrderStatusCount.fromJson(e as Map<String, dynamic>))
@@ -43,6 +48,7 @@ Map<String, dynamic> _$HomeSummaryToJson(_HomeSummary instance) =>
       'daily_orders': instance.dailyOrders,
       'monthly_orders': instance.monthlyOrders,
       'statuses': instance.statuses.map((e) => e.toJson()).toList(),
+      'status_groups': instance.statusGroups.map((e) => e.toJson()).toList(),
       'payments': instance.payments.map((e) => e.toJson()).toList(),
       'ready_message': instance.readyMessage?.toJson(),
       'return_message': instance.returnMessage?.toJson(),
@@ -86,6 +92,12 @@ Map<String, dynamic> _$InstantBoardToJson(_InstantBoard instance) =>
       'pickup_count': instance.pickupCount,
     };
 
+_StatusGroup _$StatusGroupFromJson(Map<String, dynamic> json) =>
+    _StatusGroup(key: json['key'] as String, label: json['label'] as String);
+
+Map<String, dynamic> _$StatusGroupToJson(_StatusGroup instance) =>
+    <String, dynamic>{'key': instance.key, 'label': instance.label};
+
 _BranchRef _$BranchRefFromJson(Map<String, dynamic> json) =>
     _BranchRef(id: (json['id'] as num).toInt(), name: json['name'] as String);
 
@@ -97,6 +109,7 @@ _OrderStatusCount _$OrderStatusCountFromJson(Map<String, dynamic> json) =>
       status: json['status'] as String,
       label: json['label'] as String,
       count: (json['count'] as num).toInt(),
+      group: json['group'] as String?,
     );
 
 Map<String, dynamic> _$OrderStatusCountToJson(_OrderStatusCount instance) =>
@@ -104,4 +117,5 @@ Map<String, dynamic> _$OrderStatusCountToJson(_OrderStatusCount instance) =>
       'status': instance.status,
       'label': instance.label,
       'count': instance.count,
+      'group': instance.group,
     };

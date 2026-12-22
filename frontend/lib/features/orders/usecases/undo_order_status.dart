@@ -1,8 +1,8 @@
 // dartz exports an `Order` of its own — hidden, as in the repository.
 import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/error/failure.dart';
-import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/status_undo_plan.dart';
+import 'package:dayaa/features/orders/models/status_undo_result.dart';
 import 'package:dayaa/features/orders/repositories/order_repository.dart';
 
 /// What «تراجع عن الحالة» would do to an order, read before the dialog opens.
@@ -25,7 +25,7 @@ class UndoOrderStatus {
 
   final OrderRepository _repository;
 
-  Future<Either<Failure, Order>> call(
+  Future<Either<Failure, StatusUndoResult>> call(
     int orderId, {
     required String fromStatus,
     required String reason,

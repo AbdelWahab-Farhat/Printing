@@ -18,7 +18,6 @@ use App\Domain\EmployeeWallet\EmployeeWalletService;
 use App\Domain\Identity\Enums\EmployeeServiceType;
 use App\Domain\Identity\Models\User;
 use App\Domain\Order\Actions\AttachApprovedTicketDesigns;
-use App\Domain\Order\Actions\FillDesignFeeFromTickets;
 use App\Domain\Order\Actions\MoveApprovedOrderToPreparing;
 use App\Domain\Order\Models\Order;
 use Illuminate\Support\Facades\DB;
@@ -57,7 +56,6 @@ final class ReviewDesignVersion
         private readonly PromoteApprovedDesign $promote,
         private readonly EmployeeWalletService $wallet,
         private readonly AttachApprovedTicketDesigns $attachToOrder,
-        private readonly FillDesignFeeFromTickets $fillDesignFee,
         private readonly MoveApprovedOrderToPreparing $moveToPreparing,
     ) {}
 
@@ -148,17 +146,9 @@ final class ReviewDesignVersion
                 if ($order !== null && ! $order->trashed()) {
                     ($this->attachToOrder)($order, $actor);
 
-                    // «أجرة التصميم» nobody set becomes «أجرة المصمم» of the order's approved
-                    // tickets (ORDER-DESIGN-FEE.md). Silent when a person already decided it.
-                    ($this->fillDesignFee)(
-                        $order,
-                        $this->designersPayOn($order),
-                        $actor === null ? null : (int) $actor->getKey(),
-                    );
-
-                    // And on to «بانتظار التجهيز» when the order was waiting in «قيد التصميم» —
-                    // after the fee, so the order moves with its money already settled. Only a
-                    // ticket opened while the order was in «قيد التصميم» moves it (2026-11-26).
+                    // And on to «بانتظار التجهيز» when the order was waiting in «قيد التصميم».
+                    // Only a ticket opened while the order was in «قيد التصميم» moves it
+                    // (2026-11-26).
                     if ($ticket->movesItsOrderOnApproval()) {
                         ($this->moveToPreparing)($order, $actor);
                     }
@@ -173,15 +163,6 @@ final class ReviewDesignVersion
 
             return $version->refresh();
         });
-    }
-
-    /** What the designers of the order's approved tickets are paid together. */
-    private function designersPayOn(Order $order): string
-    {
-        return (string) (DesignTicket::query()
-            ->where('order_id', $order->getKey())
-            ->where('status', DesignTicketStatus::Completed)
-            ->sum('designer_pay') ?? '0');
     }
 
     private function payOn(DesignTicket $ticket): string

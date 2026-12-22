@@ -46,7 +46,10 @@ void main() {
     // Arrange
     var opened = false;
     await tester.pumpWidget(
-      host(const InstantBoard(canCreate: true, statuses: statuses), onNewOrder: () => opened = true),
+      host(
+        const InstantBoard(canCreate: true, statuses: statuses),
+        onNewOrder: () => opened = true,
+      ),
     );
 
     // Act
@@ -77,7 +80,7 @@ void main() {
     await tester.tap(find.text('طلب فوري'));
     await tester.pump();
 
-    // Assert — every status the server sent, as «حالات الطلبات» cards
+    // Assert — every status the server sent, as «حالات الطلبات» cards, the grid at first
     expect(opened, isTrue);
     expect(find.text('جديدة'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
@@ -86,7 +89,7 @@ void main() {
     expect(find.text('إلغاء تام'), findsOneWidget);
     expect(find.text('تم التسوية'), findsOneWidget);
     expect(find.text('9'), findsOneWidget);
-    expect(find.byType(StatusCard), findsNWidgets(4));
+    expect(find.byType(StatusDetailCard), findsNWidgets(4));
     // The «استلام مكتب» card is gone with its heading, though the server still counts it.
     expect(find.text('طلبات الحجز'), findsNothing);
     expect(find.text('استلام مكتب'), findsNothing);
@@ -125,7 +128,7 @@ void main() {
     // Assert — the counters live in the «الطلبات الفورية» tab for this reader
     expect(find.text('طلب فوري'), findsOneWidget);
     expect(find.text('الطلبات الفورية'), findsNothing);
-    expect(find.byType(StatusCard), findsNothing);
+    expect(find.byType(StatusDetailCard), findsNothing);
   });
 
   testWidgets('late orders get their own card, which opens their list', (tester) async {
@@ -146,7 +149,7 @@ void main() {
     // Assert
     expect(opened, isTrue);
     // The late card joins the same grid as the four status cards.
-    expect(find.byType(StatusCard), findsNWidgets(5));
+    expect(find.byType(StatusDetailCard), findsNWidgets(5));
     // A reader who cannot sell sees the counters, and no button at all.
     expect(find.text('طلب فوري'), findsNothing);
   });
