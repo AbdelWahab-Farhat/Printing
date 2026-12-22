@@ -161,12 +161,17 @@ abstract class DesignTicket with _$DesignTicket {
 
     @JsonKey(name: 'cancellation_reason') String? cancellationReason,
 
-    /// «أجرة المصمم» — ما يدخل محفظة رافع النسخة عند الاعتماد، نصّاً عشرياً كأيّ مبلغ.
+    /// «أجرة المصمم» — what goes into the uploader's wallet on approval, as a decimal string like
+    /// any amount.
     ///
-    /// **`null` أمران**: لم يُكتب أجر، أو لا يُقال لهذا القارئ. ويفرّق بينهما [canSetPay] عند الرسم.
+    /// **`null` means one of two things**: no pay was set, or this reader is not told it. The
+    /// model cannot tell them apart, so the screen shows «لم يُحدَّد» only to whoever may set the
+    /// pay ([canSetPay]). Whoever may approve is always told the pay, so for them `null` is
+    /// "not set".
     @JsonKey(name: 'designer_pay') String? designerPay,
 
-    /// السعر المقترح الذي يظهر في الحقل. تختمه شاشة التذكرة وحدها، ولا يحدد شيئاً.
+    /// The suggested price written into the pay box. Only the ticket screen uses it, and it
+    /// fixes nothing by itself.
     @JsonKey(name: 'suggested_pay') String? suggestedPay,
 
     @JsonKey(name: 'versions_count') int? versionsCount,
@@ -201,7 +206,7 @@ abstract class DesignTicket with _$DesignTicket {
     @JsonKey(name: 'can_assign') @Default(false) bool canAssign,
     @JsonKey(name: 'can_manage') @Default(false) bool canManage,
 
-    /// كتابة «أجرة المصمم»: من ينشئ التذاكر والمصمم المسؤول، والتذكرة مفتوحة.
+    /// May write «أجرة المصمم»: the reader holds `design_tickets.set_pay` and the ticket is open.
     @JsonKey(name: 'can_set_pay') @Default(false) bool canSetPay,
 
     @JsonKey(name: 'created_at') DateTime? createdAt,

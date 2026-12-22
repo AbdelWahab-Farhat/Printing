@@ -149,6 +149,11 @@ class DesignTicketStatusChangedAtTest extends DesignTicketTestCase
         [$requester, $employee] = $this->employee();
         [$designerUser, $designer] = $this->designer();
         $ticket = $this->conversationBetween($requester, $designerUser);
+        [, $paySetter] = $this->actor(
+            PermissionName::ViewDesignTickets,
+            PermissionName::ViewAllDesignTickets,
+            PermissionName::SetDesignTicketPay,
+        );
         $before = $this->stampOf($ticket);
 
         // Act
@@ -156,7 +161,7 @@ class DesignTicketStatusChangedAtTest extends DesignTicketTestCase
         $this->say($ticket, $employee, ['body' => 'هل وصلك الشعار؟'])->assertCreated();
         $this->postJson("/api/v1/design-tickets/{$ticket->id}/messages/read", [], $designer)->assertOk();
         $this->putJson("/api/v1/design-tickets/{$ticket->id}", ['title' => 'عنوان جديد', 'description' => $ticket->description], $employee)->assertOk();
-        $this->patchJson("/api/v1/design-tickets/{$ticket->id}/pay", ['designer_pay' => '25'], $employee)->assertOk();
+        $this->patchJson("/api/v1/design-tickets/{$ticket->id}/pay", ['designer_pay' => '25'], $paySetter)->assertOk();
 
         // Assert — the row moved, the stamp did not.
         $ticket->refresh();

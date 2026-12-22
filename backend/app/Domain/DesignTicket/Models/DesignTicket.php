@@ -255,10 +255,12 @@ class DesignTicket extends Model implements Commentable, HasAuditTrail
     // ───────────────────────────────── أجرة المصمم ─────────────────────────────────
 
     /**
-     * مَن يُقال له كم أجر هذه التذكرة — SERVICE-PAY-DESIGN §٣.
+     * Who is told what this ticket pays — SERVICE-PAY-DESIGN §3.
      *
-     * مَن ينشئ التذاكر، والمصمم المسؤول، ومَن سيأخذها من الطابور. ومَن يعتمد أيضاً، لأن نافذة تأكيده
-     * تذكر المبلغ الذي يوافق عليه. وما سواهم يغيب عنه المفتاح كما يغيب الراتب.
+     * Whoever creates tickets, the designer responsible, and whoever may take it from the pool.
+     * Also whoever approves, because their confirmation names the amount they agree to, and
+     * whoever holds `design_tickets.set_pay`, who cannot set what they cannot see. Everybody else
+     * gets no key at all, as with a salary.
      */
     public function mayReadPay(?User $user): bool
     {
@@ -269,23 +271,20 @@ class DesignTicket extends Model implements Commentable, HasAuditTrail
         return $user->canAny([
             PermissionName::ManageDesignTickets->value,
             PermissionName::ReviewDesignTickets->value,
+            PermissionName::SetDesignTicketPay->value,
         ]) || ($user->can(PermissionName::AcceptDesignTickets->value) && $this->isWorkableBy($user));
     }
 
     /**
-     * مَن يكتبه: مَن ينشئ التذاكر، والمصمم المسؤول عنها. ومَن يأخذها من الطابور يكتبه عند القبول.
-     *
-     * **والمصمم يكتب ما سيدخل محفظته**، فالضمانُ أن مَن يعتمد يقرأ المبلغ قبل أن يوافق، وأنه لا يكون
-     * رافع النسخة (`DesignerCannotReviewOwnWork`).
+     * Who writes it: whoever holds `design_tickets.set_pay`, and nobody else — not the creator of
+     * tickets, and not the designer responsible. The pay is what goes into a designer's wallet,
+     * so the owner decides who sets it. A designer given the grant may set their own pay; the
+     * approver still reads the amount before agreeing, and is never the uploader
+     * (`DesignerCannotReviewOwnWork`). Whether the ticket is still open is the caller's check.
      */
     public function mayWritePay(?User $user): bool
     {
-        if ($user === null) {
-            return false;
-        }
-
-        return $user->can(PermissionName::ManageDesignTickets->value)
-            || $this->designerId() === (int) $user->getKey();
+        return $user?->can(PermissionName::SetDesignTicketPay->value) === true;
     }
 
     // ───────────────────────────────── the versions ─────────────────────────────────

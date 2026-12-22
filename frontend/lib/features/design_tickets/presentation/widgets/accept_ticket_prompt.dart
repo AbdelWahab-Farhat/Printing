@@ -10,14 +10,16 @@ import 'package:flutter/material.dart';
 class TicketAcceptance {
   const TicketAcceptance({this.pay});
 
-  /// «أجرة المصمم» الذي كتبه من يأخذها. `null` يترك ما على التذكرة.
+  /// «أجرة المصمم» written by whoever takes it, if they may set it. `null` leaves the ticket's.
   final String? pay;
 }
 
 /// السؤال قبل «قبول الطلب»، في القائمة وعلى التذكرة بالكلمات نفسها.
 ///
-/// **تذكرةٌ بلا أجر تسأل عنه**: من يأخذها من الطابور هو من يعرف أجرها، وسعره المقترح مكتوبٌ في الحقل.
-/// ولو قُبلت بلا سؤال لاكتملت بلا مال ولم ينتبه أحد. وتذكرةٌ عليها أجر يبقى سؤالها كما كان.
+/// **A ticket with no pay asks for one, but only of whoever may set it** (`canSetPay`, which the
+/// server grants with `design_tickets.set_pay`). Their suggested price is written in the box.
+/// Everybody else, and any ticket that already has a pay, gets the plain question: the approver
+/// is warned later if the pay was never set.
 Future<TicketAcceptance?> confirmTicketAcceptance(
   BuildContext context,
   DesignTicket ticket,
@@ -26,7 +28,7 @@ Future<TicketAcceptance?> confirmTicketAcceptance(
   const confirmLabel = 'قبول الطلب';
   final description = 'ستصبح أنت المصمم المسؤول عن «${ticket.title}»، ولن يستطيع مصمم آخر أخذها.';
 
-  if (ticket.designerPay != null) {
+  if (ticket.designerPay != null || !ticket.canSetPay) {
     final confirmed = await showCustomDialog(
       context: context,
       title: title,

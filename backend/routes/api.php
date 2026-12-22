@@ -1543,7 +1543,8 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('design-tickets/{ticket}/designer', [DesignTicketController::class, 'assign'])
             ->middleware('can:design_tickets.assign')->name('design-tickets.designer');
 
-        // «أجر التصميم». مَن يكتبه سؤالٌ عن هذه التذكرة بعينها، فجوابه في `SetDesignTicketPay`.
+        // «أجرة المصمم». Gated on `view` here because the ticket must be visible; who may write
+        // the pay (`design_tickets.set_pay`) is answered by `DesignTicket::mayWritePay()`.
         Route::patch('design-tickets/{ticket}/pay', [DesignTicketController::class, 'setPay'])
             ->middleware('can:design_tickets.view')->name('design-tickets.pay');
 

@@ -93,6 +93,23 @@ class OrderDesignFeeFromTicketTest extends DesignTicketTestCase
         )->assertOk();
     }
 
+    /**
+     * The employee who raises tickets and approves them, and also holds
+     * `design_tickets.set_pay`: these tests raise tickets carrying a pay.
+     *
+     * @return array{0: User, 1: array<string, string>}
+     */
+    private function paySetter(): array
+    {
+        return $this->actor(
+            PermissionName::ViewDesignTickets,
+            PermissionName::ManageDesignTickets,
+            PermissionName::AssignDesignTickets,
+            PermissionName::ReviewDesignTickets,
+            PermissionName::SetDesignTicketPay,
+        );
+    }
+
     private function holderOfTheFee(): User
     {
         $role = Role::findOrCreate('fee-reader-'.uniqid(), 'web');
@@ -111,7 +128,7 @@ class OrderDesignFeeFromTicketTest extends DesignTicketTestCase
     {
         // Arrange
         Event::fake([OrderDesignFeeFilled::class]);
-        [, $employee] = $this->employee();
+        [, $employee] = $this->paySetter();
         [, $designer] = $this->designer();
         $order = $this->orderFor($this->customer());
         [$ticket, $versionId] = $this->drawn($order, '30', $employee, $designer);
@@ -134,7 +151,7 @@ class OrderDesignFeeFromTicketTest extends DesignTicketTestCase
     public function test_the_holder_reads_the_copied_fee_as_automatic(): void
     {
         // Arrange
-        [, $employee] = $this->employee();
+        [, $employee] = $this->paySetter();
         [, $designer] = $this->designer();
         $order = $this->orderFor($this->customer());
         [$ticket, $versionId] = $this->drawn($order, '30', $employee, $designer);
@@ -154,7 +171,7 @@ class OrderDesignFeeFromTicketTest extends DesignTicketTestCase
     {
         // Arrange
         Event::fake([OrderDesignFeeFilled::class]);
-        [, $employee] = $this->employee();
+        [, $employee] = $this->paySetter();
         [, $designer] = $this->designer();
         $order = $this->orderFor($this->customer(), [
             'design_source' => DesignSource::InHouse,
@@ -174,7 +191,7 @@ class OrderDesignFeeFromTicketTest extends DesignTicketTestCase
     public function test_a_fee_somebody_cleared_on_purpose_stays_cleared(): void
     {
         // Arrange — «بلا أجرة» is a decision too.
-        [, $employee] = $this->employee();
+        [, $employee] = $this->paySetter();
         [, $designer] = $this->designer();
         $order = $this->orderFor($this->customer(), ['design_fee_set_at' => now()]);
         [$ticket, $versionId] = $this->drawn($order, '30', $employee, $designer);
@@ -189,7 +206,7 @@ class OrderDesignFeeFromTicketTest extends DesignTicketTestCase
     public function test_two_approved_tickets_add_up(): void
     {
         // Arrange
-        [, $employee] = $this->employee();
+        [, $employee] = $this->paySetter();
         [, $designer] = $this->designer();
         $order = $this->orderFor($this->customer());
         [$first, $firstVersion] = $this->drawn($order, '30', $employee, $designer);
@@ -207,7 +224,7 @@ class OrderDesignFeeFromTicketTest extends DesignTicketTestCase
     {
         // Arrange
         Event::fake([OrderDesignFeeFilled::class]);
-        [, $employee] = $this->employee();
+        [, $employee] = $this->paySetter();
         [, $designer] = $this->designer();
         $order = $this->orderFor($this->customer());
         [$ticket, $versionId] = $this->drawn($order, null, $employee, $designer);
@@ -226,7 +243,7 @@ class OrderDesignFeeFromTicketTest extends DesignTicketTestCase
     {
         // Arrange — the total the investors' share was worked out from is not reopened.
         Event::fake([OrderDesignFeeFilled::class]);
-        [, $employee] = $this->employee();
+        [, $employee] = $this->paySetter();
         [, $designer] = $this->designer();
         $order = $this->orderFor($this->customer());
         [$ticket, $versionId] = $this->drawn($order, '30', $employee, $designer);
@@ -244,7 +261,7 @@ class OrderDesignFeeFromTicketTest extends DesignTicketTestCase
     {
         // Arrange
         Event::fake([OrderDesignFeeFilled::class]);
-        [, $employee] = $this->employee();
+        [, $employee] = $this->paySetter();
         [, $designer] = $this->designer();
         $order = $this->orderFor($this->customer(), [
             'is_compensation' => true,

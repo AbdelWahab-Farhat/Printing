@@ -22,7 +22,11 @@ final class AuditRestrictedAttributes
      */
     private const READERS = [
         'design_ticket' => [
-            'designer_pay' => [PermissionName::ManageDesignTickets, PermissionName::ReviewDesignTickets],
+            'designer_pay' => [
+                PermissionName::ManageDesignTickets,
+                PermissionName::ReviewDesignTickets,
+                PermissionName::SetDesignTicketPay,
+            ],
         ],
         // «أجرة التصميم» (ORDER-DESIGN-FEE.md): whoever cannot read it on the order cannot read
         // it in the order's history either.

@@ -41,6 +41,7 @@ class DesignTicketPayTest extends DesignTicketTestCase
             PermissionName::ManageDesignTickets,
             PermissionName::AssignDesignTickets,
             PermissionName::ReviewDesignTickets,
+            PermissionName::SetDesignTicketPay,
         );
     }
 
@@ -131,7 +132,7 @@ class DesignTicketPayTest extends DesignTicketTestCase
         $response->assertStatus(422);
     }
 
-    public function test_whoever_raises_tickets_can_change_the_pay(): void
+    public function test_a_pay_setter_who_raises_tickets_can_change_the_pay(): void
     {
         // Arrange
         [$designer] = $this->designer();
@@ -145,7 +146,24 @@ class DesignTicketPayTest extends DesignTicketTestCase
         $response->assertOk()->assertJsonPath('data.designer_pay', '70.00');
     }
 
-    public function test_the_designer_responsible_can_change_the_pay(): void
+    public function test_a_creator_without_the_grant_raises_the_ticket_without_a_pay(): void
+    {
+        // Arrange
+        [, $headers] = $this->actor(PermissionName::ViewDesignTickets, PermissionName::ManageDesignTickets);
+
+        // Act
+        $response = $this->postJson(
+            '/api/v1/design-tickets',
+            $this->payload($this->customer(), ['designer_pay' => '50']),
+            $headers,
+        );
+
+        // Assert
+        $response->assertCreated();
+        $this->assertNull(DesignTicket::query()->sole()->designer_pay);
+    }
+
+    public function test_the_designer_responsible_cannot_change_the_pay(): void
     {
         // Arrange
         [$designer, $headers] = $this->designer();
@@ -155,14 +173,57 @@ class DesignTicketPayTest extends DesignTicketTestCase
         $response = $this->setPay($ticket, '70', $headers);
 
         // Assert
-        $response->assertOk()->assertJsonPath('data.designer_pay', '70.00');
+        $response->assertForbidden();
+        $this->assertSame('50.00', (string) $ticket->refresh()->designer_pay);
+    }
+
+    public function test_a_designer_who_manages_tickets_still_cannot_change_their_pay(): void
+    {
+        // Arrange
+        [$designer, $headers] = $this->actor(
+            PermissionName::ViewDesignTickets,
+            PermissionName::AcceptDesignTickets,
+            PermissionName::SubmitDesignTickets,
+            PermissionName::ManageDesignTickets,
+        );
+        $ticket = $this->ticketFor($designer);
+
+        // Act
+        $response = $this->setPay($ticket, '70', $headers);
+
+        // Assert
+        $response->assertForbidden();
+        $this->assertSame('50.00', (string) $ticket->refresh()->designer_pay);
+    }
+
+    public function test_the_grant_alone_reads_and_writes_the_pay(): void
+    {
+        // Arrange
+        [$designer] = $this->designer();
+        $ticket = $this->ticketFor($designer);
+        [, $headers] = $this->actor(
+            PermissionName::ViewDesignTickets,
+            PermissionName::ViewAllDesignTickets,
+            PermissionName::SetDesignTicketPay,
+        );
+
+        // Act
+        $read = $this->getJson("/api/v1/design-tickets/{$ticket->id}", $headers);
+        $write = $this->setPay($ticket, '70', $headers);
+
+        // Assert
+        $read->assertOk()
+            ->assertJsonPath('data.designer_pay', '50.00')
+            ->assertJsonPath('data.can_set_pay', true);
+        $write->assertOk()->assertJsonPath('data.designer_pay', '70.00');
     }
 
     public function test_the_pay_can_be_cleared(): void
     {
         // Arrange
-        [$designer, $headers] = $this->designer();
+        [$designer] = $this->designer();
         $ticket = $this->ticketFor($designer);
+        [, $headers] = $this->manager();
 
         // Act
         $response = $this->setPay($ticket, null, $headers);
@@ -190,7 +251,7 @@ class DesignTicketPayTest extends DesignTicketTestCase
         $this->assertSame('50.00', (string) $ticket->refresh()->designer_pay);
     }
 
-    public function test_a_pool_ticket_is_not_written_before_it_is_taken(): void
+    public function test_a_designer_without_the_grant_cannot_write_a_pool_ticket(): void
     {
         // Arrange
         $ticket = DesignTicket::factory()->create();
@@ -219,11 +280,54 @@ class DesignTicketPayTest extends DesignTicketTestCase
         $this->assertNull($ticket->refresh()->designer_pay);
     }
 
-    public function test_whoever_takes_a_pool_ticket_can_state_the_pay(): void
+    public function test_accepting_with_a_pay_but_no_grant_ignores_it(): void
     {
         // Arrange
         $ticket = DesignTicket::factory()->create();
         [, $headers] = $this->designer();
+
+        // Act
+        $response = $this->postJson(
+            "/api/v1/design-tickets/{$ticket->id}/acceptance",
+            ['designer_pay' => '65'],
+            $headers,
+        );
+
+        // Assert
+        $response->assertOk();
+        $ticket->refresh();
+        $this->assertSame(DesignTicketStatus::InProgress, $ticket->status);
+        $this->assertNull($ticket->designer_pay);
+    }
+
+    public function test_accepting_never_overwrites_a_pay_without_the_grant(): void
+    {
+        // Arrange
+        [$designer, $headers] = $this->designer();
+        $ticket = $this->ticketFor($designer);
+
+        // Act
+        $response = $this->postJson(
+            "/api/v1/design-tickets/{$ticket->id}/acceptance",
+            ['designer_pay' => '500'],
+            $headers,
+        );
+
+        // Assert
+        $response->assertOk();
+        $this->assertSame('50.00', (string) $ticket->refresh()->designer_pay);
+    }
+
+    public function test_a_designer_holding_the_grant_states_the_pay_on_accepting(): void
+    {
+        // Arrange
+        $ticket = DesignTicket::factory()->create();
+        [, $headers] = $this->actor(
+            PermissionName::ViewDesignTickets,
+            PermissionName::AcceptDesignTickets,
+            PermissionName::SubmitDesignTickets,
+            PermissionName::SetDesignTicketPay,
+        );
 
         // Act
         $response = $this->postJson(
@@ -307,8 +411,8 @@ class DesignTicketPayTest extends DesignTicketTestCase
         $asReviewer = $this->getJson("/api/v1/design-tickets/{$ticket->id}", $reviewer);
 
         // Assert
-        $asDesigner->assertOk()->assertJsonPath('data.designer_pay', '50.00')->assertJsonPath('data.can_set_pay', true);
-        $asManager->assertOk()->assertJsonPath('data.designer_pay', '50.00')->assertJsonPath('data.can_set_pay', true);
+        $asDesigner->assertOk()->assertJsonPath('data.designer_pay', '50.00')->assertJsonPath('data.can_set_pay', false);
+        $asManager->assertOk()->assertJsonPath('data.designer_pay', '50.00')->assertJsonPath('data.can_set_pay', false);
         $asReviewer->assertOk()->assertJsonPath('data.designer_pay', '50.00')->assertJsonPath('data.can_set_pay', false);
     }
 
@@ -566,8 +670,8 @@ class DesignTicketPayTest extends DesignTicketTestCase
         // Arrange
         [$designer, $designerHeaders] = $this->designer();
         $ticket = $this->ticketAwaitingReview($this->ticketFor($designer), $designerHeaders);
-        $this->setPay($ticket, '500', $designerHeaders)->assertOk();
         [, $reviewerHeaders] = $this->manager();
+        $this->setPay($ticket, '500', $reviewerHeaders)->assertOk();
 
         // Act
         $response = $this->approve($ticket, $reviewerHeaders, ['confirmed_pay' => '50']);
@@ -584,8 +688,8 @@ class DesignTicketPayTest extends DesignTicketTestCase
         // Arrange
         [$designer, $designerHeaders] = $this->designer();
         $ticket = $this->ticketAwaitingReview($this->ticketFor($designer, null), $designerHeaders);
-        $this->setPay($ticket, '500', $designerHeaders)->assertOk();
         [, $reviewerHeaders] = $this->manager();
+        $this->setPay($ticket, '500', $reviewerHeaders)->assertOk();
 
         // Act
         $response = $this->approve($ticket, $reviewerHeaders, ['confirmed_pay' => '0']);

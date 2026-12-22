@@ -109,7 +109,8 @@ abstract interface class DesignTicketRepository {
   /// than by a check. A designer who loses the race gets a 422 **naming whoever holds it**, which
   /// is the message to show as sent: it is the answer to «من أخذها؟».
   ///
-  /// [designerPay] «أجرة المصمم» حين لا أجر على التذكرة، ومن يأخذها هو من يكتبه.
+  /// [designerPay] is «أجرة المصمم» for a ticket with no pay. The server writes it only when the
+  /// one accepting holds `design_tickets.set_pay`, and ignores it otherwise.
   Future<Either<Failure, DesignTicket>> accept(int ticketId, {String? designerPay});
 
   /// يكتب «أجرة المصمم» أو يمحوه بـ`null`. يُرسل المفتاح دائماً: الفراغ قرارٌ لا سهو.

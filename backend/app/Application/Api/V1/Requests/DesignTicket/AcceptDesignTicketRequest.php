@@ -7,7 +7,9 @@ namespace App\Application\Api\V1\Requests\DesignTicket;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * القبول، ومعه «أجرة المصمم» حين لا أجر على التذكرة: مَن يأخذها من الطابور هو من يعرفه.
+ * Accepting a ticket, optionally with «أجرة المصمم». The pay is written only when the one
+ * accepting holds `design_tickets.set_pay`; otherwise it is ignored rather than refused, because
+ * old apps send it. See `AcceptDesignTicket`.
  */
 class AcceptDesignTicketRequest extends FormRequest
 {

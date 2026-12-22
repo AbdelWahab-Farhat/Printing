@@ -135,9 +135,17 @@ a change after approval is asking for new work, which is a new ticket.
 | `design_tickets.accept` | قبول طلب التصميم | ✅ |
 | `design_tickets.submit` | رفع تصميم داخل التذكرة | ✅ |
 | `design_tickets.review` | الموافقة على التصميم أو طلب تعديل | — |
+| `design_tickets.set_pay` | تحديد أجرة المصمم | — |
 
 The «مصمم» role deliberately does **not** hold `review`, and holds no grant on `customers` — which
 is why `customer_name` is a snapshot.
+
+**`set_pay` (added 2026-12-21) is granted to no role by its migration.** Only its holders write
+`designer_pay`: on create, on accept and through `PATCH /design-tickets/{ticket}/pay`, and only
+while the ticket is open. A create or accept that sends a pay without the grant still succeeds and
+the pay is ignored, because old apps send it. `PATCH /pay` without the grant is a 403. Holders also
+read the pay and the suggested price. See
+[SERVICE-PAY-DESIGN §3](../employees/SERVICE-PAY-DESIGN.md).
 
 ### Visibility is a scope, not a grant
 

@@ -550,7 +550,7 @@ abstract final class DesignTicketEndpoints {
   /// caller gets a 422 naming whoever holds it.
   static String acceptance(int ticketId) => '/design-tickets/$ticketId/acceptance';
 
-  /// «أجرة المصمم» — يكتبه من ينشئ التذاكر والمصمم المسؤول، والتذكرة مفتوحة.
+  /// «أجرة المصمم» — written only by holders of `design_tickets.set_pay`, while the ticket is open.
   static String pay(int ticketId) => '/design-tickets/$ticketId/pay';
 
   /// Calling the request off, with the reason the server requires.

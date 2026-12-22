@@ -47,7 +47,11 @@ use App\Domain\Identity\Models\User;
 final class AcceptDesignTicket
 {
     /**
-     * @param  string|null  $pay  «أجرة المصمم» يكتبه مَن يأخذها، حين لا أجر عليها. `null` يتركه كما هو.
+     * @param  string|null  $pay  «أجرة المصمم», written only when the one accepting holds
+     *                            `design_tickets.set_pay` ({@see DesignTicket::mayWritePay()}).
+     *                            Without the grant it is ignored rather than refused: old apps send
+     *                            it, and a designer must never be blocked from taking a ticket.
+     *                            `null` leaves the pay as it is.
      *
      * @throws DesignTicketIsClosed
      * @throws DesignTicketAlreadyAccepted
@@ -103,9 +107,10 @@ final class AcceptDesignTicket
         // whole step exists to record. Touching the model puts the acceptance in the trail with
         // its causer — the `->each()` rule from RULES §10, applied to a single row.
         $ticket->refresh();
+        $writesPay = $pay !== null && $ticket->mayWritePay($designer);
         $ticket->forceFill([
             'accepted_at' => $now,
-            ...$pay === null ? [] : ['designer_pay' => $pay],
+            ...$writesPay ? ['designer_pay' => $pay] : [],
         ])->save();
 
         DesignTicketProgressed::dispatch(

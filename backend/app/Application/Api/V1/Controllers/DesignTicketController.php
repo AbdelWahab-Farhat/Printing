@@ -146,6 +146,12 @@ class DesignTicketController extends Controller
             unset($data['assigned_designer_id']);
         }
 
+        // The same reasoning for the pay: whoever lacks `design_tickets.set_pay` still raises
+        // the ticket, just without one. Old apps send it from every form.
+        if ($request->user()?->can(PermissionName::SetDesignTicketPay->value) !== true) {
+            unset($data['designer_pay']);
+        }
+
         $ticket = $this->tickets->create(
             DesignTicketData::fromArray($data, $request->attachedFiles()),
             $request->user(),
@@ -267,7 +273,8 @@ class DesignTicketController extends Controller
     /**
      * Set the designer's pay on a ticket
      *
-     * يكتبه مَن ينشئ التذاكر والمصمم المسؤول، والتذكرة مفتوحة. `null` يمحوه، فتكتمل بلا مال.
+     * Only whoever holds `design_tickets.set_pay` writes it, and only while the ticket is open;
+     * anybody else gets a 403. `null` clears it, so the ticket completes with no money.
      */
     public function setPay(SetDesignTicketPayRequest $request, DesignTicket $ticket): JsonResponse
     {

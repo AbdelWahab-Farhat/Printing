@@ -3,10 +3,13 @@ import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/files/attachment_picker.dart';
 import 'package:dayaa/core/files/picked_file.dart';
+import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/core/permissions/app_permission.dart';
 import 'package:dayaa/core/print_colors/print_color.dart';
 import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
+import 'package:dayaa/features/access/presentation/viewmodel/users_cubit.dart';
+import 'package:dayaa/features/access/usecases/get_users.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/customers/models/customer.dart';
 import 'package:dayaa/features/design_tickets/models/design_ticket.dart';
@@ -54,6 +57,34 @@ class _RecordingRepository implements DesignTicketRepository {
   Object noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// One designer, with a suggested price, for the «المصمم» sheet.
+class _OneDesigner implements GetUsers {
+  @override
+  Future<Either<Failure, Paginated<AuthUser>>> call({
+    String? search,
+    String? permission,
+    int page = 1,
+    int perPage = 20,
+  }) async => const Right(
+    Paginated<AuthUser>(
+      items: [
+        AuthUser(
+          id: 7,
+          name: 'أحمد المصمم',
+          phone: '0911000007',
+          services: [
+            EmployeeServicePrice(service: 'design', label: 'التصميم', suggestedPrice: '75.00'),
+          ],
+        ),
+      ],
+      meta: PageMeta(currentPage: 1, perPage: 20, lastPage: 1, total: 1),
+    ),
+  );
+
+  @override
+  Object noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// يسلّم ما يُطلب منه دون منتقي النظام، الذي لا وجود له تحت `flutter_test`.
 class _FakePicker implements AttachmentPicker {
   List<PickedFile> answer = const [];
@@ -94,6 +125,7 @@ void main() {
     sl.registerSingleton<Session>(session);
     sl.registerSingleton<AttachmentPicker>(picker);
     sl.registerLazySingleton<CreateDesignTicket>(() => CreateDesignTicket(repository));
+    sl.registerFactory<UsersCubit>(() => UsersCubit(getUsers: _OneDesigner()));
   });
 
   tearDown(() => sl.reset());
@@ -230,9 +262,36 @@ void main() {
 
   Finder payField() => find.widgetWithText(TextFormField, 'أجرة المصمم');
 
+  testWidgets('without the grant the form has no pay field, and sends none', (tester) async {
+    // Arrange — picking a designer writes their suggested price into the pay box, so this is
+    // the path that would leak a pay if the field were only hidden.
+    signInWith([AppPermission.manageDesignTickets, AppPermission.assignDesignTickets]);
+    await tester.pumpWidget(host());
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, 'تصميم شعار');
+    await tester.enterText(find.byType(TextFormField).at(1), 'شعار في المنتصف');
+    await tester.tap(find.text('بلا مصمم — تظهر لكل المصممين'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('أحمد المصمم'));
+    await tester.pumpAndSettle();
+
+    // Act
+    await scrollToSend(tester);
+    await tester.tap(find.text('إرسال الطلب'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(payField(), findsNothing);
+    expect(repository.wasCalled, isTrue);
+    expect(repository.sentDesignerId, 7);
+    expect(repository.sentPay, isNull);
+  });
+
   testWidgets('the pay written on the form travels with the request', (tester) async {
     // Arrange
-    signInWith([AppPermission.manageDesignTickets]);
+    signInWith([AppPermission.manageDesignTickets, AppPermission.setDesignTicketPay]);
     await tester.pumpWidget(host());
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, 'تصميم شعار');

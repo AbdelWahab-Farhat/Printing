@@ -381,7 +381,7 @@ enum PermissionName: string
     case ReverseShortageSupplies = 'shortages.supplies.reverse';
 
     // تذاكر التصميم. The employee asks, a designer takes it, versions go back and forth, and an
-    // approval puts the winning file on the customer's account. Seven grants, and the splits are
+    // approval puts the winning file on the customer's account. Eight grants, and the splits are
     // the ones `shortages.*` and `orders.payments.*` already argue for: separate where the job
     // differs or the level of trust does, not wherever separation is possible.
     //
@@ -411,6 +411,10 @@ enum PermissionName: string
     case AcceptDesignTickets = 'design_tickets.accept';
     case SubmitDesignTickets = 'design_tickets.submit';
     case ReviewDesignTickets = 'design_tickets.review';
+    // «أجرة المصمم» — who enters or changes the designer's pay on a ticket. Granted to no role by
+    // default: the owner decides who sets what goes into a designer's wallet. A designer holding
+    // it may set their own pay; otherwise the designer only reads it. SERVICE-PAY-DESIGN §3.
+    case SetDesignTicketPay = 'design_tickets.set_pay';
 
     // الحسابات والكاش — TREASURY-DESIGN §١٠. Split where the trust differs: seeing the money,
     // moving it by hand, correcting a count, undoing an operation, and shaping the accounts
@@ -633,6 +637,7 @@ enum PermissionName: string
             self::AcceptDesignTickets => 'قبول طلب التصميم',
             self::SubmitDesignTickets => 'رفع تصميم داخل التذكرة',
             self::ReviewDesignTickets => 'الموافقة على التصميم أو طلب تعديل',
+            self::SetDesignTicketPay => 'تحديد أجرة المصمم',
             self::ViewCompanySettings => 'عرض إعدادات الشركة',
             self::ViewTreasury => 'عرض الحسابات والكاش',
             self::RecordTreasuryOperations => 'إيداع وسحب ومصروف وتحويل',
@@ -749,7 +754,7 @@ enum PermissionName: string
             self::RecordShortageSupplies, self::ReverseShortageSupplies => 'النواقص',
             self::ViewDesignTickets, self::ViewAllDesignTickets, self::ManageDesignTickets,
             self::AssignDesignTickets, self::AcceptDesignTickets, self::SubmitDesignTickets,
-            self::ReviewDesignTickets => 'تذاكر التصميم',
+            self::ReviewDesignTickets, self::SetDesignTicketPay => 'تذاكر التصميم',
             self::ViewTreasury,
             self::RecordTreasuryOperations,
             self::AdjustTreasuryBalances,

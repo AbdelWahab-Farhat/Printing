@@ -156,6 +156,10 @@ class _DesignTicketFormPageState extends State<DesignTicketFormPage> {
 
     setState(() => _isSaving = true);
 
+    // Without the grant no pay is sent, whatever `_pickDesigner()` wrote into the box: the
+    // field is not on screen, and the server would ignore it anyway.
+    final maySetPay = sl<Session>().can(AppPermission.setDesignTicketPay);
+
     final result = await sl<CreateDesignTicket>()(
       customerId: widget.customer.id,
       orderId: widget.forOrder?.orderId,
@@ -165,6 +169,7 @@ class _DesignTicketFormPageState extends State<DesignTicketFormPage> {
       files: List<PickedFile>.of(_files),
       printColors: _colors,
       designerPay: switch (Validators.toWesternDigits(_pay.text.trim())) {
+        _ when !maySetPay => null,
         '' => null,
         final pay => pay,
       },
@@ -188,6 +193,7 @@ class _DesignTicketFormPageState extends State<DesignTicketFormPage> {
     final session = sl<Session>();
     final mayManage = session.can(AppPermission.manageDesignTickets);
     final mayRoute = session.can(AppPermission.assignDesignTickets);
+    final maySetPay = session.can(AppPermission.setDesignTicketPay);
 
     return Scaffold(
       appBar: AppBar(title: const Text('طلب تصميم')),
@@ -241,8 +247,10 @@ class _DesignTicketFormPageState extends State<DesignTicketFormPage> {
                 onTap: _pickDesigner,
               ),
             ],
-            SizedBox(height: 14.h),
-            OptionalAmountField(controller: _pay, label: 'أجرة المصمم'),
+            if (maySetPay) ...[
+              SizedBox(height: 14.h),
+              OptionalAmountField(controller: _pay, label: 'أجرة المصمم'),
+            ],
             SizedBox(height: 18.h),
             PrintColorsField(
               colors: _colors,

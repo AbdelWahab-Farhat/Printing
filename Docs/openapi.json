@@ -8040,7 +8040,7 @@
         "/v1/design-tickets/{ticket}/pay": {
             "patch": {
                 "operationId": "design-tickets.pay",
-                "description": "\u064a\u0643\u062a\u0628\u0647 \u0645\u064e\u0646 \u064a\u0646\u0634\u0626 \u0627\u0644\u062a\u0630\u0627\u0643\u0631 \u0648\u0627\u0644\u0645\u0635\u0645\u0645 \u0627\u0644\u0645\u0633\u0624\u0648\u0644\u060c \u0648\u0627\u0644\u062a\u0630\u0643\u0631\u0629 \u0645\u0641\u062a\u0648\u062d\u0629. `null` \u064a\u0645\u062d\u0648\u0647\u060c \u0641\u062a\u0643\u062a\u0645\u0644 \u0628\u0644\u0627 \u0645\u0627\u0644.",
+                "description": "Only whoever holds `design_tickets.set_pay` writes it, and only while the ticket is open;\nanybody else gets a 403. `null` clears it, so the ticket completes with no money.",
                 "summary": "Set the designer's pay on a ticket",
                 "tags": [
                     "DesignTicket"
@@ -38976,7 +38976,7 @@
         "/v1/purchase-orders/{purchaseOrder}/returnables": {
             "get": {
                 "operationId": "purchase-orders.returnables",
-                "description": "Per warehouse, each line's quantity still on the order's own cost layers, its item price,\nits share of the costs on the vendor's bill, whether an older investor deal funded it (`is_funded`: it cannot be returned) and\nwhether the fund bought it (`is_fund_line`: the refund goes to the fund); plus the most money\nthe returns together may take back. Empty until the order is completed.",
+                "description": "Per warehouse, each line's quantity still on the order's own cost layers, its item price,\nits share of the costs on the vendor's bill, and whether it was funded; plus the most money\nthe returns together may take back. Empty until the order is completed.",
                 "summary": "What an order can return",
                 "tags": [
                     "PurchaseOrderReturn"
@@ -39082,7 +39082,7 @@
         "/v1/purchase-orders/{purchaseOrder}/returns": {
             "post": {
                 "operationId": "purchase-orders.returns.store",
-                "description": "Takes the chosen units off the shelf from the order's own cost layers and settles the money:\nthe vendor's debt goes down by the refund. Refused for an order not yet received, one from\nbefore the treasury, a line an older investor deal funded, or more than is left on the order's layers in that\nwarehouse. A repeated `client_token` returns the first return.",
+                "description": "Takes the chosen units off the shelf from the order's own cost layers and settles the money:\nthe vendor's debt goes down by the refund. With `cash_refund` the vendor's cash also comes\ninto the named drawer in the same step (needs `vendors.payments.record`), up to what the\nreturn leaves the vendor owing back; a refused refund saves no return. Refused for an order\nnot yet received, one from before the treasury, a line an older investor deal funded, or more\nthan is left on the order's layers in that warehouse. The refund on lines the fund bought goes\nback to the fund, and `loss_borne_by` says who takes their loss. A repeated\n`client_token` returns the first return.",
                 "summary": "Return goods to the vendor",
                 "tags": [
                     "PurchaseOrderReturn"
@@ -57702,15 +57702,14 @@
                         "maximum": 1000000000
                     },
                     "loss_borne_by": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "Who takes the loss on the lines the fund bought. Absent: the fund.",
-                        "enum": [
-                            "fund",
-                            "company",
-                            null
+                        "anyOf": [
+                            {
+                                "description": "Who takes the loss on the fund's goods. Absent: the fund.",
+                                "$ref": "#/components/schemas/ReturnLossBearer"
+                            },
+                            {
+                                "type": "null"
+                            }
                         ]
                     },
                     "reason": {
@@ -68414,18 +68413,12 @@
                             "string",
                             "null"
                         ],
-                        "description": "Dinars: the part of `lost_value` on the lines the fund bought; null when the return held none."
+                        "description": "The part of it on the fund's goods, and who took it; null when the return held none."
                     },
                     "loss_borne_by": {
                         "type": [
                             "string",
                             "null"
-                        ],
-                        "description": "Who took the loss on the lines the fund bought; null when the return held none.",
-                        "enum": [
-                            "fund",
-                            "company",
-                            null
                         ]
                     },
                     "loss_borne_by_label": {
@@ -69577,6 +69570,15 @@
                     "items"
                 ],
                 "title": "RequestOrderRequest"
+            },
+            "ReturnLossBearer": {
+                "type": "string",
+                "description": "Who takes the loss when the vendor gives back less than the fund's goods cost. Asked about the fund's lines only: a loss on the company's own goods is always the company's.\n",
+                "enum": [
+                    "fund",
+                    "company"
+                ],
+                "title": "ReturnLossBearer"
             },
             "ReturnRefundMode": {
                 "type": "string",
@@ -74175,6 +74177,7 @@
                                 "design_tickets.accept",
                                 "design_tickets.submit",
                                 "design_tickets.review",
+                                "design_tickets.set_pay",
                                 "treasury.view",
                                 "treasury.record",
                                 "treasury.adjust",
@@ -77760,6 +77763,7 @@
                                 "design_tickets.accept",
                                 "design_tickets.submit",
                                 "design_tickets.review",
+                                "design_tickets.set_pay",
                                 "treasury.view",
                                 "treasury.record",
                                 "treasury.adjust",
@@ -78286,7 +78290,7 @@
                     },
                     "services": {
                         "type": "array",
-                        "description": "\u00ab\u062e\u062f\u0645\u0627\u062a \u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646\u00bb \u2014 \u0644\u0645\u0646 \u064a\u0642\u0631\u0623 \u0627\u0644\u0631\u0648\u0627\u062a\u0628\u060c \u0648\u0644\u0645\u0646 \u064a\u0643\u062a\u0628 \u0623\u062c\u0631 \u0627\u0644\u062a\u0630\u0643\u0631\u0629 \u0641\u064a\u0638\u0647\u0631 \u0644\u0647 \u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0645\u0642\u062a\u0631\u062d\u060c \u0648\u0644\u0635\u0627\u062d\u0628\u0647\u0627\n\u064a\u0631\u0627\u0647 \u0639\u0646\u062f \u0627\u0644\u0642\u0628\u0648\u0644. \u0648\u0642\u0627\u0626\u0645\u0629\u064c \u0644\u0627 \u062e\u0631\u064a\u0637\u0629\u060c \u062d\u062a\u0649 \u064a\u0628\u0642\u0649 \u0627\u0644\u0641\u0631\u0627\u063a `[]` \u0648\u064a\u0642\u0631\u0624\u0647 \u0627\u0644\u062a\u0637\u0628\u064a\u0642 \u0642\u0627\u0626\u0645\u0629.",
+                        "description": "\u00ab\u062e\u062f\u0645\u0627\u062a \u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646\u00bb \u2014 for whoever reads salaries, for whoever raises tickets or sets their\npay (the suggested price fills the form), and for the employee themselves. A list, not\na map, so that empty stays `[]` and the app reads it as a list.",
                         "items": {}
                     },
                     "roles": {
