@@ -6,7 +6,7 @@ namespace App\Domain\DesignTicket\Exceptions;
 
 use App\Support\Exceptions\DomainException;
 
-/** أجرٌ يكتبه مَن لا يملكه. انظر `DesignTicket::mayWritePay()`. */
+/** A pay written by someone without `design_tickets.set_pay`. See `DesignTicket::mayWritePay()`. */
 final class DesignTicketPayIsNotYours extends DomainException
 {
     public static function make(): self

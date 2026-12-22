@@ -550,7 +550,7 @@ abstract final class DesignTicketEndpoints {
   /// caller gets a 422 naming whoever holds it.
   static String acceptance(int ticketId) => '/design-tickets/$ticketId/acceptance';
 
-  /// «أجرة المصمم» — يكتبه من ينشئ التذاكر والمصمم المسؤول، والتذكرة مفتوحة.
+  /// «أجرة المصمم» — written only by holders of `design_tickets.set_pay`, while the ticket is open.
   static String pay(int ticketId) => '/design-tickets/$ticketId/pay';
 
   /// Calling the request off, with the reason the server requires.
@@ -629,6 +629,17 @@ abstract final class PurchaseOrderEndpoints {
   /// Taking such a refund back. The same grant.
   static String costRefundReversal(int purchaseOrderId, int costId, int refundId) =>
       '${costRefunds(purchaseOrderId, costId)}/$refundId/reversal';
+
+  /// What may still go back to the vendor, per warehouse. Needs `purchase_orders.return`.
+  static String returnables(int purchaseOrderId) =>
+      '/purchase-orders/$purchaseOrderId/returnables';
+
+  /// Handing received goods back (POST).
+  static String returns(int purchaseOrderId) => '/purchase-orders/$purchaseOrderId/returns';
+
+  /// Taking a return back.
+  static String returnReversal(int purchaseOrderId, int returnId) =>
+      '${returns(purchaseOrderId)}/$returnId/reversal';
 }
 
 /// معدلات تكلفة التصنيع — the standing prices an order is charged when it enters printing.

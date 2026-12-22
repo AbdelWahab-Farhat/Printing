@@ -4,6 +4,7 @@ import 'package:dayaa/core/permissions/app_permission.dart';
 import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/router/pop_result.dart';
 import 'package:dayaa/core/session/session.dart';
+import 'package:dayaa/core/theme/app_tones.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/dates.dart';
@@ -12,12 +13,16 @@ import 'package:dayaa/core/widgets/app_dialog.dart';
 import 'package:dayaa/core/widgets/app_speed_dial.dart';
 import 'package:dayaa/features/audit/models/audit_subject.dart';
 import 'package:dayaa/features/purchase_orders/models/purchase_order.dart';
+import 'package:dayaa/features/purchase_orders/models/purchase_order_returnables.dart';
 import 'package:dayaa/features/purchase_orders/presentation/viewmodel/purchase_order_detail_cubit.dart';
 import 'package:dayaa/features/purchase_orders/presentation/widgets/cost_refund_sheet.dart';
 import 'package:dayaa/features/purchase_orders/presentation/widgets/cost_refunds.dart';
+import 'package:dayaa/features/purchase_orders/presentation/widgets/purchase_order_returns.dart';
 import 'package:dayaa/features/purchase_orders/presentation/widgets/receive_arrival_sheet.dart';
+import 'package:dayaa/features/purchase_orders/presentation/widgets/return_to_vendor_sheet.dart';
 import 'package:dayaa/features/purchase_orders/presentation/widgets/reverse_receipt_sheet.dart';
-import 'package:dayaa/features/treasury/models/treasury_models.dart' show Currency;
+import 'package:dayaa/features/treasury/models/treasury_models.dart'
+    show Currency;
 import 'package:dayaa/features/treasury/presentation/widgets/purchase_order_payments_section.dart';
 import 'package:dayaa/features/treasury/presentation/widgets/treasury_widgets.dart'
     show treasuryMoney, withCurrency;
@@ -124,10 +129,7 @@ class _PurchaseOrderDetailViewState extends State<_PurchaseOrderDetailView> {
     // **بابُ الصندوق لا بابُ الصفقة.** الصفقةُ صارت دفعةَ شراءٍ داخلية لا شراكةً تُبنى لكل
     // لوري؛ والصندوقُ يدفع الثمن كلَّه من خزينته، فالشاشةُ الجديدة تسأل سؤالين بدل خمسة.
     // مسارُ الشاشة القديمة ما زال قائماً لأمرٍ يُموَّل بشراكةٍ مستقلّة، ولا شيء يقود إليه.
-    final deal = await context.push<Object?>(
-      Routes.fundPurchase,
-      extra: order,
-    );
+    final deal = await context.push<Object?>(Routes.fundPurchase, extra: order);
 
     if (deal == null || !context.mounted) return;
 
@@ -197,6 +199,44 @@ class _PurchaseOrderDetailViewState extends State<_PurchaseOrderDetailView> {
     context.showSuccess('تم التراجع عن الاستلام وخرجت الكميات من المخزن');
   }
 
+  /// Handing goods back to the vendor. The sheet sends, so a refusal lands in front of the person
+  /// still deciding — see [showReturnToVendorSheet].
+  Future<void> _returnToVendor(BuildContext context) async {
+    final cubit = context.read<PurchaseOrderDetailCubit>();
+    final order = cubit.state.order;
+    if (order == null) return;
+
+    final answer = await cubit.returnables();
+    if (!context.mounted) return;
+
+    final returnables = answer.fold<PurchaseOrderReturnables?>((failure) {
+      context.showFailure(failure);
+
+      return null;
+    }, (found) => found);
+    if (returnables == null) return;
+
+    final returned = await showReturnToVendorSheet(
+      context: context,
+      order: order,
+      returnables: returnables,
+      onConfirm: (draft) => cubit.returnToVendor(
+        warehouseId: draft.warehouseId,
+        quantities: draft.quantities,
+        refundMode: draft.refundMode,
+        amount: draft.amount,
+        reason: draft.reason,
+        clientToken: draft.clientToken,
+        cashRefund: draft.cashRefund,
+        lossBorneBy: draft.lossBorneBy,
+      ),
+    );
+
+    if (returned != true || !context.mounted) return;
+
+    context.showSuccess('تم تسجيل المرتجع');
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<PurchaseOrderDetailCubit>();
@@ -204,14 +244,11 @@ class _PurchaseOrderDetailViewState extends State<_PurchaseOrderDetailView> {
     return Scaffold(
       floatingActionButtonLocation: AppSpeedDial.location,
       appBar: AppBar(
-        title:
-            BlocBuilder<PurchaseOrderDetailCubit, PurchaseOrderDetailState>(
-              builder: (context, state) => Text(
-                state.order == null
-                    ? 'أمر شراء'
-                    : 'أمر شراء #${state.order!.id}',
-              ),
-            ),
+        title: BlocBuilder<PurchaseOrderDetailCubit, PurchaseOrderDetailState>(
+          builder: (context, state) => Text(
+            state.order == null ? 'أمر شراء' : 'أمر شراء #${state.order!.id}',
+          ),
+        ),
       ),
       floatingActionButton:
           BlocBuilder<PurchaseOrderDetailCubit, PurchaseOrderDetailState>(
@@ -225,6 +262,7 @@ class _PurchaseOrderDetailViewState extends State<_PurchaseOrderDetailView> {
                 onCancel: _cancel,
                 onReceive: _receive,
                 onReverseReceipt: _reverseReceipt,
+                onReturn: _returnToVendor,
                 onFund: _fund,
               );
             },
@@ -233,7 +271,8 @@ class _PurchaseOrderDetailViewState extends State<_PurchaseOrderDetailView> {
         // Every reading goes past here, whatever produced it — the form, a cancellation, a
         // shipment booked in. What differs from the first one is what the list behind is
         // handed on the way out.
-        listener: (context, state) => context.handBack(_changes.saw(state.order)),
+        listener: (context, state) =>
+            context.handBack(_changes.saw(state.order)),
         builder: (context, state) {
           final order = state.order;
 
@@ -266,6 +305,7 @@ class _Actions extends StatelessWidget {
     required this.onCancel,
     required this.onReceive,
     required this.onReverseReceipt,
+    required this.onReturn,
     required this.onFund,
   });
 
@@ -274,6 +314,7 @@ class _Actions extends StatelessWidget {
   final Future<void> Function(BuildContext context) onCancel;
   final Future<void> Function(BuildContext context) onReceive;
   final Future<void> Function(BuildContext context) onReverseReceipt;
+  final Future<void> Function(BuildContext context) onReturn;
   final Future<void> Function(BuildContext context) onFund;
 
   @override
@@ -313,6 +354,16 @@ class _Actions extends StatelessWidget {
             tone: AppActionTone.warning,
             permission: AppPermission.manageInventory,
             onTap: onReverseReceipt,
+          ),
+        // `can_return` is the server's answer — a completed order with something still on this
+        // order's own layers — read, never re-derived.
+        if (order.canReturn)
+          AppAction(
+            label: 'إرجاع للمورد',
+            icon: AppIcons.undo,
+            tone: AppActionTone.warning,
+            permission: AppPermission.returnPurchaseOrders,
+            onTap: onReturn,
           ),
         // Only while nothing has arrived: who paid for goods is declared before they land. A
         // dollar order is funded at a rate the funding screen asks (USD-ACCOUNTS.md §٥).
@@ -398,6 +449,23 @@ class _Body extends StatelessWidget {
     context.showSuccess('تم التراجع عن الاسترداد');
   }
 
+  Future<void> _reverseReturn(
+    BuildContext context,
+    PurchaseOrderReturn entry,
+  ) async {
+    final cubit = context.read<PurchaseOrderDetailCubit>();
+
+    final reversed = await showReverseReturnSheet(
+      context: context,
+      entry: entry,
+      onConfirm: (reason) => cubit.reverseReturn(entry.id, reason: reason),
+    );
+
+    if (reversed != true || !context.mounted) return;
+
+    context.showSuccess('تم إلغاء المرتجع');
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
@@ -434,12 +502,26 @@ class _Body extends StatelessWidget {
                   ],
                 ),
               ),
-              Text(
-                order.statusLabel,
-                style: context.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: scheme.primary,
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(
+                    order.statusLabel,
+                    style: context.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                      color: scheme.primary,
+                    ),
+                  ),
+                  if (order.isFullyReturned || order.isPartlyReturned)
+                    Text(
+                      order.isFullyReturned ? 'مرتجع بالكامل' : 'مرتجع جزئي',
+                      key: const ValueKey('return-badge'),
+                      style: context.textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: scheme.warn,
+                      ),
+                    ),
+                ],
               ),
             ],
           ),
@@ -520,7 +602,21 @@ class _Body extends StatelessWidget {
         ),
         // المدفوع والمتبقي للمورد — TREASURY-DESIGN §٨. لا يُرسم لمن لا يحمل
         // `vendors.payments.view`، ويُحمَّل وحده فلا ينتظره الأمر.
-        PurchaseOrderPaymentsSection(purchaseOrderId: order.id, vendorId: order.vendorId),
+        PurchaseOrderPaymentsSection(
+          // Reloads after a return: the figures it shows move with every one.
+          key: ValueKey(
+            order.returns.map((r) => '${r.id}:${r.isReversed}').join(','),
+          ),
+          purchaseOrderId: order.id,
+          vendorId: order.vendorId,
+        ),
+        if (order.returns.isNotEmpty) ...[
+          SizedBox(height: 14.h),
+          PurchaseOrderReturnsSection(
+            order: order,
+            onReverse: (entry) => _reverseReturn(context, entry),
+          ),
+        ],
         // Itemised, and only when there is something to itemise. This is what answers «why is
         // this line dearer than the invoice said» — without it the allocated shares on the lines
         // below are a number with no source.
@@ -540,7 +636,10 @@ class _Body extends StatelessWidget {
                   for (final (index, cost) in costs.indexed) ...[
                     if (index > 0) Divider(height: 18.h),
                     // Each in its own: shipping on the bill in dollars, customs from a dinar drawer.
-                    _Row(label: cost.name, value: withCurrency(cost.amountLabel, cost.currency)),
+                    _Row(
+                      label: cost.name,
+                      value: withCurrency(cost.amountLabel, cost.currency),
+                    ),
                     // Who was paid — said only when it was not the vendor, which is what every
                     // cost was before the question existed.
                     if (!cost.isOnVendorBill) ...[
@@ -647,7 +746,9 @@ class _RateDifferenceNote extends StatelessWidget {
                   'على بضاعة ممولة بـ ${withCurrency(difference.fundedDollars.grouped, Currency.usd)}: '
                   '${withCurrency(difference.dinars.grouped, Currency.lyd)} $way. '
                   'بقيت البضاعة الممولة بسعر التمويل، ولم يُسجَّل للفرق شيء.',
-                  style: context.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                  style: context.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ],
             ),
@@ -682,7 +783,9 @@ class _DollarOrderNote extends StatelessWidget {
             child: Text(
               'أمر بالدولار — مبالغه ودينه بالدولار، ويُدفع من حساب دولار. يُسعَّر المخزون '
               'بالدينار بسعر الصرف عند الاستلام، وما موّله الصندوق بسعر التمويل.',
-              style: context.textTheme.bodySmall?.copyWith(color: scheme.onSurface),
+              style: context.textTheme.bodySmall?.copyWith(
+                color: scheme.onSurface,
+              ),
             ),
           ),
         ],
@@ -760,7 +863,8 @@ class _FundingSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
 
-    if (funding.isFund) return _FundPurchaseSection(lines: _lines, funding: funding);
+    if (funding.isFund)
+      return _FundPurchaseSection(lines: _lines, funding: funding);
 
     return _Section(
       title: 'تمويل ${funding.code}',
@@ -790,7 +894,11 @@ class _FundingSection extends StatelessWidget {
                     ),
                   ),
                   SizedBox(width: 6.w),
-                  Icon(AppIcons.forward, size: 18.r, color: scheme.onSurfaceVariant),
+                  Icon(
+                    AppIcons.forward,
+                    size: 18.r,
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ],
               ),
             ),
@@ -800,7 +908,9 @@ class _FundingSection extends StatelessWidget {
             if (index > 0) SizedBox(height: 10.h),
             Row(
               children: [
-                Expanded(child: Text(funder.name, style: context.textTheme.bodyLarge)),
+                Expanded(
+                  child: Text(funder.name, style: context.textTheme.bodyLarge),
+                ),
                 Text(
                   '${groupedDecimal(funder.committedAmount)} د.ل',
                   style: context.textTheme.bodyLarge?.copyWith(
@@ -887,7 +997,11 @@ class _FundPurchaseSection extends StatelessWidget {
                       ),
                       // السهمُ يقول إنها تُفتح — ولا حالةَ صفقةٍ بجانبه: الصندوقُ مفتوحٌ أبداً،
                       // و«مفتوحة» بجانب اسمه تَعِد بأنه يُغلَق.
-                      Icon(AppIcons.forward, size: 18.r, color: scheme.onSurfaceVariant),
+                      Icon(
+                        AppIcons.forward,
+                        size: 18.r,
+                        color: scheme.onSurfaceVariant,
+                      ),
                     ],
                   ),
                   SizedBox(height: 4.h),
@@ -914,7 +1028,9 @@ class _FundPurchaseSection extends StatelessWidget {
               ),
               Text(
                 '${trimDecimals(funding.investorProfitSharePercent)}%',
-                style: context.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w800),
+                style: context.textTheme.bodyLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ],
           ),
@@ -1004,6 +1120,13 @@ class _LineRow extends StatelessWidget {
             color: scheme.onSurfaceVariant,
           ),
         ),
+        if (item.hasReturns) ...[
+          SizedBox(height: 2.h),
+          Text(
+            'أُرجع ${item.returnedWithUnit}',
+            style: context.textTheme.bodySmall?.copyWith(color: scheme.warn),
+          ),
+        ],
         // The money on its own line, and only when there is any. A line raised before cost
         // tracking says nothing rather than «0 د.ل», which would read as a free delivery.
         if (item.hasCost) ...[

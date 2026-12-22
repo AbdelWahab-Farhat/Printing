@@ -61,6 +61,7 @@ class PurchaseOrderPaymentsSection extends StatelessWidget {
         payVendor: sl(),
         reversePayment: sl(),
         creditVendor: sl(),
+        refundFromVendor: sl(),
         countAsDebt: sl(),
       )..load(),
       child: const _Section(),
@@ -110,12 +111,18 @@ class _Loaded extends StatelessWidget {
             lines: [
               if (payments.total case final total?) ('إجمالي الأمر', total),
               ('المدفوع', payments.paid),
+              if (payments.returned != '0.00') ('المرتجع', payments.returned),
+              if (payments.refunded != '0.00') ('المسترد', payments.refunded),
               if (payments.credited != '0.00') ('خصم من المورد', payments.credited),
               // أمرٌ من قبل الخزينة لا متبقّي عليه، لكن يُدفع عليه حتى إجماليه ناقصاً ما دُفع منذ النظام.
               if (payments.predatesTreasury && payments.payableUpTo != null)
                 ('يُدفع عليه حتى', payments.payableUpTo!),
             ],
-            emphasis: payments.remaining == null ? null : ('المتبقي للمورد', payments.remaining!),
+            emphasis: _hasRefundDue
+                ? ('للاسترداد من المورد', payments.refundDue)
+                : payments.remaining == null
+                ? null
+                : ('المتبقي للمورد', payments.remaining!),
             currency: payments.currency,
           ),
           Padding(
@@ -131,37 +138,46 @@ class _Loaded extends StatelessWidget {
                     key: ValueKey(payment.id),
                     payment: payment,
                     movedMoney: _movedMoney(payment),
+                    moneyIn: _moneyIn(payment),
                     canReverse: session.can(AppPermission.reverseVendorPayments),
                   ),
                 ],
                 if (session.can(AppPermission.recordVendorPayments)) ...[
                   SizedBox(height: 8.h),
-                  // الدفعة والخصم في صفٍّ واحد، نصفاً لكلٍّ — وحدها حين لا خصم تأخذ الصفّ كله.
-                  Row(
-                    children: [
-                      Expanded(
-                        child: AppButton.tonal(
-                          label: 'دفعة للمورد',
-                          icon: AppIcons.payment,
-                          height: 46.h,
-                          onPressed: () =>
-                              _pay(context, payments.payableUpTo ?? payments.remaining),
-                        ),
-                      ),
-                      // لا يُخصم مقدّماً (§٢٠): أمرٌ لم يبقَ عليه شيء لا يُعرض عليه خصم — والخادم يرفضه.
-                      if (payments.remaining case final left? when left != '0.00') ...[
-                        SizedBox(width: 10.w),
+                  if (_hasRefundDue)
+                    AppButton.tonal(
+                      label: 'تسجيل استرداد',
+                      icon: AppIcons.payment,
+                      height: 46.h,
+                      onPressed: () => _refund(context),
+                    )
+                  else
+                    // الدفعة والخصم في صفٍّ واحد، نصفاً لكلٍّ — وحدها حين لا خصم تأخذ الصفّ كله.
+                    Row(
+                      children: [
                         Expanded(
                           child: AppButton.tonal(
-                            label: 'خصم من المورد',
-                            icon: AppIcons.expense,
+                            label: 'دفعة للمورد',
+                            icon: AppIcons.payment,
                             height: 46.h,
-                            onPressed: () => _credit(context),
+                            onPressed: () =>
+                                _pay(context, payments.payableUpTo ?? payments.remaining),
                           ),
                         ),
+                        // لا يُخصم مقدّماً (§٢٠): أمرٌ لم يبقَ عليه شيء لا يُعرض عليه خصم — والخادم يرفضه.
+                        if (payments.remaining case final left? when left != '0.00') ...[
+                          SizedBox(width: 10.w),
+                          Expanded(
+                            child: AppButton.tonal(
+                              label: 'خصم من المورد',
+                              icon: AppIcons.expense,
+                              height: 46.h,
+                              onPressed: () => _credit(context),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
+                    ),
                   // أمرٌ قديم ما زال مستحقاً يدخل «علينا» باليد — النظام لا يعرف ما دُفع قبله (§٢٠).
                   if (payments.predatesTreasury && payments.total != null) ...[
                     SizedBox(height: 8.h),
@@ -177,6 +193,21 @@ class _Loaded extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  /// A return took off more than was paid: the vendor owes cash back.
+  bool get _hasRefundDue => (double.tryParse(payments.refundDue) ?? 0) > 0;
+
+  Future<void> _refund(BuildContext context) {
+    final cubit = context.read<PurchaseOrderPaymentsCubit>();
+
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) =>
+          _RefundForm(cubit: cubit, suggested: payments.refundDue, currency: payments.currency),
     );
   }
 
@@ -240,7 +271,17 @@ class _Loaded extends StatelessWidget {
         ? payments.payments.where((p) => p.id == payment.reversesPaymentId).firstOrNull ?? payment
         : payment;
 
-    return !row.isOpeningDebt && !row.isCredit;
+    return !row.isOpeningDebt && !row.isCredit && !row.isReturn;
+  }
+
+  /// Did the money of this row come into a drawer? A refund does, and so does the reversal of a
+  /// payment; a payment and the reversal of a refund send it out.
+  bool _moneyIn(VendorPayment payment) {
+    final row = payment.isReversal
+        ? payments.payments.where((p) => p.id == payment.reversesPaymentId).firstOrNull ?? payment
+        : payment;
+
+    return payment.isReversal != row.isRefund;
   }
 }
 
@@ -251,12 +292,16 @@ class _PaymentRow extends StatelessWidget {
   const _PaymentRow({
     required this.payment,
     required this.movedMoney,
+    required this.moneyIn,
     required this.canReverse,
     super.key,
   });
 
   final VendorPayment payment;
   final bool movedMoney;
+
+  /// Direction of the money: into a drawer (+) or out of one (−).
+  final bool moneyIn;
   final bool canReverse;
 
   @override
@@ -266,13 +311,13 @@ class _PaymentRow extends StatelessWidget {
     final struck = payment.isReversed ? TextDecoration.lineThrough : null;
     final tone = payment.isReversed || !movedMoney
         ? scheme.onSurfaceVariant
-        : payment.isReversal
+        : moneyIn
         ? scheme.primary
         : scheme.error;
     final figure = !movedMoney
         ? treasuryMoney(payment.amount, currency: payment.currency)
         : treasuryMoney(
-            payment.isReversal ? payment.amount : '-${payment.amount}',
+            moneyIn ? payment.amount : '-${payment.amount}',
             signed: true,
             currency: payment.currency,
           );
@@ -712,6 +757,199 @@ class _PayVendorFormState extends State<_PayVendorForm> {
               ),
               SizedBox(height: 24.h),
               AppButton(label: 'تسجيل الدفعة', isLoading: _saving, onPressed: _submit),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// «تسجيل استرداد» — cash the vendor paid back after a return: how much, how, and into which
+/// drawer. The server refuses more than is due and says so under the amount.
+class _RefundForm extends StatefulWidget {
+  const _RefundForm({required this.cubit, required this.currency, this.suggested});
+
+  final PurchaseOrderPaymentsCubit cubit;
+
+  /// The order's. **Each currency is refunded in itself**: a dollar order's refund comes into a
+  /// named dollar account, in dollars, no rate.
+  final Currency currency;
+
+  /// The refund due, which the amount opens on.
+  final String? suggested;
+
+  @override
+  State<_RefundForm> createState() => _RefundFormState();
+}
+
+class _RefundFormState extends State<_RefundForm> {
+  final _formKey = GlobalKey<FormState>();
+  late final _amount = TextEditingController(text: widget.suggested ?? '');
+  final _reference = TextEditingController();
+  final _notes = TextEditingController();
+
+  /// One key per form, resent with every attempt, so a double tap records one refund.
+  final _clientToken = uuidV4();
+
+  PaymentMethod _method = PaymentMethod.bankTransfer;
+  int? _accountId;
+  bool _saving = false;
+  Failure? _refusal;
+
+  /// Said under the drawer when none is picked — before the server is asked.
+  String? _accountMissing;
+
+  bool get _inDollars => widget.currency == Currency.usd;
+
+  /// Dollars sit in a cash box or a bank alone, so those are the two ways to pay them.
+  List<PaymentMethod> get _methods => _inDollars
+      ? const [PaymentMethod.bankTransfer, PaymentMethod.cash]
+      : PaymentMethod.selectable;
+
+  static const _rendered = {
+    'amount',
+    'currency',
+    'method',
+    'treasury_account_id',
+    'reference',
+    'notes',
+  };
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _reference.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    final valid = _formKey.currentState?.validate() ?? false;
+    final missing = _accountId == null ? 'اختر الدرج الذي دخل إليه المبلغ' : null;
+
+    setState(() => _accountMissing = missing);
+
+    if (!valid || missing != null) return;
+
+    setState(() {
+      _saving = true;
+      _refusal = null;
+    });
+
+    final reference = _reference.text.trim();
+    final notes = _notes.text.trim();
+
+    final failure = await widget.cubit.refund(
+      amount: Validators.toWesternDigits(_amount.text.trim()),
+      method: _method.wire,
+      accountId: _accountId!,
+      reference: reference.isEmpty ? null : reference,
+      notes: notes.isEmpty ? null : notes,
+      clientToken: _clientToken,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      _saving = false;
+      _refusal = failure;
+    });
+
+    if (failure != null) {
+      if (failure.hasErrorsBeyond(_rendered)) context.showFailure(failure);
+
+      return;
+    }
+
+    Navigator.of(context).pop();
+    context.showSuccess('تم تسجيل الاسترداد');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 16.w,
+        right: 16.w,
+        top: 16.h,
+        bottom: context.keyboardInset + 16.h,
+      ),
+      child: SingleChildScrollView(
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'تسجيل استرداد',
+                style: context.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              SizedBox(height: 20.h),
+              AppTextField(
+                controller: _amount,
+                label: _amountLabel(widget.currency),
+                prefixIcon: AppIcons.payment,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩.٫]'))],
+                errorText: _refusal?.fieldError('amount') ?? _refusal?.fieldError('currency'),
+                validator: (value) {
+                  final amount = double.tryParse(Validators.toWesternDigits((value ?? '').trim()));
+
+                  return amount == null || amount <= 0 ? 'المبلغ يجب أن يكون أكبر من صفر' : null;
+                },
+              ),
+              SizedBox(height: 16.h),
+              AppDropdown<PaymentMethod>(
+                value: _method,
+                items: _methods,
+                labelOf: (method) => method.label,
+                label: 'طريقة الاسترداد',
+                prefixIcon: AppIcons.payment,
+                errorText: _refusal?.fieldError('method'),
+                onChanged: (method) {
+                  if (method == null) return;
+
+                  setState(() {
+                    _method = method;
+                    // حسابٌ اختير للكاش لا يناسب الحوالة.
+                    _accountId = null;
+                  });
+                },
+              ),
+              SizedBox(height: 16.h),
+              TreasuryAccountPicker(
+                key: const ValueKey('vendor-refund-account'),
+                method: _method.wire,
+                incoming: true,
+                value: _accountId,
+                currency: _inDollars ? Currency.usd : null,
+                // A refund names its drawer (spec §6), as a dollar one must.
+                unsetLabel: _inDollars ? 'اختر حساب الدولار' : 'اختر الدرج',
+                errorText: _accountMissing ?? _refusal?.fieldError('treasury_account_id'),
+                onChanged: (id) => setState(() {
+                  _accountId = id;
+                  _accountMissing = null;
+                }),
+              ),
+              SizedBox(height: 16.h),
+              AppTextField(
+                controller: _reference,
+                label: 'رقم المرجع (اختياري)',
+                prefixIcon: AppIcons.tag,
+                errorText: _refusal?.fieldError('reference'),
+              ),
+              SizedBox(height: 16.h),
+              AppTextField(
+                controller: _notes,
+                label: 'ملاحظات (اختياري)',
+                prefixIcon: AppIcons.notes,
+                maxLines: 2,
+                errorText: _refusal?.fieldError('notes'),
+              ),
+              SizedBox(height: 24.h),
+              AppButton(label: 'تسجيل الاسترداد', isLoading: _saving, onPressed: _submit),
             ],
           ),
         ),

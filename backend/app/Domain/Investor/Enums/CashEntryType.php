@@ -112,6 +112,20 @@ enum CashEntryType: string
      */
     case CompensationCoveredByCompany = 'compensation_by_company';
 
+    /**
+     * The refund on the fund's own goods that went back to the vendor — sourced to the return.
+     *
+     * Written the day the return is recorded, by the company: the vendor's money, if it comes,
+     * comes into the company's drawer and not into the fund's.
+     */
+    case VendorReturn = 'vendor_return';
+
+    /**
+     * What the company adds when it takes the loss on such a return: the goods' cost less their
+     * refund (the return, sequence 2). The fund then gets back all it paid for them.
+     */
+    case ReturnLossByCompany = 'return_loss_by_company';
+
     /** يُبطل صفّاً واحداً سابقاً، حاملاً مبلغَه كما هو. */
     case Reversal = 'reversal';
 
@@ -131,6 +145,8 @@ enum CashEntryType: string
             self::WriteOffCoveredByCompany => 'شطب تحمّلته الشركة',
             self::ExpenseCoveredByCompany => 'نصيب الشركة من المصروف',
             self::CompensationCoveredByCompany => 'بضاعة تعويض تحمّلتها الشركة',
+            self::VendorReturn => 'مرتجع للمورد',
+            self::ReturnLossByCompany => 'خسارة مرتجع على الشركة',
             self::Reversal => 'عكس حركة',
         };
     }
@@ -146,7 +162,8 @@ enum CashEntryType: string
         return match ($this) {
             self::Deposit, self::SaleProceeds, self::StockSoldToPress, self::LegacyTransfer,
             self::WriteOffCoveredByCompany, self::ExpenseCoveredByCompany,
-            self::CompensationCoveredByCompany => true,
+            self::CompensationCoveredByCompany,
+            self::VendorReturn, self::ReturnLossByCompany => true,
             default => false,
         };
     }

@@ -56,6 +56,7 @@ use App\Application\Api\V1\Controllers\ProductImageController;
 use App\Application\Api\V1\Controllers\ProfitAndLossController;
 use App\Application\Api\V1\Controllers\PurchaseOrderController;
 use App\Application\Api\V1\Controllers\PurchaseOrderCostRefundController;
+use App\Application\Api\V1\Controllers\PurchaseOrderReturnController;
 use App\Application\Api\V1\Controllers\RealtimeAuthController;
 use App\Application\Api\V1\Controllers\RegionController;
 use App\Application\Api\V1\Controllers\RoleController;
@@ -1149,6 +1150,16 @@ Route::prefix('v1')->group(function (): void {
             ->middleware(['can:treasury.reverse', 'can:purchase_orders.view'])
             ->name('purchase-orders.additional-costs.refunds.reversal');
 
+        // Returning received goods to the vendor — PURCHASE-ORDER-RETURNS.md §10. What may go back, and at what price.
+        Route::get('purchase-orders/{purchase_order}/returnables', [PurchaseOrderReturnController::class, 'returnables'])
+            ->middleware(['can:purchase_orders.return', 'can:purchase_orders.view'])->name('purchase-orders.returnables');
+        Route::post('purchase-orders/{purchase_order}/returns', [PurchaseOrderReturnController::class, 'store'])
+            ->middleware(['can:purchase_orders.return', 'can:purchase_orders.view'])->name('purchase-orders.returns.store');
+        // Scoped, so a return of another order is a 404.
+        Route::post('purchase-orders/{purchase_order}/returns/{return}/reversal', [PurchaseOrderReturnController::class, 'reverse'])
+            ->scopeBindings()
+            ->middleware(['can:purchase_orders.return', 'can:purchase_orders.view'])->name('purchase-orders.returns.reversal');
+
         // ── دفعات الموردين — TREASURY-DESIGN §٨ ────────────────────────────────────────────
         // Money out to a vendor, from a drawer that must hold it. Its own trio of grants: seeing
         // what was paid, paying, and undoing a payment entered in error.
@@ -1532,7 +1543,8 @@ Route::prefix('v1')->group(function (): void {
         Route::patch('design-tickets/{ticket}/designer', [DesignTicketController::class, 'assign'])
             ->middleware('can:design_tickets.assign')->name('design-tickets.designer');
 
-        // «أجر التصميم». مَن يكتبه سؤالٌ عن هذه التذكرة بعينها، فجوابه في `SetDesignTicketPay`.
+        // «أجرة المصمم». Gated on `view` here because the ticket must be visible; who may write
+        // the pay (`design_tickets.set_pay`) is answered by `DesignTicket::mayWritePay()`.
         Route::patch('design-tickets/{ticket}/pay', [DesignTicketController::class, 'setPay'])
             ->middleware('can:design_tickets.view')->name('design-tickets.pay');
 

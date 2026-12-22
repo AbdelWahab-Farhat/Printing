@@ -6,6 +6,7 @@ namespace App\Domain\Investor\Queries;
 
 use App\Domain\Investor\Support\Money;
 use App\Domain\PurchaseOrder\Support\LargestRemainder;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -35,7 +36,7 @@ final class PurchaseOrderFundUnits
      * @return array<int, array{
      *     item_id: int,
      *     stock_item_id: int,
-     *     received: string,
+     *     received: string, net of what went back to the vendor
      *     weight_cents: string,
      *     batches: array<int, array{id: int, warehouse_id: int, stock_item_id: int, stock_movement_id: int, remaining: string, unit_cost: string}>
      * }> بنود الطلب بأرقامها
@@ -59,12 +60,15 @@ final class PurchaseOrderFundUnits
             ->whereNull('deleted_at')
             ->whereIn('stock_item_id', array_keys($byStockItem))
             ->orderBy('id')
-            ->get(['id', 'stock_item_id', 'quantity_ordered', 'quantity_received', 'base_total_cost']);
+            ->select(['id', 'stock_item_id', 'quantity_ordered', 'quantity_received', 'base_total_cost'])
+            ->selectSub(self::returnedOf('purchase_order_items.id'), 'quantity_returned')
+            ->get();
 
         $lines = [];
 
         foreach ($items as $item) {
-            $received = (string) $item->quantity_received;
+            // What went back to the vendor carries no expense: its share falls on what stayed.
+            $received = bcsub((string) $item->quantity_received, (string) $item->quantity_returned, 3);
 
             if (bccomp($received, '0', 3) <= 0) {
                 continue;
@@ -86,6 +90,18 @@ final class PurchaseOrderFundUnits
         }
 
         return $lines;
+    }
+
+    /** How much of an order line went back to the vendor and still counts as returned. */
+    public static function returnedOf(string $itemColumn): Builder
+    {
+        return DB::table('purchase_order_return_items as pri')
+            ->join('purchase_order_returns as pr', 'pr.id', '=', 'pri.purchase_order_return_id')
+            ->whereColumn('pri.purchase_order_item_id', $itemColumn)
+            ->whereNull('pri.deleted_at')
+            ->whereNull('pr.deleted_at')
+            ->whereNull('pr.reversed_at')
+            ->selectRaw('coalesce(sum(pri.quantity), 0)');
     }
 
     /**

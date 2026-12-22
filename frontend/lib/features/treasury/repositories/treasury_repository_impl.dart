@@ -366,6 +366,35 @@ class TreasuryRepositoryImpl implements TreasuryRepository {
   }
 
   @override
+  Future<Either<Failure, VendorPayment>> refundFromVendor({
+    required int vendorId,
+    required int purchaseOrderId,
+    required String amount,
+    required String method,
+    required int accountId,
+    String? reference,
+    String? notes,
+    String? clientToken,
+  }) {
+    return safeRequest<VendorPayment>(
+      () => _dio.post(
+        TreasuryEndpoints.vendorPayments(vendorId),
+        data: {
+          'type': 'refund',
+          'amount': amount,
+          'method': method,
+          'purchase_order_id': purchaseOrderId,
+          'treasury_account_id': accountId,
+          'reference': ?reference,
+          'notes': ?notes,
+          'client_token': ?clientToken,
+        },
+      ),
+      parse: (data) => VendorPayment.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
   Future<Either<Failure, VendorPayment>> reverseVendorPayment({
     required int vendorId,
     required int paymentId,

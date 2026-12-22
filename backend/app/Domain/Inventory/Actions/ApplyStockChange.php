@@ -10,6 +10,7 @@ use App\Domain\Inventory\DTOs\BatchDraw;
 use App\Domain\Inventory\DTOs\StockChangeResult;
 use App\Domain\Inventory\Enums\StockBatchSourceType;
 use App\Domain\Inventory\Exceptions\InsufficientStock;
+use App\Domain\Inventory\Exceptions\NotEnoughOnArrivalLayers;
 use App\Domain\Inventory\Exceptions\UnitOfMeasurementMismatch;
 use App\Domain\Inventory\Models\StockBatch;
 use App\Domain\Inventory\Models\StockBatchConsumption;
@@ -44,6 +45,7 @@ final class ApplyStockChange
         private readonly ConsumeStockBatchesFifo $consumeBatches,
         private readonly CreditBackStockBatches $creditBackBatches,
         private readonly WithdrawArrivalStockBatches $withdrawArrivalBatches,
+        private readonly DrawArrivalStockBatches $drawArrivalBatches,
     ) {}
 
     /**
@@ -298,6 +300,46 @@ final class ApplyStockChange
                 printingSalePrice: null,
             );
         }
+
+        return $stock;
+    }
+
+    /**
+     * Takes `$quantity` out of one arrival's own cost layers in one warehouse, for a purchase
+     * return — never FIFO, and partial: see {@see DrawArrivalStockBatches}.
+     *
+     * @throws NotEnoughOnArrivalLayers
+     * @throws InsufficientStock
+     * @throws UnitOfMeasurementMismatch
+     */
+    public function withdrawFromArrival(
+        int $warehouseId,
+        int $stockItemId,
+        PricingUnit $unit,
+        int $arrivalMovementId,
+        string $quantity,
+        int $stockMovementId,
+    ): WarehouseStock {
+        $stock = $this->lockedRow($warehouseId, $stockItemId);
+
+        $drawn = ($this->drawArrivalBatches)(
+            $warehouseId, $stockItemId, $arrivalMovementId, $quantity, $stockMovementId,
+        );
+
+        if ($stock === null) {
+            throw InsufficientStock::make('0.000', $drawn);
+        }
+
+        $this->guardUnit($stock, $unit);
+
+        $available = (string) $stock->quantity;
+
+        if (bccomp($available, $drawn, 3) < 0) {
+            throw InsufficientStock::make($available, $drawn);
+        }
+
+        $stock->quantity = bcsub($available, $drawn, 3);
+        $stock->save();
 
         return $stock;
     }

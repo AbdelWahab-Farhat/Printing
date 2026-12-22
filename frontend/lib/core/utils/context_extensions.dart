@@ -40,6 +40,14 @@ extension FeedbackX on BuildContext {
     type: SnackType.error,
   );
 
+  /// Something went through, but not all of it — the person has a step left to take.
+  void showWarning(String message, {String? details}) => unawaitedSnack(
+    context: this,
+    title: message,
+    subtitle: details,
+    type: SnackType.warning,
+  );
+
   void showInfo(String message, {String? details}) =>
       unawaitedSnack(context: this, title: message, subtitle: details);
 

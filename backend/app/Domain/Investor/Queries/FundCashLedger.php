@@ -163,6 +163,22 @@ final class FundCashLedger
             }
         }
 
+        // Goods handed back to a vendor: the return opens the order it was made on.
+        if ($returnIds = array_values($ids[AuditSubject::PurchaseOrderReturn->value] ?? [])) {
+            $rows = DB::table('purchase_order_returns as r')
+                ->join('purchase_orders as po', 'po.id', '=', 'r.purchase_order_id')
+                ->leftJoin('vendors as v', 'v.id', '=', 'po.vendor_id')
+                ->whereIn('r.id', $returnIds)
+                ->get(['r.id', 'po.id as purchase_order_id', 'v.name as vendor_name']);
+
+            foreach ($rows as $row) {
+                $described[AuditSubject::PurchaseOrderReturn->value][(int) $row->id] = [
+                    'description' => $this->joined('مرتجع أمر شراء #'.$row->purchase_order_id, $row->vendor_name),
+                    'purchase_order_id' => (int) $row->purchase_order_id,
+                ];
+            }
+        }
+
         if ($orderIds = array_values($ids[AuditSubject::Order->value] ?? [])) {
             foreach ($this->orders(DB::table('orders as o')->whereIn('o.id', $orderIds), 'o.id') as $id => $order) {
                 $described[AuditSubject::Order->value][$id] = $order;

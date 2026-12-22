@@ -28,7 +28,11 @@ void main() {
   late ReviewChoice? answer;
 
   /// Opens the sheet and keeps whatever it answered with.
-  Widget host({ReviewPay? pay, DesignTicketFile reviewed = version}) => ScreenUtilInit(
+  Widget host({
+    ReviewPay? pay,
+    bool payNotSet = false,
+    DesignTicketFile reviewed = version,
+  }) => ScreenUtilInit(
     designSize: const Size(430, 932),
     builder: (context, _) => MaterialApp(
       locale: const Locale('ar'),
@@ -49,6 +53,7 @@ void main() {
                     context: context,
                     version: reviewed,
                     pay: pay,
+                    payNotSet: payNotSet,
                   );
                 },
                 child: const Text('افتح'),
@@ -65,9 +70,10 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     ReviewPay? pay,
+    bool payNotSet = false,
     DesignTicketFile reviewed = version,
   }) async {
-    await tester.pumpWidget(host(pay: pay, reviewed: reviewed));
+    await tester.pumpWidget(host(pay: pay, payNotSet: payNotSet, reviewed: reviewed));
     await tester.tap(find.text('افتح'));
     await tester.pumpAndSettle();
   }
@@ -97,6 +103,39 @@ void main() {
 
     // Assert
     expect(find.text('تُغلق التذكرة ويُحفظ التصميم في حساب الزبون. لا يمكن التراجع.'), findsOneWidget);
+  });
+
+  testWidgets('a ticket whose pay was never set is confirmed with a warning', (tester) async {
+    // Arrange
+    await open(tester, payNotSet: true);
+
+    // Act
+    await tester.tap(find.text('اعتماد التصميم'));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(find.text('اعتماد بلا أجرة للمصمم؟'), findsOneWidget);
+    expect(
+      find.text(
+        'لم تُحدَّد أجرة المصمم، فلن يدخل محفظته شيء. تُغلق التذكرة ويُحفظ التصميم في حساب الزبون. لا يمكن التراجع.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('اعتماد بلا أجرة'), findsOneWidget);
+  });
+
+  testWidgets('the warning does not stop the approval', (tester) async {
+    // Arrange
+    await open(tester, payNotSet: true);
+
+    // Act
+    await tester.tap(find.text('اعتماد التصميم'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اعتماد بلا أجرة'));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(answer?.verdict, DesignSubmissionStatus.approved);
   });
 
   testWidgets('the designer\'s note is on the sheet, read before the verdict', (tester) async {

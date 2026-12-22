@@ -85,7 +85,7 @@ final class PostVendorPayables
             });
 
         VendorPayment::query()
-            ->whereIn('type', [VendorPaymentType::Payment->value, VendorPaymentType::OpeningDebt->value, VendorPaymentType::Credit->value])
+            ->whereIn('type', [VendorPaymentType::Payment->value, VendorPaymentType::OpeningDebt->value, VendorPaymentType::Credit->value, VendorPaymentType::Return->value, VendorPaymentType::Refund->value])
             ->whereDoesntHave('reversal')
             ->with(['vendor', 'treasuryAccount', 'purchaseOrder'])
             ->orderBy('id')

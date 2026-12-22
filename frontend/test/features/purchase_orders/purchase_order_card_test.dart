@@ -47,7 +47,9 @@ void main() {
     ),
   );
 
-  testWidgets('fills the width it is given, keeping no margin of its own', (tester) async {
+  testWidgets('fills the width it is given, keeping no margin of its own', (
+    tester,
+  ) async {
     // Arrange
     tester.view
       ..physicalSize = const Size(430 * 3, 932 * 3)

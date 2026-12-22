@@ -9,6 +9,7 @@ import 'package:dayaa/features/carrier/usecases/release_shipment.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/orders/models/status_undo_plan.dart';
+import 'package:dayaa/features/orders/models/status_undo_result.dart';
 import 'package:dayaa/features/orders/presentation/viewmodel/order_detail_cubit.dart';
 import 'package:dayaa/features/orders/presentation/viewmodel/order_invoice_cubit.dart';
 import 'package:dayaa/features/orders/presentation/views/order_detail_page.dart';
@@ -329,7 +330,12 @@ void main() {
           answers: any(named: 'answers'),
         ),
       ).thenAnswer(
-        (_) async => Right(order(status: OrderStatus.preparing, statusLabel: 'بانتظار التجهيز')),
+        (_) async => Right(
+          StatusUndoResult(
+            order: order(status: OrderStatus.preparing, statusLabel: 'بانتظار التجهيز'),
+            message: 'تم التراجع عن «جاهزة للطباعة»، وأُعيدت الطلبية إلى «بانتظار التجهيز»',
+          ),
+        ),
       );
       await openTheUndo(tester, _askingPlan);
       final fields = find.byType(TextField);
@@ -351,7 +357,52 @@ void main() {
         ),
       ).called(1);
       expect(find.byType(AlertDialog), findsNothing);
-      expect(find.text('رجعت الطلبية إلى «بانتظار التجهيز»'), findsOneWidget);
+      // The server's sentence, not one composed here.
+      expect(
+        find.text('تم التراجع عن «جاهزة للطباعة»، وأُعيدت الطلبية إلى «بانتظار التجهيز»'),
+        findsOneWidget,
+      );
+
+      // Let the snackbar's own timer and exit animation finish before the tree is torn down.
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a parcel Nawris would not delete is said as a warning, in its own words', (
+      tester,
+    ) async {
+      // Arrange — the undo went through; the carrier refused its half.
+      const sentence = 'تم التراجع، لكن تعذّر حذف شحنة النورس 4988883 — ما زالت لديهم';
+      await open(tester, order());
+      when(
+        () => repository.undoStatus(
+          55,
+          fromStatus: any(named: 'fromStatus'),
+          reason: any(named: 'reason'),
+          answers: any(named: 'answers'),
+        ),
+      ).thenAnswer(
+        (_) async => Right(
+          StatusUndoResult(
+            order: order(status: OrderStatus.ready, statusLabel: 'جاهزة'),
+            message: sentence,
+            parcelLeftAtCarrier: true,
+          ),
+        ),
+      );
+      await openTheUndo(tester, _askingPlan);
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.first, '0');
+      await tester.enterText(fields.last, 'خطأ في الإرسال');
+      await tester.pump();
+
+      // Act
+      await tester.tap(confirmButton());
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text(sentence), findsOneWidget);
+      expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
 
       // Let the snackbar's own timer and exit animation finish before the tree is torn down.
       await tester.pump(const Duration(seconds: 4));

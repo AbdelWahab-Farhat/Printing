@@ -25,4 +25,10 @@ final class PurchaseOrderReceiptNotReversible extends DomainException
             "لا يوجد استلام يمكن التراجع عنه على أمر شراء في حالة «{$status->label()}»"
         );
     }
+
+    /** A return, standing or reversed, leaves consumption rows that pin the receipt for good. */
+    public static function hasReturn(): self
+    {
+        return new self('على هذا الأمر مرتجع للمورد — لا يُلغى استلامه بعد الإرجاع. ألغِ المرتجع من قائمة المرتجعات إن كان خطأ');
+    }
 }

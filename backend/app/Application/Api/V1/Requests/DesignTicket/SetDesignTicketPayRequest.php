@@ -7,7 +7,8 @@ namespace App\Application\Api\V1\Requests\DesignTicket;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * «أجرة المصمم» على تذكرةٍ قائمة. مَن يكتبه سؤالٌ عن هذه التذكرة بعينها، فجوابه في الفعل.
+ * «أجرة المصمم» on an existing ticket. Who may write it (`design_tickets.set_pay`, open tickets
+ * only) is answered in the action, through `DesignTicket::mayWritePay()`.
  */
 class SetDesignTicketPayRequest extends FormRequest
 {

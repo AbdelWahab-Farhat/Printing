@@ -16,11 +16,13 @@ class PurchaseOrderPaymentsCubit extends Cubit<PurchaseOrderPaymentsState> {
     required PayVendor payVendor,
     required ReverseVendorPayment reversePayment,
     required CreditVendor creditVendor,
+    required RefundFromVendor refundFromVendor,
     required CountOldOrderAsDebt countAsDebt,
   }) : _getPayments = getPayments,
        _payVendor = payVendor,
        _reversePayment = reversePayment,
        _creditVendor = creditVendor,
+       _refundFromVendor = refundFromVendor,
        _countAsDebt = countAsDebt,
        super(const PurchaseOrderPaymentsLoading());
 
@@ -30,6 +32,7 @@ class PurchaseOrderPaymentsCubit extends Cubit<PurchaseOrderPaymentsState> {
   final PayVendor _payVendor;
   final ReverseVendorPayment _reversePayment;
   final CreditVendor _creditVendor;
+  final RefundFromVendor _refundFromVendor;
   final CountOldOrderAsDebt _countAsDebt;
 
   Future<void> load() async {
@@ -100,6 +103,33 @@ class PurchaseOrderPaymentsCubit extends Cubit<PurchaseOrderPaymentsState> {
 
       return null;
     });
+  }
+
+  /// Cash from the vendor into a drawer after a return. Reloads on success, because the refund
+  /// due and the remaining both move. null on success.
+  Future<Failure?> refund({
+    required String amount,
+    required String method,
+    required int accountId,
+    String? reference,
+    String? notes,
+    String? clientToken,
+  }) async {
+    final result = await _refundFromVendor(
+      vendorId: vendorId,
+      purchaseOrderId: purchaseOrderId,
+      amount: amount,
+      method: method,
+      accountId: accountId,
+      reference: reference,
+      notes: notes,
+      clientToken: clientToken,
+    );
+    final failure = result.fold<Failure?>((failure) => failure, (_) => null);
+
+    if (failure == null && !isClosed) await load();
+
+    return failure;
   }
 
   /// «يُحسب عليه دين للمورد» — أمرٌ من قبل الخزينة ما زال مستحقاً يدخل «علينا». null عند النجاح.

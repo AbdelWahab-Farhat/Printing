@@ -9,6 +9,7 @@ use App\Domain\PurchaseOrder\Enums\VendorPaymentType;
 use App\Domain\PurchaseOrder\Exceptions\VendorPaymentRefused;
 use App\Domain\PurchaseOrder\Models\VendorPayment;
 use App\Domain\PurchaseOrder\Queries\VendorPaymentSummary;
+use App\Domain\Treasury\Models\TreasuryAccount;
 use App\Domain\Treasury\TreasuryService;
 use App\Domain\Vendor\Models\Vendor;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,15 @@ final class ReverseVendorPayment
             }
 
             $actorId = $actor?->getKey() === null ? null : (int) $actor->getKey();
+
+            // A refund brought cash in; undoing it takes that cash back out of the drawer.
+            if ($locked->type === VendorPaymentType::Refund && $locked->treasury_account_id !== null) {
+                $this->treasury->guardCanSpend(
+                    TreasuryAccount::query()->findOrFail($locked->treasury_account_id),
+                    (string) $locked->amount,
+                    actorId: $actorId,
+                );
+            }
 
             $reversal = new VendorPayment([
                 'amount' => (string) $locked->amount,

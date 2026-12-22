@@ -20,6 +20,7 @@ use App\Domain\PurchaseOrder\Exceptions\StockItemNotOnPurchaseOrder;
 use App\Domain\PurchaseOrder\Models\PurchaseOrder;
 use App\Domain\PurchaseOrder\Models\PurchaseOrderAdditionalCost;
 use App\Domain\PurchaseOrder\Models\PurchaseOrderItem;
+use App\Domain\PurchaseOrder\Support\CostSplitWeights;
 use App\Domain\PurchaseOrder\Support\LargestRemainder;
 use App\Domain\PurchaseOrder\Support\Money;
 use App\Domain\PurchaseOrder\Support\PlannedDinarShares;
@@ -29,6 +30,7 @@ use App\Domain\Treasury\Models\TreasuryAccount;
 use App\Domain\Vendor\DTOs\StockArrivalData;
 use App\Domain\Vendor\DTOs\StockArrivalItemData;
 use App\Domain\Vendor\Models\StockArrival;
+use App\Domain\Vendor\Models\Vendor;
 use App\Domain\Vendor\VendorService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -117,23 +119,30 @@ final class ReceivePurchaseOrder
 
     public function __invoke(PurchaseOrder $order, ReceivePurchaseOrderData $data): StockArrival
     {
-        if (! in_array($order->status, [PurchaseOrderStatus::New, PurchaseOrderStatus::Arrived], true)) {
-            throw PurchaseOrderNotReceivable::make($order->status);
-        }
+        return DB::transaction(function () use ($order, $data): StockArrival {
+            // The vendor first, then the order: the codebase's lock order. The checks below read
+            // the locked row, not the copy loaded with the request: a cancellation in between has
+            // already given the fund its money back, and must not be received on top.
+            Vendor::query()->whereKey($order->vendor_id)->lockForUpdate()->first();
+            PurchaseOrder::query()->whereKey($order->getKey())->lockForUpdate()->firstOrFail();
+            $order->refresh();
 
-        if ($order->warehouse_id === null) {
-            throw PurchaseOrderHasNoWarehouse::make((int) $order->getKey());
-        }
+            if (! in_array($order->status, [PurchaseOrderStatus::New, PurchaseOrderStatus::Arrived], true)) {
+                throw PurchaseOrderNotReceivable::make($order->status);
+            }
 
-        // A dollar order's stock is priced in dinars at the rate asked on this screen —
-        // USD-ACCOUNTS.md §٥. Without it every layer would take dollars as dinars.
-        $rate = $order->isDollar() ? $data->arrivalRate : null;
+            if ($order->warehouse_id === null) {
+                throw PurchaseOrderHasNoWarehouse::make((int) $order->getKey());
+            }
 
-        if ($order->isDollar() && $rate === null) {
-            throw PurchaseOrderCurrencyRefused::arrivalRateNeeded();
-        }
+            // A dollar order's stock is priced in dinars at the rate asked on this screen —
+            // USD-ACCOUNTS.md §٥. Without it every layer would take dollars as dinars.
+            $rate = $order->isDollar() ? $data->arrivalRate : null;
 
-        return DB::transaction(function () use ($order, $data, $rate): StockArrival {
+            if ($order->isDollar() && $rate === null) {
+                throw PurchaseOrderCurrencyRefused::arrivalRateNeeded();
+            }
+
             // Locked for the rest of the transaction so two concurrent receipts against the
             // same order cannot both read the same quantity_received and both write a total
             // computed from it — the same reasoning ApplyStockChange locks a balance row for.
@@ -325,29 +334,12 @@ final class ReceivePurchaseOrder
      */
     private function splitArrivalCosts(array $costs, Collection $items, array $received): array
     {
-        $weights = [];
-
-        foreach ($received as $itemId => $quantity) {
-            $weights[$itemId] = LargestRemainder::toCents(Money::round($this->baseCostOf($items->get($itemId), $quantity) ?? '0'));
-        }
+        $weights = CostSplitWeights::arrival($items, $received);
 
         return array_map(
             fn (PurchaseOrderAdditionalCostData $cost) => LargestRemainder::split(LargestRemainder::toCents($cost->amount), $weights),
             array_values($costs),
         );
-    }
-
-    /**
-     * What the line's base cost comes to for `$quantity` — its `base_total_cost` scaled from what
-     * was ordered to what arrived. Null on a line priced before cost tracking.
-     */
-    private function baseCostOf(PurchaseOrderItem $item, string $quantity): ?string
-    {
-        if ($item->base_total_cost === null) {
-            return null;
-        }
-
-        return bcdiv(bcmul((string) $item->base_total_cost, $quantity, 10), (string) $item->quantity_ordered, 10);
     }
 
     /**
@@ -406,7 +398,7 @@ final class ReceivePurchaseOrder
         }
 
         $total = bcadd(
-            bcadd((string) $this->baseCostOf($item, $quantity), (string) ($item->allocated_additional_cost ?? '0'), 10),
+            bcadd((string) CostSplitWeights::baseCostOf($item, $quantity), (string) ($item->allocated_additional_cost ?? '0'), 10),
             $arrivalShare,
             10,
         );

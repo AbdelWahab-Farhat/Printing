@@ -60,6 +60,13 @@ class PurchaseOrderItemResource extends JsonResource
             'arrival_additional_cost' => $this->arrival_additional_cost !== null ? (string) $this->arrival_additional_cost : null,
             'landed_unit_cost' => $this->landed_unit_cost !== null ? (string) $this->landed_unit_cost : null,
 
+            // Handed back to the vendor and not taken back since; present where the lines were
+            // loaded with their returns.
+            'quantity_returned' => $this->whenLoaded(
+                'standingReturnItems',
+                fn (): string => bcadd((string) $this->standingReturnItems->sum('quantity'), '0', 3),
+            ),
+
             'unit' => $this->unit?->value,
             'unit_label' => $this->unit?->label(),
         ];

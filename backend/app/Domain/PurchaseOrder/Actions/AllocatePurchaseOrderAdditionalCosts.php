@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\PurchaseOrder\Actions;
 
 use App\Domain\PurchaseOrder\Models\PurchaseOrder;
-use App\Domain\PurchaseOrder\Models\PurchaseOrderItem;
+use App\Domain\PurchaseOrder\Support\CostSplitWeights;
 use App\Domain\PurchaseOrder\Support\LargestRemainder;
 use App\Domain\PurchaseOrder\Support\Money;
 
@@ -41,9 +41,7 @@ final class AllocatePurchaseOrderAdditionalCosts
 
         $allocatedCents = LargestRemainder::split(
             $this->totalAdditionalCostCents($order),
-            $items->mapWithKeys(fn (PurchaseOrderItem $item) => [
-                $item->getKey() => LargestRemainder::toCents((string) $item->base_total_cost),
-            ])->all(),
+            CostSplitWeights::planned($items),
         );
 
         foreach ($items as $item) {

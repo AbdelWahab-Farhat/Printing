@@ -67,7 +67,9 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('every state is on the sheet, and so is a way back to الكل', (tester) async {
+  testWidgets('every state is on the sheet, and so is a way back to الكل', (
+    tester,
+  ) async {
     // Arrange
     useAPhone(tester);
     await tester.pumpWidget(host());
@@ -84,7 +86,9 @@ void main() {
     expect(find.text('الكل'), findsOneWidget);
   });
 
-  testWidgets('picking a state answers only once تطبيق is pressed', (tester) async {
+  testWidgets('picking a state answers only once تطبيق is pressed', (
+    tester,
+  ) async {
     // Arrange
     useAPhone(tester);
     await tester.pumpWidget(host());
@@ -105,7 +109,9 @@ void main() {
     expect(applied, PurchaseOrderStatus.cancelled);
   });
 
-  testWidgets('clearing the filter is an answer, and dismissing is not', (tester) async {
+  testWidgets('clearing the filter is an answer, and dismissing is not', (
+    tester,
+  ) async {
     // Arrange — a list already narrowed to «ملغى».
     useAPhone(tester);
     await tester.pumpWidget(host(selected: PurchaseOrderStatus.cancelled));
@@ -138,26 +144,33 @@ void main() {
     expect(wasApplied, isFalse);
   });
 
-  testWidgets('the button says whether the list is narrowed before it is opened', (tester) async {
-    // Arrange — the whole reason the states may live behind a tap.
-    useAPhone(tester);
+  testWidgets(
+    'the button says whether the list is narrowed before it is opened',
+    (tester) async {
+      // Arrange — the whole reason the states may live behind a tap.
+      useAPhone(tester);
 
-    // Act
-    await tester.pumpWidget(host());
+      // Act
+      await tester.pumpWidget(host());
 
-    // Assert — neutral on «الكل».
-    final neutral = tester.widget<Material>(
-      find.ancestor(of: find.byType(InkWell), matching: find.byType(Material)).first,
-    );
+      // Assert — neutral on «الكل».
+      final neutral = tester.widget<Material>(
+        find
+            .ancestor(of: find.byType(InkWell), matching: find.byType(Material))
+            .first,
+      );
 
-    // Act
-    await tester.pumpWidget(host(selected: PurchaseOrderStatus.cancelled));
+      // Act
+      await tester.pumpWidget(host(selected: PurchaseOrderStatus.cancelled));
 
-    // Assert — filled once something is picked.
-    final active = tester.widget<Material>(
-      find.ancestor(of: find.byType(InkWell), matching: find.byType(Material)).first,
-    );
+      // Assert — filled once something is picked.
+      final active = tester.widget<Material>(
+        find
+            .ancestor(of: find.byType(InkWell), matching: find.byType(Material))
+            .first,
+      );
 
-    expect(active.color, isNot(neutral.color));
-  });
+      expect(active.color, isNot(neutral.color));
+    },
+  );
 }

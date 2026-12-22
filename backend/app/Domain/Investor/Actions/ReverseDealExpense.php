@@ -11,6 +11,7 @@ use App\Domain\Investor\Models\InvestmentCashEntry;
 use App\Domain\Investor\Models\InvestorDeal;
 use App\Domain\Investor\Models\InvestorDealExpense;
 use App\Domain\Investor\Queries\ExpenseChargePeriod;
+use App\Domain\Investor\Queries\ReturnsAndGoodsExpenses;
 use App\Domain\Treasury\DTOs\MovementData;
 use App\Domain\Treasury\Enums\MovementDirection;
 use App\Domain\Treasury\Enums\MovementKind;
@@ -49,6 +50,7 @@ final class ReverseDealExpense
         private readonly TreasuryService $treasury,
         private readonly ExpenseChargePeriod $chargePeriod,
         private readonly LandFundExpenseOnGoods $onGoods,
+        private readonly ReturnsAndGoodsExpenses $returns,
     ) {}
 
     /**
@@ -154,6 +156,13 @@ final class ReverseDealExpense
         if ($deal->status->isFinished()) {
             throw EntryCannotBeReversed::make(
                 "الصفقة {$deal->code} «{$deal->status->label()}» ولا تقبل حركات مالية جديدة"
+            );
+        }
+
+        // The company already paid this expense's share of goods that went back to the vendor.
+        if ($deal->isTheFund() && $this->returns->companyPaidForItSince($original)) {
+            throw EntryCannotBeReversed::make(
+                'أُرجعت بضاعة تحمل هذا المصروف وتحمّلت الشركة خسارتها — تراجع عن المرتجع أولاً'
             );
         }
 

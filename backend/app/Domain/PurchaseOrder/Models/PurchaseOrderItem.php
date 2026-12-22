@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -92,5 +93,16 @@ class PurchaseOrderItem extends Model
     public function stockItem(): BelongsTo
     {
         return $this->belongsTo(StockItem::class);
+    }
+
+    /**
+     * The lines of returns to the vendor that still stand — a reversed return is left out.
+     *
+     * @return HasMany<PurchaseOrderReturnItem, $this>
+     */
+    public function standingReturnItems(): HasMany
+    {
+        return $this->hasMany(PurchaseOrderReturnItem::class)
+            ->whereHas('purchaseReturn', fn ($query) => $query->whereNull('reversed_at'));
     }
 }

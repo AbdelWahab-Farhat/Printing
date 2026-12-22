@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Investor\Queries;
 
 use App\Domain\Investor\Support\FundDeal;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -40,6 +41,7 @@ final class FundPurchaseOrdersQuery
             ->whereNull('sa.deleted_at')
             ->whereNull('sai.deleted_at')
             ->whereNull('po.deleted_at')
+            ->whereExists($this->somethingStayed(...))
             ->groupBy('po.id', 'v.name', 'po.order_date')
             ->orderByDesc(DB::raw('max(sa.created_at)'))
             ->orderByDesc('po.id')
@@ -66,6 +68,7 @@ final class FundPurchaseOrdersQuery
             ->whereNull('sa.reversed_at')
             ->whereNull('sa.deleted_at')
             ->whereNull('sai.deleted_at')
+            ->whereExists($this->somethingStayed(...))
             ->distinct()
             ->orderBy('si.name')
             ->get(['sa.purchase_order_id', 'si.name']);
@@ -83,5 +86,16 @@ final class FundPurchaseOrdersQuery
             'received_on' => $order->received_at === null ? null : substr((string) $order->received_at, 0, 10),
             'items' => $names[(int) $order->id] ?? [],
         ])->values()->all();
+    }
+
+    /** Goods all handed back to the vendor take no expense, so their order is not offered. */
+    private function somethingStayed(Builder $line): void
+    {
+        $line->select(DB::raw(1))
+            ->from('purchase_order_items as poi')
+            ->whereColumn('poi.purchase_order_id', 'sa.purchase_order_id')
+            ->whereColumn('poi.stock_item_id', 'sai.stock_item_id')
+            ->whereNull('poi.deleted_at')
+            ->where('poi.quantity_received', '>', PurchaseOrderFundUnits::returnedOf('poi.id'));
     }
 }

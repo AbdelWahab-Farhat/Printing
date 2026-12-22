@@ -146,6 +146,9 @@ void main() {
         reverseReceiptUseCase: ReverseReceipt(repository),
         refundCostUseCase: RefundCost(repository),
         reverseCostRefundUseCase: ReverseCostRefund(repository),
+        getReturnables: GetReturnables(repository),
+        returnToVendorUseCase: ReturnToVendor(repository),
+        reverseReturnUseCase: ReverseReturn(repository),
       );
       when(
         () => repository.purchaseOrder(7),

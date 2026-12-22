@@ -42,7 +42,9 @@ class _CapturingAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     if (requestStream != null) {
-      final bytes = (await requestStream.toList()).expand((chunk) => chunk).toList();
+      final bytes = (await requestStream.toList())
+          .expand((chunk) => chunk)
+          .toList();
       body = jsonDecode(utf8.decode(bytes));
     }
 
@@ -59,7 +61,8 @@ class _CapturingAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-class _MockPurchaseOrderRepository extends Mock implements PurchaseOrderRepository {}
+class _MockPurchaseOrderRepository extends Mock
+    implements PurchaseOrderRepository {}
 
 class _MockFundRepository extends Mock implements InvestmentFundRepository {}
 
@@ -92,7 +95,12 @@ void main() {
     test('an order\'s payments are in its currency', () {
       // Act
       final payments = PurchaseOrderPayments.fromJson({
-        'summary': {'currency': 'USD', 'total': '1500.00', 'paid': '0.00', 'remaining': '1500.00'},
+        'summary': {
+          'currency': 'USD',
+          'total': '1500.00',
+          'paid': '0.00',
+          'remaining': '1500.00',
+        },
         'payments': <Object>[],
       });
 
@@ -147,35 +155,38 @@ void main() {
       expect(account.dollarsOwed, '0.00');
     });
 
-    test('what is owed in dollars rides beside «علينا» on both dashboard tabs', () {
-      // Act
-      final accounts = TreasuryAccounts.fromJson({
-        'accounts': <Object>[],
-        'total': '0.00',
-        'payables_total': '1700.00',
-        'usd_payables_total': '100.00',
-        'usd_payables_total_in_lyd': '700.00',
-        'usd_rate': '7.0000',
-      });
-      final ownership = TreasuryOwnership.fromJson({
-        'total_held': '0.00',
-        'investors': <Object>[],
-        'investors_total': '0.00',
-        'fund_cash': '0.00',
-        'company_own': '-1700.00',
-        'payables_total': '1700.00',
-        'usd_payables': '100.00',
-        'usd_payables_in_lyd': '700.00',
-        'usd_rate': '7.0000',
-      });
+    test(
+      'what is owed in dollars rides beside «علينا» on both dashboard tabs',
+      () {
+        // Act
+        final accounts = TreasuryAccounts.fromJson({
+          'accounts': <Object>[],
+          'total': '0.00',
+          'payables_total': '1700.00',
+          'usd_payables_total': '100.00',
+          'usd_payables_total_in_lyd': '700.00',
+          'usd_rate': '7.0000',
+        });
+        final ownership = TreasuryOwnership.fromJson({
+          'total_held': '0.00',
+          'investors': <Object>[],
+          'investors_total': '0.00',
+          'fund_cash': '0.00',
+          'company_own': '-1700.00',
+          'payables_total': '1700.00',
+          'usd_payables': '100.00',
+          'usd_payables_in_lyd': '700.00',
+          'usd_rate': '7.0000',
+        });
 
-      // Assert
-      expect(accounts.owedDollars.held, '100.00');
-      expect(accounts.owedDollars.inLyd, '700.00');
-      expect(ownership.owedDollars.held, '100.00');
-      expect(ownership.owedDollars.inLyd, '700.00');
-      expect(accounts.withAccounts(const []).owedDollars.held, '100.00');
-    });
+        // Assert
+        expect(accounts.owedDollars.held, '100.00');
+        expect(accounts.owedDollars.inLyd, '700.00');
+        expect(ownership.owedDollars.held, '100.00');
+        expect(ownership.owedDollars.inLyd, '700.00');
+        expect(accounts.withAccounts(const []).owedDollars.held, '100.00');
+      },
+    );
   });
 
   group('how it is written', () {
@@ -184,7 +195,10 @@ void main() {
       final label = owedLabel('1500.00', currency: Currency.usd);
 
       // Assert
-      expect(label, 'علينا ${String.fromCharCode(0x2066)}\$1,500${String.fromCharCode(0x2069)}');
+      expect(
+        label,
+        'علينا ${String.fromCharCode(0x2066)}\$1,500${String.fromCharCode(0x2069)}',
+      );
     });
 
     test('a vendor\'s dollar payable is said in dollars on its tile', () {
@@ -223,10 +237,15 @@ void main() {
   group('what the app puts on the wire', () {
     PurchaseOrderRepositoryImpl repositoryOver(_CapturingAdapter adapter) =>
         PurchaseOrderRepositoryImpl(
-          Dio(BaseOptions(baseUrl: 'http://localhost/api/v1'))..httpClientAdapter = adapter,
+          Dio(BaseOptions(baseUrl: 'http://localhost/api/v1'))
+            ..httpClientAdapter = adapter,
         );
 
-    const line = PurchaseOrderLine(stockItemId: 4, quantity: '10', baseTotalCost: '1500');
+    const line = PurchaseOrderLine(
+      stockItemId: 4,
+      quantity: '10',
+      baseTotalCost: '1500',
+    );
 
     test('a new dollar order says its currency', () async {
       // Arrange
@@ -243,7 +262,10 @@ void main() {
 
       // Assert
       expect((adapter.body as Map)['currency'], 'USD');
-      expect(result.getOrElse(() => throw StateError('failed')).isDollar, isTrue);
+      expect(
+        result.getOrElse(() => throw StateError('failed')).isDollar,
+        isTrue,
+      );
     });
 
     test('a dinar order sends no currency, as it always has', () async {
@@ -251,9 +273,12 @@ void main() {
       final adapter = _CapturingAdapter(_orderJson(currency: 'LYD'));
 
       // Act
-      await repositoryOver(
-        adapter,
-      ).create(vendorId: 3, warehouseId: 1, orderDate: '2026-11-09', items: const [line]);
+      await repositoryOver(adapter).create(
+        vendorId: 3,
+        warehouseId: 1,
+        orderDate: '2026-11-09',
+        items: const [line],
+      );
 
       // Assert
       expect((adapter.body as Map).containsKey('currency'), isFalse);
@@ -264,9 +289,13 @@ void main() {
       final adapter = _CapturingAdapter(_orderJson(currency: 'USD'));
 
       // Act
-      await repositoryOver(
-        adapter,
-      ).update(12, vendorId: 3, warehouseId: 1, orderDate: '2026-11-09', items: const [line]);
+      await repositoryOver(adapter).update(
+        12,
+        vendorId: 3,
+        warehouseId: 1,
+        orderDate: '2026-11-09',
+        items: const [line],
+      );
 
       // Assert
       expect((adapter.body as Map).containsKey('currency'), isFalse);
@@ -293,7 +322,14 @@ void main() {
     Future<void> register(List<String> permissions) async {
       await Injector.reset();
       session = Session()
-        ..adopt(AuthUser(id: 1, name: 'عبدالوهاب', phone: '0911234567', permissions: permissions));
+        ..adopt(
+          AuthUser(
+            id: 1,
+            name: 'عبدالوهاب',
+            phone: '0911234567',
+            permissions: permissions,
+          ),
+        );
       final fund = _MockFundRepository();
 
       sl
@@ -309,7 +345,9 @@ void main() {
 
     tearDown(Injector.reset);
 
-    testWidgets('a new order offers dinars and dollars, dinars first', (tester) async {
+    testWidgets('a new order offers dinars and dollars, dinars first', (
+      tester,
+    ) async {
       // Arrange
       await register(['purchase_orders.manage']);
 
@@ -324,7 +362,9 @@ void main() {
       expect(picker.selected, {Currency.lyd});
     });
 
-    testWidgets('dollars drop the fund\'s row and say what waits', (tester) async {
+    testWidgets('dollars drop the fund\'s row and say what waits', (
+      tester,
+    ) async {
       // Arrange — somebody who could fund the order in dinars.
       await register(['purchase_orders.manage', 'investors.manage']);
       await tester.pumpWidget(host(const PurchaseOrderFormPage()));
@@ -337,16 +377,25 @@ void main() {
 
       // Assert
       expect(find.text('يشتريه الصندوق بماله'), findsNothing);
-      expect(find.textContaining('على «علينا» الدولاري للمورد'), findsOneWidget);
+      expect(
+        find.textContaining('على «علينا» الدولاري للمورد'),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('an existing dollar order shows its currency, locked', (tester) async {
+    testWidgets('an existing dollar order shows its currency, locked', (
+      tester,
+    ) async {
       // Arrange
       await register(['purchase_orders.manage']);
 
       // Act
       await tester.pumpWidget(
-        host(PurchaseOrderFormPage(order: PurchaseOrder.fromJson(_orderJson(currency: 'USD')))),
+        host(
+          PurchaseOrderFormPage(
+            order: PurchaseOrder.fromJson(_orderJson(currency: 'USD')),
+          ),
+        ),
       );
       await tester.pumpAndSettle();
 
@@ -359,42 +408,57 @@ void main() {
       await tester.pumpWidget(
         host(
           Scaffold(
-            body: AdditionalCostRow(cost: cost, onRemove: () {}, currency: Currency.usd),
+            body: AdditionalCostRow(
+              cost: cost,
+              onRemove: () {},
+              currency: Currency.usd,
+            ),
           ),
         ),
       );
       await tester.pumpAndSettle();
     }
 
-    testWidgets('a dollar order\'s cost on the vendor\'s bill is typed in dollars', (tester) async {
-      // Arrange — somebody who names no drawer.
-      await register(['purchase_orders.manage']);
-      final cost = AdditionalCostDraft(name: 'شحن من الصين', amount: '200');
-      addTearDown(cost.dispose);
+    testWidgets(
+      'a dollar order\'s cost on the vendor\'s bill is typed in dollars',
+      (tester) async {
+        // Arrange — somebody who names no drawer.
+        await register(['purchase_orders.manage']);
+        final cost = AdditionalCostDraft(name: 'شحن من الصين', amount: '200');
+        addTearDown(cost.dispose);
 
-      // Act
-      await pumpRow(tester, cost);
+        // Act
+        await pumpRow(tester, cost);
 
-      // Assert
-      expect(find.text(r'القيمة ($)'), findsOneWidget);
-      expect(find.byKey(const ValueKey('dollar-cost-on-bill')), findsOneWidget);
-    });
+        // Assert
+        expect(find.text(r'القيمة ($)'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('dollar-cost-on-bill')),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('a dollar order\'s cost from a drawer is typed in the drawer\'s dinars', (
-      tester,
-    ) async {
-      // Arrange — customs in Libya, out of a dinar drawer.
-      await register(['purchase_orders.manage', 'treasury.record']);
-      final cost = AdditionalCostDraft(name: 'جمارك', amount: '350', treasuryAccountId: 5);
-      addTearDown(cost.dispose);
+    testWidgets(
+      'a dollar order\'s cost from a drawer is typed in the drawer\'s dinars',
+      (tester) async {
+        // Arrange — customs in Libya, out of a dinar drawer.
+        await register(['purchase_orders.manage', 'treasury.record']);
+        final cost = AdditionalCostDraft(
+          name: 'جمارك',
+          amount: '350',
+          treasuryAccountId: 5,
+        );
+        addTearDown(cost.dispose);
 
-      // Act
-      await pumpRow(tester, cost);
+        // Act
+        await pumpRow(tester, cost);
 
-      // Assert
-      expect(find.text('القيمة (د.ل)'), findsOneWidget);
-      expect(find.byKey(const ValueKey('dollar-cost-on-bill')), findsNothing);
-    });
+        // Assert
+        expect(find.text('القيمة (د.ل)'), findsOneWidget);
+        expect(find.byKey(const ValueKey('dollar-cost-on-bill')), findsNothing);
+      },
+    );
 
     testWidgets('and out of a dollar drawer, in dollars', (tester) async {
       // Arrange — shipping from China, out of the dollar box (USD-ACCOUNTS §٧, phase 5).
@@ -433,49 +497,59 @@ void main() {
   });
 
   group('receiving a dollar order', () {
-    Widget host(Future<void> Function(BuildContext context) open) => ScreenUtilInit(
-      designSize: const Size(430, 932),
-      builder: (context, _) => MaterialApp(
-        locale: const Locale('ar'),
-        supportedLocales: const [Locale('ar')],
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => Center(
-              child: ElevatedButton(onPressed: () => open(context), child: const Text('افتح')),
+    Widget host(Future<void> Function(BuildContext context) open) =>
+        ScreenUtilInit(
+          designSize: const Size(430, 932),
+          builder: (context, _) => MaterialApp(
+            locale: const Locale('ar'),
+            supportedLocales: const [Locale('ar')],
+            localizationsDelegates: const [
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => Center(
+                  child: ElevatedButton(
+                    onPressed: () => open(context),
+                    child: const Text('افتح'),
+                  ),
+                ),
+              ),
             ),
           ),
-        ),
-      ),
-    );
+        );
 
-    PurchaseOrder order({String currency = 'USD', String? systemRate}) => PurchaseOrder.fromJson({
-      ..._orderJson(currency: currency),
-      'system_usd_rate': ?systemRate,
-      'items': [
-        {
-          'id': 1,
-          'stock_item_id': 4,
-          'quantity_ordered': '10.000',
-          'quantity_received': '0.000',
-          'quantity_remaining': '10.000',
-          'base_total_cost': '1500.00',
-          'unit': 'piece',
-          'unit_label': 'قطعة',
-        },
-      ],
-    });
+    PurchaseOrder order({String currency = 'USD', String? systemRate}) =>
+        PurchaseOrder.fromJson({
+          ..._orderJson(currency: currency),
+          'system_usd_rate': ?systemRate,
+          'items': [
+            {
+              'id': 1,
+              'stock_item_id': 4,
+              'quantity_ordered': '10.000',
+              'quantity_received': '0.000',
+              'quantity_remaining': '10.000',
+              'base_total_cost': '1500.00',
+              'unit': 'piece',
+              'unit_label': 'قطعة',
+            },
+          ],
+        });
 
-    Future<ReceivedShipment?> fillAndSend(WidgetTester tester, PurchaseOrder order) async {
+    Future<ReceivedShipment?> fillAndSend(
+      WidgetTester tester,
+      PurchaseOrder order,
+    ) async {
       ReceivedShipment? shipment;
       await tester.pumpWidget(
         host(
-          (context) async =>
-              shipment = await showReceiveArrivalSheet(context: context, order: order),
+          (context) async => shipment = await showReceiveArrivalSheet(
+            context: context,
+            order: order,
+          ),
         ),
       );
       await tester.tap(find.text('افتح'));
@@ -498,23 +572,32 @@ void main() {
       matching: find.byType(EditableText),
     );
 
-    testWidgets('the rate opens on the system rate and goes with the shipment', (tester) async {
-      // Act
-      final shipment = await fillAndSend(tester, order(systemRate: '7.1500'));
+    testWidgets(
+      'the rate opens on the system rate and goes with the shipment',
+      (tester) async {
+        // Act
+        final shipment = await fillAndSend(tester, order(systemRate: '7.1500'));
 
-      // Assert
-      expect(shipment?.arrivalRate, '7.15');
-    });
+        // Assert
+        expect(shipment?.arrivalRate, '7.15');
+      },
+    );
 
-    testWidgets('with no system rate the field opens empty and must be filled', (tester) async {
-      // Act
-      final shipment = await fillAndSend(tester, order());
+    testWidgets(
+      'with no system rate the field opens empty and must be filled',
+      (tester) async {
+        // Act
+        final shipment = await fillAndSend(tester, order());
 
-      // Assert — the sheet stays open, asking.
-      expect(shipment, isNull);
-      expect(find.text('اكتب سعر الصرف'), findsOneWidget);
-      expect(tester.widget<EditableText>(rateField()).controller.text, isEmpty);
-    });
+        // Assert — the sheet stays open, asking.
+        expect(shipment, isNull);
+        expect(find.text('اكتب سعر الصرف'), findsOneWidget);
+        expect(
+          tester.widget<EditableText>(rateField()).controller.text,
+          isEmpty,
+        );
+      },
+    );
 
     testWidgets('a dinar order asks no rate', (tester) async {
       // Act
@@ -528,46 +611,59 @@ void main() {
   });
 
   group('what phase 4 reads and sends', () {
-    test('an order says its arrival rate and the system rate; a cost says its currency', () {
-      // Act
-      final received = PurchaseOrder.fromJson({
-        ..._orderJson(currency: 'USD'),
-        'arrival_rate': '7.0000',
-        'system_usd_rate': '7.1500',
-        'additional_costs': [
-          {
-            'id': 1,
-            'name': 'جمارك',
-            'amount': '350.00',
-            'currency': 'LYD',
-            'treasury_account_id': 2,
-          },
-          {'id': 2, 'name': 'شحن', 'amount': '200.00', 'currency': 'USD'},
-        ],
-      });
+    test(
+      'an order says its arrival rate and the system rate; a cost says its currency',
+      () {
+        // Act
+        final received = PurchaseOrder.fromJson({
+          ..._orderJson(currency: 'USD'),
+          'arrival_rate': '7.0000',
+          'system_usd_rate': '7.1500',
+          'additional_costs': [
+            {
+              'id': 1,
+              'name': 'جمارك',
+              'amount': '350.00',
+              'currency': 'LYD',
+              'treasury_account_id': 2,
+            },
+            {'id': 2, 'name': 'شحن', 'amount': '200.00', 'currency': 'USD'},
+          ],
+        });
 
-      // Assert
-      expect(received.arrivalRate, '7.0000');
-      expect(received.systemUsdRate, '7.1500');
-      expect(received.additionalCosts.map((cost) => cost.currency), [Currency.lyd, Currency.usd]);
-    });
+        // Assert
+        expect(received.arrivalRate, '7.0000');
+        expect(received.systemUsdRate, '7.1500');
+        expect(received.additionalCosts.map((cost) => cost.currency), [
+          Currency.lyd,
+          Currency.usd,
+        ]);
+      },
+    );
 
-    test('the receipt sends the rate on a dollar order, and nothing on a dinar one', () async {
-      // Arrange
-      final dollars = _CapturingAdapter(<String, Object?>{'id': 1});
-      final dinars = _CapturingAdapter(<String, Object?>{'id': 2});
-      PurchaseOrderRepositoryImpl over(_CapturingAdapter adapter) => PurchaseOrderRepositoryImpl(
-        Dio(BaseOptions(baseUrl: 'http://localhost/api/v1'))..httpClientAdapter = adapter,
-      );
-      const line = ReceivedLine(stockItemId: 4, quantity: '10');
+    test(
+      'the receipt sends the rate on a dollar order, and nothing on a dinar one',
+      () async {
+        // Arrange
+        final dollars = _CapturingAdapter(<String, Object?>{'id': 1});
+        final dinars = _CapturingAdapter(<String, Object?>{'id': 2});
+        PurchaseOrderRepositoryImpl over(_CapturingAdapter adapter) =>
+            PurchaseOrderRepositoryImpl(
+              Dio(BaseOptions(baseUrl: 'http://localhost/api/v1'))
+                ..httpClientAdapter = adapter,
+            );
+        const line = ReceivedLine(stockItemId: 4, quantity: '10');
 
-      // Act
-      await over(dollars).receiveArrival(12, items: const [line], arrivalRate: '7.15');
-      await over(dinars).receiveArrival(12, items: const [line]);
+        // Act
+        await over(
+          dollars,
+        ).receiveArrival(12, items: const [line], arrivalRate: '7.15');
+        await over(dinars).receiveArrival(12, items: const [line]);
 
-      // Assert
-      expect((dollars.body as Map)['arrival_rate'], '7.15');
-      expect((dinars.body as Map).containsKey('arrival_rate'), isFalse);
-    });
+        // Assert
+        expect((dollars.body as Map)['arrival_rate'], '7.15');
+        expect((dinars.body as Map).containsKey('arrival_rate'), isFalse);
+      },
+    );
   });
 }

@@ -49,11 +49,7 @@ void main() {
           body: Builder(
             builder: (context) => TextButton(
               onPressed: () async => onClosed(
-                await showReverseReceiptSheet(
-                  context: context,
-                  order: order,
-                  onConfirm: onConfirm,
-                ),
+                await showReverseReceiptSheet(context: context, order: order, onConfirm: onConfirm),
               ),
               child: const Text('افتح'),
             ),
@@ -110,10 +106,7 @@ void main() {
     // Act
     await tester.tap(find.text('افتح'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('reverse-receipt-reason')),
-      'سُجّلت الكمية خطأً',
-    );
+    await tester.enterText(find.byKey(const Key('reverse-receipt-reason')), 'سُجّلت الكمية خطأً');
     await tester.tap(find.byKey(const Key('reverse-receipt-confirm')));
     await tester.pumpAndSettle();
 
@@ -161,23 +154,15 @@ void main() {
   testWidgets('says what will happen before it asks', (tester) async {
     // Arrange — this takes real stock off a real shelf and reopens paperwork somebody already
     // closed. «هل أنت متأكد؟» is not enough to authorise that.
-    await tester.pumpWidget(
-      host(onConfirm: (_) async => null, onClosed: (_) {}),
-    );
+    await tester.pumpWidget(host(onConfirm: (_) async => null, onClosed: (_) {}));
 
     // Act
     await tester.tap(find.text('افتح'));
     await tester.pumpAndSettle();
 
     // Assert
-    expect(
-      find.textContaining('سيُسحب ما استُلم من الرف'),
-      findsOneWidget,
-    );
-    expect(
-      find.textContaining('يعود الأمر إلى «قيد الاستلام»'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('سيُسحب ما استُلم من الرف'), findsOneWidget);
+    expect(find.textContaining('يعود الأمر إلى «قيد الاستلام»'), findsOneWidget);
     expect(find.textContaining('تبقى الشحنة في السجل'), findsOneWidget);
   });
 }

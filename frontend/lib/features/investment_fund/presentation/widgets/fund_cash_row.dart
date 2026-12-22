@@ -154,6 +154,9 @@ class FundCashRow extends StatelessWidget {
     'expense_covered_by_company' => AppIcons.expense,
     // The company paying the fund back, at cost, for goods a compensation order gave away.
     'compensation_by_company' => AppIcons.compensation,
+    // Goods handed back to the vendor: the refund, and what the company added to it.
+    'vendor_return' => AppIcons.purchaseOrders,
+    'return_loss_by_company' => AppIcons.writeOff,
     _ => AppIcons.more,
   };
 }

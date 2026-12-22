@@ -5,8 +5,10 @@ import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/core/network/safe_request.dart';
 import 'package:dayaa/features/purchase_orders/models/purchase_order.dart';
 import 'package:dayaa/features/purchase_orders/models/purchase_order_counts.dart';
+import 'package:dayaa/features/purchase_orders/models/purchase_order_returnables.dart';
 import 'package:dayaa/features/purchase_orders/repositories/purchase_order_repository.dart';
-import 'package:dayaa/features/treasury/models/treasury_models.dart' show Currency;
+import 'package:dayaa/features/treasury/models/treasury_models.dart'
+    show Currency;
 import 'package:dayaa/features/vendors/models/stock_arrival.dart';
 import 'package:dio/dio.dart';
 
@@ -224,7 +226,70 @@ class PurchaseOrderRepositoryImpl implements PurchaseOrderRepository {
   }) {
     return safeRequest<PurchaseOrder>(
       () => _dio.post(
-        PurchaseOrderEndpoints.costRefundReversal(purchaseOrderId, costId, refundId),
+        PurchaseOrderEndpoints.costRefundReversal(
+          purchaseOrderId,
+          costId,
+          refundId,
+        ),
+        data: <String, dynamic>{'reason': reason},
+      ),
+      parse: (data) => PurchaseOrder.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, PurchaseOrderReturnables>> returnables(
+    int purchaseOrderId,
+  ) {
+    return safeRequest<PurchaseOrderReturnables>(
+      () => _dio.get(PurchaseOrderEndpoints.returnables(purchaseOrderId)),
+      parse: (data) =>
+          PurchaseOrderReturnables.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, PurchaseOrder>> createReturn(
+    int purchaseOrderId, {
+    required int warehouseId,
+    required List<ReturnedLine> lines,
+    required String refundMode,
+    String? amount,
+    required String reason,
+    required String clientToken,
+    ReturnCashRefund? cashRefund,
+    String? lossBorneBy,
+  }) {
+    return safeRequest<PurchaseOrder>(
+      () => _dio.post(
+        PurchaseOrderEndpoints.returns(purchaseOrderId),
+        data: <String, dynamic>{
+          'warehouse_id': warehouseId,
+          'lines': lines.map((line) => line.toJson()).toList(growable: false),
+          'refund_mode': refundMode,
+          // Only a custom refund types an amount; the server reckons the other two itself.
+          'amount': ?amount,
+          // Only asked when some of the fund's goods go back.
+          'loss_borne_by': ?lossBorneBy,
+          'reason': reason,
+          'client_token': clientToken,
+          // Absent: the vendor's cash, if any, is recorded later on the payments section.
+          'cash_refund': ?cashRefund?.toJson(),
+        },
+      ),
+      parse: (data) => PurchaseOrder.fromJson(data as Map<String, dynamic>),
+    );
+  }
+
+  @override
+  Future<Either<Failure, PurchaseOrder>> reverseReturn(
+    int purchaseOrderId,
+    int returnId, {
+    required String reason,
+  }) {
+    return safeRequest<PurchaseOrder>(
+      () => _dio.post(
+        PurchaseOrderEndpoints.returnReversal(purchaseOrderId, returnId),
         data: <String, dynamic>{'reason': reason},
       ),
       parse: (data) => PurchaseOrder.fromJson(data as Map<String, dynamic>),

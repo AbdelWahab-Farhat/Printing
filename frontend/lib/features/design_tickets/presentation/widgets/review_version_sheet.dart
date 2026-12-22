@@ -27,18 +27,21 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// Answers with a [ReviewChoice], never a bare verdict: `showModalBottomSheet` returns null when
 /// the sheet is **dismissed**, and backing out is not a decision.
 ///
-/// [pay] ما يدخل المحفظة بالاعتماد، تقوله نافذة التأكيد. و`null` لا مال، فتبقى النافذة كما كانت.
+/// [pay] is what the approval puts in the wallet, named in the confirmation; `null` means no
+/// money. [payNotSet] means nobody ever set a pay (as opposed to a pay of 0, which is a
+/// decision): the approval is then confirmed with a warning, which does not block it.
 Future<ReviewChoice?> showReviewVersionSheet({
   required BuildContext context,
   required DesignTicketFile version,
   ReviewPay? pay,
+  bool payNotSet = false,
 }) {
   return showModalBottomSheet<ReviewChoice>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
     showDragHandle: true,
-    builder: (_) => _ReviewSheet(version: version, pay: pay),
+    builder: (_) => _ReviewSheet(version: version, pay: pay, payNotSet: payNotSet),
   );
 }
 
@@ -63,10 +66,11 @@ class ReviewChoice {
 }
 
 class _ReviewSheet extends StatefulWidget {
-  const _ReviewSheet({required this.version, this.pay});
+  const _ReviewSheet({required this.version, this.pay, this.payNotSet = false});
 
   final DesignTicketFile version;
   final ReviewPay? pay;
+  final bool payNotSet;
 
   @override
   State<_ReviewSheet> createState() => _ReviewSheetState();
@@ -91,12 +95,14 @@ class _ReviewSheetState extends State<_ReviewSheet> {
     required String title,
     required String description,
     required String confirmLabel,
+    DialogSeverity severity = DialogSeverity.info,
   }) async {
     final confirmed = await showCustomDialog(
       context: context,
       title: title,
       description: description,
       confirmLabel: confirmLabel,
+      severity: severity,
     );
 
     if (!(confirmed ?? false) || !context.mounted) return;
@@ -104,13 +110,24 @@ class _ReviewSheetState extends State<_ReviewSheet> {
     Navigator.of(context).pop(ReviewChoice(verdict: verdict, note: _note.text));
   }
 
-  Future<void> _approve(BuildContext context) => _answer(
-    context,
-    verdict: DesignSubmissionStatus.approved,
-    title: 'اعتماد التصميم؟',
-    description: _approvalNote,
-    confirmLabel: 'اعتماد',
-  );
+  Future<void> _approve(BuildContext context) => widget.payNotSet
+      ? _answer(
+          context,
+          verdict: DesignSubmissionStatus.approved,
+          title: 'اعتماد بلا أجرة للمصمم؟',
+          description:
+              'لم تُحدَّد أجرة المصمم، فلن يدخل محفظته شيء. '
+              'تُغلق التذكرة ويُحفظ التصميم في حساب الزبون. لا يمكن التراجع.',
+          confirmLabel: 'اعتماد بلا أجرة',
+          severity: DialogSeverity.warning,
+        )
+      : _answer(
+          context,
+          verdict: DesignSubmissionStatus.approved,
+          title: 'اعتماد التصميم؟',
+          description: _approvalNote,
+          confirmLabel: 'اعتماد',
+        );
 
   String get _approvalNote {
     final pay = widget.pay;

@@ -126,6 +126,16 @@ class PurchaseOrder extends Model implements HasAuditTrail
     }
 
     /**
+     * Goods handed back to the vendor, newest first. A reversed return stays on the list.
+     *
+     * @return HasMany<PurchaseOrderReturn, $this>
+     */
+    public function returns(): HasMany
+    {
+        return $this->hasMany(PurchaseOrderReturn::class)->latest('id');
+    }
+
+    /**
      * Every shipment posted against this order. Read-only, for rendering — this module already
      * depends on Vendor (see {@see PurchaseOrderService}), so the
      * relation belongs here rather than as a back-reference on `StockArrival`, which would close
@@ -148,6 +158,7 @@ class PurchaseOrder extends Model implements HasAuditTrail
     public function auditTrailSubjects(): array
     {
         $costIds = $this->additionalCosts()->withTrashed()->pluck('id')->all();
+        $returnIds = $this->returns()->withTrashed()->pluck('id')->all();
 
         return [
             $this->getMorphClass() => [$this->getKey()],
@@ -155,6 +166,11 @@ class PurchaseOrder extends Model implements HasAuditTrail
             (new PurchaseOrderAdditionalCost)->getMorphClass() => $costIds,
             (new PurchaseOrderCostRefund)->getMorphClass() => PurchaseOrderCostRefund::query()
                 ->whereIn('additional_cost_id', $costIds)
+                ->pluck('id')
+                ->all(),
+            (new PurchaseOrderReturn)->getMorphClass() => $returnIds,
+            (new PurchaseOrderReturnItem)->getMorphClass() => PurchaseOrderReturnItem::query()
+                ->whereIn('purchase_order_return_id', $returnIds)
                 ->pluck('id')
                 ->all(),
         ];

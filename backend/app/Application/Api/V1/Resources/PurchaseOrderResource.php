@@ -6,6 +6,7 @@ namespace App\Application\Api\V1\Resources;
 
 use App\Domain\Identity\Enums\PermissionName;
 use App\Domain\PurchaseOrder\Enums\PurchaseOrderStatus;
+use App\Domain\PurchaseOrder\Enums\ReturnState;
 use App\Domain\PurchaseOrder\Models\PurchaseOrder;
 use App\Domain\PurchaseOrder\Support\Money;
 use App\Domain\Treasury\TreasuryService;
@@ -110,12 +111,66 @@ class PurchaseOrderResource extends JsonResource
                 fn (): bool => $this->canReverseReceipt($request),
             ),
 
+            // Goods handed back to the vendor, newest first; the state and the affordance are read
+            // off the same loaded relations. PURCHASE-ORDER-RETURNS.md §6.
+            'returns' => PurchaseOrderReturnResource::collection($this->whenLoaded('returns')),
+            'return_state' => $this->when(
+                $this->relationLoaded('returns') && $this->relationLoaded('items'),
+                fn (): string => $this->returnState()->value,
+            ),
+            'can_return' => $this->when(
+                $this->relationLoaded('returns') && $this->relationLoaded('items'),
+                fn (): bool => $this->status === PurchaseOrderStatus::Completed
+                    && ! $this->predates_treasury
+                    && bccomp($this->quantityReturned(), $this->quantityReceived(), 3) < 0,
+            ),
+
             'items' => PurchaseOrderItemResource::collection($this->whenLoaded('items')),
             'additional_costs' => PurchaseOrderAdditionalCostResource::collection($this->whenLoaded('additionalCosts')),
 
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];
+    }
+
+    private function returnState(): ReturnState
+    {
+        $returned = $this->quantityReturned();
+
+        if (bccomp($returned, '0', 3) <= 0) {
+            return ReturnState::None;
+        }
+
+        return bccomp($returned, $this->quantityReceived(), 3) >= 0 ? ReturnState::Full : ReturnState::Partial;
+    }
+
+    /** Units handed back and not taken back since, over the loaded returns. */
+    private function quantityReturned(): string
+    {
+        $total = '0';
+
+        foreach ($this->returns as $return) {
+            if ($return->isReversed()) {
+                continue;
+            }
+
+            foreach ($return->items as $line) {
+                $total = bcadd($total, (string) $line->quantity, 3);
+            }
+        }
+
+        return $total;
+    }
+
+    private function quantityReceived(): string
+    {
+        $total = '0';
+
+        foreach ($this->items as $item) {
+            $total = bcadd($total, (string) $item->quantity_received, 3);
+        }
+
+        return $total;
     }
 
     /**

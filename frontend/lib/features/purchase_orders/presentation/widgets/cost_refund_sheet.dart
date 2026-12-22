@@ -64,6 +64,27 @@ Future<bool?> showReverseCostRefundSheet({
   );
 }
 
+/// Taking a return back: the units go back on the layers they left. The reason alone.
+Future<bool?> showReverseReturnSheet({
+  required BuildContext context,
+  required PurchaseOrderReturn entry,
+  required Future<Failure?> Function(String reason) onConfirm,
+}) {
+  return _show(
+    context,
+    _CostRefundSheet(
+      title: 'إلغاء المرتجع',
+      confirmLabel: 'إلغاء المرتجع',
+      lines: [
+        'تعود الكميات إلى المخزن على الدفعات التي خرجت منها',
+        'يعود ${entry.refundAmountLabel} إلى ما يُستحق للمورد',
+        'يبقى المرتجع في السجل مؤشَّراً عليه بأنه أُلغي',
+      ],
+      onConfirm: (_, reason) => onConfirm(reason),
+    ),
+  );
+}
+
 Future<bool?> _show(BuildContext context, Widget sheet) {
   return showModalBottomSheet<bool>(
     context: context,

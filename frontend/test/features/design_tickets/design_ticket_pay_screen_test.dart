@@ -469,15 +469,15 @@ void main() {
     expect(repository.confirmedPay, '50.00');
   });
 
-  testWidgets('with no pay the confirmation stays as it was, and says it saw none', (tester) async {
+  testWidgets('with no pay set the confirmation warns, and says it saw none', (tester) async {
     // Arrange
     arrange(_ticket(canReview: true, versions: const [_version]));
     await open(tester);
 
     // Act
     await approve(tester);
-    expect(find.textContaining('محفظة'), findsNothing);
-    await tester.tap(find.text('اعتماد'));
+    expect(find.text('اعتماد بلا أجرة للمصمم؟'), findsOneWidget);
+    await tester.tap(find.text('اعتماد بلا أجرة'));
     await tester.pumpAndSettle();
     await settleSnack(tester);
 
@@ -485,12 +485,42 @@ void main() {
     expect(repository.confirmedPay, '0');
   });
 
+  testWidgets('a pay of zero is a decision and is not warned about', (tester) async {
+    // Arrange
+    arrange(_ticket(pay: '0.00', canReview: true, versions: const [_version]));
+    await open(tester);
+
+    // Act
+    await approve(tester);
+
+    // Assert
+    expect(find.text('اعتماد التصميم؟'), findsOneWidget);
+    expect(find.text('اعتماد بلا أجرة للمصمم؟'), findsNothing);
+  });
+
+  testWidgets('taking a ticket with no pay asks nothing about it without the grant', (tester) async {
+    // Arrange
+    arrange(_ticket(canAccept: true));
+    await open(tester);
+
+    // Act
+    await tapAction(tester, 'قبول الطلب');
+    expect(find.byType(TextFormField), findsNothing);
+    await tester.tap(find.text('قبول الطلب').last);
+    await tester.pumpAndSettle();
+    await settleSnack(tester);
+
+    // Assert
+    expect(repository.wasAccepted, isTrue);
+    expect(repository.acceptedPay, isNull);
+  });
+
   testWidgets('taking a ticket with no pay asks for it, with the reader\'s own price written', (
     tester,
   ) async {
     // Arrange
     arrange(
-      _ticket(canAccept: true),
+      _ticket(canAccept: true, canSetPay: true),
       ownService: const EmployeeServicePrice(
         service: 'design',
         label: 'التصميم',
@@ -526,7 +556,7 @@ void main() {
 
   testWidgets('backing out of the sheet takes nothing', (tester) async {
     // Arrange
-    arrange(_ticket(canAccept: true));
+    arrange(_ticket(canAccept: true, canSetPay: true));
     await open(tester);
 
     // Act

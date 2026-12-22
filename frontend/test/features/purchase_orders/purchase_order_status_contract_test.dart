@@ -36,7 +36,9 @@ void main() {
     );
 
     return {
-      for (final match in RegExp("self::(\\w+) => '([^']+)',").allMatches(method))
+      for (final match in RegExp(
+        "self::(\\w+) => '([^']+)',",
+      ).allMatches(method))
         match.group(1)!: match.group(2)!,
     };
   }
@@ -44,22 +46,27 @@ void main() {
   /// `self::New => [self::Arrived, self::Cancelled],` — the map itself, by case name.
   Map<String, List<String>> transitions(String php) {
     final start = php.indexOf('public function allowedNext');
-    final method = php.substring(start, php.indexOf('public function', start + 10));
+    final method = php.substring(
+      start,
+      php.indexOf('public function', start + 10),
+    );
 
     final map = <String, List<String>>{};
 
-    for (final match in RegExp(r'self::(\w+) => \[([^\]]*)\],').allMatches(method)) {
-      final targets = RegExp(r'self::(\w+)')
-          .allMatches(match.group(2)!)
-          .map((m) => m.group(1)!)
-          .toList();
+    for (final match in RegExp(
+      r'self::(\w+) => \[([^\]]*)\],',
+    ).allMatches(method)) {
+      final targets = RegExp(
+        r'self::(\w+)',
+      ).allMatches(match.group(2)!).map((m) => m.group(1)!).toList();
 
       map[match.group(1)!] = targets;
     }
 
     // `self::Completed, self::Cancelled => [],` — the terminal pair, written as one arm.
-    for (final match
-        in RegExp(r'self::(\w+), self::(\w+) => \[\],').allMatches(method)) {
+    for (final match in RegExp(
+      r'self::(\w+), self::(\w+) => \[\],',
+    ).allMatches(method)) {
       map[match.group(1)!] = const [];
       map[match.group(2)!] = const [];
     }
@@ -70,7 +77,9 @@ void main() {
   bool skipWithoutBackend() {
     if (source.existsSync()) return false;
 
-    markTestSkipped('backend not checked out beside this one — nothing to compare against');
+    markTestSkipped(
+      'backend not checked out beside this one — nothing to compare against',
+    );
 
     return true;
   }
@@ -82,12 +91,26 @@ void main() {
     // Act
     final backend = wireOf(source.readAsStringSync()).values.toSet();
     // `unknown` is this app's own: it is what a status this build has never heard of parses as.
-    final app = PurchaseOrderStatus.choices.map((status) => status.wire).toSet();
+    final app = PurchaseOrderStatus.choices
+        .map((status) => status.wire)
+        .toSet();
 
     // Assert — named in each direction, because the two failures need different fixes.
-    expect(backend, isNotEmpty, reason: 'the regex matched nothing — did the PHP change shape?');
-    expect(app.difference(backend), isEmpty, reason: 'this app knows statuses the backend does not');
-    expect(backend.difference(app), isEmpty, reason: 'the backend defines statuses this app has no case for');
+    expect(
+      backend,
+      isNotEmpty,
+      reason: 'the regex matched nothing — did the PHP change shape?',
+    );
+    expect(
+      app.difference(backend),
+      isEmpty,
+      reason: 'this app knows statuses the backend does not',
+    );
+    expect(
+      backend.difference(app),
+      isEmpty,
+      reason: 'the backend defines statuses this app has no case for',
+    );
   });
 
   test('every status is called what the server calls it', () {
@@ -123,7 +146,11 @@ void main() {
     final wire = wireOf(php);
     final map = transitions(php);
 
-    expect(map, isNotEmpty, reason: 'the regex matched nothing — did allowedNext() change shape?');
+    expect(
+      map,
+      isNotEmpty,
+      reason: 'the regex matched nothing — did allowedNext() change shape?',
+    );
 
     // Act & Assert
     for (final entry in map.entries) {
@@ -158,10 +185,13 @@ void main() {
     // «قيد الاستلام»: the endpoint accepts it, and nothing needs it. A shipment may be booked in
     // straight from «جديد», and posting one moves the order there by itself — so the only thing
     // a manual button achieved was locking the paperwork before anything had turned up.
-    expect(onTheMap, containsAll(<PurchaseOrderStatus>[
-      PurchaseOrderStatus.completed,
-      PurchaseOrderStatus.arrived,
-    ]));
+    expect(
+      onTheMap,
+      containsAll(<PurchaseOrderStatus>[
+        PurchaseOrderStatus.completed,
+        PurchaseOrderStatus.arrived,
+      ]),
+    );
     expect(onButtons, {PurchaseOrderStatus.cancelled});
   });
 }

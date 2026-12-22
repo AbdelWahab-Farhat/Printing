@@ -39,6 +39,28 @@ final class VendorPaymentRefused extends DomainException
         return new self("المستحق للمورد «{$vendor}» هو {$owed} — لا يُدفع مقدّماً", 'amount');
     }
 
+    /** The cap bites because a vendor still owes the company a refund on an order. */
+    public static function refundDueFirst(string $code, string $due): self
+    {
+        return new self("لنا عند المورد {$due} على أمر الشراء {$code} — سجّل الاسترداد أولاً", 'amount');
+    }
+
+    /** The order itself is the one the vendor owes a refund on — paying it is the wrong move. */
+    public static function refundDueOnThisOrder(string $code, string $due): self
+    {
+        return new self("لنا عند المورد {$due} على أمر الشراء {$code} — سجّل الاسترداد بدل الدفع", 'amount');
+    }
+
+    public static function refundNeedsOrder(): self
+    {
+        return new self('الاسترداد يكون على أمر شراء — اختر الأمر الذي رُجعت منه البضاعة', 'purchase_order_id');
+    }
+
+    public static function refundExceedsDue(string $code, string $due): self
+    {
+        return new self("المسترد على أمر الشراء {$code} لا يتجاوز {$due}", 'amount');
+    }
+
     public static function alreadyCounted(string $code): self
     {
         return new self("أمر الشراء {$code} محسوبٌ دينه للمورد من قبل");

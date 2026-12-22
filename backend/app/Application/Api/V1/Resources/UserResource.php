@@ -55,13 +55,15 @@ class UserResource extends JsonResource
                 fn () => (bool) ($this->auto_salary ?? true),
             ),
 
-            // «خدمات الموظفين» — لمن يقرأ الرواتب، ولمن يكتب أجر التذكرة فيظهر له السعر المقترح، ولصاحبها
-            // يراه عند القبول. وقائمةٌ لا خريطة، حتى يبقى الفراغ `[]` ويقرؤه التطبيق قائمة.
+            // «خدمات الموظفين» — for whoever reads salaries, for whoever raises tickets or sets their
+            // pay (the suggested price fills the form), and for the employee themselves. A list, not
+            // a map, so that empty stays `[]` and the app reads it as a list.
             'services' => $this->when(
                 $request->user()?->is($this->resource) === true
                     || $request->user()?->canAny([
                         PermissionName::ManageUserSalaries->value,
                         PermissionName::ManageDesignTickets->value,
+                        PermissionName::SetDesignTicketPay->value,
                     ]) === true,
                 fn (): array => $this->resource->offeredServices(),
             ),

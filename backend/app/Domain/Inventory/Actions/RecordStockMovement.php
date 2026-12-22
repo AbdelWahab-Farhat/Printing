@@ -121,6 +121,16 @@ final class RecordStockMovement
             return;
         }
 
+        if ($data->fromWarehouseId !== null && $data->movementType === MovementType::PurchaseReturn) {
+            // Draws the named arrival's own layers, never FIFO.
+            $this->applyStockChange->withdrawFromArrival(
+                $data->fromWarehouseId, $data->stockItemId, $unit,
+                (int) $data->drawsOnMovementId, $data->quantity, $movementId,
+            );
+
+            return;
+        }
+
         if ($data->fromWarehouseId !== null) {
             $this->applyStockChange->decrease(
                 $data->fromWarehouseId, $data->stockItemId, $data->quantity, $unit, $movementId,
@@ -138,6 +148,16 @@ final class RecordStockMovement
             StockCreditedBack::dispatch(
                 (int) $data->reversedMovementId,
                 $data->purchasedLayersBelongToTheCompany,
+            );
+
+            return;
+        }
+
+        if ($data->toWarehouseId !== null && $data->movementType === MovementType::ReturnReversal) {
+            // Credits the layers the return drew; no StockCreditedBack, since a return is never
+            // charged as a consumer of the fund's layers.
+            $this->applyStockChange->creditBack(
+                $data->toWarehouseId, $data->stockItemId, $unit, $data->reversedMovementId,
             );
 
             return;
@@ -214,7 +234,8 @@ final class RecordStockMovement
             // OwnershipTransfer never comes through here at all — see handOverBatches().
             MovementType::InternalTransfer, MovementType::OrderFulfillment,
             MovementType::OrderReversal, MovementType::ScrapLoss,
-            MovementType::ArrivalReversal, MovementType::OwnershipTransfer => StockBatchSourceType::Adjustment,
+            MovementType::ArrivalReversal, MovementType::OwnershipTransfer,
+            MovementType::PurchaseReturn, MovementType::ReturnReversal => StockBatchSourceType::Adjustment,
         };
     }
 

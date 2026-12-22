@@ -184,25 +184,31 @@ void main() {
       additionalCosts: additionalCosts,
     );
 
-    test('carries the order-level costs the server spread across the lines', () {
-      // Arrange
-      final order = orderWith(
-        totalAmount: '113.00',
-        totalAdditionalCost: '13.00',
-        additionalCosts: const [
-          PurchaseOrderAdditionalCost(id: 7, name: 'توصيل', amount: '10.00'),
-          PurchaseOrderAdditionalCost(id: 8, name: 'جمارك', amount: '3.00'),
-        ],
-      );
+    test(
+      'carries the order-level costs the server spread across the lines',
+      () {
+        // Arrange
+        final order = orderWith(
+          totalAmount: '113.00',
+          totalAdditionalCost: '13.00',
+          additionalCosts: const [
+            PurchaseOrderAdditionalCost(id: 7, name: 'توصيل', amount: '10.00'),
+            PurchaseOrderAdditionalCost(id: 8, name: 'جمارك', amount: '3.00'),
+          ],
+        );
 
-      // Act & Assert
-      expect(order.hasAdditionalCosts, isTrue);
-      expect(order.additionalCosts.first.amountLabel, '10');
-    });
+        // Act & Assert
+        expect(order.hasAdditionalCosts, isTrue);
+        expect(order.additionalCosts.first.amountLabel, '10');
+      },
+    );
 
     test('an order nobody added costs to has none to show', () {
       // Arrange
-      final order = orderWith(totalAmount: '100.00', totalAdditionalCost: '0.00');
+      final order = orderWith(
+        totalAmount: '100.00',
+        totalAdditionalCost: '0.00',
+      );
 
       // Act & Assert — the section is left off rather than drawn empty.
       expect(order.hasAdditionalCosts, isFalse);
@@ -256,7 +262,10 @@ void main() {
       // Assert — strings throughout, never parsed to num: the decimals the server chose are the
       // decimals it means.
       expect(order.totalAdditionalCost, '13.00');
-      expect(order.additionalCosts.map((cost) => cost.name), ['توصيل', 'جمارك']);
+      expect(order.additionalCosts.map((cost) => cost.name), [
+        'توصيل',
+        'جمارك',
+      ]);
       expect(order.items.single.finalUnitCost, '21.188');
       expect(order.items.single.allocatedAdditionalCost, '9.75');
     });

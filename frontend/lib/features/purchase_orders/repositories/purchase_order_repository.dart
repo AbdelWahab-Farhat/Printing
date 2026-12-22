@@ -3,7 +3,9 @@ import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/features/purchase_orders/models/purchase_order.dart';
 import 'package:dayaa/features/purchase_orders/models/purchase_order_counts.dart';
-import 'package:dayaa/features/treasury/models/treasury_models.dart' show Currency;
+import 'package:dayaa/features/purchase_orders/models/purchase_order_returnables.dart';
+import 'package:dayaa/features/treasury/models/treasury_models.dart'
+    show Currency;
 import 'package:dayaa/features/vendors/models/stock_arrival.dart';
 
 /// One line of an order as the server needs it.
@@ -101,6 +103,45 @@ class ReceivedLine {
   Map<String, dynamic> toJson() => <String, dynamic>{
     'stock_item_id': stockItemId,
     'quantity': quantity,
+  };
+}
+
+/// One line of goods handed back to the vendor — addressed by the order's own line id.
+class ReturnedLine {
+  const ReturnedLine({
+    required this.purchaseOrderItemId,
+    required this.quantity,
+  });
+
+  final int purchaseOrderItemId;
+  final String quantity;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'purchase_order_item_id': purchaseOrderItemId,
+    'quantity': quantity,
+  };
+}
+
+/// The vendor's cash taken in with a return, into the drawer [accountId]. [method] is a
+/// `PaymentMethod` wire value; [amount] is in the order's currency, western digits.
+class ReturnCashRefund {
+  const ReturnCashRefund({
+    required this.method,
+    required this.accountId,
+    required this.amount,
+    this.reference,
+  });
+
+  final String method;
+  final int accountId;
+  final String amount;
+  final String? reference;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'method': method,
+    'treasury_account_id': accountId,
+    'amount': amount,
+    'reference': ?reference,
   };
 }
 
@@ -236,6 +277,33 @@ abstract interface class PurchaseOrderRepository {
     int purchaseOrderId,
     int costId,
     int refundId, {
+    required String reason,
+  });
+
+  /// What may still go back to the vendor, per warehouse, and the refund cap.
+  Future<Either<Failure, PurchaseOrderReturnables>> returnables(
+    int purchaseOrderId,
+  );
+
+  /// Hands goods back to the vendor. [refundMode] is `item_price`, `with_cost_share` or `custom`;
+  /// [amount] is sent for `custom` alone. [clientToken] makes a double tap one record.
+  /// [lossBorneBy] is `fund` or `company`, and is left out when none of the fund's goods go back.
+  Future<Either<Failure, PurchaseOrder>> createReturn(
+    int purchaseOrderId, {
+    required int warehouseId,
+    required List<ReturnedLine> lines,
+    required String refundMode,
+    String? amount,
+    required String reason,
+    required String clientToken,
+    ReturnCashRefund? cashRefund,
+    String? lossBorneBy,
+  });
+
+  /// Takes a return back: the goods return to the shelf and the debt stands again.
+  Future<Either<Failure, PurchaseOrder>> reverseReturn(
+    int purchaseOrderId,
+    int returnId, {
     required String reason,
   });
 }

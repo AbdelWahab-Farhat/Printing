@@ -39,8 +39,7 @@ void main() {
   );
 
   const refusal = Failure.server(
-    message:
-        'صُرف من الدفعة بعد استلامها — الصواب تسوية جرد لا إلغاء استلام',
+    message: 'صُرف من الدفعة بعد استلامها — الصواب تسوية جرد لا إلغاء استلام',
     statusCode: 422,
   );
 
@@ -54,6 +53,9 @@ void main() {
       reverseReceiptUseCase: ReverseReceipt(repository),
       refundCostUseCase: RefundCost(repository),
       reverseCostRefundUseCase: ReverseCostRefund(repository),
+      getReturnables: GetReturnables(repository),
+      returnToVendorUseCase: ReturnToVendor(repository),
+      reverseReturnUseCase: ReverseReturn(repository),
     );
   });
 

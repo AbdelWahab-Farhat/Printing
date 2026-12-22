@@ -126,6 +126,10 @@ enum AppPermission {
     'التراجع عن استلام شحنة بعد انتهاء مهلة الـ٢٤ ساعة',
   ),
 
+  // Handing received goods back to the vendor: it takes stock off the shelf and moves money, so
+  // it is its own grant rather than part of `purchase_orders.manage`.
+  returnPurchaseOrders('purchase_orders.return', 'إرجاع بضاعة للمورد'),
+
   // Orders. One permission per status the workflow can move *into*, so the business composes
   // a designer, a printer and a delivery coordinator out of this list without any of those
   // jobs being named in code. The two dispatch statuses share one permission on purpose; the
@@ -349,7 +353,7 @@ enum AppPermission {
   recordShortageSupplies('shortages.supplies.record', 'تسجيل عملية توفير'),
   reverseShortageSupplies('shortages.supplies.reverse', 'عكس عملية توفير'),
 
-  // تذاكر التصميم. Seven, and the splits mirror the server's exactly — see `PermissionName`.
+  // تذاكر التصميم. Eight, and the splits mirror the server's exactly — see `PermissionName`.
   //
   // **`viewDesignTickets` is narrow on its own**: holding it shows a reader the tickets they
   // raised, the ones addressed to them, the ones they took, and the unclaimed pool.
@@ -366,6 +370,9 @@ enum AppPermission {
   acceptDesignTickets('design_tickets.accept', 'قبول طلب التصميم'),
   submitDesignTickets('design_tickets.submit', 'رفع تصميم داخل التذكرة'),
   reviewDesignTickets('design_tickets.review', 'الموافقة على التصميم أو طلب تعديل'),
+  // Who enters or changes «أجرة المصمم». The ticket screen reads `DesignTicket.canSetPay`
+  // instead; only the new-ticket form, which has no ticket yet, asks for the grant itself.
+  setDesignTicketPay('design_tickets.set_pay', 'تحديد أجرة المصمم'),
 
   // الحسابات والكاش — TREASURY-DESIGN §١٠. بلا `treasury.view` يقرأ الشخص الحسابات التي
   // باسمه وحدها؛ والخادم يقرّر ذلك حساباً حساباً.

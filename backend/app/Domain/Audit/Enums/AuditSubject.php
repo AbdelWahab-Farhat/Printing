@@ -80,6 +80,8 @@ use App\Domain\PurchaseOrder\Models\PurchaseOrder;
 use App\Domain\PurchaseOrder\Models\PurchaseOrderAdditionalCost;
 use App\Domain\PurchaseOrder\Models\PurchaseOrderCostRefund;
 use App\Domain\PurchaseOrder\Models\PurchaseOrderItem;
+use App\Domain\PurchaseOrder\Models\PurchaseOrderReturn;
+use App\Domain\PurchaseOrder\Models\PurchaseOrderReturnItem;
 use App\Domain\PurchaseOrder\Models\VendorPayment;
 use App\Domain\Settings\Models\CompanySetting;
 use App\Domain\Shortage\Models\Shortage;
@@ -186,6 +188,8 @@ enum AuditSubject: string
     case PurchaseOrderItem = 'purchase_order_item';
     case PurchaseOrderAdditionalCost = 'purchase_order_additional_cost';
     case PurchaseOrderCostRefund = 'purchase_order_cost_refund';
+    case PurchaseOrderReturn = 'purchase_order_return';
+    case PurchaseOrderReturnItem = 'purchase_order_return_item';
 
     // Investors
     case Investor = 'investor';
@@ -325,6 +329,8 @@ enum AuditSubject: string
             self::PurchaseOrderItem => PurchaseOrderItem::class,
             self::PurchaseOrderAdditionalCost => PurchaseOrderAdditionalCost::class,
             self::PurchaseOrderCostRefund => PurchaseOrderCostRefund::class,
+            self::PurchaseOrderReturn => PurchaseOrderReturn::class,
+            self::PurchaseOrderReturnItem => PurchaseOrderReturnItem::class,
             self::Investor => Investor::class,
             self::InvestorDeal => InvestorDeal::class,
             self::InvestmentPeriod => InvestmentPeriod::class,
@@ -425,6 +431,8 @@ enum AuditSubject: string
             self::PurchaseOrderItem => 'بند أمر شراء',
             self::PurchaseOrderAdditionalCost => 'تكلفة إضافية لأمر شراء',
             self::PurchaseOrderCostRefund => 'استرداد تكلفة أمر شراء',
+            self::PurchaseOrderReturn => 'مرتجع أمر شراء',
+            self::PurchaseOrderReturnItem => 'بند مرتجع أمر شراء',
             self::Investor => 'مستثمر',
             self::InvestorDeal => 'صفقة استثمار',
             self::InvestmentPeriod => 'فترة استثمار',

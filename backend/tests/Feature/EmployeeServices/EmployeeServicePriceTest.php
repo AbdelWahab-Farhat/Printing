@@ -210,6 +210,23 @@ class EmployeeServicePriceTest extends DesignTicketTestCase
         $response->assertOk()->assertJsonPath('data.0.services.0.suggested_price', '50.00');
     }
 
+    public function test_the_designer_list_tells_a_pay_setter_the_price(): void
+    {
+        // Arrange
+        [$designer] = $this->designer();
+        $this->setPrice($designer, '50', $this->salaryManager())->assertOk();
+        [, $headers] = $this->actor(PermissionName::ViewUsers, PermissionName::SetDesignTicketPay);
+
+        // Act
+        $response = $this->getJson(
+            '/api/v1/users?permission='.PermissionName::AcceptDesignTickets->value,
+            $headers,
+        );
+
+        // Assert
+        $response->assertOk()->assertJsonPath('data.0.services.0.suggested_price', '50.00');
+    }
+
     public function test_the_price_is_hidden_from_everybody_else(): void
     {
         // Arrange

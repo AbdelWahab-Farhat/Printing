@@ -37,7 +37,9 @@ void main() {
   test('the duplicate-shelf refusal reaches the screen, index and all', () {
     // Arrange — `StorePurchaseOrderRequest`'s own wording, at the key it really arrives under.
     final state = refusedWith({
-      'items.1.stock_item_id': ['لا يمكن تكرار نفس المادة أكثر من مرة في أمر الشراء'],
+      'items.1.stock_item_id': [
+        'لا يمكن تكرار نفس المادة أكثر من مرة في أمر الشراء',
+      ],
     });
 
     // Act
@@ -67,7 +69,9 @@ void main() {
   test('a refusal shown above the list is not also toasted as unrendered', () {
     // Arrange
     final state = refusedWith({
-      'items.1.stock_item_id': ['لا يمكن تكرار نفس المادة أكثر من مرة في أمر الشراء'],
+      'items.1.stock_item_id': [
+        'لا يمكن تكرار نفس المادة أكثر من مرة في أمر الشراء',
+      ],
     });
 
     // Act & Assert — the form already draws this one, and `hasUnrenderedErrors` is what decides

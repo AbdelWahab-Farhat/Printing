@@ -87,8 +87,9 @@ class _FakeFundRepository implements InvestmentFundRepository {
       const Left(Failure.server(message: 'لم يُستدعَ'));
 
   @override
-  Future<Either<Failure, FundPeriod>> closePeriod({String? overrideReason}) async =>
-      const Left(Failure.server(message: 'لم يُستدعَ'));
+  Future<Either<Failure, FundPeriod>> closePeriod({
+    String? overrideReason,
+  }) async => const Left(Failure.server(message: 'لم يُستدعَ'));
 
   @override
   Future<Either<Failure, List<FundPeriod>>> periods() async =>
@@ -124,7 +125,8 @@ class _FakeFundRepository implements InvestmentFundRepository {
   }) async => const Left(Failure.server(message: 'لم يُستدعَ'));
 
   @override
-  Future<Either<Failure, List<FundPurchaseOrderOption>>> purchaseOrders() async => const Right([]);
+  Future<Either<Failure, List<FundPurchaseOrderOption>>>
+  purchaseOrders() async => const Right([]);
 }
 
 void main() {
@@ -240,7 +242,9 @@ void main() {
     ),
   );
 
-  testWidgets('من يدير المستثمرين يرى صفَّ الصندوق على النموذج', (tester) async {
+  testWidgets('من يدير المستثمرين يرى صفَّ الصندوق على النموذج', (
+    tester,
+  ) async {
     // Arrange
     await register('12000.00');
     session.adopt(userWith(['purchase_orders.manage', 'investors.manage']));
@@ -266,7 +270,9 @@ void main() {
     expect(find.text('يشتريه الصندوق بماله'), findsNothing);
   });
 
-  testWidgets('وأمرٌ موّله الصندوقُ مرّةً لا يُعرض عليه الصفُّ ثانية', (tester) async {
+  testWidgets('وأمرٌ موّله الصندوقُ مرّةً لا يُعرض عليه الصفُّ ثانية', (
+    tester,
+  ) async {
     // Arrange — التمويلُ يُعلَن قبل وصول البضاعة ومرّةً واحدة، والخادمُ يرفض الثانية باسم
     // صفقتها. فالصفُّ يغيب بدل أن يَعِد بما يُرفض.
     await register('12000.00');
@@ -377,7 +383,9 @@ void main() {
     );
   });
 
-  testWidgets('والرقمُ يتحرّك مع ما يُكتب — شحنٌ يُصحَّح يُصحِّحه معه', (tester) async {
+  testWidgets('والرقمُ يتحرّك مع ما يُكتب — شحنٌ يُصحَّح يُصحِّحه معه', (
+    tester,
+  ) async {
     // Arrange — صفُّ الصندوق مفتوحٌ على ٧٧٠٠: سطران بـ٧٠٠٠ وتوصيلٌ بـ٧٠٠.
     await register('12000.00');
     session.adopt(userWith(['purchase_orders.manage', 'investors.manage']));
@@ -401,7 +409,9 @@ void main() {
     expect(find.text('7,700 د.ل'), findsNothing);
   });
 
-  testWidgets('الافتراضُ يملأ حقلَ رفّ الكيلو قبل أن يُكتب رقم', (tester) async {
+  testWidgets('الافتراضُ يملأ حقلَ رفّ الكيلو قبل أن يُكتب رقم', (
+    tester,
+  ) async {
     // Arrange — **الثغرةُ التي يسدّها هذا الحقل.** مربعٌ فارغٌ يُترك فارغاً، والبضاعةُ تمشي
     // إلى المطبعة بالتكلفة، فيعود المستثمرُ يشارك في ربح الطباعة — عكسُ ما وُضع السعرُ له.
     await register('12000.00', plainPrice: '32.000');
@@ -419,7 +429,9 @@ void main() {
     expect(find.text('سعر السادة للكجم (د.ل، اختياري)'), findsOneWidget);
   });
 
-  testWidgets('ورفٌّ يُعدّ بالقطعة يُفتح فارغاً — الافتراضُ سعرُ كيلو', (tester) async {
+  testWidgets('ورفٌّ يُعدّ بالقطعة يُفتح فارغاً — الافتراضُ سعرُ كيلو', (
+    tester,
+  ) async {
     // Arrange — ٣٢ د.ل للكيلو على رفٍّ يُعدّ بالقطعة رقمٌ خاطئٌ يُكتب في صمت.
     await register('12000.00', plainPrice: '32.000');
     session.adopt(userWith(['purchase_orders.manage', 'investors.manage']));
@@ -513,7 +525,9 @@ void main() {
     );
     expect(find.text('كُتب الأمر، ولم يشترِه الصندوق'), findsNothing);
     expect(
-      find.text('نقد الصندوق لا يكفي — أزل رفّاً أو ارفع الصحَّ عن «يشتريه الصندوق بماله»'),
+      find.text(
+        'نقد الصندوق لا يكفي — أزل رفّاً أو ارفع الصحَّ عن «يشتريه الصندوق بماله»',
+      ),
       findsOneWidget,
     );
 

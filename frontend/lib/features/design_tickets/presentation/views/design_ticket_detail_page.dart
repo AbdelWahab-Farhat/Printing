@@ -102,8 +102,8 @@ class _DesignTicketDetailView extends StatelessWidget {
     await _run(context, () => cubit.accept(pay: acceptance.pay), 'تم قبول الطلب');
   }
 
-  /// قلم المصمم المسؤول، ولا يملك «تعديل الطلب»: الأجر وحده. السعر المقترح مكتوبٌ في الحقل ما لم
-  /// يُكتب أجر، والفراغ يمحوه.
+  /// The pay pencil, for whoever may set the pay (`canSetPay`) but not edit the ticket: the pay
+  /// alone. The suggested price is in the box until a pay is written; an empty box clears it.
   Future<void> _editPay(BuildContext context, DesignTicket ticket) async {
     final cubit = context.read<DesignTicketDetailCubit>();
 
@@ -256,6 +256,9 @@ class _DesignTicketDetailView extends StatelessWidget {
       context: context,
       version: version,
       pay: _payOn(ticket, version),
+      // Whoever may approve is always sent the pay, so `null` here means "never set", not
+      // "hidden". A pay of 0 is a decision and gets the plain confirmation.
+      payNotSet: ticket.designerPay == null,
     );
 
     if (choice == null || !context.mounted) return;

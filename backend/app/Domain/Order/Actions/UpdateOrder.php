@@ -182,7 +182,7 @@ final class UpdateOrder
 
             // **`design_fee` is not here, deliberately** (ORDER-DESIGN-FEE.md): employees never
             // read it, so the order every edit sends back carries a fee they never had. It moves
-            // only through SetOrderDesignFee and FillDesignFeeFromTickets.
+            // only through SetOrderDesignFee.
             // **The city's rate is copied again only when the city or region moved** (owner's
             // decision, 2026-11-24, kept when the full edit was removed on 2026-11-28). Copied on
             // every save, it would rewrite the delivery price — and so the total — of an order

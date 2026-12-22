@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Investor\Queries;
 
 use App\Domain\Catalog\Enums\PricingUnit;
+use App\Domain\Inventory\Enums\MovementType;
 use App\Domain\Investor\Support\Money;
 use App\Domain\Order\Enums\OrderStatus;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,8 @@ final class DealStockPosition
      *     quantity_sold: string,
      *     quantity_damaged: string,
      *     quantity_short: string,
+     *     quantity_transferred: string,
+     *     quantity_returned: string,
      *     quantity_received: string,
      *     unit: string|null,
      *     unit_label: string|null,
@@ -48,6 +51,8 @@ final class DealStockPosition
      *     cost_sold: string,
      *     cost_damaged: string,
      *     cost_short: string,
+     *     cost_transferred: string,
+     *     cost_returned: string,
      *     per_item: list<array<string, string|int>>
      * }
      */
@@ -88,13 +93,16 @@ final class DealStockPosition
                     ->orWhereNotExists(fn ($cancelled) => $cancelled->select(DB::raw(1))
                         ->from('orders as o')
                         ->whereColumn('o.id', 'r.reference_id')
+                        // Only here is the reference a customer order: an undone purchase return
+                        // carries the return's own number.
+                        ->where('r.movement_type', MovementType::OrderReversal->value)
                         ->where('o.status', OrderStatus::Cancelled->value)
                         ->whereNull('o.deleted_at'))))
             ->selectRaw('b.stock_item_id, m.movement_type, m.adjustment_reason, m.from_warehouse_id, SUM(c.quantity) as qty, SUM(c.total_cost) as cost')
             ->groupBy('b.stock_item_id', 'm.movement_type', 'm.adjustment_reason', 'm.from_warehouse_id')
             ->get();
 
-        $buckets = ['sold' => ['0', '0'], 'damaged' => ['0', '0'], 'short' => ['0', '0'], 'transferred' => ['0', '0']];
+        $buckets = ['sold' => ['0', '0'], 'damaged' => ['0', '0'], 'short' => ['0', '0'], 'transferred' => ['0', '0'], 'returned' => ['0', '0']];
         $perItem = [];
 
         foreach ($remaining as $row) {
@@ -137,14 +145,12 @@ final class DealStockPosition
             // **ما انتقل إلى الصندوق ليس مبيعاً ولا تالفاً** — §٠.٩. وبلا بندٍ له ينقص «وصل»
             // بقدره: شحنةٌ من 500 تُقرأ «وصل ١٥٠» لأن 350 منها صارت على رفّ الصندوق.
             'quantity_transferred' => $this->qty($buckets['transferred'][0]),
-            'quantity_received' => $this->qty(bcadd(
+            // Handed back to the vendor: it did arrive, so it stays in what was received.
+            'quantity_returned' => $this->qty($buckets['returned'][0]),
+            'quantity_received' => $this->qty(array_reduce(
+                $buckets,
+                fn (string $carry, array $bucket): string => bcadd($carry, $bucket[0], 3),
                 $remainingQty,
-                bcadd(
-                    bcadd($buckets['sold'][0], $buckets['transferred'][0], 3),
-                    bcadd($buckets['damaged'][0], $buckets['short'][0], 3),
-                    3,
-                ),
-                3,
             )),
             'unit' => $unit?->value,
             'unit_label' => $unit?->label(),
@@ -153,6 +159,7 @@ final class DealStockPosition
             'cost_damaged' => Money::round($buckets['damaged'][1]),
             'cost_short' => Money::round($buckets['short'][1]),
             'cost_transferred' => Money::round($buckets['transferred'][1]),
+            'cost_returned' => Money::round($buckets['returned'][1]),
             'per_item' => array_values($perItem),
         ];
     }
@@ -194,6 +201,10 @@ final class DealStockPosition
             return 'transferred';
         }
 
+        if ($type === 'purchase_return') {
+            return 'returned';
+        }
+
         if ($type !== 'adjustment' || $fromWarehouse === null) {
             return null;
         }
@@ -217,6 +228,7 @@ final class DealStockPosition
             'quantity_damaged' => '0',
             'quantity_short' => '0',
             'quantity_transferred' => '0',
+            'quantity_returned' => '0',
             'cost_remaining' => '0.00',
         ];
     }
