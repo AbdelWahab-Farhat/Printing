@@ -30318,7 +30318,7 @@
         "/v1/order-bundles": {
             "get": {
                 "operationId": "order-bundles.index",
-                "description": "Newest first. Each row carries its figures (`orders_count`, `status_counts`, `totals`) but\nnot its orders. Filter with `search` (bundle code, or the customer's name, code or phone),\n`customer_id` and `has_open_orders` (`1` for bundles with at least one order not yet\nclosed). `per_page` is clamped to 1-100.",
+                "description": "Newest first. Each row carries its figures (`orders_count`, `status_counts`, `totals`,\n`readiness`) but not its orders. Filter with `customer_id`, `has_open_orders` (`1` for bundles\nwith at least one order not yet closed) and `state`: `open` (an order still to deliver),\n`not_ready` (an order still to finish) or `ready` (all finished, one still to deliver);\ncancelled and rejected orders are left out of all three, and an unknown value is ignored.\n\n`search` takes a number, exact: the bundle's own or that of an order in it; a code: the\nbundle's or the customer's; the start of a phone number (`09\u2026`); or part of the customer's\nname. `per_page` is clamped to 1-100.",
                 "summary": "List bundles",
                 "tags": [
                     "OrderBundle"
@@ -30506,7 +30506,7 @@
         "/v1/order-bundles/{orderBundle}": {
             "get": {
                 "operationId": "order-bundles.show",
-                "description": "With its customer, its orders (each drawn as in the orders list, with its carrier parcel),\nthe count per status and the money totals. Cancelled and rejected orders are listed and\ncounted but add nothing to the totals; `remaining_amount` never lets one order's overpayment\ncancel another's debt.",
+                "description": "With its customer, its orders (each drawn as in the orders list, with its carrier parcel),\nthe count per status and the money totals. Cancelled and rejected orders are listed and\ncounted but add nothing to the totals; `remaining_amount` never lets one order's overpayment\ncancel another's debt. `readiness` says how many of the orders that count (`active_count`,\ncancelled and rejected ones left out) are ready, and the state that makes the bundle.",
                 "summary": "Get one bundle",
                 "tags": [
                     "OrderBundle"
@@ -33823,7 +33823,7 @@
             },
             "post": {
                 "operationId": "orders.undo_status",
-                "description": "Takes the order one step back and reverses what that step did. Refused with 422 when the\norder moved since `from_status`, when the step cannot be undone, or when a question was left\nunanswered (reported under `answers.{key}`).",
+                "description": "Takes the order one step back and reverses what that step did. Refused with 422 when the\norder moved since `from_status`, when the step cannot be undone, or when a question was left\nunanswered (reported under `answers.{key}`).\n\nUndoing \u00ab\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u0648\u0635\u064a\u0644\u00bb also deletes the order's open Nawris parcel. **A refusal from Nawris\ndoes not undo the undo**: the order stays back, `message` says the parcel is still with\nthem, and `meta.parcel_left_at_carrier` is `true` so the app can say it as a warning.",
                 "summary": "Undo the order's current status",
                 "tags": [
                     "Orders",
@@ -33892,7 +33892,15 @@
                                             ]
                                         },
                                         "meta": {
-                                            "type": "string"
+                                            "type": "object",
+                                            "properties": {
+                                                "parcel_left_at_carrier": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "parcel_left_at_carrier"
+                                            ]
                                         }
                                     },
                                     "required": [
@@ -55096,7 +55104,7 @@
         "schemas": {
             "AcceptDesignTicketRequest": {
                 "type": "object",
-                "description": "\u0627\u0644\u0642\u0628\u0648\u0644\u060c \u0648\u0645\u0639\u0647 \u00ab\u0623\u062c\u0631\u0629 \u0627\u0644\u0645\u0635\u0645\u0645\u00bb \u062d\u064a\u0646 \u0644\u0627 \u0623\u062c\u0631 \u0639\u0644\u0649 \u0627\u0644\u062a\u0630\u0643\u0631\u0629: \u0645\u064e\u0646 \u064a\u0623\u062e\u0630\u0647\u0627 \u0645\u0646 \u0627\u0644\u0637\u0627\u0628\u0648\u0631 \u0647\u0648 \u0645\u0646 \u064a\u0639\u0631\u0641\u0647.",
+                "description": "Accepting a ticket, optionally with \u00ab\u0623\u062c\u0631\u0629 \u0627\u0644\u0645\u0635\u0645\u0645\u00bb. The pay is written only when the one\naccepting holds `design_tickets.set_pay`; otherwise it is ignored rather than refused, because\nold apps send it. See `AcceptDesignTicket`.",
                 "properties": {
                     "designer_pay": {
                         "type": [
@@ -60533,6 +60541,11 @@
                         "description": "**A list, in the machine's own order, with the zeros left in.** The app draws a\ncard per row and holds no list of its own, so a status added to the business\nappears on the home screen without an app release \u2014 and a status with nothing in\nit still has a card, because zero is an answer and a missing card is not.",
                         "items": {}
                     },
+                    "status_groups": {
+                        "type": "array",
+                        "description": "The sections themselves, in reading order, with their Arabic.",
+                        "items": {}
+                    },
                     "payments": {
                         "type": "array",
                         "description": "**The money axis, beside the workflow one and never folded into it.** \u00ab\u0643\u0645 \u0637\u0644\u0628\u064a\u0629 \u0644\u0645\n\u062a\u064f\u062f\u0641\u0639\u00bb cannot be answered from any of the four counts above: an order can be\nfinished and unpaid, or paid and not yet printed. Same list-with-its-Arabic shape\nas `statuses`, for the same reason \u2014 a state added to the business appears on the\nhome screen without an app release.",
@@ -60583,6 +60596,7 @@
                     "daily_orders",
                     "monthly_orders",
                     "statuses",
+                    "status_groups",
                     "payments"
                 ],
                 "title": "HomeSummaryResource"
@@ -63959,6 +63973,29 @@
                             "remaining_amount"
                         ]
                     },
+                    "readiness": {
+                        "type": "object",
+                        "properties": {
+                            "state": {
+                                "type": "string"
+                            },
+                            "ready_count": {
+                                "type": "integer"
+                            },
+                            "active_count": {
+                                "type": "integer"
+                            },
+                            "delivered_count": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "state",
+                            "ready_count",
+                            "active_count",
+                            "delivered_count"
+                        ]
+                    },
                     "orders": {
                         "type": "array",
                         "items": {
@@ -65500,12 +65537,36 @@
                             },
                             "orders_count": {
                                 "type": "integer"
+                            },
+                            "readiness": {
+                                "type": "object",
+                                "properties": {
+                                    "state": {
+                                        "type": "string"
+                                    },
+                                    "ready_count": {
+                                        "type": "integer"
+                                    },
+                                    "active_count": {
+                                        "type": "integer"
+                                    },
+                                    "delivered_count": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "state",
+                                    "ready_count",
+                                    "active_count",
+                                    "delivered_count"
+                                ]
                             }
                         },
                         "required": [
                             "id",
                             "code",
-                            "orders_count"
+                            "orders_count",
+                            "readiness"
                         ]
                     },
                     "city_id": {
@@ -70065,7 +70126,7 @@
             },
             "SetDesignTicketPayRequest": {
                 "type": "object",
-                "description": "\u00ab\u0623\u062c\u0631\u0629 \u0627\u0644\u0645\u0635\u0645\u0645\u00bb \u0639\u0644\u0649 \u062a\u0630\u0643\u0631\u0629\u064d \u0642\u0627\u0626\u0645\u0629. \u0645\u064e\u0646 \u064a\u0643\u062a\u0628\u0647 \u0633\u0624\u0627\u0644\u064c \u0639\u0646 \u0647\u0630\u0647 \u0627\u0644\u062a\u0630\u0643\u0631\u0629 \u0628\u0639\u064a\u0646\u0647\u0627\u060c \u0641\u062c\u0648\u0627\u0628\u0647 \u0641\u064a \u0627\u0644\u0641\u0639\u0644.",
+                "description": "\u00ab\u0623\u062c\u0631\u0629 \u0627\u0644\u0645\u0635\u0645\u0645\u00bb on an existing ticket. Who may write it (`design_tickets.set_pay`, open tickets\nonly) is answered in the action, through `DesignTicket::mayWritePay()`.",
                 "properties": {
                     "designer_pay": {
                         "type": [

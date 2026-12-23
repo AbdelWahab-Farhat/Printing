@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Domain\Order\Support;
 
-use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Models\Order;
 
 /**
@@ -27,7 +26,7 @@ final class OrderBundleTotals
         $remaining = '0';
 
         foreach ($orders as $order) {
-            if ($order->status === OrderStatus::Cancelled || $order->status === OrderStatus::RequestRejected) {
+            if (! $order->status->countsInBundle()) {
                 continue;
             }
 

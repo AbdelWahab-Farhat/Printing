@@ -854,6 +854,7 @@ void main() {
           search: any(named: 'search'),
           customerId: any(named: 'customerId'),
           hasOpenOrders: any(named: 'hasOpenOrders'),
+          state: any(named: 'state'),
           page: any(named: 'page'),
         ),
       ).thenAnswer(

@@ -9,6 +9,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// **Every figure is the string the server summed** — the three are read, never recomputed here,
 /// for the reason [OrderMoneyRow] gives: a second answer to one question is one answer too many,
 /// and the phone's would be made of doubles.
+///
+/// It draws no frame of its own: it sits at the foot of the bundle's header card.
 class BundleTotalsCard extends StatelessWidget {
   const BundleTotalsCard({required this.totals, super.key});
 
@@ -18,27 +20,19 @@ class BundleTotalsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
 
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 16.h),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: _Cell(label: 'الإجمالي', value: totals.grandTotal),
-          ),
-          Expanded(
-            child: _Cell(label: 'المدفوع', value: totals.paidAmount, tone: scheme.primary),
-          ),
-          Expanded(
-            child: _Cell(label: 'المتبقي', value: totals.remainingAmount, tone: scheme.error),
-          ),
-        ],
-      ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: _Cell(label: 'الإجمالي', value: totals.grandTotal),
+        ),
+        Expanded(
+          child: _Cell(label: 'المدفوع', value: totals.paidAmount, tone: scheme.primary),
+        ),
+        Expanded(
+          child: _Cell(label: 'المتبقي', value: totals.remainingAmount, tone: scheme.error),
+        ),
+      ],
     );
   }
 }

@@ -35,6 +35,7 @@ class OrderCard extends StatelessWidget {
   const OrderCard({
     required this.order,
     this.onTap,
+    this.onBundleTap,
     this.showBundle = true,
     this.showScheduleTag = true,
     this.statusLook,
@@ -43,6 +44,10 @@ class OrderCard extends StatelessWidget {
 
   final Order order;
   final VoidCallback? onTap;
+
+  /// Replaces the bundle tag's own tap (opening the bundle page), for a list that updates its rows
+  /// from what that page hands back.
+  final VoidCallback? onBundleTap;
 
   /// Whether to draw the bundle chip. The bundle's own page turns it off: every card there is
   /// in that bundle, and a chip opening the page already open says nothing.
@@ -170,13 +175,13 @@ class OrderCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  // «مجموعة G12 · 3 طلبيات» — absent for a plain order, which keeps the card
+                  // «مجموعة G12 · 2/3 جاهزة» — absent for a plain order, which keeps the card
                   // as it was.
                   if (showBundle && order.bundle != null) ...[
                     SizedBox(height: 10.h),
                     Align(
                       alignment: AlignmentDirectional.centerStart,
-                      child: BundleChip(ref: order.bundle!),
+                      child: BundleChip(ref: order.bundle!, onTap: onBundleTap),
                     ),
                   ],
                   // "Schedule 024 · #2" — only the active schedule's orders carry the tag, and only

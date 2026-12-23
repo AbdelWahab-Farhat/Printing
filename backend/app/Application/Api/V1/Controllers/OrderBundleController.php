@@ -46,14 +46,19 @@ class OrderBundleController extends Controller
     /**
      * List bundles
      *
-     * Newest first. Each row carries its figures (`orders_count`, `status_counts`, `totals`) but
-     * not its orders. Filter with `search` (bundle code, or the customer's name, code or phone),
-     * `customer_id` and `has_open_orders` (`1` for bundles with at least one order not yet
-     * closed). `per_page` is clamped to 1-100.
+     * Newest first. Each row carries its figures (`orders_count`, `status_counts`, `totals`,
+     * `readiness`) but not its orders. Filter with `customer_id`, `has_open_orders` (`1` for bundles
+     * with at least one order not yet closed) and `state`: `open` (an order still to deliver),
+     * `not_ready` (an order still to finish) or `ready` (all finished, one still to deliver);
+     * cancelled and rejected orders are left out of all three, and an unknown value is ignored.
+     *
+     * `search` takes a number, exact: the bundle's own or that of an order in it; a code: the
+     * bundle's or the customer's; the start of a phone number (`09…`); or part of the customer's
+     * name. `per_page` is clamped to 1-100.
      */
     public function index(Request $request): JsonResponse
     {
-        $filters = OrderBundleFilters::fromArray($request->only(['search', 'customer_id', 'has_open_orders']));
+        $filters = OrderBundleFilters::fromArray($request->only(['search', 'customer_id', 'has_open_orders', 'state']));
         $perPage = min(max((int) $request->integer('per_page', 15), 1), 100);
 
         return $this->successWithPagination(
@@ -67,7 +72,8 @@ class OrderBundleController extends Controller
      * With its customer, its orders (each drawn as in the orders list, with its carrier parcel),
      * the count per status and the money totals. Cancelled and rejected orders are listed and
      * counted but add nothing to the totals; `remaining_amount` never lets one order's overpayment
-     * cancel another's debt.
+     * cancel another's debt. `readiness` says how many of the orders that count (`active_count`,
+     * cancelled and rejected ones left out) are ready, and the state that makes the bundle.
      */
     public function show(OrderBundle $orderBundle): JsonResponse
     {

@@ -1,3 +1,4 @@
+import 'package:dayaa/core/utils/arabic_counts.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/orders/presentation/widgets/send_together.dart';
@@ -20,6 +21,8 @@ class ShipTogetherPlan {
   /// refuses it.
   bool get canShip => ready.length >= 2;
 }
+
+const _notReadyYet = 'لم تجهز بعد';
 
 /// The statuses before «جاهزة»: the bags are not made yet.
 const Set<OrderStatus> _beforeReady = {
@@ -72,11 +75,54 @@ ShipTogetherPlan shipTogetherPlan(List<Order> orders) {
     if (candidates.contains(order)) {
       leftOut[order.id] = whyNotSendTogether(order, first: reference) ?? 'لا يصلح للطرد المشترك';
     } else if (_beforeReady.contains(order.status)) {
-      leftOut[order.id] = 'لم تجهز بعد';
+      leftOut[order.id] = _notReadyYet;
     } else {
       leftOut[order.id] = order.statusLabel;
     }
   }
 
   return ShipTogetherPlan(ready: best, leftOut: leftOut);
+}
+
+/// One short line saying why the button is off, or why some orders stay behind.
+class ShipBlock {
+  const ShipBlock(this.message, [this.codes = const []]);
+
+  final String message;
+
+  /// The order numbers the line stands for; empty when it already names its one order, or when
+  /// it is about no order in particular.
+  final List<String> codes;
+}
+
+/// Says [plan]'s left-out orders briefly: orders held back for the same reason share one line, in
+/// the order the bundle lists them, and a reason holding one order names it.
+///
+/// **A button that is off always has a line.** With nobody left behind and still nothing to send,
+/// the reason is about the group itself: it holds one order to send, or none.
+List<ShipBlock> shipBlocks(ShipTogetherPlan plan, List<Order> orders) {
+  final byReason = <String, List<String>>{};
+  for (final order in orders) {
+    if (plan.leftOut[order.id] case final reason?) (byReason[reason] ??= []).add(order.code);
+  }
+
+  if (byReason.isEmpty && !plan.canShip) {
+    return [
+      ShipBlock(
+        plan.ready.isEmpty
+            ? 'لا توجد طلبيات قابلة للإرسال'
+            : 'الإرسال معاً يحتاج طلبيتين على الأقل',
+      ),
+    ];
+  }
+
+  return [
+    for (final MapEntry(key: reason, value: codes) in byReason.entries)
+      if (codes.length == 1)
+        ShipBlock('طلبية #${codes.single}: $reason')
+      else if (reason == _notReadyYet)
+        ShipBlock('بانتظار جاهزية ${ordersCount(codes.length)}', codes)
+      else
+        ShipBlock('$reason · ${ordersCount(codes.length)}', codes),
+  ];
 }

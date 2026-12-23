@@ -4,6 +4,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/network/paginated.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_filter.dart';
 import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
 import 'package:dayaa/features/order_bundles/presentation/viewmodel/order_bundles_cubit.dart';
 import 'package:dayaa/features/order_bundles/repositories/order_bundle_repository.dart';
@@ -38,13 +39,14 @@ void main() {
 
   When<Future<Either<Failure, Paginated<OrderBundle>>>> bundlesCall({
     Object? search = const _Any(),
-    Object? hasOpenOrders = const _Any(),
+    Object? state = const _Any(),
     Object? page = const _Any(),
   }) => when(
     () => repository.getBundles(
       search: search is _Any ? any(named: 'search') : search as String?,
       customerId: any(named: 'customerId'),
-      hasOpenOrders: hasOpenOrders is _Any ? any(named: 'hasOpenOrders') : hasOpenOrders as bool?,
+      hasOpenOrders: any(named: 'hasOpenOrders'),
+      state: state is _Any ? any(named: 'state') : state as String?,
       page: page is _Any ? any(named: 'page') : page as int,
     ),
   );
@@ -60,9 +62,9 @@ void main() {
 
   group('load', () {
     blocTest<OrderBundlesCubit, OrderBundlesState>(
-      'loads the first page asking for bundles with open orders',
+      'loads the first page asking for the open bundles',
       setUp: () => bundlesCall(
-        hasOpenOrders: true,
+        state: 'open',
         page: 1,
       ).thenAnswer((_) async => Right(pageOf([bundle(2), bundle(1)]))),
       build: () => cubit,
@@ -88,33 +90,37 @@ void main() {
     );
   });
 
-  group('toggleOpenOnly', () {
-    test('drops the open-orders filter, then puts it back', () async {
+  group('showFilter', () {
+    void verifyAsked({required String? state, String? search, int times = 1}) => verify(
+      () => repository.getBundles(
+        search: search,
+        customerId: any(named: 'customerId'),
+        hasOpenOrders: any(named: 'hasOpenOrders'),
+        state: state,
+        page: 1,
+      ),
+    ).called(times);
+
+    test('asks from page one with the new state, keeping the search term', () async {
       bundlesCall().thenAnswer((_) async => Right(pageOf([bundle(1)])));
+      await cubit.load(search: 'eyad');
+      expect(cubit.filter, BundleFilter.open);
+      verifyAsked(state: 'open', search: 'eyad');
 
-      expect(cubit.openOnly, isTrue);
+      await cubit.showFilter(BundleFilter.all);
 
-      await cubit.toggleOpenOnly();
-      expect(cubit.openOnly, isFalse);
-      verify(
-        () => repository.getBundles(
-          search: any(named: 'search'),
-          customerId: any(named: 'customerId'),
-          hasOpenOrders: null,
-          page: 1,
-        ),
-      ).called(1);
+      expect(cubit.filter, BundleFilter.all);
+      verifyAsked(state: null, search: 'eyad');
+    });
 
-      await cubit.toggleOpenOnly();
-      expect(cubit.openOnly, isTrue);
-      verify(
-        () => repository.getBundles(
-          search: any(named: 'search'),
-          customerId: any(named: 'customerId'),
-          hasOpenOrders: true,
-          page: 1,
-        ),
-      ).called(1);
+    test('the filter already on asks nothing', () async {
+      bundlesCall().thenAnswer((_) async => Right(pageOf([bundle(1)])));
+      await cubit.load();
+      clearInteractions(repository);
+
+      await cubit.showFilter(BundleFilter.open);
+
+      verifyZeroInteractions(repository);
     });
   });
 

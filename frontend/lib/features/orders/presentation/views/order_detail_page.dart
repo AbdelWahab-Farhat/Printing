@@ -22,6 +22,7 @@ import 'package:dayaa/features/carrier/usecases/lodge_order.dart';
 import 'package:dayaa/features/carrier/usecases/release_shipment.dart';
 import 'package:dayaa/features/carrier/usecases/sync_carrier_money.dart';
 import 'package:dayaa/features/investors/presentation/widgets/order_investors_section.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_hand_back.dart';
 import 'package:dayaa/features/order_bundles/models/bundle_sync.dart';
 import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_chip.dart';
 import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_resend_confirmation.dart';
@@ -714,14 +715,37 @@ class _OrderDetailViewState extends State<_OrderDetailView> {
   }
 
   /// Opens the bundle, then re-reads the order: the bundle page can take this order out or
-  /// delete the bundle, and the chip here must not outlive that.
+  /// delete the bundle, and the chip here must not outlive that. The list behind takes the new
+  /// reading too, for its own tags.
+  ///
+  /// **What the bundle page held is handed back at once**, before the re-read: the user may go
+  /// back again without waiting for it, and the list must not miss what was done over there.
   Future<void> _openBundle(int bundleId) async {
     final cubit = context.read<OrderDetailCubit>();
 
-    await context.push(Routes.orderBundle(bundleId));
+    final back = await context.pushForResult<BundleHandBack>(Routes.orderBundle(bundleId));
     if (!mounted) return;
 
+    final before = cubit.state.order;
+    if (back != null && before != null) context.handBack(_afterBundle(back, before));
+
     await cubit.load();
+    if (!mounted) return;
+
+    if (cubit.state case OrderDetailLoaded(:final order)) context.handBack(order);
+  }
+
+  /// The order as [back] leaves it. Without its bundle when it was taken out or the bundle was
+  /// deleted, and when the page itself did not know: a row whose bundle is gone is what makes the
+  /// list read again (see `BundleTagSync.takeBack`).
+  Order _afterBundle(BundleHandBack back, Order before) {
+    if (!back.stale) {
+      for (final order in back.bundle?.orders ?? const <Order>[]) {
+        if (order.id == before.id) return order;
+      }
+    }
+
+    return before.copyWith(bundle: null);
   }
 
   /// «إضافة إلى مجموعة»: the customer's open bundles, or a new one.

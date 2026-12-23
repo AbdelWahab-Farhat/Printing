@@ -55,23 +55,64 @@ class OrderBundleCubit extends Cubit<OrderBundleState> {
   static const int _candidatesPerPage = 100;
 
   /// Reads the bundle. Over a bundle already on screen it refreshes in place: a refused read
-  /// then lands in `actionFailure`, so the page is not replaced by an error.
+  /// then lands in `actionFailure`, so the page is not replaced by an error. The bundle counts as
+  /// `outdated` from the asking until an answer lands.
   Future<void> load() async {
+    if (isClosed) return;
+
     final current = state;
     // The first read starts from `loading` already, so there is nothing to announce.
-    if (current is! OrderBundleLoaded && current is! OrderBundleLoading) {
+    if (current is OrderBundleLoaded) {
+      emit(current.copyWith(outdated: true));
+    } else if (current is! OrderBundleLoading) {
       emit(const OrderBundleState.loading());
     }
 
     final result = await _getBundle(_bundleId);
+    if (isClosed) return;
 
     result.fold(
       (failure) => emit(
         current is OrderBundleLoaded
-            ? current.copyWith(busy: false, actionFailure: failure)
+            ? _refused(current, failure)
             : OrderBundleState.failure(failure),
       ),
-      (bundle) => emit(OrderBundleState.loaded(bundle: bundle)),
+      (bundle) => emit(_shown(bundle)),
+    );
+  }
+
+  /// Opens or folds one order's card. Allowed while a move is under way: it changes nothing on
+  /// the server.
+  void toggleOrder(int orderId) {
+    final current = state;
+    if (current is! OrderBundleLoaded) return;
+
+    final unfolded = {...current.unfolded};
+    if (!unfolded.remove(orderId)) unfolded.add(orderId);
+
+    emit(current.copyWith(unfolded: unfolded));
+  }
+
+  /// [bundle] as just read, with the cards that are open **now**, not those open when the request
+  /// left, minus any order it no longer holds.
+  OrderBundleState _shown(OrderBundle bundle) {
+    final latest = state;
+    final held = {for (final order in bundle.orders) order.id};
+
+    return OrderBundleState.loaded(
+      bundle: bundle,
+      unfolded: latest is OrderBundleLoaded ? latest.unfolded.intersection(held) : const {},
+    );
+  }
+
+  /// What is on screen, with the refusal over it. [before] stands in only if the screen has since
+  /// stopped showing a bundle.
+  OrderBundleState _refused(OrderBundleLoaded before, Failure failure) {
+    final latest = state;
+
+    return (latest is OrderBundleLoaded ? latest : before).copyWith(
+      busy: false,
+      actionFailure: failure,
     );
   }
 
@@ -114,9 +155,10 @@ class OrderBundleCubit extends Cubit<OrderBundleState> {
 
     emit(current.copyWith(busy: true, actionFailure: null));
     final result = await _deleteBundle(_bundleId);
+    if (isClosed) return;
 
     result.fold(
-      (failure) => emit(current.copyWith(busy: false, actionFailure: failure)),
+      (failure) => emit(_refused(current, failure)),
       (_) => emit(const OrderBundleState.deleted()),
     );
   }
@@ -140,8 +182,8 @@ class OrderBundleCubit extends Cubit<OrderBundleState> {
     Failure? refusal;
     result.fold((failure) => refusal = failure, (sent) => parcel = sent);
 
-    if (refusal != null) {
-      emit(current.copyWith(busy: false, actionFailure: refusal));
+    if (refusal case final refusal?) {
+      if (!isClosed) emit(_refused(current, refusal));
       return null;
     }
 
@@ -197,10 +239,11 @@ class OrderBundleCubit extends Cubit<OrderBundleState> {
 
     emit(current.copyWith(busy: true, actionFailure: null));
     final result = await call(current.bundle);
+    if (isClosed) return;
 
     result.fold(
-      (failure) => emit(current.copyWith(busy: false, actionFailure: failure)),
-      (answer) => emit(OrderBundleState.loaded(bundle: merge(current.bundle, answer))),
+      (failure) => emit(_refused(current, failure)),
+      (answer) => emit(_shown(merge(current.bundle, answer))),
     );
   }
 }

@@ -12,7 +12,13 @@ sealed class OrderBundleState with _$OrderBundleState {
   const factory OrderBundleState.loaded({
     required OrderBundle bundle,
     @Default(false) bool busy,
+
+    /// The server may already hold something newer: a re-read is under way, or was refused.
+    @Default(false) bool outdated,
     Failure? actionFailure,
+
+    /// The orders whose cards are open. They start folded, and stay open over a reload.
+    @Default(<int>{}) Set<int> unfolded,
   }) = OrderBundleLoaded;
 
   /// The bundle was deleted; the page has nothing left to show and closes.

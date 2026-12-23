@@ -15,11 +15,13 @@ class GetOrderBundles {
     String? search,
     int? customerId,
     bool? hasOpenOrders,
+    String? state,
     int page = 1,
   }) => _repository.getBundles(
     search: search,
     customerId: customerId,
     hasOpenOrders: hasOpenOrders,
+    state: state,
     page: page,
   );
 }

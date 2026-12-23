@@ -30,6 +30,7 @@ class PagedListView<T> extends StatefulWidget {
     required this.onLoadMore,
     required this.onRefresh,
     this.emptyMessage = 'لا توجد نتائج',
+    this.emptyAction,
     this.skeletonHeight,
     this.padding,
     this.separatorBuilder,
@@ -44,6 +45,10 @@ class PagedListView<T> extends StatefulWidget {
 
   /// Shown when the list is empty *and* nothing was searched for.
   final String emptyMessage;
+
+  /// Drawn under the empty message, searched for or not: where else to look, say. The screen
+  /// passes null when it has nothing to offer.
+  final Widget? emptyAction;
 
   /// The height of one placeholder row. Defaults to a card-sized block.
   final double? skeletonHeight;
@@ -132,7 +137,12 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
       ),
       PagedLoaded<T>(:final page, :final isLoadingMore, :final search) =>
         page.isEmpty
-            ? _EmptyView(search: search, message: widget.emptyMessage, onRefresh: widget.onRefresh)
+            ? _EmptyView(
+                search: search,
+                message: widget.emptyMessage,
+                action: widget.emptyAction,
+                onRefresh: widget.onRefresh,
+              )
             : RefreshIndicator(
                 onRefresh: widget.onRefresh,
                 child: ListView.separated(
@@ -189,7 +199,12 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
         child: _FailureView(message: failure.message, onRetry: widget.onRefresh),
       ),
       PagedLoaded<T>(:final page, :final search) when page.isEmpty => SliverToBoxAdapter(
-        child: _EmptyMessage(search: search, message: widget.emptyMessage, top: 72.h),
+        child: _EmptyMessage(
+          search: search,
+          message: widget.emptyMessage,
+          action: widget.emptyAction,
+          top: 72.h,
+        ),
       ),
       PagedLoaded<T>(:final page, :final isLoadingMore) => SliverPadding(
         padding: padding,
@@ -248,10 +263,16 @@ class _SkeletonRow extends StatelessWidget {
 }
 
 class _EmptyView extends StatelessWidget {
-  const _EmptyView({required this.search, required this.message, required this.onRefresh});
+  const _EmptyView({
+    required this.search,
+    required this.message,
+    required this.action,
+    required this.onRefresh,
+  });
 
   final String? search;
   final String message;
+  final Widget? action;
   final Future<void> Function() onRefresh;
 
   @override
@@ -262,7 +283,7 @@ class _EmptyView extends StatelessWidget {
       onRefresh: onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        children: [_EmptyMessage(search: search, message: message, top: 120.h)],
+        children: [_EmptyMessage(search: search, message: message, action: action, top: 120.h)],
       ),
     );
   }
@@ -270,10 +291,16 @@ class _EmptyView extends StatelessWidget {
 
 /// «لا توجد نتائج لـ «…»» or the screen's own sentence, under the empty-box icon.
 class _EmptyMessage extends StatelessWidget {
-  const _EmptyMessage({required this.search, required this.message, required this.top});
+  const _EmptyMessage({
+    required this.search,
+    required this.message,
+    required this.action,
+    required this.top,
+  });
 
   final String? search;
   final String message;
+  final Widget? action;
 
   /// The gap above the icon — less under a header, which already holds the top of the screen.
   final double top;
@@ -294,6 +321,7 @@ class _EmptyMessage extends StatelessWidget {
             color: context.colorScheme.onSurfaceVariant,
           ),
         ),
+        if (action case final action?) ...[SizedBox(height: 10.h), action],
       ],
     );
   }

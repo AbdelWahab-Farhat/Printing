@@ -1,22 +1,20 @@
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/router/app_router.dart';
-import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
-import 'package:dayaa/core/utils/digits.dart';
+import 'package:dayaa/core/widgets/app_button.dart';
+import 'package:dayaa/core/widgets/filter_option_chip.dart';
 import 'package:dayaa/core/widgets/paged_list_view.dart';
 import 'package:dayaa/core/widgets/search_field.dart';
-import 'package:dayaa/features/cities/presentation/widgets/place_card.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_filter.dart';
 import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
 import 'package:dayaa/features/order_bundles/presentation/viewmodel/order_bundles_cubit.dart';
+import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:go_router/go_router.dart';
 
-/// المجموعات — every bundle of orders, searchable, with an «open only» switch.
-///
-/// A row says what the staff look for first: the bundle's code and whose it is, how many orders
-/// it holds, and what is still owed on it. The figure is the server's string, shown as sent.
+/// المجموعات — every bundle of orders, searchable and filtered by how ready it is.
 class OrderBundlesPage extends StatelessWidget {
   const OrderBundlesPage({this.customerId, super.key});
 
@@ -38,7 +36,6 @@ class _OrderBundlesView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<OrderBundlesCubit>();
-    final scheme = context.colorScheme;
 
     return Scaffold(
       appBar: AppBar(title: const Text('المجموعات')),
@@ -46,19 +43,27 @@ class _OrderBundlesView extends StatelessWidget {
         children: [
           Padding(
             padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 4.h),
-            child: SearchField(hint: 'رقم المجموعة · اسم العميل', onChanged: cubit.search),
+            child: SearchField(
+              hint: 'رقم المجموعة · العميل · الهاتف · رقم طلبية',
+              onChanged: cubit.search,
+            ),
           ),
-          // Rebuilt with the list, so the switch cannot disagree with what is on screen.
+          // Rebuilt with the list, so the chosen filter cannot disagree with what is on screen.
           BlocBuilder<OrderBundlesCubit, OrderBundlesState>(
-            builder: (context, _) => SwitchListTile(
-              contentPadding: EdgeInsets.symmetric(horizontal: 20.w),
-              title: const Text('المجموعات المفتوحة فقط'),
-              subtitle: Text(
-                'التي فيها طلبية لم تُسلَّم بعد',
-                style: context.textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+            builder: (context, _) => SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 12.h),
+              child: Row(
+                spacing: 8.w,
+                children: [
+                  for (final filter in BundleFilter.values)
+                    FilterOptionChip(
+                      label: filter.label,
+                      isSelected: cubit.filter == filter,
+                      onTap: () => cubit.showFilter(filter).ignore(),
+                    ),
+                ],
               ),
-              value: cubit.openOnly,
-              onChanged: (_) => cubit.toggleOpenOnly().ignore(),
             ),
           ),
           Expanded(
@@ -66,10 +71,13 @@ class _OrderBundlesView extends StatelessWidget {
               builder: (context, state) => PagedListView<OrderBundle>(
                 state: state,
                 emptyMessage: 'لا توجد مجموعات',
+                emptyAction: _mayBeCompleted(state, cubit.filter)
+                    ? _SearchInAll(onPressed: () => cubit.showFilter(BundleFilter.all).ignore())
+                    : null,
                 onLoadMore: cubit.loadMore,
                 onRefresh: cubit.refresh,
-                skeletonHeight: 68.h,
-                itemBuilder: (_, bundle, _) => _BundleRow(
+                skeletonHeight: 84.h,
+                itemBuilder: (_, bundle, _) => BundleRow(
                   key: ValueKey(bundle.id),
                   bundle: bundle,
                   onTap: () => _open(context, bundle.id).ignore(),
@@ -82,6 +90,11 @@ class _OrderBundlesView extends StatelessWidget {
     );
   }
 
+  /// Whether an empty answer is worth asking again without the filter: something was searched for,
+  /// and the bundle it names may be one the filter leaves out.
+  static bool _mayBeCompleted(OrderBundlesState state, BundleFilter filter) =>
+      filter != BundleFilter.all && state is OrderBundlesLoaded && (state.search ?? '').isNotEmpty;
+
   /// Opens bundle [id] and reads the list again on the way back: the bundle may have been
   /// deleted there, or its orders and what is owed on it changed.
   Future<void> _open(BuildContext context, int id) async {
@@ -91,30 +104,26 @@ class _OrderBundlesView extends StatelessWidget {
   }
 }
 
-class _BundleRow extends StatelessWidget {
-  const _BundleRow({required this.bundle, required this.onTap, super.key});
+/// Under a search that found nothing: where the bundle may be, and one tap to look there.
+class _SearchInAll extends StatelessWidget {
+  const _SearchInAll({required this.onPressed});
 
-  final OrderBundle bundle;
-  final VoidCallback onTap;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final customer = bundle.customer?.name;
-
-    return PlaceCard(
-      // The code is the title so a long customer name can never truncate it.
-      title: bundle.code,
-      subtitle: [?customer, '${bundle.ordersCount.grouped} طلبيات'].join(' · '),
-      icon: AppIcons.bundle,
-      iconTone: PlaceTone.delivery,
-      // Nothing owed reads as muted; an amount still owed carries the accent.
-      badge: 'المتبقي ${bundle.totals.remainingAmount}',
-      badgeTone: _isOwed(bundle.totals.remainingAmount) ? PlaceTone.delivery : PlaceTone.muted,
-      onTap: onTap,
+    return Column(
+      children: [
+        Text(
+          'قد تكون المجموعة ضمن المكتملة',
+          textAlign: TextAlign.center,
+          style: context.textTheme.bodyMedium?.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        SizedBox(height: 14.h),
+        AppButton.outlined(label: 'ابحث في الكل', expands: false, onPressed: onPressed),
+      ],
     );
   }
-
-  /// Whether the server's decimal string holds any non-zero digit — read without parsing it to
-  /// a number, so no float ever touches the money.
-  static bool _isOwed(String amount) => RegExp(r'[1-9]').hasMatch(amount);
 }

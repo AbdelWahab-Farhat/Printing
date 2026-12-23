@@ -943,4 +943,67 @@ enum OrderStatus: string
     {
         return array_map(fn (self $status) => $status->value, self::cases());
     }
+
+    /**
+     * Whether an order in this status counts towards its bundle's readiness and money.
+     *
+     * This and the two questions below name every case and have no `default`, so a status added
+     * later cannot reach a bundle without being answered for.
+     */
+    public function countsInBundle(): bool
+    {
+        return match ($this) {
+            self::Cancelled, self::RequestRejected => false,
+            self::Requested, self::New, self::Shortage, self::AwaitingDeposit, self::DepositPaid,
+            self::NoDeposit, self::Designing, self::Preparing, self::ReadyToPrint, self::Printing,
+            self::Manufacturing, self::Ready, self::OfficePickup, self::OutForDelivery,
+            self::ReturnedCourier, self::ReturnedCarrier, self::ReturnedOffice, self::Resend,
+            self::Delivered, self::Settled => true,
+        };
+    }
+
+    /**
+     * Whether the goods are made: waiting on the shelf, on the road, back from it, or delivered.
+     * A returned order is still finished; only a new production run would change that.
+     */
+    public function hasFinishedProduction(): bool
+    {
+        return match ($this) {
+            self::Ready, self::OfficePickup, self::OutForDelivery, self::ReturnedCourier,
+            self::ReturnedCarrier, self::ReturnedOffice, self::Resend, self::Delivered,
+            self::Settled => true,
+            self::Requested, self::RequestRejected, self::New, self::Shortage,
+            self::AwaitingDeposit, self::DepositPaid, self::NoDeposit, self::Designing,
+            self::Preparing, self::ReadyToPrint, self::Printing, self::Manufacturing,
+            self::Cancelled => false,
+        };
+    }
+
+    /** Whether the customer has the goods, settled with the carrier or not. */
+    public function isHandedOver(): bool
+    {
+        return match ($this) {
+            self::Delivered, self::Settled => true,
+            self::Requested, self::RequestRejected, self::New, self::Shortage,
+            self::AwaitingDeposit, self::DepositPaid, self::NoDeposit, self::Designing,
+            self::Preparing, self::ReadyToPrint, self::Printing, self::Manufacturing,
+            self::Ready, self::OfficePickup, self::OutForDelivery, self::ReturnedCourier,
+            self::ReturnedCarrier, self::ReturnedOffice, self::Resend, self::Cancelled => false,
+        };
+    }
+
+    /**
+     * The values of the statuses that pass a test, for a `whereIn` that must say the same thing
+     * as the methods above.
+     *
+     * @param  callable(self): bool  $test
+     * @return list<string>
+     */
+    public static function valuesWhere(callable $test): array
+    {
+        return array_values(array_map(
+            fn (self $status) => $status->value,
+            array_filter(self::cases(), $test),
+        ));
+    }
 }

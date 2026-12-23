@@ -19,6 +19,7 @@ class OrderBundleRepositoryImpl implements OrderBundleRepository {
     String? search,
     int? customerId,
     bool? hasOpenOrders,
+    String? state,
     int page = 1,
   }) {
     return safePaginatedRequest<OrderBundle>(
@@ -31,6 +32,7 @@ class OrderBundleRepositoryImpl implements OrderBundleRepository {
           if (search != null && search.isNotEmpty) 'search': search,
           'customer_id': ?customerId,
           if (hasOpenOrders != null) 'has_open_orders': hasOpenOrders ? 1 : 0,
+          'state': ?state,
         },
       ),
       parseItem: OrderBundle.fromJson,

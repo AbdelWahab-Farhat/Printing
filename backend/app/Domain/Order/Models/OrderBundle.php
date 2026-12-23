@@ -8,9 +8,12 @@ use App\Domain\Audit\Concerns\Auditable;
 use App\Domain\Audit\Contracts\HasAuditTrail;
 use App\Domain\Customer\Models\Customer;
 use App\Domain\Identity\Models\User;
+use App\Domain\Order\Enums\OrderStatus;
+use App\Domain\Order\Support\OrderBundleReadiness;
 use Database\Factories\OrderBundleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -59,6 +62,27 @@ class OrderBundle extends Model implements HasAuditTrail
             'id', 'order_bundle_id', 'status', 'grand_total', 'paid_amount',
             'written_off_amount', 'carrier_settled_amount',
         ]);
+    }
+
+    /**
+     * The conditional counts {@see OrderBundleReadiness} is read from when the orders themselves
+     * are not loaded, for `withCount()`. The one definition every order's bundle tag uses, so the
+     * orders list and a single order cannot disagree. Counted in the bundle's own query: a page of
+     * orders pays nothing per row.
+     *
+     * @return array<int|string, mixed>
+     */
+    public static function figureCounts(): array
+    {
+        $in = fn (callable $test) => fn (Builder $orders) => $orders
+            ->whereIn('status', OrderStatus::valuesWhere($test));
+
+        return [
+            'orders',
+            'orders as active_orders_count' => $in(fn (OrderStatus $status) => $status->countsInBundle()),
+            'orders as ready_orders_count' => $in(fn (OrderStatus $status) => $status->hasFinishedProduction()),
+            'orders as delivered_orders_count' => $in(fn (OrderStatus $status) => $status->isHandedOver()),
+        ];
     }
 
     /**

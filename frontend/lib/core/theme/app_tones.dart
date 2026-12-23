@@ -122,3 +122,37 @@ extension ChatTone on ColorScheme {
 
   Color get incomingBubbleEdge => _chatNight ? Colors.transparent : outlineVariant;
 }
+
+/// A text colour and the fill it is read on.
+typedef TonePair = ({Color text, Color fill});
+
+/// How ready a bundle is, in colour: grey, yellow, green, then blue once it is all delivered.
+///
+/// The owner's palette, so it is written as hex like [PaymentTone] and [StockTone] above. Every
+/// pair keeps its text at 4.5 to 1 or better; the light yellow is `#856600` rather than the
+/// `#927000` first asked for, which reached only 4.15. Which state takes which tone is decided in
+/// one place, `bundleTone()`.
+extension BundleTone on ColorScheme {
+  TonePair _bundle({required TonePair light, required TonePair dark}) =>
+      brightness == Brightness.dark ? dark : light;
+
+  TonePair get bundleGrey => _bundle(
+    light: (text: const Color(0xff475569), fill: const Color(0xffe2e8f0)),
+    dark: (text: const Color(0xff94a3b8), fill: const Color(0xff293337)),
+  );
+
+  TonePair get bundleYellow => _bundle(
+    light: (text: const Color(0xff856600), fill: const Color(0xfffef3c7)),
+    dark: (text: const Color(0xfffacc15), fill: const Color(0xff39351c)),
+  );
+
+  TonePair get bundleGreen => _bundle(
+    light: (text: const Color(0xff15803d), fill: const Color(0xffdcfce7)),
+    dark: (text: const Color(0xff4ade80), fill: const Color(0xff18392a)),
+  );
+
+  TonePair get bundleBlue => _bundle(
+    light: (text: const Color(0xff1d4ed8), fill: const Color(0xffdbeafe)),
+    dark: (text: const Color(0xff93c5fd), fill: const Color(0xff25364b)),
+  );
+}

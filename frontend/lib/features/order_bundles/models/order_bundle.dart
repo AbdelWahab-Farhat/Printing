@@ -1,4 +1,5 @@
 import 'package:dayaa/features/customers/models/customer.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_readiness.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -27,6 +28,9 @@ abstract class OrderBundle with _$OrderBundle {
     @JsonKey(name: 'orders_count') required int ordersCount,
     @JsonKey(name: 'status_counts') @Default(<String, int>{}) Map<String, int> statusCounts,
     required OrderBundleTotals totals,
+
+    /// Null only from a server older than this field.
+    BundleReadiness? readiness,
     @Default(<Order>[]) List<Order> orders,
   }) = _OrderBundle;
 
@@ -53,6 +57,9 @@ abstract class OrderBundleRef with _$OrderBundleRef {
     required int id,
     required String code,
     @JsonKey(name: 'orders_count') required int ordersCount,
+
+    /// Null only from a server older than this field.
+    BundleReadiness? readiness,
   }) = _OrderBundleRef;
 
   factory OrderBundleRef.fromJson(Map<String, dynamic> json) => _$OrderBundleRefFromJson(json);

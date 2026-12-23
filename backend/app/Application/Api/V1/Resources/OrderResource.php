@@ -15,6 +15,7 @@ use App\Domain\Order\Models\Order;
 use App\Domain\Order\Models\OrderItem;
 use App\Domain\Order\Support\CustomerMessageTexts;
 use App\Domain\Order\Support\ManageLineFields;
+use App\Domain\Order\Support\OrderBundleReadiness;
 use App\Domain\Order\Support\StockEffectPreview;
 use App\Domain\Order\Support\TransitionFields;
 use App\Domain\Settings\SettingsService;
@@ -188,6 +189,12 @@ class OrderResource extends JsonResource
                 'id' => $this->bundle->id,
                 'code' => $this->bundle->code,
                 'orders_count' => (int) $this->bundle->orders_count,
+                'readiness' => OrderBundleReadiness::fromCounts(
+                    orders: (int) $this->bundle->orders_count,
+                    active: (int) $this->bundle->active_orders_count,
+                    ready: (int) $this->bundle->ready_orders_count,
+                    delivered: (int) $this->bundle->delivered_orders_count,
+                )->toArray(),
             ]),
 
             'city_id' => $this->city_id,

@@ -44,6 +44,7 @@ class PickableOrderCard extends StatelessWidget {
     required this.picked,
     required this.blockedBecause,
     required this.onToggle,
+    this.onBundleTap,
     super.key,
   });
 
@@ -54,6 +55,9 @@ class PickableOrderCard extends StatelessWidget {
   final String? blockedBecause;
 
   final VoidCallback onToggle;
+
+  /// See [OrderCard.onBundleTap].
+  final VoidCallback? onBundleTap;
 
   @override
   Widget build(BuildContext context) {
@@ -78,6 +82,7 @@ class PickableOrderCard extends StatelessWidget {
             child: OrderCard(
               order: order,
               onTap: blocked ? () => context.showInfo(blockedBecause!) : onToggle,
+              onBundleTap: onBundleTap,
             ),
           ),
           PositionedDirectional(

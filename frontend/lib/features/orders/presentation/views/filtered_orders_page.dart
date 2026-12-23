@@ -9,6 +9,7 @@ import 'package:dayaa/core/widgets/search_field.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/orders_filter.dart';
 import 'package:dayaa/features/orders/presentation/viewmodel/filtered_orders_cubit.dart';
+import 'package:dayaa/features/orders/presentation/widgets/open_bundle_of.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_card.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_sort_button.dart';
 import 'package:dayaa/features/print_schedule/models/print_schedule_access.dart';
@@ -106,8 +107,9 @@ class _FilteredOrdersView extends StatelessWidget {
                     // without a round trip — and leaves this screen when the move took it out
                     // of the answer.
                     final moved = await context.pushForResult<Order>(Routes.order(order.id));
-                    if (moved != null) cubit.replace(moved);
+                    if (moved != null) await cubit.takeBack(moved);
                   },
+                  onBundleTap: () => openBundleOf(context, order, cubit),
                 ),
               ),
             ),

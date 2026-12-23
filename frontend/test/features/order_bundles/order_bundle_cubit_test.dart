@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/error/failure.dart';
@@ -260,4 +262,160 @@ void main() {
       expect(fake.lastQuery[#perPage], 100);
     },
   );
+
+  group('an answer that lands after the page was left is dropped', () {
+    Future<OrderBundleCubit> loaded() async {
+      when(
+        () => repository.getBundle(4),
+      ).thenAnswer((_) async => Right(bundle([order(1), order(2)])));
+      final cubit = build();
+      await cubit.load();
+
+      return cubit;
+    }
+
+    test('a read', () async {
+      final cubit = await loaded();
+      final answer = Completer<Either<Failure, OrderBundle>>();
+      when(() => repository.getBundle(4)).thenAnswer((_) => answer.future);
+
+      final reading = cubit.load();
+      await cubit.close();
+      answer.complete(Right(bundle(const [])));
+
+      await expectLater(reading, completes);
+    });
+
+    test('a move', () async {
+      final cubit = await loaded();
+      final answer = Completer<Either<Failure, OrderBundle>>();
+      when(() => repository.detach(4, 1)).thenAnswer((_) => answer.future);
+
+      final move = cubit.detach(1);
+      await cubit.close();
+      answer.complete(Right(bundle(const [])));
+
+      await expectLater(move, completes);
+    });
+
+    test('a delete', () async {
+      final cubit = await loaded();
+      final answer = Completer<Either<Failure, String>>();
+      when(() => repository.delete(4)).thenAnswer((_) => answer.future);
+
+      final delete = cubit.delete();
+      await cubit.close();
+      answer.complete(const Right('تم'));
+
+      await expectLater(delete, completes);
+    });
+
+    test('a shipment, whose parcel is still answered', () async {
+      final cubit = await loaded();
+      final answer = Completer<Either<Failure, NawrisParcel>>();
+      when(() => carrier.lodgeTogether(any())).thenAnswer((_) => answer.future);
+
+      final shipment = cubit.shipTogether();
+      await cubit.close();
+      answer.complete(const Right(NawrisParcel(id: 1, code: 'N1')));
+
+      expect((await shipment)!.code, 'N1');
+    });
+  });
+
+  group('unfolded orders', () {
+    Set<int> unfolded(OrderBundleCubit cubit) => (cubit.state as OrderBundleLoaded).unfolded;
+
+    Future<OrderBundleCubit> loaded(List<Order> orders) async {
+      when(() => repository.getBundle(4)).thenAnswer((_) async => Right(bundle(orders)));
+      final cubit = build();
+      addTearDown(cubit.close);
+      await cubit.load();
+
+      return cubit;
+    }
+
+    test('a toggle opens an order, and a second one folds it', () async {
+      final cubit = await loaded([order(1), order(2)]);
+      expect(unfolded(cubit), isEmpty);
+
+      cubit
+        ..toggleOrder(1)
+        ..toggleOrder(2);
+      expect(unfolded(cubit), {1, 2});
+
+      cubit.toggleOrder(1);
+      expect(unfolded(cubit), {2});
+    });
+
+    test('a reload keeps them open, except an order that is gone', () async {
+      final cubit = await loaded([order(1), order(2)]);
+      cubit
+        ..toggleOrder(1)
+        ..toggleOrder(2);
+
+      when(() => repository.getBundle(4)).thenAnswer((_) async => Right(bundle([order(1)])));
+      await cubit.load();
+
+      expect(unfolded(cubit), {1});
+    });
+
+    test('one opened while a move is under way stays open when the answer lands', () async {
+      final cubit = await loaded([order(1), order(2)]);
+      final answer = Completer<Either<Failure, OrderBundle>>();
+      when(() => repository.detach(4, 2)).thenAnswer((_) => answer.future);
+
+      final move = cubit.detach(2);
+      cubit.toggleOrder(1);
+      expect((cubit.state as OrderBundleLoaded).busy, isTrue);
+      answer.complete(Right(bundle([order(1)])));
+      await move;
+
+      expect(unfolded(cubit), {1});
+      expect((cubit.state as OrderBundleLoaded).busy, isFalse);
+    });
+
+    test('and when the move is refused', () async {
+      final cubit = await loaded([order(1), order(2)]);
+      final answer = Completer<Either<Failure, OrderBundle>>();
+      when(() => repository.detach(4, 2)).thenAnswer((_) => answer.future);
+
+      final move = cubit.detach(2);
+      cubit.toggleOrder(1);
+      answer.complete(const Left(refusal));
+      await move;
+
+      expect(unfolded(cubit), {1});
+      expect((cubit.state as OrderBundleLoaded).actionFailure, refusal);
+    });
+
+    test('and when a read, a delete or a shipment is refused', () async {
+      final cubit = await loaded([order(1), order(2)]);
+
+      final read = Completer<Either<Failure, OrderBundle>>();
+      when(() => repository.getBundle(4)).thenAnswer((_) => read.future);
+      final reading = cubit.load();
+      cubit.toggleOrder(1);
+      read.complete(const Left(refusal));
+      await reading;
+      expect(unfolded(cubit), {1});
+
+      final delete = Completer<Either<Failure, String>>();
+      when(() => repository.delete(4)).thenAnswer((_) => delete.future);
+      final deleting = cubit.delete();
+      cubit.toggleOrder(2);
+      delete.complete(const Left(refusal));
+      await deleting;
+      expect(unfolded(cubit), {1, 2});
+
+      final send = Completer<Either<Failure, NawrisParcel>>();
+      when(() => carrier.lodgeTogether(any())).thenAnswer((_) => send.future);
+      final sending = cubit.shipTogether();
+      cubit.toggleOrder(1);
+      send.complete(const Left(refusal));
+      await sending;
+      expect(unfolded(cubit), {2});
+      expect((cubit.state as OrderBundleLoaded).busy, isFalse);
+    });
+  });
 }

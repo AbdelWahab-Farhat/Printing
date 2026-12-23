@@ -517,6 +517,69 @@ void main() {
       await cubit.close();
     });
 
+    test('patchAll changes every row it touches in one emission', () async {
+      // Arrange
+      final cubit = _RowCubit(
+        _rowPage([(id: 1, label: 'أ'), (id: 2, label: 'ب'), (id: 3, label: 'أ')]),
+      );
+      await cubit.load();
+      final emitted = <PagedState<_Row>>[];
+      final subscription = cubit.stream.listen(emitted.add);
+
+      // Act
+      final moved = cubit.patchAll((row) => row.label == 'أ' ? (id: row.id, label: 'ج') : row);
+      await pumpEventQueue();
+
+      // Assert
+      expect(moved, isTrue);
+      expect(emitted, hasLength(1));
+      expect(
+        (cubit.state as PagedLoaded<_Row>).page.items,
+        [(id: 1, label: 'ج'), (id: 2, label: 'ب'), (id: 3, label: 'ج')],
+      );
+      expect(cubit.requests, 1);
+
+      await subscription.cancel();
+      await cubit.close();
+    });
+
+    test('patchAll says nothing when no row differs', () async {
+      // Arrange
+      final cubit = _RowCubit(_rowPage([(id: 1, label: 'أ')]));
+      await cubit.load();
+      final emitted = <PagedState<_Row>>[];
+      final subscription = cubit.stream.listen(emitted.add);
+
+      // Act
+      final moved = cubit.patchAll((row) => row);
+      await pumpEventQueue();
+
+      // Assert
+      expect(moved, isFalse);
+      expect(emitted, isEmpty);
+
+      await subscription.cancel();
+      await cubit.close();
+    });
+
+    test('patchAll drops a changed row that no longer belongs, and only that one', () async {
+      // Arrange — row 1 stopped matching without this patch touching it, so it stays.
+      final cubit = _RowCubit(
+        _rowPage([(id: 1, label: 'ب'), (id: 2, label: 'أ'), (id: 3, label: 'أ')], total: 9),
+      )..filter = (row) => row.label == 'أ';
+      await cubit.load();
+
+      // Act
+      cubit.patchAll((row) => row.id == 2 ? (id: 2, label: 'ج') : row);
+
+      // Assert
+      final page = (cubit.state as PagedLoaded<_Row>).page;
+      expect(page.items, [(id: 1, label: 'ب'), (id: 3, label: 'أ')]);
+      expect(page.meta.total, 8);
+
+      await cubit.close();
+    });
+
     test('patching before the first load is a no-op, not a crash', () async {
       // Arrange
       final cubit = _RowCubit(_rowPage([]));

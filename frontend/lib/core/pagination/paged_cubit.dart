@@ -191,6 +191,31 @@ abstract class PagedCubit<T> extends Cubit<PagedState<T>> {
     });
   }
 
+  /// Passes every loaded row through [change], in one emission and without a round trip.
+  ///
+  /// For a change that reaches more rows than the one it was made on. A **changed** row that no
+  /// longer [belongs] leaves the list, as with [replace]; a row [change] hands back as it was is
+  /// not questioned. Answers false, and emits nothing, when no row differs.
+  bool patchAll(T Function(T item) change) {
+    return _patch((items) {
+      var moved = false;
+      final next = <T>[];
+
+      for (final item in items) {
+        final changed = change(item);
+        if (changed == item) {
+          next.add(item);
+          continue;
+        }
+
+        moved = true;
+        if (belongs(changed)) next.add(changed);
+      }
+
+      return moved ? next : null;
+    });
+  }
+
   /// Puts a newly created row at the top, where the user just put it.
   ///
   /// **Only for a list the server itself returns newest-first** — customers, suppliers, orders,

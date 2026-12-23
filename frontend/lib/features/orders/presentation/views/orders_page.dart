@@ -1,4 +1,5 @@
 import 'package:dayaa/core/di/injector.dart';
+import 'package:dayaa/core/pagination/paged_state.dart';
 import 'package:dayaa/core/permissions/app_permission.dart';
 import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/router/pop_result.dart';
@@ -13,6 +14,7 @@ import 'package:dayaa/features/carrier/usecases/lodge_order.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/orders/presentation/viewmodel/orders_cubit.dart';
+import 'package:dayaa/features/orders/presentation/widgets/open_bundle_of.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_card.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_filter_button.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_sort_button.dart';
@@ -84,6 +86,24 @@ class _OrdersViewState extends State<_OrdersView> {
   void _toggle(Order order) => setState(() {
     if (_picked.remove(order.id) == null) _picked[order.id] = order;
   });
+
+  /// Opens the bundle of a card being picked from. What was done there can take a picked order off
+  /// this list, and a pick with no card left to untick would still be sent, so the picks follow
+  /// the rows.
+  Future<void> _openBundleWhilePicking(Order order, OrdersCubit cubit) async {
+    await openBundleOf(context, order, cubit);
+    if (!mounted) return;
+
+    final rows = switch (cubit.state) {
+      PagedLoaded<Order>(:final page) => {for (final row in page.items) row.id: row},
+      _ => const <int, Order>{},
+    };
+    setState(() {
+      _picked
+        ..removeWhere((id, _) => !rows.containsKey(id))
+        ..updateAll((id, _) => rows[id]!);
+    });
+  }
 
   /// Asks, sends, and says what came back.
   ///
@@ -254,6 +274,7 @@ class _OrdersViewState extends State<_OrdersView> {
                           first: _picked.values.firstOrNull,
                         ),
                         onToggle: () => _toggle(order),
+                        onBundleTap: () => _openBundleWhilePicking(order, cubit),
                       )
                     : OrderCard(
                         key: ValueKey(order.id),
@@ -265,8 +286,9 @@ class _OrdersViewState extends State<_OrdersView> {
                           final moved = await context.pushForResult<Order>(
                             Routes.order(order.id),
                           );
-                          if (moved != null) cubit.replace(moved);
+                          if (moved != null) await cubit.takeBack(moved);
                         },
+                        onBundleTap: () => openBundleOf(context, order, cubit),
                       ),
               ),
             ),

@@ -186,6 +186,23 @@ void main() {
     expect(result.getOrElse(() => throw StateError('left')).items.single.code, 'G12');
   });
 
+  test('getBundles sends a state only when there is one', () async {
+    final answer = {
+      'status': true,
+      'message': 'ok',
+      'data': [_bundleJson],
+      'meta': {'current_page': 1, 'last_page': 1, 'per_page': 20, 'total': 1},
+    };
+
+    final narrowed = _Adapter(answer);
+    await _repo(narrowed).getBundles(state: 'ready');
+    expect(narrowed.query!['state'], 'ready');
+
+    final all = _Adapter(answer);
+    await _repo(all).getBundles();
+    expect(all.query!.containsKey('state'), isFalse);
+  });
+
   test('getBundle reads one bundle', () async {
     final adapter = _Adapter({'status': true, 'message': 'ok', 'data': _bundleJson});
 

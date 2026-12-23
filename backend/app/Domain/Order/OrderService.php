@@ -977,7 +977,7 @@ class OrderService
 
         return $order->load([
             'customer', 'shop', 'city', 'region', 'creator',
-            'bundle' => fn ($bundle) => $bundle->withCount('orders'),
+            'bundle' => fn ($bundle) => $bundle->withCount(OrderBundle::figureCounts()),
             // Who said the customer had been told — a name on the order screen, and the only
             // reason this relation is ever loaded. The list does not: no card shows it.
             'readyMessenger',

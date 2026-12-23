@@ -6,6 +6,7 @@ namespace App\Application\Api\V1\Resources;
 
 use App\Domain\Order\Models\Order;
 use App\Domain\Order\Models\OrderBundle;
+use App\Domain\Order\Support\OrderBundleReadiness;
 use App\Domain\Order\Support\OrderBundleTotals;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -17,7 +18,7 @@ use Illuminate\Support\Collection;
 class OrderBundleResource extends JsonResource
 {
     /**
-     * `orders_count`, `status_counts` and `totals` are read from whichever of the bundle's order
+     * `orders_count`, `status_counts`, `totals` and `readiness` are read from whichever of the bundle's order
      * relations was loaded (the full orders on one bundle, the narrow figures on a list), and are
      * left out when neither was, so a forgotten load is a missing key and not a query per row.
      *
@@ -43,6 +44,7 @@ class OrderBundleResource extends JsonResource
                 ->countBy(fn (Order $order) => $order->status->value)
                 ->all()),
             'totals' => $this->when($orders !== null, fn () => OrderBundleTotals::of($orders)),
+            'readiness' => $this->when($orders !== null, fn () => OrderBundleReadiness::of($orders)->toArray()),
             'orders' => OrderResource::collection($this->whenLoaded('orders')),
         ];
     }

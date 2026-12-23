@@ -171,6 +171,8 @@ A document that plans the app side of an already-built API ends in `-FRONTEND-IN
 |---|---|
 | [ORDER-BUNDLES-DESIGN.md](order-bundles/ORDER-BUNDLES-DESIGN.md) | مجموعات الطلبيات — عدة طلبيات لزبون واحد، تقسيم تلقائي في شاشة الطلبية، وشحنها في طرد واحد. **تصميم، لم يُنفَّذ.** |
 | [ORDER-BUNDLES-PLAN.md](order-bundles/ORDER-BUNDLES-PLAN.md) | خطة التنفيذ: ١٤ مهمة، الخادم ثم تطبيق الموظفين. |
+| [ORDER-BUNDLES-READINESS-DESIGN.md](order-bundles/ORDER-BUNDLES-READINESS-DESIGN.md) | تحسين المجموعات — مؤشر الجاهزية وألوانه، الفلاتر والبحث، وصفحة مجموعة مختصرة. **مُنفَّذ؛ يُنشر الخادم قبل التطبيق.** |
+| [ORDER-BUNDLES-READINESS-PLAN.md](order-bundles/ORDER-BUNDLES-READINESS-PLAN.md) | خطة تنفيذ تحسين المجموعات: ٩ مهام، الخادم ثم تطبيق الموظفين. |
 
 ## [orders/](orders/)
 

@@ -8,6 +8,7 @@ import 'package:dayaa/core/pagination/paged_state.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/orders_filter.dart';
 import 'package:dayaa/features/orders/models/orders_sort.dart';
+import 'package:dayaa/features/orders/presentation/viewmodel/bundle_tag_sync.dart';
 import 'package:dayaa/features/orders/usecases/get_orders.dart';
 
 /// One fixed question about the orders, asked once.
@@ -20,7 +21,7 @@ import 'package:dayaa/features/orders/usecases/get_orders.dart';
 ///
 /// It keeps the search from [PagedCubit] because narrowing «١٢ راجع مكتب» by a customer's name
 /// is a reasonable second thought.
-class FilteredOrdersCubit extends PagedCubit<Order> {
+class FilteredOrdersCubit extends PagedCubit<Order> with BundleTagSync {
   FilteredOrdersCubit({required GetOrders getOrders, required OrdersFilter filter})
     : _getOrders = getOrders,
       _filter = filter,

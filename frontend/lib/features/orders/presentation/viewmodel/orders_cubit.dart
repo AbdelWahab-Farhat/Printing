@@ -12,6 +12,7 @@ import 'package:dayaa/features/orders/models/order_counts.dart';
 import 'package:dayaa/features/orders/models/order_payment.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/orders/models/orders_sort.dart';
+import 'package:dayaa/features/orders/presentation/viewmodel/bundle_tag_sync.dart';
 import 'package:dayaa/features/orders/usecases/get_order_counts.dart';
 import 'package:dayaa/features/orders/usecases/get_orders.dart';
 import 'package:flutter/foundation.dart';
@@ -21,7 +22,7 @@ import 'package:flutter/foundation.dart';
 /// The debounce, the out-of-order guard, appending pages and keeping the list when a page fails
 /// all come from [PagedCubit]. What is left is what makes this list about orders: which queue it
 /// is narrowed to.
-class OrdersCubit extends PagedCubit<Order> {
+class OrdersCubit extends PagedCubit<Order> with BundleTagSync {
   OrdersCubit({required GetOrders getOrders, required GetOrderCounts getCounts})
     : _getOrders = getOrders,
       _getCounts = getCounts;
@@ -255,10 +256,24 @@ class OrdersCubit extends PagedCubit<Order> {
   bool replace(Order updated) {
     if (!super.replace(updated)) return false;
 
-    _hasCounted = false;
-    unawaited(_refreshCounts(currentSearch));
+    _recount();
 
     return true;
+  }
+
+  /// The numbers move with a change to several rows for the same reason they do in [replace].
+  @override
+  bool patchAll(Order Function(Order item) change) {
+    if (!super.patchAll(change)) return false;
+
+    _recount();
+
+    return true;
+  }
+
+  void _recount() {
+    _hasCounted = false;
+    unawaited(_refreshCounts(currentSearch));
   }
 }
 

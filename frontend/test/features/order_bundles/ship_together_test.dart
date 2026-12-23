@@ -109,4 +109,60 @@ void main() {
     // Assert
     expect(plan.leftOut, {3: OrderStatus.outForDelivery.label});
   });
+
+  group('why it cannot ship', () {
+    List<ShipBlock> blocks(List<Order> orders) => shipBlocks(shipTogetherPlan(orders), orders);
+    List<String> messages(List<Order> orders) => [for (final b in blocks(orders)) b.message];
+
+    test('orders still in production share one line, with their numbers behind it', () {
+      final waiting = [
+        for (final id in [1, 2, 3]) order(id, status: OrderStatus.printing),
+      ];
+
+      expect(messages(waiting), ['بانتظار جاهزية 3 طلبيات']);
+      expect(blocks(waiting).single.codes, ['1', '2', '3']);
+      expect(messages(waiting.take(2).toList()), ['بانتظار جاهزية طلبيتين']);
+    });
+
+    test('a single one is named in the line and has nothing behind it', () {
+      final orders = [order(1), order(2), order(3, status: OrderStatus.printing)];
+
+      expect(messages(orders), ['طلبية #3: لم تجهز بعد']);
+      expect(blocks(orders).single.codes, isEmpty);
+    });
+
+    test('any other reason that repeats says how many it holds back', () {
+      final orders = [order(1), order(2), order(3, cityId: 2), order(4, cityId: 2)];
+
+      expect(messages(orders), ['الطرد المشترك يذهب إلى عنوان واحد · طلبيتين']);
+      expect(blocks(orders).single.codes, ['3', '4']);
+    });
+
+    test('each reason keeps its own line, in the order the bundle lists its orders', () {
+      expect(
+        messages([
+          order(1, status: OrderStatus.printing),
+          order(2, status: OrderStatus.designing),
+          order(3, status: OrderStatus.outForDelivery),
+        ]),
+        ['بانتظار جاهزية طلبيتين', 'طلبية #3: ${OrderStatus.outForDelivery.label}'],
+      );
+    });
+
+    test('a button with no order left behind still says why it is off', () {
+      expect(messages([order(1)]), ['الإرسال معاً يحتاج طلبيتين على الأقل']);
+      expect(messages([]), ['لا توجد طلبيات قابلة للإرسال']);
+      expect(
+        messages([
+          order(1, status: OrderStatus.delivered, isClosed: true),
+          order(2, status: OrderStatus.cancelled, isClosed: true),
+        ]),
+        ['لا توجد طلبيات قابلة للإرسال'],
+      );
+    });
+
+    test('nothing to say when everything goes', () {
+      expect(blocks([order(1), order(2)]), isEmpty);
+    });
+  });
 }

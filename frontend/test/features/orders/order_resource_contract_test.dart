@@ -54,6 +54,8 @@ void main() {
       // `stock_effect` is nested inside the show response, and the resource publishes none of
       // its keys itself — see `composedElsewhere` below for where they actually come from.
       'lib/features/orders/models/stock_effect.g.dart',
+      // The bundle an order sits in, and how ready it is.
+      'lib/features/order_bundles/models/order_bundle.g.dart',
     ],
     'OrderItemResource': ['lib/features/orders/models/order.g.dart'],
     // One file, not two: the recorder it nests is declared beside the entry rather than reached

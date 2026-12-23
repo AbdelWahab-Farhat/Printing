@@ -1,3 +1,6 @@
+import 'package:dayaa/core/theme/app_tones.dart';
+import 'package:dayaa/core/theme/theme.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_readiness.dart';
 import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
 import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_chip.dart';
 import 'package:dayaa/features/orders/models/order.dart';
@@ -13,6 +16,10 @@ import 'package:go_router/go_router.dart';
 /// Arrange - Act - Assert throughout.
 void main() {
   const ref = OrderBundleRef(id: 12, code: 'G12', ordersCount: 3);
+
+  OrderBundleRef refIn(BundleState state, {int ready = 2}) => ref.copyWith(
+    readiness: BundleReadiness(state: state, readyCount: ready, activeCount: 3, deliveredCount: 0),
+  );
 
   Order order({OrderBundleRef? bundle}) => Order(
     id: 1,
@@ -35,7 +42,12 @@ void main() {
     bundle: bundle,
   );
 
-  Future<void> pump(WidgetTester tester, Widget child, {List<String>? opened}) async {
+  Future<void> pump(
+    WidgetTester tester,
+    Widget child, {
+    List<String>? opened,
+    ColorScheme? scheme,
+  }) async {
     final router = GoRouter(
       routes: [
         GoRoute(
@@ -56,19 +68,88 @@ void main() {
     await tester.pumpWidget(
       ScreenUtilInit(
         designSize: const Size(430, 932),
-        builder: (context, _) =>
-            MaterialApp.router(locale: const Locale('ar'), routerConfig: router),
+        builder: (context, _) => MaterialApp.router(
+          locale: const Locale('ar'),
+          theme: ThemeData(colorScheme: scheme),
+          routerConfig: router,
+          builder: (_, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+        ),
       ),
     );
     await tester.pumpAndSettle();
   }
 
-  testWidgets('the chip names the bundle and says how many orders it holds', (tester) async {
+  Color tagFill(WidgetTester tester) => tester
+      .widget<Material>(
+        find.descendant(of: find.byType(BundleChip), matching: find.byType(Material)).first,
+      )
+      .color!;
+
+  testWidgets('the tag names the bundle and says how ready it is, in the colour of its state', (
+    tester,
+  ) async {
+    for (final scheme in [MaterialTheme.lightScheme(), MaterialTheme.darkScheme()]) {
+      final tones = {
+        BundleState.partiallyReady: scheme.bundleYellow,
+        BundleState.ready: scheme.bundleGreen,
+        BundleState.delivered: scheme.bundleBlue,
+        BundleState.notReady: scheme.bundleGrey,
+        BundleState.allCancelled: scheme.bundleGrey,
+        BundleState.empty: scheme.bundleGrey,
+        BundleState.unknown: scheme.bundleGrey,
+      };
+
+      for (final MapEntry(key: state, value: tone) in tones.entries) {
+        // Arrange / Act
+        final tagged = refIn(state);
+        await pump(tester, BundleChip(ref: tagged), scheme: scheme);
+
+        // Assert
+        expect(find.text('مجموعة G12'), findsOneWidget);
+        final label = tester.widget<Text>(find.text(tagged.readiness!.label));
+        expect(label.style!.color, tone.text, reason: '$state');
+        expect(tagFill(tester), tone.fill, reason: '$state');
+      }
+    }
+  });
+
+  testWidgets('without readiness, an older server, the tag is grey and says the count', (
+    tester,
+  ) async {
     // Arrange / Act
-    await pump(tester, const BundleChip(ref: ref));
+    final scheme = MaterialTheme.lightScheme();
+    await pump(tester, const BundleChip(ref: ref), scheme: scheme);
 
     // Assert
-    expect(find.text('مجموعة G12 · 3 طلبيات'), findsOneWidget);
+    expect(find.text('مجموعة G12'), findsOneWidget);
+    expect(find.text('3 طلبيات'), findsOneWidget);
+    expect(tagFill(tester), scheme.bundleGrey.fill);
+  });
+
+  testWidgets('the code comes before the count, read from the right', (tester) async {
+    // Arrange / Act
+    await pump(tester, BundleChip(ref: refIn(BundleState.partiallyReady)));
+
+    // Assert
+    expect(
+      tester.getCenter(find.text('مجموعة G12')).dx,
+      greaterThan(tester.getCenter(find.text('2/3 جاهزة')).dx),
+    );
+  });
+
+  testWidgets('the longest label fits a narrow phone', (tester) async {
+    // Arrange
+    tester.view
+      ..physicalSize = const Size(320, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    // Act
+    await pump(tester, BundleChip(ref: refIn(BundleState.allCancelled).copyWith(code: 'G123456')));
+
+    // Assert
+    expect(tester.takeException(), isNull);
+    expect(find.text('كل الطلبيات ملغاة'), findsOneWidget);
   });
 
   testWidgets('tapping the chip opens the bundle page', (tester) async {

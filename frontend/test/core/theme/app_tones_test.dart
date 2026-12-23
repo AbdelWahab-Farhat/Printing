@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dayaa/core/theme/app_tones.dart';
 import 'package:dayaa/core/theme/theme.dart';
 import 'package:flutter/material.dart';
@@ -136,5 +138,28 @@ void main() {
 
       expect(gap, greaterThan(0.4));
     }
+  });
+
+  test('every bundle tone carries its text at 4.5 to 1 or better, in both themes', () {
+    // Arrange
+    double contrast(TonePair tone) {
+      final (a, b) = (tone.text.computeLuminance(), tone.fill.computeLuminance());
+
+      return (math.max(a, b) + 0.05) / (math.min(a, b) + 0.05);
+    }
+
+    for (final scheme in [MaterialTheme.lightScheme(), MaterialTheme.darkScheme()]) {
+      final tones = [scheme.bundleGrey, scheme.bundleYellow, scheme.bundleGreen, scheme.bundleBlue];
+
+      // Act - Assert
+      for (final tone in tones) {
+        expect(contrast(tone), greaterThanOrEqualTo(4.5));
+      }
+      expect(tones.map((tone) => tone.fill).toSet(), hasLength(4));
+    }
+  });
+
+  test('the light bundle yellow is the darker one that stays readable', () {
+    expect(MaterialTheme.lightScheme().bundleYellow.text, const Color(0xff856600));
   });
 }

@@ -1,6 +1,7 @@
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/permissions/app_permission.dart';
 import 'package:dayaa/core/router/app_router.dart';
+import 'package:dayaa/core/router/pop_result.dart';
 import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
@@ -8,13 +9,15 @@ import 'package:dayaa/core/utils/digits.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/core/widgets/app_dialog.dart';
 import 'package:dayaa/core/widgets/app_text_field.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_hand_back.dart';
 import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
 import 'package:dayaa/features/order_bundles/models/ship_together.dart';
 import 'package:dayaa/features/order_bundles/presentation/viewmodel/order_bundle_cubit.dart';
 import 'package:dayaa/features/order_bundles/presentation/widgets/attach_orders_sheet.dart';
+import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_header.dart';
+import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_order_tile.dart';
 import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_resend_confirmation.dart';
-import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_totals_card.dart';
-import 'package:dayaa/features/orders/presentation/widgets/order_card.dart';
+import 'package:dayaa/features/order_bundles/presentation/widgets/ship_blocks_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -31,7 +34,16 @@ class OrderBundlePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider<OrderBundleCubit>(
       create: (_) => sl<OrderBundleCubit>(param1: bundleId)..load(),
-      child: const _OrderBundleView(),
+      // Outside the view on purpose: on a delete it has to speak before the view pops the page.
+      child: BlocListener<OrderBundleCubit, OrderBundleState>(
+        listenWhen: (_, current) => current is OrderBundleLoaded || current is OrderBundleDeleted,
+        listener: (context, state) => context.handBack(
+          state is OrderBundleLoaded
+              ? BundleHandBack(state.bundle, stale: state.busy || state.outdated)
+              : const BundleHandBack(null),
+        ),
+        child: const _OrderBundleView(),
+      ),
     );
   }
 }
@@ -75,10 +87,17 @@ class _OrderBundleView extends StatelessWidget {
           }),
           actions: [
             if (state is OrderBundleLoaded && sl<Session>().can(AppPermission.manageOrders))
-              IconButton(
-                tooltip: 'حذف المجموعة',
-                icon: Icon(AppIcons.delete),
-                onPressed: state.busy ? null : () => _delete(context, cubit),
+              PopupMenuButton<VoidCallback>(
+                tooltip: 'خيارات المجموعة',
+                icon: Icon(AppIcons.more),
+                enabled: !state.busy,
+                onSelected: (run) => run(),
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: () => _delete(context, cubit).ignore(),
+                    child: Text('حذف المجموعة', style: TextStyle(color: context.colorScheme.error)),
+                  ),
+                ],
               ),
           ],
         ),
@@ -139,16 +158,18 @@ class _Body extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.all(16.w),
       children: [
-        _Header(bundle: bundle, busy: busy, canEdit: canManage),
-        SizedBox(height: 12.h),
-        BundleTotalsCard(totals: bundle.totals),
+        BundleHeader(
+          bundle: bundle,
+          canEditNotes: canManage,
+          onEditNotes: busy ? null : () => _editNotes(context, cubit),
+        ),
         SizedBox(height: 12.h),
         if (canManage)
           Row(
             children: [
               Expanded(
                 child: AppButton.tonal(
-                  label: 'إضافة طلبية جديدة',
+                  label: 'طلب جديد',
                   icon: AppIcons.add,
                   onPressed: busy ? null : () => _addNew(context, cubit),
                 ),
@@ -156,7 +177,7 @@ class _Body extends StatelessWidget {
               SizedBox(width: 8.w),
               Expanded(
                 child: AppButton.tonal(
-                  label: 'إضافة طلبيات موجودة',
+                  label: 'ربط طلبات',
                   icon: AppIcons.link,
                   onPressed: busy ? null : () => _attach(context, cubit),
                 ),
@@ -166,45 +187,52 @@ class _Body extends StatelessWidget {
         if (sl<Session>().can(AppPermission.manageCarrierParcels)) ...[
           SizedBox(height: 8.h),
           _ShipButton(plan: plan, bundleBusy: busy),
-          for (final order in bundle.orders)
-            if (plan.leftOut[order.id] case final reason?)
-              Padding(
-                padding: EdgeInsets.only(top: 6.h),
-                child: Text(
-                  'طلبية #${order.code}: $reason',
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
+          SizedBox(height: 4.h),
+          ShipBlocksView(blocks: shipBlocks(plan, bundle.orders)),
         ],
         SizedBox(height: 16.h),
         Text('الطلبيات (${bundle.ordersCount.grouped})', style: context.textTheme.titleMedium),
         SizedBox(height: 8.h),
+        if (bundle.orders.isEmpty)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 24.h),
+            child: Text(
+              'لا توجد طلبيات في هذه المجموعة',
+              textAlign: TextAlign.center,
+              style: context.textTheme.bodyMedium?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
         for (final order in bundle.orders) ...[
-          OrderCard(
+          BundleOrderTile(
+            key: ValueKey(order.id),
             order: order,
-            showBundle: false,
-            onTap: () async {
+            unfolded: state.unfolded.contains(order.id),
+            onToggle: () => cubit.toggleOrder(order.id),
+            onOpenOrder: () async {
               await context.push(Routes.order(order.id));
               if (context.mounted) await cubit.load();
             },
+            // Not for an order in an open parcel: the carrier holds it with the others, so the
+            // order screen hides the same move.
+            canRemove: canManage && !order.isClosed && order.nawrisParcel?.isOpen != true,
+            onRemove: busy ? null : () => _detach(context, cubit, order.id),
           ),
-          // Not for an order in an open parcel: the carrier holds it with the others, so the
-          // order screen hides the same move.
-          if (canManage && !order.isClosed && order.nawrisParcel?.isOpen != true)
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: TextButton.icon(
-                onPressed: busy ? null : () => _detach(context, cubit, order.id),
-                icon: Icon(AppIcons.unlink, size: 18.sp),
-                label: const Text('إزالة من المجموعة'),
-              ),
-            ),
           SizedBox(height: 8.h),
         ],
       ],
     );
+  }
+
+  Future<void> _editNotes(BuildContext context, OrderBundleCubit cubit) async {
+    final notes = await showDialog<String>(
+      context: context,
+      builder: (_) => _NotesDialog(initial: bundle.notes),
+    );
+
+    // An empty box clears the note, which the server reads as null.
+    if (notes != null) await cubit.updateNotes(notes.trim().isEmpty ? null : notes.trim());
   }
 
   /// Asked first, in the same words the order screen uses for the same move.
@@ -299,69 +327,6 @@ class _ShipButtonState extends State<_ShipButton> {
         'أُرسلت ${plan.ready.length.grouped} طلبيات في طرد واحد — رقم الشحنة ${parcel.code}',
       );
     }
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.bundle, required this.busy, required this.canEdit});
-
-  final OrderBundle bundle;
-  final bool busy;
-  final bool canEdit;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = context.colorScheme;
-    final customer = bundle.customer;
-    final notes = bundle.notes;
-
-    return Container(
-      padding: EdgeInsets.all(14.w),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(18.r),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(bundle.code, style: context.textTheme.titleLarge),
-          SizedBox(height: 4.h),
-          Text(
-            customer == null ? 'عميل #${bundle.customerId}' : '${customer.code} — ${customer.name}',
-            style: context.textTheme.bodyMedium,
-          ),
-          SizedBox(height: 8.h),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  notes == null || notes.isEmpty ? 'لا ملاحظات' : notes,
-                  style: context.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-                ),
-              ),
-              if (canEdit)
-                IconButton(
-                  tooltip: 'تعديل الملاحظات',
-                  icon: Icon(AppIcons.edit),
-                  onPressed: busy ? null : () => _editNotes(context),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _editNotes(BuildContext context) async {
-    final cubit = context.read<OrderBundleCubit>();
-    final notes = await showDialog<String>(
-      context: context,
-      builder: (_) => _NotesDialog(initial: bundle.notes),
-    );
-
-    // An empty box clears the note, which the server reads as null.
-    if (notes != null) await cubit.updateNotes(notes.trim().isEmpty ? null : notes.trim());
   }
 }
 

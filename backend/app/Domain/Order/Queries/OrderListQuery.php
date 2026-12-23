@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Domain\Order\Queries;
 
 use App\Domain\Order\Models\Order;
+use App\Domain\Order\Models\OrderBundle;
 use App\Domain\Order\Queries\Concerns\FiltersOrders;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
@@ -42,8 +43,8 @@ final class OrderListQuery
             // strict mode an attribute that was never selected throws instead of reading null.
             // A narrower select here is a 500 the next time that resource gains a field.
             'customer',
-            // The bundle chip: the code and how many orders travel together.
-            'bundle' => fn ($bundle) => $bundle->withCount('orders'),
+            // The bundle tag: the code, how many orders travel together and how ready they are.
+            'bundle' => fn ($bundle) => $bundle->withCount(OrderBundle::figureCounts()),
             // The lines, for the same reason the customer is: every row is asked what its moves
             // would want, and two of those answers are made of lines — «نواقص» asks per size
             // («الناقص من 30*30»), and whether «جاهزة» must have a weight depends on whether

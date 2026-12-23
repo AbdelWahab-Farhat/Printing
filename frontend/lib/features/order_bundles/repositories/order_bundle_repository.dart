@@ -7,10 +7,12 @@ import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
 
 /// What the app can ask of the server about bundles.
 abstract interface class OrderBundleRepository {
+  /// [state] narrows by readiness (`open`, `not_ready`, `ready`); null leaves it out.
   Future<Either<Failure, Paginated<OrderBundle>>> getBundles({
     String? search,
     int? customerId,
     bool? hasOpenOrders,
+    String? state,
     int page = 1,
   });
 
