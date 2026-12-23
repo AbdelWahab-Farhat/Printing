@@ -126,13 +126,13 @@ return loaded(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( Failure failure)?  failure,TResult Function()?  empty,TResult Function( PrintSchedule schedule,  Set<int> unfolded,  bool managing,  bool saving)?  loaded,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( Failure failure)?  failure,TResult Function()?  empty,TResult Function( PrintSchedule schedule,  Set<int> unfolded,  PrintScheduleTab tab,  bool managing,  bool saving)?  loaded,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case PrintScheduleLoading() when loading != null:
 return loading();case PrintScheduleFailure() when failure != null:
 return failure(_that.failure);case PrintScheduleEmpty() when empty != null:
 return empty();case PrintScheduleLoaded() when loaded != null:
-return loaded(_that.schedule,_that.unfolded,_that.managing,_that.saving);case _:
+return loaded(_that.schedule,_that.unfolded,_that.tab,_that.managing,_that.saving);case _:
   return orElse();
 
 }
@@ -150,13 +150,13 @@ return loaded(_that.schedule,_that.unfolded,_that.managing,_that.saving);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( Failure failure)  failure,required TResult Function()  empty,required TResult Function( PrintSchedule schedule,  Set<int> unfolded,  bool managing,  bool saving)  loaded,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( Failure failure)  failure,required TResult Function()  empty,required TResult Function( PrintSchedule schedule,  Set<int> unfolded,  PrintScheduleTab tab,  bool managing,  bool saving)  loaded,}) {final _that = this;
 switch (_that) {
 case PrintScheduleLoading():
 return loading();case PrintScheduleFailure():
 return failure(_that.failure);case PrintScheduleEmpty():
 return empty();case PrintScheduleLoaded():
-return loaded(_that.schedule,_that.unfolded,_that.managing,_that.saving);}
+return loaded(_that.schedule,_that.unfolded,_that.tab,_that.managing,_that.saving);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -170,13 +170,13 @@ return loaded(_that.schedule,_that.unfolded,_that.managing,_that.saving);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( Failure failure)?  failure,TResult? Function()?  empty,TResult? Function( PrintSchedule schedule,  Set<int> unfolded,  bool managing,  bool saving)?  loaded,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( Failure failure)?  failure,TResult? Function()?  empty,TResult? Function( PrintSchedule schedule,  Set<int> unfolded,  PrintScheduleTab tab,  bool managing,  bool saving)?  loaded,}) {final _that = this;
 switch (_that) {
 case PrintScheduleLoading() when loading != null:
 return loading();case PrintScheduleFailure() when failure != null:
 return failure(_that.failure);case PrintScheduleEmpty() when empty != null:
 return empty();case PrintScheduleLoaded() when loaded != null:
-return loaded(_that.schedule,_that.unfolded,_that.managing,_that.saving);case _:
+return loaded(_that.schedule,_that.unfolded,_that.tab,_that.managing,_that.saving);case _:
   return null;
 
 }
@@ -329,7 +329,7 @@ String toString() {
 
 
 class PrintScheduleLoaded implements PrintScheduleState {
-  const PrintScheduleLoaded({required this.schedule,  Set<int> unfolded = const <int>{}, this.managing = false, this.saving = false}): _unfolded = unfolded;
+  const PrintScheduleLoaded({required this.schedule,  Set<int> unfolded = const <int>{}, this.tab = PrintScheduleTab.inProgress, this.managing = false, this.saving = false}): _unfolded = unfolded;
   
 
  final  PrintSchedule schedule;
@@ -340,6 +340,7 @@ class PrintScheduleLoaded implements PrintScheduleState {
   return EqualUnmodifiableSetView(_unfolded);
 }
 
+@JsonKey() final  PrintScheduleTab tab;
 @JsonKey() final  bool managing;
 @JsonKey() final  bool saving;
 
@@ -353,18 +354,18 @@ $PrintScheduleLoadedCopyWith<PrintScheduleLoaded> get copyWith => _$PrintSchedul
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is PrintScheduleLoaded&&(identical(other.schedule, schedule) || other.schedule == schedule)&&const DeepCollectionEquality().equals(other.unfolded, _unfolded)&&(identical(other.managing, managing) || other.managing == managing)&&(identical(other.saving, saving) || other.saving == saving));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PrintScheduleLoaded&&(identical(other.schedule, schedule) || other.schedule == schedule)&&const DeepCollectionEquality().equals(other.unfolded, _unfolded)&&(identical(other.tab, tab) || other.tab == tab)&&(identical(other.managing, managing) || other.managing == managing)&&(identical(other.saving, saving) || other.saving == saving));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,schedule,const DeepCollectionEquality().hash(_unfolded),managing,saving);
+    return Object.hash(runtimeType,schedule,const DeepCollectionEquality().hash(_unfolded),tab,managing,saving);
 }
 
 @override
 String toString() {
-    return 'PrintScheduleState.loaded(schedule: $schedule, unfolded: $unfolded, managing: $managing, saving: $saving)';
+    return 'PrintScheduleState.loaded(schedule: $schedule, unfolded: $unfolded, tab: $tab, managing: $managing, saving: $saving)';
 }
 
 
@@ -375,7 +376,7 @@ abstract mixin class $PrintScheduleLoadedCopyWith<$Res> implements $PrintSchedul
   factory $PrintScheduleLoadedCopyWith(PrintScheduleLoaded value, $Res Function(PrintScheduleLoaded) _then) = _$PrintScheduleLoadedCopyWithImpl;
 @useResult
 $Res call({
- PrintSchedule schedule, Set<int> unfolded, bool managing, bool saving
+ PrintSchedule schedule, Set<int> unfolded, PrintScheduleTab tab, bool managing, bool saving
 });
 
 
@@ -392,11 +393,12 @@ class _$PrintScheduleLoadedCopyWithImpl<$Res>
 
 /// Create a copy of PrintScheduleState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? schedule = null,Object? unfolded = null,Object? managing = null,Object? saving = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? schedule = null,Object? unfolded = null,Object? tab = null,Object? managing = null,Object? saving = null,}) {
   return _then(PrintScheduleLoaded(
 schedule: null == schedule ? _self.schedule : schedule // ignore: cast_nullable_to_non_nullable
 as PrintSchedule,unfolded: null == unfolded ? _self._unfolded : unfolded // ignore: cast_nullable_to_non_nullable
-as Set<int>,managing: null == managing ? _self.managing : managing // ignore: cast_nullable_to_non_nullable
+as Set<int>,tab: null == tab ? _self.tab : tab // ignore: cast_nullable_to_non_nullable
+as PrintScheduleTab,managing: null == managing ? _self.managing : managing // ignore: cast_nullable_to_non_nullable
 as bool,saving: null == saving ? _self.saving : saving // ignore: cast_nullable_to_non_nullable
 as bool,
   ));

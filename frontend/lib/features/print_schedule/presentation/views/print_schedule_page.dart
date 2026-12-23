@@ -15,6 +15,7 @@ import 'package:dayaa/features/print_schedule/presentation/viewmodel/print_sched
 import 'package:dayaa/features/print_schedule/presentation/widgets/print_schedule_dialogs.dart';
 import 'package:dayaa/features/print_schedule/presentation/widgets/print_schedule_entry_tile.dart';
 import 'package:dayaa/features/print_schedule/presentation/widgets/print_schedule_summary_card.dart';
+import 'package:dayaa/features/print_schedule/presentation/widgets/print_schedule_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -101,10 +102,14 @@ class _PrintScheduleView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (openedAt != null)
-                Text(
-                  'بدأ ${openedAt.toLocal().stampLabel}',
-                  style: context.textTheme.labelSmall?.copyWith(
-                    color: context.colorScheme.onSurfaceVariant,
+                Flexible(
+                  child: Text(
+                    'بدأ ${openedAt.toLocal().stampLabel}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.labelSmall?.copyWith(
+                      color: context.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
               SizedBox(width: 8.w),
@@ -169,7 +174,7 @@ class _Menu extends StatelessWidget {
         final confirmed = await confirmRollOver(
           host,
           carried: schedule.carriedCount,
-          leftBehind: schedule.leftBehindCount,
+          leftBehind: schedule.leftBehindEntries,
         );
         if (!confirmed || !host.mounted) return;
         await _report(host, cubit.rollOver(), success: 'تم إنشاء جدول جديد وترحيل المتبقي');
@@ -258,12 +263,15 @@ class _Body extends StatelessWidget {
     final schedule = state.schedule;
     final manageable = _canManage && schedule.isActive;
     final padding = EdgeInsets.all(16.w);
+    final entries = schedule.entriesOf(state.tab);
 
     final header = Column(
       children: [
         PrintScheduleSummaryCard(figures: schedule.figures),
         if (manageable) ...[SizedBox(height: 12.h), _AdminBar(managing: state.managing)],
-        SizedBox(height: 16.h),
+        SizedBox(height: 12.h),
+        PrintScheduleTabs(schedule: schedule, selected: state.tab, onSelected: cubit.selectTab),
+        SizedBox(height: 12.h),
       ],
     );
 
@@ -280,17 +288,18 @@ class _Body extends StatelessWidget {
       );
     }
 
-    if (manageable && state.managing) {
+    // The last entry can leave while managing: the plain list then says why it is empty.
+    if (manageable && state.managing && entries.isNotEmpty) {
       return ReorderableListView.builder(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: padding,
         header: header,
         buildDefaultDragHandles: false,
-        itemCount: schedule.entries.length,
+        itemCount: entries.length,
         // Drops are reported in final-index terms, which is what `move` takes.
         onReorderItem: (from, to) => _report(host, cubit.move(from, to)),
         itemBuilder: (context, index) {
-          final entry = schedule.entries[index];
+          final entry = entries[index];
 
           return Padding(
             key: ValueKey(entry.id),
@@ -306,10 +315,27 @@ class _Body extends StatelessWidget {
       padding: padding,
       children: [
         header,
-        for (final entry in schedule.entries) ...[tile(entry), SizedBox(height: 8.h)],
+        if (entries.isEmpty)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: 32.h),
+            child: Text(
+              _emptyMessage(schedule, state.tab),
+              textAlign: TextAlign.center,
+              style: context.textTheme.bodyMedium?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        for (final entry in entries) ...[tile(entry), SizedBox(height: 8.h)],
       ],
     );
   }
+
+  static String _emptyMessage(PrintSchedule schedule, PrintScheduleTab tab) => switch (tab) {
+    PrintScheduleTab.done => 'لا توجد طلبات منفذة حتى الآن.',
+    PrintScheduleTab.inProgress when schedule.entries.isEmpty => 'لا توجد طلبات في الجدول.',
+    PrintScheduleTab.inProgress => 'تم تنفيذ جميع طلبات الجدول.',
+  };
 
   Future<void> _remove(PrintScheduleCubit cubit, PrintScheduleEntry entry) async {
     final confirmed = await confirmRemove(host, orderCode: entry.orderCode ?? '#${entry.orderId}');

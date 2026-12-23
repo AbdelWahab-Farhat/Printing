@@ -83,8 +83,8 @@ class PrintScheduleEntry extends Model implements HasAuditTrail
     }
 
     /**
-     * Whether the order has been printed: live while the schedule is active (not archived and in
-     * a status that counts as printed), the frozen answer once it is closed. The schedule decides
+     * Whether the order has been printed: live while the schedule is active (see
+     * {@see PrintCompletion::isPrinted()}), the frozen answer once it is closed. The schedule decides
      * which, so the entries must come through `PrintSchedule::entries()` (it sets the inverse
      * relation) and no query is added per entry.
      */
@@ -96,7 +96,7 @@ class PrintScheduleEntry extends Model implements HasAuditTrail
 
         $order = $this->order;
 
-        return $order !== null && ! $order->trashed() && PrintCompletion::countsAsPrinted($order->status);
+        return $order !== null && PrintCompletion::isPrinted($order);
     }
 
     /** Whether the schedule is closed, so this entry's frozen columns are the truth. */

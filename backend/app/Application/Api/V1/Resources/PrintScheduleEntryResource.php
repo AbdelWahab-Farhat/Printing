@@ -39,6 +39,8 @@ class PrintScheduleEntryResource extends JsonResource
             'status' => $status?->value,
             'status_label' => $status?->label(),
             'completed' => $this->isCompleted(),
+            // An archived order keeps its last status, so the status cannot say it will not be carried.
+            'archived' => $order?->trashed() ?? false,
             'bags' => $closed ? $this->bags_at_close : $this->liveBags(),
             'kilos' => $closed ? $this->kilos_at_close : $this->liveKilos(),
             'carried_in' => $this->carried_from_entry_id !== null,

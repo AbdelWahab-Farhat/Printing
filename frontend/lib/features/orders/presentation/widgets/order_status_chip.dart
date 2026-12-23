@@ -4,6 +4,24 @@ import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
+/// A chip's colours and icon when a screen brings its own instead of the shared tones.
+///
+/// Handed in by the screen, so the chip knows nothing about who uses it.
+@immutable
+class OrderStatusLook {
+  const OrderStatusLook({
+    required this.background,
+    required this.foreground,
+    required this.border,
+    required this.icon,
+  });
+
+  final Color background;
+  final Color foreground;
+  final Color border;
+  final IconData icon;
+}
+
 /// Where an order is, as one glance.
 ///
 /// **The words come from the server and the colour from [OrderStatus.tone].** That split is why
@@ -20,6 +38,7 @@ class OrderStatusChip extends StatelessWidget {
     this.compact = false,
     this.banner = false,
     this.showIcon = false,
+    this.look,
     super.key,
   });
 
@@ -46,10 +65,17 @@ class OrderStatusChip extends StatelessWidget {
   /// Ignored where the chip shrink-wraps beside other things.
   final bool banner;
 
+  /// Replaces the shared tone and glyph when given. Null paints the chip as every list does.
+  final OrderStatusLook? look;
+
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final (background, foreground) = toneColour(scheme, status.tone);
+    final look = this.look;
+    final (background, foreground) = look == null
+        ? toneColour(scheme, status.tone)
+        : (look.background, look.foreground);
+    final icon = look?.icon ?? iconFor(status);
     final text = (compact ? context.textTheme.labelSmall : context.textTheme.labelLarge)?.copyWith(
       color: foreground,
       fontWeight: FontWeight.w700,
@@ -74,6 +100,7 @@ class OrderStatusChip extends StatelessWidget {
               ? 8.r
               : 10.r,
         ),
+        border: look == null ? null : Border.all(color: look.border),
       ),
       child: banner
           // The glyph and the word, centred together — the state is the one thing this band is
@@ -93,16 +120,16 @@ class OrderStatusChip extends StatelessWidget {
                 SizedBox(width: 8.w),
                 // At the end of the band, after the word — the side an Arabic line finishes on,
                 // the way the reference card wears its own badge.
-                Icon(iconFor(status), size: 20.sp, color: foreground),
+                Icon(icon, size: 20.sp, color: foreground),
               ],
             )
           : showIcon
           ? Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(iconFor(status), size: compact ? 14.sp : 17.sp, color: foreground),
+                Icon(icon, size: compact ? 14.sp : 17.sp, color: foreground),
                 SizedBox(width: 6.w),
-                Text(label, style: text),
+                Flexible(child: Text(label, maxLines: 2, style: text)),
               ],
             )
           : Text(label, style: text),

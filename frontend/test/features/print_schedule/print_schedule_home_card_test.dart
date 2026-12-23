@@ -25,7 +25,7 @@ class _MockResumed extends Mock implements PrintScheduleLiveResumed {}
 ///
 /// Arrange - Act - Assert throughout.
 void main() {
-  PrintSchedule schedule({int ordersPercent = 50, int bagsPercent = 40}) => PrintSchedule(
+  PrintSchedule schedule({double ordersPercent = 50, double bagsPercent = 40}) => PrintSchedule(
     id: 5,
     number: 12,
     status: PrintScheduleStatus.active,
@@ -190,6 +190,61 @@ void main() {
 
     // Assert
     expect(find.text('الطلبات 60%'), findsOneWidget);
+  });
+
+  testWidgets('coming back from another page reads the figures again', (tester) async {
+    // Arrange: no signal arrives, as when the live connection is down.
+    await open(tester, active: schedule());
+    await tester.tap(find.text('جدول الطباعة #012'));
+    await tester.pumpAndSettle();
+    when(
+      () => getActive(),
+    ).thenAnswer((_) async => Right<Failure, PrintSchedule?>(schedule(ordersPercent: 75)));
+
+    // Act
+    tester.state<NavigatorState>(find.byType(Navigator).first).pop();
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(find.text('الطلبات 75%'), findsOneWidget);
+  });
+
+  testWidgets('coming back to the home tab reads the figures again', (tester) async {
+    // Arrange: a hidden tab stays mounted with its tickers off, which is what go_router does.
+    await open(tester, active: schedule());
+    final onTab = ValueNotifier<bool>(true);
+    addTearDown(onTab.dispose);
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(430, 932),
+        builder: (context, _) => MaterialApp(
+          home: ValueListenableBuilder<bool>(
+            valueListenable: onTab,
+            builder: (_, on, child) => TickerMode(enabled: on, child: child!),
+            child: const Scaffold(body: PrintScheduleHomeCard()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    clearInteractions(getActive);
+
+    // Act / Assert: leaving asks nothing, returning asks once.
+    onTab.value = false;
+    await tester.pumpAndSettle();
+    verifyNever(() => getActive());
+
+    onTab.value = true;
+    await tester.pumpAndSettle();
+    verify(() => getActive()).called(1);
+  });
+
+  testWidgets('the first showing reads once', (tester) async {
+    // Arrange / Act
+    await open(tester, active: schedule());
+
+    // Assert
+    verify(() => getActive()).called(1);
   });
 
   testWidgets('both subscriptions are cancelled on dispose', (tester) async {

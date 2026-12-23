@@ -98,7 +98,7 @@ class _PickView extends StatelessWidget {
       final confirmed = await confirmRollOver(
         context,
         carried: selection.carriedCount,
-        leftBehind: selection.leftBehindCount,
+        leftBehind: selection.leftBehind,
       );
       if (!confirmed || !context.mounted) return;
     }

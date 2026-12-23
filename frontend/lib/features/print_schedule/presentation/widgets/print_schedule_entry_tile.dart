@@ -5,6 +5,7 @@ import 'package:dayaa/core/utils/fixed_point.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_card.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_status_chip.dart';
 import 'package:dayaa/features/print_schedule/models/print_schedule.dart';
+import 'package:dayaa/features/print_schedule/presentation/widgets/print_schedule_status_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -51,20 +52,11 @@ class PrintScheduleEntryTile extends StatelessWidget {
     final parts = <Widget>[
       if (entry.orderCode != null) Text('#${entry.orderCode}', style: bodyStyle),
       if (entry.customerCode != null)
-        Text(
-          entry.customerCode!,
-          style: bodyStyle?.copyWith(color: scheme.onSurfaceVariant),
-        ),
-      Text(
-        '${entry.bags.grouped} كيس',
-        style: bodyStyle?.copyWith(fontWeight: FontWeight.w700),
-      ),
+        Text(entry.customerCode!, style: bodyStyle?.copyWith(color: scheme.onSurfaceVariant)),
+      Text('${entry.bags.grouped} كيس', style: bodyStyle?.copyWith(fontWeight: FontWeight.w700)),
       if (hasKilos) Text('${entry.kilos.grouped} كغ', style: bodyStyle),
     ];
-    final separator = Text(
-      '·',
-      style: bodyStyle?.copyWith(color: scheme.onSurfaceVariant),
-    );
+    final separator = Text('·', style: bodyStyle?.copyWith(color: scheme.onSurfaceVariant));
 
     return Card(
       margin: EdgeInsets.zero,
@@ -92,10 +84,7 @@ class PrintScheduleEntryTile extends StatelessWidget {
                       runSpacing: 2.h,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        for (var i = 0; i < parts.length; i++) ...[
-                          if (i > 0) separator,
-                          parts[i],
-                        ],
+                        for (var i = 0; i < parts.length; i++) ...[if (i > 0) separator, parts[i]],
                       ],
                     ),
                   ),
@@ -111,7 +100,17 @@ class PrintScheduleEntryTile extends StatelessWidget {
                   ],
                   if (status != null) ...[
                     SizedBox(width: 8.w),
-                    OrderStatusChip(status: status, label: status.label, compact: true),
+                    // Bounded, so the longest status wraps instead of pushing the row wide.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: 150.w),
+                      child: OrderStatusChip(
+                        status: status,
+                        label: status.label,
+                        compact: true,
+                        showIcon: true,
+                        look: PrintScheduleStatusPalette.of(status, scheme),
+                      ),
+                    ),
                   ],
                   if (onRemove case final onRemove?)
                     IconButton(
@@ -142,7 +141,12 @@ class PrintScheduleEntryTile extends StatelessWidget {
           if (unfolded && order != null)
             Padding(
               padding: EdgeInsets.fromLTRB(8.w, 0, 8.w, 8.h),
-              child: OrderCard(order: order, onTap: onOpenOrder, showScheduleTag: false),
+              child: OrderCard(
+                order: order,
+                onTap: onOpenOrder,
+                showScheduleTag: false,
+                statusLook: PrintScheduleStatusPalette.of(order.status, scheme),
+              ),
             ),
         ],
       ),

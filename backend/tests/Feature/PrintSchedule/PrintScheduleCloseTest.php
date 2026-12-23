@@ -139,6 +139,19 @@ class PrintScheduleCloseTest extends TestCase
             ->assertJsonPath('data.figures.orders_percent', 100);
     }
 
+    public function test_an_order_cancelled_after_printing_is_frozen_as_completed(): void
+    {
+        $schedule = PrintSchedule::factory()->create();
+        $order = $this->orderWith(OrderStatus::Cancelled, [['10']]);
+        $order->forceFill(['ready_at' => now()])->save();
+        $this->entryFor($schedule, $order, 1);
+
+        $this->close($schedule)->assertOk()
+            ->assertJsonPath('data.figures.orders_completed', 1)
+            ->assertJsonPath('data.entries.0.completed', true)
+            ->assertJsonPath('data.entries.0.status', 'cancelled');
+    }
+
     public function test_a_closed_schedule_returns_its_frozen_values_not_the_live_ones(): void
     {
         [$schedule, $entries] = $this->ownerSchedule();

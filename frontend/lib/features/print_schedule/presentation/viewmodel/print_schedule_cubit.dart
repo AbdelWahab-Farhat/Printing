@@ -101,7 +101,12 @@ class PrintScheduleCubit extends Cubit<PrintScheduleState> {
 
         emit(
           latest is PrintScheduleLoaded
-              ? latest.copyWith(schedule: schedule, unfolded: unfolded.intersection(present))
+              ? latest.copyWith(
+                  schedule: schedule,
+                  unfolded: unfolded.intersection(present),
+                  // Another schedule took this one's place: start it where a new visit starts.
+                  tab: schedule.id == latest.schedule.id ? latest.tab : PrintScheduleTab.inProgress,
+                )
               : PrintScheduleState.loaded(schedule: schedule),
         );
       },
@@ -119,34 +124,45 @@ class PrintScheduleCubit extends Cubit<PrintScheduleState> {
     emit(current.copyWith(unfolded: unfolded));
   }
 
-  /// Enters or leaves manage mode. Local only.
+  /// Shows the other list. Local only. Finished work cannot be managed, so going to it ends
+  /// manage mode.
+  void selectTab(PrintScheduleTab tab) {
+    final current = state;
+    if (current is! PrintScheduleLoaded) return;
+
+    emit(
+      current.copyWith(tab: tab, managing: current.managing && tab == PrintScheduleTab.inProgress),
+    );
+  }
+
+  /// Enters or leaves manage mode, on the in-progress list. Local only.
   void toggleManaging() {
     final current = state;
     if (current is! PrintScheduleLoaded || !current.schedule.isActive) return;
 
-    emit(current.copyWith(managing: !current.managing));
+    emit(current.copyWith(managing: !current.managing, tab: PrintScheduleTab.inProgress));
   }
 
   /// Drags one entry, saving the whole new sequence.
   ///
-  /// [fromIndex] and [toIndex] are positions in the full list, [toIndex] being where the entry
-  /// ends up. **Only the incomplete entries change places**: a completed entry keeps its index,
-  /// so the finished work does not shuffle under the admin's finger. The list shows the move at
-  /// once and goes back to what it was if the server refuses.
+  /// [fromIndex] and [toIndex] are places in the in-progress list, the one on screen, [toIndex]
+  /// being where the entry ends up. **Only the incomplete entries change places**: a completed
+  /// entry keeps its number, and the others share out the numbers they already had. The list
+  /// shows the move at once and goes back to what it was if the server refuses.
   Future<Either<Failure, PrintSchedule>?> move(int fromIndex, int toIndex) {
     final current = state;
     if (current is! PrintScheduleLoaded) return Future.value();
 
     final entries = current.schedule.entries;
+    final dragged = [...current.schedule.entriesOf(PrintScheduleTab.inProgress)];
     final inRange =
-        fromIndex >= 0 && fromIndex < entries.length && toIndex >= 0 && toIndex < entries.length;
-    if (!inRange || fromIndex == toIndex || entries[fromIndex].completed) return Future.value();
+        fromIndex >= 0 && fromIndex < dragged.length && toIndex >= 0 && toIndex < dragged.length;
+    if (!inRange || fromIndex == toIndex) return Future.value();
 
-    final dragged = [...entries];
     dragged.insert(toIndex, dragged.removeAt(fromIndex));
 
     // The incomplete entries in their new order, poured back into the incomplete slots.
-    final incomplete = dragged.where((entry) => !entry.completed).iterator;
+    final incomplete = dragged.iterator;
     final reordered = [
       for (final (index, entry) in entries.indexed)
         (entry.completed ? entry : (incomplete..moveNext()).current).copyWith(position: index + 1),

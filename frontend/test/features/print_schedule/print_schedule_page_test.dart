@@ -9,15 +9,18 @@ import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/orders/presentation/widgets/order_card.dart';
+import 'package:dayaa/features/orders/presentation/widgets/order_status_chip.dart';
 import 'package:dayaa/features/print_schedule/models/print_schedule.dart';
 import 'package:dayaa/features/print_schedule/presentation/viewmodel/print_schedule_cubit.dart';
 import 'package:dayaa/features/print_schedule/presentation/views/print_schedule_page.dart';
+import 'package:dayaa/features/print_schedule/presentation/widgets/print_schedule_status_palette.dart';
 import 'package:dayaa/features/print_schedule/usecases/print_schedule.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:mocktail/mocktail.dart';
 
 class _MockGetActive extends Mock implements GetActivePrintSchedule {}
@@ -84,8 +87,8 @@ void main() {
     List<PrintScheduleEntry>? entries,
     int total = 2,
     String kilosTotal = '0.000',
-    int ordersPercent = 50,
-    int bagsPercent = 40,
+    double ordersPercent = 50,
+    double bagsPercent = 40,
     int id = 5,
     int number = 12,
   }) => PrintSchedule(
@@ -104,7 +107,7 @@ void main() {
       bagsRemaining: '1200.000',
       bagsPercent: bagsPercent,
       kilosTotal: kilosTotal,
-      kilosPrinted: '5.000',
+      kilosPrinted: kilosTotal == '0.000' ? '0.000' : '5.000',
     ),
     entries: entries ?? [entry(1), entry(2)],
   );
@@ -214,6 +217,15 @@ void main() {
     expect(find.text('+ 15 كغ (5 كغ مطبوع)'), findsOneWidget);
   });
 
+  testWidgets('a percentage with a decimal is shown with it', (tester) async {
+    // Arrange / Act
+    await open(tester, active: schedule(ordersPercent: 28.6, bagsPercent: 67));
+
+    // Assert
+    expect(find.text('الطلبات 28.6%'), findsOneWidget);
+    expect(find.text('الأكياس 67%'), findsOneWidget);
+  });
+
   testWidgets('kilo line hidden when zero', (tester) async {
     // Arrange / Act
     await open(tester, active: schedule());
@@ -262,6 +274,62 @@ void main() {
 
     // Assert
     expect(find.byType(OrderCard), findsOneWidget);
+  });
+
+  testWidgets('the status wears the schedule colours folded and unfolded', (tester) async {
+    // Arrange
+    await open(tester, active: schedule(entries: [entry(1)]));
+    final scheme = Theme.of(tester.element(find.byType(OrderStatusChip))).colorScheme;
+    final look = PrintScheduleStatusPalette.of(OrderStatus.printing, scheme);
+
+    // Assert: folded
+    expect(tester.widget<Icon>(find.byIcon(LucideIcons.printer)).color, look.foreground);
+    expect(tester.widget<Text>(find.text('قيد الطباعة')).style?.color, look.foreground);
+
+    // Act
+    await tester.tap(find.text('#1'));
+    await tester.pumpAndSettle();
+
+    // Assert: the row and the card's band alike
+    final icons = tester.widgetList<Icon>(find.byIcon(LucideIcons.printer)).toList();
+    expect(icons, hasLength(2));
+    expect(icons.map((icon) => icon.color).toSet(), {look.foreground});
+  });
+
+  testWidgets('an order card outside the schedule keeps its own look', (tester) async {
+    // Arrange
+    await open(tester, active: schedule());
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(430, 932),
+        builder: (_, _) => MaterialApp(
+          home: Scaffold(body: OrderCard(order: order(1), showScheduleTag: false)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(tester.widget<OrderStatusChip>(find.byType(OrderStatusChip)).look, isNull);
+    expect(find.byIcon(LucideIcons.printer), findsNothing);
+  });
+
+  testWidgets('a long status name does not overflow a narrow phone', (tester) async {
+    // Arrange
+    tester.view
+      ..physicalSize = const Size(320, 700)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    // Act
+    await open(
+      tester,
+      active: schedule(entries: [entry(1, status: OrderStatus.returnedCarrier)]),
+    );
+
+    // Assert
+    expect(find.text('راجع لدى شركة التوصيل'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('tapping the unfolded card opens the order', (tester) async {
@@ -341,6 +409,127 @@ void main() {
     // Assert
     expect(find.text('لا يوجد جدول نشط'), findsOneWidget);
     expect(find.text('الجداول السابقة'), findsNothing);
+  });
+
+  group('tabs', () {
+    PrintSchedule five({
+      Set<int> completed = const {1, 4},
+      PrintScheduleStatus status = PrintScheduleStatus.active,
+      String kilosTotal = '0.000',
+    }) => schedule(
+      status: status,
+      kilosTotal: kilosTotal,
+      entries: [
+        for (var id = 1; id <= 5; id++)
+          entry(
+            id,
+            completed: completed.contains(id),
+            status: completed.contains(id) ? OrderStatus.ready : OrderStatus.printing,
+          ),
+      ],
+    );
+
+    void expectRows(List<int> shown) {
+      for (var id = 1; id <= 5; id++) {
+        expect(find.text('#$id'), shown.contains(id) ? findsOneWidget : findsNothing);
+      }
+    }
+
+    Future<void> openDone(WidgetTester tester) async {
+      await tester.tap(find.textContaining('تم التنفيذ ('));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('in progress opens first, with counts, bags and saved numbers', (tester) async {
+      // Arrange / Act
+      await open(tester, active: five());
+
+      // Assert
+      expect(find.text('جاري التنفيذ (3)'), findsOneWidget);
+      expect(find.text('تم التنفيذ (2)'), findsOneWidget);
+      expect(find.text('1,200 كيس متبقٍ'), findsOneWidget);
+      expectRows([2, 3, 5]);
+    });
+
+    testWidgets('done shows the finished orders and the summary stays', (tester) async {
+      // Arrange
+      await open(tester, active: five());
+
+      // Act
+      await openDone(tester);
+
+      // Assert
+      expectRows([1, 4]);
+      expect(find.text('800 كيس مطبوع'), findsOneWidget);
+      expect(find.text('الطلبات 50%'), findsOneWidget);
+      expect(find.text('2 طلبيات · 2,000 كيس'), findsOneWidget);
+      expect(find.text('800 مطبوع · 1,200 متبقٍ'), findsOneWidget);
+    });
+
+    testWidgets('a finished order leaves the list by itself, and an undo brings it back', (
+      tester,
+    ) async {
+      // Arrange
+      await open(tester, active: five());
+
+      // Act: order 2 is finished
+      when(() => getActive()).thenAnswer((_) async => Right(five(completed: {1, 2, 4})));
+      signals.add(null);
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('جاري التنفيذ (2)'), findsOneWidget);
+      expect(find.text('تم التنفيذ (3)'), findsOneWidget);
+      expectRows([3, 5]);
+
+      // Act: "ready" is undone on orders 1 and 2
+      when(() => getActive()).thenAnswer((_) async => Right(five(completed: {4})));
+      signals.add(null);
+      await tester.pumpAndSettle();
+
+      // Assert: back at the top, by its saved number
+      expectRows([1, 2, 3, 5]);
+      expect(
+        tester.getTopLeft(find.text('#1')).dy,
+        lessThan(tester.getTopLeft(find.text('#2')).dy),
+      );
+    });
+
+    testWidgets('kilos join the line of each tab when there are any', (tester) async {
+      // Arrange / Act / Assert
+      await open(tester, active: five(kilosTotal: '15.000'));
+      expect(find.text('1,200 كيس متبقٍ · 10 كغ'), findsOneWidget);
+
+      await openDone(tester);
+      expect(find.text('800 كيس مطبوع · 5 كغ'), findsOneWidget);
+    });
+
+    testWidgets('each empty list says why it is empty', (tester) async {
+      // All finished
+      await open(tester, active: five(completed: {1, 2, 3, 4, 5}));
+      expect(find.text('تم تنفيذ جميع طلبات الجدول.'), findsOneWidget);
+
+      // None finished
+      await open(tester, active: five(completed: {}));
+      await openDone(tester);
+      expect(find.text('لا توجد طلبات منفذة حتى الآن.'), findsOneWidget);
+
+      // Nothing scheduled
+      await open(tester, active: schedule(entries: const [], total: 0));
+      expect(find.text('لا توجد طلبات في الجدول.'), findsOneWidget);
+    });
+
+    testWidgets('a closed schedule splits by its frozen result', (tester) async {
+      // Arrange / Act
+      await open(tester, id: 5, active: five(status: PrintScheduleStatus.closed));
+
+      // Assert
+      expect(find.text('غير منفذة (3)'), findsOneWidget);
+      expect(find.textContaining('جاري التنفيذ'), findsNothing);
+      expectRows([2, 3, 5]);
+      await openDone(tester);
+      expectRows([1, 4]);
+    });
   });
 
   group('manage mode', () {
@@ -436,6 +625,7 @@ void main() {
       // Assert
       expect(find.text('تم'), findsOneWidget);
       expect(find.byType(ReorderableListView), findsOneWidget);
+      expect(find.text('#1'), findsNothing);
       expect(find.byKey(const ValueKey('remove-entry-1')), findsNothing);
       expect(find.byKey(const ValueKey('remove-entry-2')), findsOneWidget);
       expect(find.byKey(const ValueKey('remove-entry-3')), findsOneWidget);
@@ -446,6 +636,71 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ReorderableListView), findsNothing);
       expect(find.text('إدارة الجدول'), findsOneWidget);
+    });
+
+    testWidgets('a managed row does not overflow a narrow phone', (tester) async {
+      // Arrange
+      tester.view
+        ..physicalSize = const Size(320, 700)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(
+        tester,
+        permissions: manager,
+        active: schedule(entries: [entry(1, status: OrderStatus.readyToPrint)]),
+      );
+
+      // Act
+      await tester.tap(find.text('إدارة الجدول'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byKey(const ValueKey('drag-handle-1')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the done tab offers no manage tools', (tester) async {
+      // Arrange
+      await open(
+        tester,
+        permissions: manager,
+        active: schedule(entries: [entry(1, completed: true), entry(2)]),
+      );
+      await tester.tap(find.text('إدارة الجدول'));
+      await tester.pumpAndSettle();
+
+      // Act
+      await tester.tap(find.text('تم التنفيذ (1)'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('#1'), findsOneWidget);
+      expect(find.byType(ReorderableListView), findsNothing);
+      expect(find.byKey(const ValueKey('remove-entry-1')), findsNothing);
+      expect(find.byKey(const ValueKey('drag-handle-1')), findsNothing);
+      expect(find.text('إضافة طلبات'), findsOneWidget);
+    });
+
+    testWidgets('dragging counts within in progress and skips finished orders', (tester) async {
+      // Arrange
+      await open(
+        tester,
+        permissions: manager,
+        active: schedule(entries: [entry(1, completed: true), entry(2), entry(3)]),
+      );
+      when(() => reorder(5, 1, [1, 3, 2])).thenAnswer(
+        (_) async => Right(schedule(entries: [entry(1, completed: true), entry(3), entry(2)])),
+      );
+      await tester.tap(find.text('إدارة الجدول'));
+      await tester.pumpAndSettle();
+
+      // Act
+      final list = tester.widget<ReorderableListView>(find.byType(ReorderableListView));
+      list.onReorderItem!(0, 1);
+      await tester.pumpAndSettle();
+
+      // Assert
+      verify(() => reorder(5, 1, [1, 3, 2])).called(1);
     });
 
     testWidgets('remove confirms then calls the server', (tester) async {
@@ -620,6 +875,7 @@ void main() {
           entries: [
             entry(1),
             entry(2, status: OrderStatus.designing),
+            entry(3, status: OrderStatus.readyToPrint).copyWith(archived: true),
           ],
         ),
       );
@@ -637,7 +893,12 @@ void main() {
         find.textContaining('ستُرحّل 1 طلبية غير مكتملة إلى الجدول الجديد بنفس ترتيبها.'),
         findsOneWidget,
       );
-      expect(find.textContaining('1 طلبية خرجت من مسار الطباعة لن تُرحّل.'), findsOneWidget);
+      expect(
+        find.textContaining(
+          '2 طلبية خرجت من مسار الطباعة لن تُرحّل:\nINV-2 — قيد التصميم\nINV-3 — محذوفة',
+        ),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('تأكيد'));
       await tester.pumpAndSettle();

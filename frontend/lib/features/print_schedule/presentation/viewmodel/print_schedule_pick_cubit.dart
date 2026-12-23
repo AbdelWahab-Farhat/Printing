@@ -62,16 +62,10 @@ class PickSelection {
   int get count => selected.length;
 
   /// Incomplete entries a roll-over carries: still on the press road.
-  int get carriedCount => _incomplete.where(_isCarried).length;
+  int get carriedCount => active?.carriedCount ?? 0;
 
   /// Incomplete entries a roll-over leaves behind: they left the press road.
-  int get leftBehindCount => _incomplete.where((entry) => !_isCarried(entry)).length;
-
-  Iterable<PrintScheduleEntry> get _incomplete =>
-      active?.entries.where((entry) => !entry.completed) ?? const <PrintScheduleEntry>[];
-
-  static bool _isCarried(PrintScheduleEntry entry) =>
-      entry.status == OrderStatus.readyToPrint || entry.status == OrderStatus.printing;
+  List<PrintScheduleEntry> get leftBehind => active?.leftBehindEntries ?? const [];
 
   PickSelection copyWith({
     Set<int>? selected,

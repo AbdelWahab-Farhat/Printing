@@ -8,7 +8,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// The schedule's two progress figures on one card: orders and bags, with the kilos beneath.
 ///
 /// One card rather than one per figure, so the press engineer reads the state of the whole
-/// job in a glance. The percentages are the server's, already floored; nothing is recomputed.
+/// job in a glance. The percentages are the server's; nothing is recomputed.
 class PrintScheduleSummaryCard extends StatelessWidget {
   const PrintScheduleSummaryCard({required this.figures, super.key});
 
@@ -70,7 +70,7 @@ class PrintScheduleFigureBar extends StatelessWidget {
   });
 
   final String title;
-  final int percent;
+  final double percent;
   final String? detail;
 
   @override
@@ -81,7 +81,7 @@ class PrintScheduleFigureBar extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '$title $percent%',
+          '$title ${percentLabel(percent)}',
           style: context.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
         ),
         SizedBox(height: 6.h),

@@ -104,7 +104,58 @@ class PrintScheduleFiguresTest extends TestCase
         $response = $this->getJson(self::URL, $this->as([PermissionName::ViewPrintSchedule]))->assertOk();
 
         $this->assertFalse($response->json('data.entries.0.completed'));
+        $this->assertTrue($response->json('data.entries.0.archived'));
         $this->assertSame(0, $response->json('data.figures.orders_completed'));
+    }
+
+    public function test_an_order_cancelled_after_printing_stays_completed(): void
+    {
+        $schedule = PrintSchedule::factory()->create();
+        $order = $this->orderWith(OrderStatus::Cancelled, [['200']]);
+        $order->forceFill(['ready_at' => now()])->save();
+        $this->entryFor($schedule, $order, 1);
+
+        $figures = $this->figures();
+
+        $this->assertSame(1, $figures['orders_completed']);
+        $this->assertSame('200.000', $figures['bags_printed']);
+    }
+
+    public function test_an_order_cancelled_before_printing_is_not_completed(): void
+    {
+        $schedule = PrintSchedule::factory()->create();
+        $order = $this->orderWith(OrderStatus::Cancelled, [['200']]);
+        $order->forceFill(['ready_at' => null])->save();
+        $this->entryFor($schedule, $order, 1);
+
+        $this->assertSame(0, $this->figures()['orders_completed']);
+    }
+
+    public function test_percentages_carry_one_decimal(): void
+    {
+        $schedule = PrintSchedule::factory()->create();
+        foreach (['1000', '1000', '500', '450'] as $i => $bags) {
+            $this->entryFor($schedule, $this->orderWith(OrderStatus::Ready, [[$bags]]), $i + 1);
+        }
+        foreach (range(5, 14) as $position) {
+            $this->entryFor($schedule, $this->orderWith(OrderStatus::Printing, [['145']]), $position);
+        }
+
+        $figures = $this->figures();
+
+        $this->assertSame('4400.000', $figures['bags_total']);
+        $this->assertSame('1450.000', $figures['bags_remaining']);
+        $this->assertSame(28.6, $figures['orders_percent']);
+        $this->assertEquals(67, $figures['bags_percent']);
+    }
+
+    public function test_unfinished_work_never_reads_as_100_percent(): void
+    {
+        $schedule = PrintSchedule::factory()->create();
+        $this->entryFor($schedule, $this->orderWith(OrderStatus::Ready, [['99999']]), 1);
+        $this->entryFor($schedule, $this->orderWith(OrderStatus::Printing, [['1']]), 2);
+
+        $this->assertSame(99.9, $this->figures()['bags_percent']);
     }
 
     public function test_undoing_ready_lowers_the_figures(): void

@@ -1,6 +1,7 @@
 # Print schedule — جدول الطباعة
 
-> **Status: design approved, not built.** Written in English by request; UI strings stay Arabic
+> **Status: built.** The two tabs, the status colours and the rules marked 2026-12-23 below come from
+> [PRINT-SCHEDULE-TABS-PLAN.md](PRINT-SCHEDULE-TABS-PLAN.md). Written in English by request; UI strings stay Arabic
 > like the rest of the app. The owner's full requirements (sections 1–17, in Arabic) are the
 > source; this document is how they map onto the system as it is today, and the calls made
 > where the requirements were silent or contradicted themselves.
@@ -103,6 +104,10 @@ way out: «استلام مكتب», «جاري التوصيل», the three retur
 Not completed: «جاهزة للطباعة», «قيد الطباعة», «قيد التصميم» (sent back), «نواقص», «إلغاء تام»,
 and an archived order. Moving to «قيد الطباعة» is never progress.
 
+**Cancelled after printing still counts** (2026-12-23). «إلغاء تام» can follow «جاهزة», and the bags
+were made. Such an order stays completed when it had reached «جاهزة» (`ready_at` is set, and undoing
+«جاهزة» puts back its earlier value). An order cancelled before that is not completed.
+
 This is computed live while the schedule is active, so an undo of «جاهزة» corrects the figures
 on the next read with no extra code.
 
@@ -136,6 +141,9 @@ figures on the next read.
 | Remaining bags | Total − printed |
 | Bags progress | Printed ÷ total × 100, and **0%** when total is 0 |
 | Kilos | Total kilos and printed kilos, as a text line with no bar |
+
+Percentages carry one decimal (2026-12-23), and stop at 99.9 while anything is left. A whole one is
+shown without the decimal: 28.6%, 67%.
 
 The owner's worked example must hold as a test: 5 orders, 2,000 bags; 4 completed carrying 800
 bags → orders 80%, bags 40%, 1 order and 1,200 bags remaining.
@@ -203,14 +211,15 @@ One transaction, all or nothing:
 4. Append the newly selected orders after them, if any.
 
 Entries not carried (sent back to design, in shortage, cancelled, archived) become unscheduled
-and keep their status. In the closed schedule they stay on record as not completed. Completed
+and keep their status. The confirmation names each of them with its status. In the closed schedule they stay on record as not completed. Completed
 entries are never carried. No status changes anywhere.
 
 Finishing every order is not required first.
 
 ### 7.4 Manage mode
 
-«إدارة الجدول» shows, on each incomplete entry, a drag handle and a remove action.
+«إدارة الجدول» shows, on each incomplete entry, a drag handle and a remove action. It works on the
+«جاري التنفيذ» tab only (9.2).
 
 - **Reorder:** drag and drop among incomplete entries. Completed entries keep their positions and
   cannot be dragged. The app sends the full new sequence. The server refuses it if a completed
@@ -302,6 +311,12 @@ With no active schedule it reads «لا يوجد جدول نشط». It opens the
 - **One summary card** with the figures of 5.4. Not one card per figure.
 - **Admin bar:** «إضافة طلبات» and «إدارة الجدول». «جدول جديد وترحيل المتبقي», «إغلاق الجدول» and
   «الجداول السابقة» go in the ⋮ menu. The engineer sees none of these.
+- **Two tabs** (2026-12-23): «جاري التنفيذ» (first, open by default) and «تم التنفيذ», each with its
+  count and its bags. An entry is in the second when it is completed (5.2). They are a way to show the
+  entries, not a status. A closed schedule has the same two from its frozen results, and its first tab
+  reads «غير منفذة».
+- **Status colours of its own** (2026-12-23): one colour and one icon per status, inside this screen
+  only. Every other screen keeps the shared chip.
 - **Entries in schedule order**, never by date. Each is foldable:
   - **folded:** position, invoice number (order `code`), customer code, bags (and kilos if any),
     current status chip;

@@ -254,6 +254,70 @@ void main() {
     verifyNever(() => getActive());
   });
 
+  group('tabs', () {
+    List<int> idsIn(PrintScheduleCubit cubit, PrintScheduleTab tab) =>
+        (cubit.state as PrintScheduleLoaded).schedule.entriesOf(tab).map((e) => e.id).toList();
+
+    test('opens on in progress, and choosing a tab sends nothing', () async {
+      // Arrange
+      when(() => getActive()).thenAnswer((_) async => Right(_schedule(completed: {1})));
+      final cubit = build();
+      await cubit.load();
+      expect((cubit.state as PrintScheduleLoaded).tab, PrintScheduleTab.inProgress);
+
+      // Act
+      cubit.selectTab(PrintScheduleTab.done);
+      await pumpEventQueue();
+
+      // Assert
+      expect((cubit.state as PrintScheduleLoaded).tab, PrintScheduleTab.done);
+      verify(() => getActive()).called(1);
+      await cubit.close();
+    });
+
+    test('an order finishing on a live signal changes list and leaves the reader there', () async {
+      // Arrange
+      when(
+        () => getActive(),
+      ).thenAnswer((_) async => Right(_schedule(entryIds: [1, 2, 3], completed: {1})));
+      final cubit = build();
+      await cubit.load();
+      cubit.selectTab(PrintScheduleTab.done);
+      when(
+        () => getActive(),
+      ).thenAnswer((_) async => Right(_schedule(entryIds: [1, 2, 3], completed: {1, 2})));
+
+      // Act
+      signals.add(null);
+      await pumpEventQueue();
+
+      // Assert
+      expect((cubit.state as PrintScheduleLoaded).tab, PrintScheduleTab.done);
+      expect(idsIn(cubit, PrintScheduleTab.done), [1, 2]);
+      expect(idsIn(cubit, PrintScheduleTab.inProgress), [3]);
+      await cubit.close();
+    });
+
+    test('a new schedule opened by somebody else is read from in progress', () async {
+      // Arrange
+      when(() => getActive()).thenAnswer((_) async => Right(_schedule(completed: {1})));
+      final cubit = build();
+      await cubit.load();
+      cubit.selectTab(PrintScheduleTab.done);
+      when(() => getActive()).thenAnswer((_) async => Right(_schedule(entryIds: [11], id: 6)));
+
+      // Act
+      signals.add(null);
+      await pumpEventQueue();
+
+      // Assert
+      final state = cubit.state as PrintScheduleLoaded;
+      expect(state.schedule.id, 6);
+      expect(state.tab, PrintScheduleTab.inProgress);
+      await cubit.close();
+    });
+  });
+
   group('manage mode', () {
     const stale = Failure.server(message: 'الجدول تغيّر، أعد التحميل', statusCode: 409);
 
@@ -281,6 +345,21 @@ void main() {
       await cubit.close();
     });
 
+    test('managing is for in progress: it goes there, and leaving it ends managing', () async {
+      // Arrange
+      final cubit = await loaded(schedule: _schedule(completed: {1}));
+      cubit.selectTab(PrintScheduleTab.done);
+
+      // Act - Assert
+      cubit.toggleManaging();
+      expect((cubit.state as PrintScheduleLoaded).tab, PrintScheduleTab.inProgress);
+      expect((cubit.state as PrintScheduleLoaded).managing, isTrue);
+
+      cubit.selectTab(PrintScheduleTab.done);
+      expect((cubit.state as PrintScheduleLoaded).managing, isFalse);
+      await cubit.close();
+    });
+
     test('move among incomplete keeps completed indices', () async {
       // Arrange: [A✓, B, C, D✓, E]
       final cubit = await loaded(
@@ -290,14 +369,17 @@ void main() {
         (_) async => Right(_schedule(entryIds: [1, 5, 2, 4, 3], completed: {1, 4}, version: 4)),
       );
 
-      // Act: E dropped onto index 1
-      final result = await cubit.move(4, 1);
+      // Act: E, third of the in-progress list [B, C, E], dropped first
+      final result = await cubit.move(2, 0);
 
       // Assert
       expect(result!.isRight(), isTrue);
       verify(() => reorder(5, 3, [1, 5, 2, 4, 3])).called(1);
       final state = cubit.state as PrintScheduleLoaded;
       expect(ids(cubit), [1, 5, 2, 4, 3]);
+      final inProgress = state.schedule.entriesOf(PrintScheduleTab.inProgress);
+      expect(inProgress.map((e) => e.id), [5, 2, 3]);
+      expect(inProgress.map((e) => e.position), [2, 3, 5]);
       expect(state.schedule.version, 4);
       expect(state.saving, isFalse);
       await cubit.close();
@@ -322,7 +404,7 @@ void main() {
       await cubit.close();
     });
 
-    test('moving a completed entry does nothing', () async {
+    test('an index outside the in-progress list does nothing', () async {
       // Arrange
       final cubit = await loaded(
         schedule: _schedule(entryIds: [1, 2, 3], completed: {1}),
@@ -429,8 +511,8 @@ void main() {
     test('roll-over replaces the screen with the new schedule', () async {
       // Arrange
       final cubit = await loaded(schedule: _schedule(entryIds: [1, 2], version: 2));
-      cubit.toggleManaging();
       cubit.toggle(1);
+      cubit.selectTab(PrintScheduleTab.done);
       when(
         () => rollOver(5, 2, <int>[]),
       ).thenAnswer((_) async => Right(_schedule(entryIds: [11, 12], id: 6, version: 1)));
@@ -445,6 +527,7 @@ void main() {
       expect(ids(cubit), [11, 12]);
       expect(state.unfolded, isEmpty);
       expect(state.managing, isFalse);
+      expect(state.tab, PrintScheduleTab.inProgress);
       await cubit.close();
     });
 

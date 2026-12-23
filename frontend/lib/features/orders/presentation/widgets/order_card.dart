@@ -37,6 +37,7 @@ class OrderCard extends StatelessWidget {
     this.onTap,
     this.showBundle = true,
     this.showScheduleTag = true,
+    this.statusLook,
     super.key,
   });
 
@@ -50,6 +51,9 @@ class OrderCard extends StatelessWidget {
   /// Whether to draw the print-schedule chip. The schedule screen turns it off: every card
   /// there is in the schedule, and its position is already the list's own.
   final bool showScheduleTag;
+
+  /// The status band's look when the screen has its own. Null keeps the shared tones.
+  final OrderStatusLook? statusLook;
 
   /// How many badges other than the product kind share the status band's row. «محذوفة» and
   /// «مستعجل» share one slot, so they count once.
@@ -161,6 +165,7 @@ class OrderCard extends StatelessWidget {
                           status: order.status,
                           label: order.statusLabel,
                           banner: true,
+                          look: statusLook,
                         ),
                       ),
                     ],

@@ -18,7 +18,8 @@ import 'package:go_router/go_router.dart';
 ///
 /// It loads itself, like the other home boxes, and refreshes on the server's change signal
 /// without a spinner: the old figures stay up until the new ones land, and a refused read keeps
-/// them. Draws nothing for a reader who may not open the schedule, and asks nothing either.
+/// them. It also reads again whenever the home comes back into view, so a signal that never came
+/// cannot leave old figures here. Draws nothing for a reader who may not open the schedule, and asks nothing either.
 /// The percentages are the server's; nothing is recomputed here.
 class PrintScheduleHomeCard extends StatefulWidget {
   const PrintScheduleHomeCard({super.key});
@@ -33,6 +34,7 @@ class PrintScheduleHomeCardState extends State<PrintScheduleHomeCard> {
   StreamSubscription<void>? _signals;
   StreamSubscription<void>? _resumed;
   bool _disposed = false;
+  bool _visible = true;
 
   bool get _allowed => sl<Session>().canReadPrintSchedule;
 
@@ -46,6 +48,17 @@ class PrintScheduleHomeCardState extends State<PrintScheduleHomeCard> {
     // the moment it is back.
     _resumed = sl<PrintScheduleLiveResumed>()().listen((_) => unawaited(refresh()));
     unawaited(refresh());
+  }
+
+  /// The home stays mounted behind a pushed page and behind the other tabs, with its tickers
+  /// off. Their coming back on is the home coming back into view.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = TickerMode.valuesOf(context).enabled;
+    final cameBack = visible && !_visible;
+    _visible = visible;
+    if (cameBack && _allowed) unawaited(refresh());
   }
 
   @override

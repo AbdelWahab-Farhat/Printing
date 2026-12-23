@@ -12,8 +12,9 @@ use Illuminate\Support\Collection;
  * The two progress figures of a schedule: orders and bags, plus the kilos beside them.
  *
  * Live while the schedule is active (computed from the orders as they are now, so an undone
- * "Ready" lowers them on the next read) and frozen into columns when it closes. Percentages are
- * floored integers and 0 when the total is 0, so a bar never shows 100% for unfinished work.
+ * "Ready" lowers them on the next read) and frozen into columns when it closes. Percentages
+ * carry one decimal, are 0 when the total is 0, and stop at 99.9 while anything is left, so a
+ * bar never shows 100% for unfinished work.
  */
 final readonly class PrintScheduleFigures
 {
@@ -64,9 +65,9 @@ final readonly class PrintScheduleFigures
         return max($this->ordersTotal - $this->ordersCompleted, 0);
     }
 
-    public function ordersPercent(): int
+    public function ordersPercent(): float
     {
-        return $this->ordersTotal === 0 ? 0 : intdiv($this->ordersCompleted * 100, $this->ordersTotal);
+        return self::percent((string) $this->ordersCompleted, (string) $this->ordersTotal);
     }
 
     public function bagsRemaining(): string
@@ -76,17 +77,12 @@ final readonly class PrintScheduleFigures
         return bccomp($left, '0', 3) < 0 ? '0.000' : $left;
     }
 
-    public function bagsPercent(): int
+    public function bagsPercent(): float
     {
-        if (bccomp($this->bagsTotal, '0', 3) <= 0) {
-            return 0;
-        }
-
-        // Scale 0 truncates, which is the floor for non-negative numbers.
-        return (int) bcdiv(bcmul($this->bagsPrinted, '100', 3), $this->bagsTotal, 0);
+        return self::percent($this->bagsPrinted, $this->bagsTotal);
     }
 
-    /** @return array<string, int|string> */
+    /** @return array<string, int|float|string> */
     public function toArray(): array
     {
         return [
@@ -111,6 +107,27 @@ final readonly class PrintScheduleFigures
     private static function sum(Collection $entries, callable $of): string
     {
         return $entries->reduce(fn (string $sum, PrintScheduleEntry $e): string => bcadd($sum, $of($e), 3), '0.000');
+    }
+
+    /** [$done] of [$total] as a percentage rounded half up to one decimal. */
+    private static function percent(string $done, string $total): float
+    {
+        if (bccomp($total, '0', 3) <= 0) {
+            return 0.0;
+        }
+
+        // Counted in tenths. Adding half of the divisor before scale 0 truncates rounds half up.
+        $tenths = (int) bcdiv(
+            bcadd(bcmul($done, '2000', 3), $total, 3),
+            bcmul($total, '2', 3),
+            0,
+        );
+
+        if (bccomp($done, $total, 3) < 0) {
+            $tenths = min($tenths, 999);
+        }
+
+        return $tenths / 10;
     }
 
     private static function decimal(mixed $value): string

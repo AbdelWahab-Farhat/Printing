@@ -402,7 +402,7 @@ void main() {
         entries: [
           _entry(1, OrderStatus.readyToPrint),
           _entry(2, OrderStatus.printing),
-          _entry(3, OrderStatus.designing),
+          for (var id = 3; id <= 9; id++) _entry(id, OrderStatus.designing),
         ],
       ),
     );
@@ -418,7 +418,12 @@ void main() {
       find.textContaining('ستُرحّل 2 طلبية غير مكتملة إلى الجدول الجديد بنفس ترتيبها.'),
       findsOneWidget,
     );
-    expect(find.textContaining('1 طلبية خرجت من مسار الطباعة لن تُرحّل.'), findsOneWidget);
+    // All seven are named, by number when the code is missing.
+    expect(
+      find.textContaining('7 طلبية خرجت من مسار الطباعة لن تُرحّل:\n#3 — قيد التصميم'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('#9 — قيد التصميم'), findsOneWidget);
 
     await tester.tap(find.text('إلغاء'));
     await tester.pumpAndSettle();

@@ -9,13 +9,31 @@ use App\Domain\Order\Enums\OrderStatus;
 use App\Domain\Order\Models\Order;
 
 /**
- * The two status rules of the print schedule, in one place.
+ * The rules of the print schedule about an order, in one place.
  *
- * Both are explicit lists rather than "everything after printing": the test walks every
+ * The two status rules are explicit lists rather than "everything after printing": the test walks every
  * {@see OrderStatus} case, so a new status cannot slip to either side unnoticed.
  */
 final class PrintCompletion
 {
+    /**
+     * Whether [$order] has been printed: the one answer behind an entry's "completed".
+     *
+     * The status alone cannot say it for a cancelled order, which may have been written off
+     * before the press or after it. `ready_at` can: it is set on reaching "Ready", and undoing
+     * that move puts back the value it had before, so it never outlives an undone print.
+     * An archived order does not count, whatever its status.
+     */
+    public static function isPrinted(Order $order): bool
+    {
+        if ($order->trashed()) {
+            return false;
+        }
+
+        return self::countsAsPrinted($order->status)
+            || ($order->status === OrderStatus::Cancelled && $order->ready_at !== null);
+    }
+
     /**
      * Whether an order in this status has been printed. Everything past the press counts,
      * including returns and resends: the bags were made.

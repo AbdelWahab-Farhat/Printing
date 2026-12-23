@@ -1,4 +1,5 @@
 import 'package:dayaa/core/widgets/app_dialog.dart';
+import 'package:dayaa/features/print_schedule/models/print_schedule.dart';
 import 'package:flutter/material.dart';
 
 /// The schedule's confirmation dialogs, one function each.
@@ -7,20 +8,23 @@ import 'package:flutter/material.dart';
 
 /// Asks before closing the schedule and opening the next with what is unfinished.
 ///
-/// [carried] is how many incomplete entries still on the press road go over; [leftBehind] is
-/// how many left it and stay in the closed schedule. The second line appears only when it is
-/// not zero, so the common case reads as one sentence.
+/// [carried] is how many incomplete entries still on the press road go over; [leftBehind] are
+/// those that left it and stay in the closed schedule. Each is named with its status, so no
+/// order drops out unseen; with none, the dialog reads as one sentence.
 Future<bool> confirmRollOver(
   BuildContext context, {
   required int carried,
-  required int leftBehind,
+  required List<PrintScheduleEntry> leftBehind,
 }) async {
   final confirmed = await showCustomDialog(
     context: context,
     title: 'جدول جديد وترحيل المتبقي؟',
     description: [
       'ستُرحّل $carried طلبية غير مكتملة إلى الجدول الجديد بنفس ترتيبها.',
-      if (leftBehind > 0) '$leftBehind طلبية خرجت من مسار الطباعة لن تُرحّل.',
+      if (leftBehind.isNotEmpty) '${leftBehind.length} طلبية خرجت من مسار الطباعة لن تُرحّل:',
+      for (final entry in leftBehind)
+        '${entry.orderCode ?? '#${entry.orderId}'} — '
+            '${entry.archived ? 'محذوفة' : entry.status?.label ?? 'غير معروفة'}',
     ].join('\n'),
     confirmLabel: 'تأكيد',
     cancelLabel: 'إلغاء',

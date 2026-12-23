@@ -24,8 +24,8 @@ void main() {
   PrintSchedule closed(
     int id, {
     int carriedOver = 0,
-    int ordersPercent = 75,
-    int bagsPercent = 60,
+    double ordersPercent = 75,
+    double bagsPercent = 60,
   }) => PrintSchedule(
     id: id,
     number: id,
@@ -93,7 +93,7 @@ void main() {
   testWidgets('lists newest first with both percents', (tester) async {
     // Arrange / Act
     await open(tester, [
-      closed(24, ordersPercent: 75, bagsPercent: 60),
+      closed(24, ordersPercent: 28.6, bagsPercent: 60),
       closed(23, ordersPercent: 100, bagsPercent: 98),
     ]);
 
@@ -105,7 +105,7 @@ void main() {
       lessThan(tester.getTopLeft(find.text('#023')).dy),
     );
     expect(find.text('8 طلبيات · 12,500 كيس'), findsWidgets);
-    expect(find.text('الطلبات 75% · الأكياس 60%'), findsOneWidget);
+    expect(find.text('الطلبات 28.6% · الأكياس 60%'), findsOneWidget);
     expect(find.textContaining('10 ديسمبر 2026'), findsWidgets);
     expect(find.textContaining('14 ديسمبر 2026'), findsWidgets);
   });

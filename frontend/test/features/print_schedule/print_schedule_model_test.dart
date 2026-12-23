@@ -1,3 +1,4 @@
+import 'package:dayaa/core/utils/fixed_point.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:dayaa/features/print_schedule/models/print_schedule.dart';
@@ -125,6 +126,86 @@ void main() {
       expect(schedule.figures.carriedOver, 1);
       expect(schedule.entries.single.order, isNull);
       expect(schedule.entries.single.carriedOver, isTrue);
+    });
+  });
+
+  group('percentages', () {
+    test('a decimal is kept, and an older server sending a whole number still reads', () {
+      final decimal = PrintScheduleFigures.fromJson({..._figures(), 'orders_percent': 28.6});
+      final whole = PrintScheduleFigures.fromJson({..._figures(), 'orders_percent': 28});
+
+      expect(decimal.ordersPercent, 28.6);
+      expect(whole.ordersPercent, 28.0);
+    });
+
+    test('the label shows a decimal only when there is one', () {
+      expect(percentLabel(28.6), '28.6%');
+      expect(percentLabel(67), '67%');
+      expect(percentLabel(0), '0%');
+      expect(percentLabel(99.9), '99.9%');
+    });
+
+    test('kilos remaining is the total less the printed', () {
+      expect(
+        thousandths(PrintScheduleFigures.fromJson(_figures()).kilosRemaining),
+        BigInt.from(40000),
+      );
+    });
+  });
+
+  group('the split of the entries', () {
+    PrintScheduleEntry entry(
+      int id, {
+      bool completed = false,
+      OrderStatus status = OrderStatus.printing,
+      bool archived = false,
+    }) => PrintScheduleEntry(
+      id: id,
+      position: id,
+      orderId: id * 10,
+      status: status,
+      completed: completed,
+      archived: archived,
+    );
+
+    PrintSchedule scheduleOf(List<PrintScheduleEntry> entries) => PrintSchedule(
+      id: 5,
+      number: 24,
+      status: PrintScheduleStatus.active,
+      version: 1,
+      figures: PrintScheduleFigures.fromJson(_figures()),
+      entries: entries,
+    );
+
+    test('each entry is in exactly one tab and keeps its saved position', () {
+      final schedule = scheduleOf([
+        entry(1, completed: true),
+        entry(2),
+        entry(3),
+        entry(4, completed: true),
+        entry(5),
+      ]);
+
+      expect(schedule.entriesOf(PrintScheduleTab.inProgress).map((e) => e.position), [2, 3, 5]);
+      expect(schedule.entriesOf(PrintScheduleTab.done).map((e) => e.position), [1, 4]);
+    });
+
+    test('an archived order is left behind although its status says ready to print', () {
+      final schedule = scheduleOf([
+        entry(1, completed: true),
+        entry(2, status: OrderStatus.readyToPrint),
+        entry(3, status: OrderStatus.readyToPrint, archived: true),
+        entry(4, status: OrderStatus.designing),
+      ]);
+
+      expect(schedule.carriedCount, 1);
+      expect(schedule.leftBehindEntries.map((e) => e.id), [3, 4]);
+    });
+
+    test('archived is false when an older server does not send it', () {
+      final entry = PrintScheduleEntry.fromJson({'id': 1, 'position': 1, 'order_id': 7});
+
+      expect(entry.archived, isFalse);
     });
   });
 

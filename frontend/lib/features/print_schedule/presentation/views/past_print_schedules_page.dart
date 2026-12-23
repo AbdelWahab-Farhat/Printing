@@ -85,7 +85,8 @@ class _PastScheduleCard extends StatelessWidget {
               ),
               SizedBox(height: 4.h),
               Text(
-                'الطلبات ${figures.ordersPercent}% · الأكياس ${figures.bagsPercent}%',
+                'الطلبات ${percentLabel(figures.ordersPercent)} · '
+                'الأكياس ${percentLabel(figures.bagsPercent)}',
                 style: context.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
               ),
               if (figures.carriedOver > 0) ...[

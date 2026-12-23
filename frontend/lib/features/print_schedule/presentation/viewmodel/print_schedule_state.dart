@@ -4,7 +4,7 @@ part of 'print_schedule_cubit.dart';
 ///
 /// [PrintScheduleLoaded] carries `managing` and `saving` rather than there being a case for
 /// each: a reorder under way must leave the list on screen. Both stay false until the write
-/// side arrives.
+/// side arrives. `tab` is here so a refresh leaves the reader on the list they were reading.
 @freezed
 sealed class PrintScheduleState with _$PrintScheduleState {
   const factory PrintScheduleState.loading() = PrintScheduleLoading;
@@ -18,6 +18,7 @@ sealed class PrintScheduleState with _$PrintScheduleState {
   const factory PrintScheduleState.loaded({
     required PrintSchedule schedule,
     @Default(<int>{}) Set<int> unfolded,
+    @Default(PrintScheduleTab.inProgress) PrintScheduleTab tab,
     @Default(false) bool managing,
     @Default(false) bool saving,
   }) = PrintScheduleLoaded;

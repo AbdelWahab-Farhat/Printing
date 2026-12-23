@@ -1,3 +1,4 @@
+import 'package:dayaa/core/utils/fixed_point.dart';
 import 'package:dayaa/features/orders/models/order.dart';
 import 'package:dayaa/features/orders/models/order_status.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -11,6 +12,19 @@ enum PrintScheduleStatus {
   active,
   @JsonValue('closed')
   closed,
+}
+
+/// The two lists the schedule screen splits its entries into.
+///
+/// A way to show the entries, never a status of the order: only [PrintScheduleEntry.completed],
+/// which the server decides, says which list an entry is in.
+enum PrintScheduleTab { inProgress, done }
+
+/// `28.6` → `28.6%`, `67.0` → `67%`: the decimal is shown only when there is one.
+String percentLabel(double value) {
+  final whole = value.truncateToDouble() == value;
+
+  return '${whole ? value.toStringAsFixed(0) : value.toStringAsFixed(1)}%';
 }
 
 /// One print schedule ("Print schedule"): the ordered list the press works down.
@@ -41,6 +55,12 @@ abstract class PrintSchedule with _$PrintSchedule {
 
   bool get isActive => status == PrintScheduleStatus.active;
 
+  /// The entries of [tab], in their saved order. Every entry is in exactly one tab.
+  List<PrintScheduleEntry> entriesOf(PrintScheduleTab tab) => [
+    for (final entry in entries)
+      if (entry.completed == (tab == PrintScheduleTab.done)) entry,
+  ];
+
   /// Entries not yet finished: what a close leaves behind and a roll-over looks at.
   Iterable<PrintScheduleEntry> get incompleteEntries => entries.where((entry) => !entry.completed);
 
@@ -48,34 +68,41 @@ abstract class PrintSchedule with _$PrintSchedule {
   int get carriedCount => incompleteEntries.where(_onPressRoad).length;
 
   /// Incomplete entries a roll-over leaves in the closed schedule: their order left the road.
-  int get leftBehindCount => incompleteEntries.where((entry) => !_onPressRoad(entry)).length;
+  List<PrintScheduleEntry> get leftBehindEntries =>
+      incompleteEntries.where((entry) => !_onPressRoad(entry)).toList(growable: false);
 
+  /// An archived order keeps its last status, so the status alone would count it as carried.
   static bool _onPressRoad(PrintScheduleEntry entry) =>
-      entry.status == OrderStatus.readyToPrint || entry.status == OrderStatus.printing;
+      !entry.archived &&
+      (entry.status == OrderStatus.readyToPrint || entry.status == OrderStatus.printing);
 }
 
 /// The two progress figures — orders and bags — with the kilos beside them.
 ///
-/// The server computes them (live while active, frozen at close), floors the percentages and
-/// sends decimals as strings, so nothing is recomputed here.
+/// The server computes them (live while active, frozen at close), rounds the percentages to one
+/// decimal and sends quantities as strings, so nothing is recomputed here.
 @freezed
 abstract class PrintScheduleFigures with _$PrintScheduleFigures {
   const factory PrintScheduleFigures({
     @JsonKey(name: 'orders_total') required int ordersTotal,
     @JsonKey(name: 'orders_completed') required int ordersCompleted,
     @JsonKey(name: 'orders_remaining') required int ordersRemaining,
-    @JsonKey(name: 'orders_percent') required int ordersPercent,
+    @JsonKey(name: 'orders_percent') required double ordersPercent,
     @JsonKey(name: 'bags_total') required String bagsTotal,
     @JsonKey(name: 'bags_printed') required String bagsPrinted,
     @JsonKey(name: 'bags_remaining') required String bagsRemaining,
-    @JsonKey(name: 'bags_percent') required int bagsPercent,
+    @JsonKey(name: 'bags_percent') required double bagsPercent,
     @JsonKey(name: 'kilos_total') required String kilosTotal,
     @JsonKey(name: 'kilos_printed') required String kilosPrinted,
     @JsonKey(name: 'carried_over') @Default(0) int carriedOver,
   }) = _PrintScheduleFigures;
 
+  const PrintScheduleFigures._();
+
   factory PrintScheduleFigures.fromJson(Map<String, dynamic> json) =>
       _$PrintScheduleFiguresFromJson(json);
+
+  String get kilosRemaining => subtractDecimals(kilosTotal, kilosPrinted);
 }
 
 /// One order's place in a schedule.
@@ -93,6 +120,9 @@ abstract class PrintScheduleEntry with _$PrintScheduleEntry {
     @JsonKey(name: 'customer_code') String? customerCode,
     @JsonKey(unknownEnumValue: OrderStatus.unknown) OrderStatus? status,
     @Default(false) bool completed,
+
+    /// The order was deleted. It keeps its last status, which is why this is sent beside it.
+    @Default(false) bool archived,
     @Default('0.000') String bags,
     @Default('0.000') String kilos,
     @JsonKey(name: 'carried_in') @Default(false) bool carriedIn,

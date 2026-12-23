@@ -358,7 +358,7 @@ void main() {
 
     // Assert
     expect(cubit.selection.value.carriedCount, 2);
-    expect(cubit.selection.value.leftBehindCount, 1);
+    expect(cubit.selection.value.leftBehind.map((entry) => entry.id), [3]);
 
     await cubit.close();
   });

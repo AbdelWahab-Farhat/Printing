@@ -385,7 +385,7 @@ $PrintScheduleFiguresCopyWith<$Res> get figures {
 /// @nodoc
 mixin _$PrintScheduleFigures {
 
-@JsonKey(name: 'orders_total') int get ordersTotal;@JsonKey(name: 'orders_completed') int get ordersCompleted;@JsonKey(name: 'orders_remaining') int get ordersRemaining;@JsonKey(name: 'orders_percent') int get ordersPercent;@JsonKey(name: 'bags_total') String get bagsTotal;@JsonKey(name: 'bags_printed') String get bagsPrinted;@JsonKey(name: 'bags_remaining') String get bagsRemaining;@JsonKey(name: 'bags_percent') int get bagsPercent;@JsonKey(name: 'kilos_total') String get kilosTotal;@JsonKey(name: 'kilos_printed') String get kilosPrinted;@JsonKey(name: 'carried_over') int get carriedOver;
+@JsonKey(name: 'orders_total') int get ordersTotal;@JsonKey(name: 'orders_completed') int get ordersCompleted;@JsonKey(name: 'orders_remaining') int get ordersRemaining;@JsonKey(name: 'orders_percent') double get ordersPercent;@JsonKey(name: 'bags_total') String get bagsTotal;@JsonKey(name: 'bags_printed') String get bagsPrinted;@JsonKey(name: 'bags_remaining') String get bagsRemaining;@JsonKey(name: 'bags_percent') double get bagsPercent;@JsonKey(name: 'kilos_total') String get kilosTotal;@JsonKey(name: 'kilos_printed') String get kilosPrinted;@JsonKey(name: 'carried_over') int get carriedOver;
 /// Create a copy of PrintScheduleFigures
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -423,7 +423,7 @@ abstract mixin class $PrintScheduleFiguresCopyWith<$Res>  {
   factory $PrintScheduleFiguresCopyWith(PrintScheduleFigures value, $Res Function(PrintScheduleFigures) _then) = _$PrintScheduleFiguresCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'orders_total') int ordersTotal,@JsonKey(name: 'orders_completed') int ordersCompleted,@JsonKey(name: 'orders_remaining') int ordersRemaining,@JsonKey(name: 'orders_percent') int ordersPercent,@JsonKey(name: 'bags_total') String bagsTotal,@JsonKey(name: 'bags_printed') String bagsPrinted,@JsonKey(name: 'bags_remaining') String bagsRemaining,@JsonKey(name: 'bags_percent') int bagsPercent,@JsonKey(name: 'kilos_total') String kilosTotal,@JsonKey(name: 'kilos_printed') String kilosPrinted,@JsonKey(name: 'carried_over') int carriedOver
+@JsonKey(name: 'orders_total') int ordersTotal,@JsonKey(name: 'orders_completed') int ordersCompleted,@JsonKey(name: 'orders_remaining') int ordersRemaining,@JsonKey(name: 'orders_percent') double ordersPercent,@JsonKey(name: 'bags_total') String bagsTotal,@JsonKey(name: 'bags_printed') String bagsPrinted,@JsonKey(name: 'bags_remaining') String bagsRemaining,@JsonKey(name: 'bags_percent') double bagsPercent,@JsonKey(name: 'kilos_total') String kilosTotal,@JsonKey(name: 'kilos_printed') String kilosPrinted,@JsonKey(name: 'carried_over') int carriedOver
 });
 
 
@@ -446,11 +446,11 @@ ordersTotal: null == ordersTotal ? _self.ordersTotal : ordersTotal // ignore: ca
 as int,ordersCompleted: null == ordersCompleted ? _self.ordersCompleted : ordersCompleted // ignore: cast_nullable_to_non_nullable
 as int,ordersRemaining: null == ordersRemaining ? _self.ordersRemaining : ordersRemaining // ignore: cast_nullable_to_non_nullable
 as int,ordersPercent: null == ordersPercent ? _self.ordersPercent : ordersPercent // ignore: cast_nullable_to_non_nullable
-as int,bagsTotal: null == bagsTotal ? _self.bagsTotal : bagsTotal // ignore: cast_nullable_to_non_nullable
+as double,bagsTotal: null == bagsTotal ? _self.bagsTotal : bagsTotal // ignore: cast_nullable_to_non_nullable
 as String,bagsPrinted: null == bagsPrinted ? _self.bagsPrinted : bagsPrinted // ignore: cast_nullable_to_non_nullable
 as String,bagsRemaining: null == bagsRemaining ? _self.bagsRemaining : bagsRemaining // ignore: cast_nullable_to_non_nullable
 as String,bagsPercent: null == bagsPercent ? _self.bagsPercent : bagsPercent // ignore: cast_nullable_to_non_nullable
-as int,kilosTotal: null == kilosTotal ? _self.kilosTotal : kilosTotal // ignore: cast_nullable_to_non_nullable
+as double,kilosTotal: null == kilosTotal ? _self.kilosTotal : kilosTotal // ignore: cast_nullable_to_non_nullable
 as String,kilosPrinted: null == kilosPrinted ? _self.kilosPrinted : kilosPrinted // ignore: cast_nullable_to_non_nullable
 as String,carriedOver: null == carriedOver ? _self.carriedOver : carriedOver // ignore: cast_nullable_to_non_nullable
 as int,
@@ -538,7 +538,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'orders_total')  int ordersTotal, @JsonKey(name: 'orders_completed')  int ordersCompleted, @JsonKey(name: 'orders_remaining')  int ordersRemaining, @JsonKey(name: 'orders_percent')  int ordersPercent, @JsonKey(name: 'bags_total')  String bagsTotal, @JsonKey(name: 'bags_printed')  String bagsPrinted, @JsonKey(name: 'bags_remaining')  String bagsRemaining, @JsonKey(name: 'bags_percent')  int bagsPercent, @JsonKey(name: 'kilos_total')  String kilosTotal, @JsonKey(name: 'kilos_printed')  String kilosPrinted, @JsonKey(name: 'carried_over')  int carriedOver)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'orders_total')  int ordersTotal, @JsonKey(name: 'orders_completed')  int ordersCompleted, @JsonKey(name: 'orders_remaining')  int ordersRemaining, @JsonKey(name: 'orders_percent')  double ordersPercent, @JsonKey(name: 'bags_total')  String bagsTotal, @JsonKey(name: 'bags_printed')  String bagsPrinted, @JsonKey(name: 'bags_remaining')  String bagsRemaining, @JsonKey(name: 'bags_percent')  double bagsPercent, @JsonKey(name: 'kilos_total')  String kilosTotal, @JsonKey(name: 'kilos_printed')  String kilosPrinted, @JsonKey(name: 'carried_over')  int carriedOver)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PrintScheduleFigures() when $default != null:
 return $default(_that.ordersTotal,_that.ordersCompleted,_that.ordersRemaining,_that.ordersPercent,_that.bagsTotal,_that.bagsPrinted,_that.bagsRemaining,_that.bagsPercent,_that.kilosTotal,_that.kilosPrinted,_that.carriedOver);case _:
@@ -559,7 +559,7 @@ return $default(_that.ordersTotal,_that.ordersCompleted,_that.ordersRemaining,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'orders_total')  int ordersTotal, @JsonKey(name: 'orders_completed')  int ordersCompleted, @JsonKey(name: 'orders_remaining')  int ordersRemaining, @JsonKey(name: 'orders_percent')  int ordersPercent, @JsonKey(name: 'bags_total')  String bagsTotal, @JsonKey(name: 'bags_printed')  String bagsPrinted, @JsonKey(name: 'bags_remaining')  String bagsRemaining, @JsonKey(name: 'bags_percent')  int bagsPercent, @JsonKey(name: 'kilos_total')  String kilosTotal, @JsonKey(name: 'kilos_printed')  String kilosPrinted, @JsonKey(name: 'carried_over')  int carriedOver)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'orders_total')  int ordersTotal, @JsonKey(name: 'orders_completed')  int ordersCompleted, @JsonKey(name: 'orders_remaining')  int ordersRemaining, @JsonKey(name: 'orders_percent')  double ordersPercent, @JsonKey(name: 'bags_total')  String bagsTotal, @JsonKey(name: 'bags_printed')  String bagsPrinted, @JsonKey(name: 'bags_remaining')  String bagsRemaining, @JsonKey(name: 'bags_percent')  double bagsPercent, @JsonKey(name: 'kilos_total')  String kilosTotal, @JsonKey(name: 'kilos_printed')  String kilosPrinted, @JsonKey(name: 'carried_over')  int carriedOver)  $default,) {final _that = this;
 switch (_that) {
 case _PrintScheduleFigures():
 return $default(_that.ordersTotal,_that.ordersCompleted,_that.ordersRemaining,_that.ordersPercent,_that.bagsTotal,_that.bagsPrinted,_that.bagsRemaining,_that.bagsPercent,_that.kilosTotal,_that.kilosPrinted,_that.carriedOver);case _:
@@ -579,7 +579,7 @@ return $default(_that.ordersTotal,_that.ordersCompleted,_that.ordersRemaining,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'orders_total')  int ordersTotal, @JsonKey(name: 'orders_completed')  int ordersCompleted, @JsonKey(name: 'orders_remaining')  int ordersRemaining, @JsonKey(name: 'orders_percent')  int ordersPercent, @JsonKey(name: 'bags_total')  String bagsTotal, @JsonKey(name: 'bags_printed')  String bagsPrinted, @JsonKey(name: 'bags_remaining')  String bagsRemaining, @JsonKey(name: 'bags_percent')  int bagsPercent, @JsonKey(name: 'kilos_total')  String kilosTotal, @JsonKey(name: 'kilos_printed')  String kilosPrinted, @JsonKey(name: 'carried_over')  int carriedOver)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'orders_total')  int ordersTotal, @JsonKey(name: 'orders_completed')  int ordersCompleted, @JsonKey(name: 'orders_remaining')  int ordersRemaining, @JsonKey(name: 'orders_percent')  double ordersPercent, @JsonKey(name: 'bags_total')  String bagsTotal, @JsonKey(name: 'bags_printed')  String bagsPrinted, @JsonKey(name: 'bags_remaining')  String bagsRemaining, @JsonKey(name: 'bags_percent')  double bagsPercent, @JsonKey(name: 'kilos_total')  String kilosTotal, @JsonKey(name: 'kilos_printed')  String kilosPrinted, @JsonKey(name: 'carried_over')  int carriedOver)?  $default,) {final _that = this;
 switch (_that) {
 case _PrintScheduleFigures() when $default != null:
 return $default(_that.ordersTotal,_that.ordersCompleted,_that.ordersRemaining,_that.ordersPercent,_that.bagsTotal,_that.bagsPrinted,_that.bagsRemaining,_that.bagsPercent,_that.kilosTotal,_that.kilosPrinted,_that.carriedOver);case _:
@@ -593,18 +593,18 @@ return $default(_that.ordersTotal,_that.ordersCompleted,_that.ordersRemaining,_t
 /// @nodoc
 @JsonSerializable()
 
-class _PrintScheduleFigures implements PrintScheduleFigures {
-  const _PrintScheduleFigures({@JsonKey(name: 'orders_total') required this.ordersTotal, @JsonKey(name: 'orders_completed') required this.ordersCompleted, @JsonKey(name: 'orders_remaining') required this.ordersRemaining, @JsonKey(name: 'orders_percent') required this.ordersPercent, @JsonKey(name: 'bags_total') required this.bagsTotal, @JsonKey(name: 'bags_printed') required this.bagsPrinted, @JsonKey(name: 'bags_remaining') required this.bagsRemaining, @JsonKey(name: 'bags_percent') required this.bagsPercent, @JsonKey(name: 'kilos_total') required this.kilosTotal, @JsonKey(name: 'kilos_printed') required this.kilosPrinted, @JsonKey(name: 'carried_over') this.carriedOver = 0});
+class _PrintScheduleFigures extends PrintScheduleFigures {
+  const _PrintScheduleFigures({@JsonKey(name: 'orders_total') required this.ordersTotal, @JsonKey(name: 'orders_completed') required this.ordersCompleted, @JsonKey(name: 'orders_remaining') required this.ordersRemaining, @JsonKey(name: 'orders_percent') required this.ordersPercent, @JsonKey(name: 'bags_total') required this.bagsTotal, @JsonKey(name: 'bags_printed') required this.bagsPrinted, @JsonKey(name: 'bags_remaining') required this.bagsRemaining, @JsonKey(name: 'bags_percent') required this.bagsPercent, @JsonKey(name: 'kilos_total') required this.kilosTotal, @JsonKey(name: 'kilos_printed') required this.kilosPrinted, @JsonKey(name: 'carried_over') this.carriedOver = 0}): super._();
   factory _PrintScheduleFigures.fromJson(Map<String, dynamic> json) => _$PrintScheduleFiguresFromJson(json);
 
 @override@JsonKey(name: 'orders_total') final  int ordersTotal;
 @override@JsonKey(name: 'orders_completed') final  int ordersCompleted;
 @override@JsonKey(name: 'orders_remaining') final  int ordersRemaining;
-@override@JsonKey(name: 'orders_percent') final  int ordersPercent;
+@override@JsonKey(name: 'orders_percent') final  double ordersPercent;
 @override@JsonKey(name: 'bags_total') final  String bagsTotal;
 @override@JsonKey(name: 'bags_printed') final  String bagsPrinted;
 @override@JsonKey(name: 'bags_remaining') final  String bagsRemaining;
-@override@JsonKey(name: 'bags_percent') final  int bagsPercent;
+@override@JsonKey(name: 'bags_percent') final  double bagsPercent;
 @override@JsonKey(name: 'kilos_total') final  String kilosTotal;
 @override@JsonKey(name: 'kilos_printed') final  String kilosPrinted;
 @override@JsonKey(name: 'carried_over') final  int carriedOver;
@@ -644,7 +644,7 @@ abstract mixin class _$PrintScheduleFiguresCopyWith<$Res> implements $PrintSched
   factory _$PrintScheduleFiguresCopyWith(_PrintScheduleFigures value, $Res Function(_PrintScheduleFigures) _then) = __$PrintScheduleFiguresCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'orders_total') int ordersTotal,@JsonKey(name: 'orders_completed') int ordersCompleted,@JsonKey(name: 'orders_remaining') int ordersRemaining,@JsonKey(name: 'orders_percent') int ordersPercent,@JsonKey(name: 'bags_total') String bagsTotal,@JsonKey(name: 'bags_printed') String bagsPrinted,@JsonKey(name: 'bags_remaining') String bagsRemaining,@JsonKey(name: 'bags_percent') int bagsPercent,@JsonKey(name: 'kilos_total') String kilosTotal,@JsonKey(name: 'kilos_printed') String kilosPrinted,@JsonKey(name: 'carried_over') int carriedOver
+@JsonKey(name: 'orders_total') int ordersTotal,@JsonKey(name: 'orders_completed') int ordersCompleted,@JsonKey(name: 'orders_remaining') int ordersRemaining,@JsonKey(name: 'orders_percent') double ordersPercent,@JsonKey(name: 'bags_total') String bagsTotal,@JsonKey(name: 'bags_printed') String bagsPrinted,@JsonKey(name: 'bags_remaining') String bagsRemaining,@JsonKey(name: 'bags_percent') double bagsPercent,@JsonKey(name: 'kilos_total') String kilosTotal,@JsonKey(name: 'kilos_printed') String kilosPrinted,@JsonKey(name: 'carried_over') int carriedOver
 });
 
 
@@ -667,11 +667,11 @@ ordersTotal: null == ordersTotal ? _self.ordersTotal : ordersTotal // ignore: ca
 as int,ordersCompleted: null == ordersCompleted ? _self.ordersCompleted : ordersCompleted // ignore: cast_nullable_to_non_nullable
 as int,ordersRemaining: null == ordersRemaining ? _self.ordersRemaining : ordersRemaining // ignore: cast_nullable_to_non_nullable
 as int,ordersPercent: null == ordersPercent ? _self.ordersPercent : ordersPercent // ignore: cast_nullable_to_non_nullable
-as int,bagsTotal: null == bagsTotal ? _self.bagsTotal : bagsTotal // ignore: cast_nullable_to_non_nullable
+as double,bagsTotal: null == bagsTotal ? _self.bagsTotal : bagsTotal // ignore: cast_nullable_to_non_nullable
 as String,bagsPrinted: null == bagsPrinted ? _self.bagsPrinted : bagsPrinted // ignore: cast_nullable_to_non_nullable
 as String,bagsRemaining: null == bagsRemaining ? _self.bagsRemaining : bagsRemaining // ignore: cast_nullable_to_non_nullable
 as String,bagsPercent: null == bagsPercent ? _self.bagsPercent : bagsPercent // ignore: cast_nullable_to_non_nullable
-as int,kilosTotal: null == kilosTotal ? _self.kilosTotal : kilosTotal // ignore: cast_nullable_to_non_nullable
+as double,kilosTotal: null == kilosTotal ? _self.kilosTotal : kilosTotal // ignore: cast_nullable_to_non_nullable
 as String,kilosPrinted: null == kilosPrinted ? _self.kilosPrinted : kilosPrinted // ignore: cast_nullable_to_non_nullable
 as String,carriedOver: null == carriedOver ? _self.carriedOver : carriedOver // ignore: cast_nullable_to_non_nullable
 as int,
@@ -685,7 +685,8 @@ as int,
 /// @nodoc
 mixin _$PrintScheduleEntry {
 
- int get id; int get position;@JsonKey(name: 'order_id') int get orderId;@JsonKey(name: 'order_code') String? get orderCode;@JsonKey(name: 'customer_code') String? get customerCode;@JsonKey(unknownEnumValue: OrderStatus.unknown) OrderStatus? get status; bool get completed; String get bags; String get kilos;@JsonKey(name: 'carried_in') bool get carriedIn;@JsonKey(name: 'carried_over') bool get carriedOver; Order? get order;
+ int get id; int get position;@JsonKey(name: 'order_id') int get orderId;@JsonKey(name: 'order_code') String? get orderCode;@JsonKey(name: 'customer_code') String? get customerCode;@JsonKey(unknownEnumValue: OrderStatus.unknown) OrderStatus? get status; bool get completed;/// The order was deleted. It keeps its last status, which is why this is sent beside it.
+ bool get archived; String get bags; String get kilos;@JsonKey(name: 'carried_in') bool get carriedIn;@JsonKey(name: 'carried_over') bool get carriedOver; Order? get order;
 /// Create a copy of PrintScheduleEntry
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -699,20 +700,20 @@ $PrintScheduleEntryCopyWith<PrintScheduleEntry> get copyWith => _$PrintScheduleE
 @override
 bool operator ==(Object other) {
   final _this = this as PrintScheduleEntry;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PrintScheduleEntry&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.position, _this.position) || other.position == _this.position)&&(identical(other.orderId, _this.orderId) || other.orderId == _this.orderId)&&(identical(other.orderCode, _this.orderCode) || other.orderCode == _this.orderCode)&&(identical(other.customerCode, _this.customerCode) || other.customerCode == _this.customerCode)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.completed, _this.completed) || other.completed == _this.completed)&&(identical(other.bags, _this.bags) || other.bags == _this.bags)&&(identical(other.kilos, _this.kilos) || other.kilos == _this.kilos)&&(identical(other.carriedIn, _this.carriedIn) || other.carriedIn == _this.carriedIn)&&(identical(other.carriedOver, _this.carriedOver) || other.carriedOver == _this.carriedOver)&&(identical(other.order, _this.order) || other.order == _this.order));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PrintScheduleEntry&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.position, _this.position) || other.position == _this.position)&&(identical(other.orderId, _this.orderId) || other.orderId == _this.orderId)&&(identical(other.orderCode, _this.orderCode) || other.orderCode == _this.orderCode)&&(identical(other.customerCode, _this.customerCode) || other.customerCode == _this.customerCode)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.completed, _this.completed) || other.completed == _this.completed)&&(identical(other.archived, _this.archived) || other.archived == _this.archived)&&(identical(other.bags, _this.bags) || other.bags == _this.bags)&&(identical(other.kilos, _this.kilos) || other.kilos == _this.kilos)&&(identical(other.carriedIn, _this.carriedIn) || other.carriedIn == _this.carriedIn)&&(identical(other.carriedOver, _this.carriedOver) || other.carriedOver == _this.carriedOver)&&(identical(other.order, _this.order) || other.order == _this.order));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PrintScheduleEntry;
-  return Object.hash(runtimeType,_this.id,_this.position,_this.orderId,_this.orderCode,_this.customerCode,_this.status,_this.completed,_this.bags,_this.kilos,_this.carriedIn,_this.carriedOver,_this.order);
+  return Object.hash(runtimeType,_this.id,_this.position,_this.orderId,_this.orderCode,_this.customerCode,_this.status,_this.completed,_this.archived,_this.bags,_this.kilos,_this.carriedIn,_this.carriedOver,_this.order);
 }
 
 @override
 String toString() {
   final _this = this as PrintScheduleEntry;
-  return 'PrintScheduleEntry(id: ${_this.id}, position: ${_this.position}, orderId: ${_this.orderId}, orderCode: ${_this.orderCode}, customerCode: ${_this.customerCode}, status: ${_this.status}, completed: ${_this.completed}, bags: ${_this.bags}, kilos: ${_this.kilos}, carriedIn: ${_this.carriedIn}, carriedOver: ${_this.carriedOver}, order: ${_this.order})';
+  return 'PrintScheduleEntry(id: ${_this.id}, position: ${_this.position}, orderId: ${_this.orderId}, orderCode: ${_this.orderCode}, customerCode: ${_this.customerCode}, status: ${_this.status}, completed: ${_this.completed}, archived: ${_this.archived}, bags: ${_this.bags}, kilos: ${_this.kilos}, carriedIn: ${_this.carriedIn}, carriedOver: ${_this.carriedOver}, order: ${_this.order})';
 }
 
 
@@ -723,7 +724,7 @@ abstract mixin class $PrintScheduleEntryCopyWith<$Res>  {
   factory $PrintScheduleEntryCopyWith(PrintScheduleEntry value, $Res Function(PrintScheduleEntry) _then) = _$PrintScheduleEntryCopyWithImpl;
 @useResult
 $Res call({
- int id, int position,@JsonKey(name: 'order_id') int orderId,@JsonKey(name: 'order_code') String? orderCode,@JsonKey(name: 'customer_code') String? customerCode,@JsonKey(unknownEnumValue: OrderStatus.unknown) OrderStatus? status, bool completed, String bags, String kilos,@JsonKey(name: 'carried_in') bool carriedIn,@JsonKey(name: 'carried_over') bool carriedOver, Order? order
+ int id, int position,@JsonKey(name: 'order_id') int orderId,@JsonKey(name: 'order_code') String? orderCode,@JsonKey(name: 'customer_code') String? customerCode,@JsonKey(unknownEnumValue: OrderStatus.unknown) OrderStatus? status, bool completed, bool archived, String bags, String kilos,@JsonKey(name: 'carried_in') bool carriedIn,@JsonKey(name: 'carried_over') bool carriedOver, Order? order
 });
 
 
@@ -740,7 +741,7 @@ class _$PrintScheduleEntryCopyWithImpl<$Res>
 
 /// Create a copy of PrintScheduleEntry
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? position = null,Object? orderId = null,Object? orderCode = freezed,Object? customerCode = freezed,Object? status = freezed,Object? completed = null,Object? bags = null,Object? kilos = null,Object? carriedIn = null,Object? carriedOver = null,Object? order = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? position = null,Object? orderId = null,Object? orderCode = freezed,Object? customerCode = freezed,Object? status = freezed,Object? completed = null,Object? archived = null,Object? bags = null,Object? kilos = null,Object? carriedIn = null,Object? carriedOver = null,Object? order = freezed,}) {
   return _then(PrintScheduleEntry(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
@@ -749,6 +750,7 @@ as int,orderCode: freezed == orderCode ? _self.orderCode : orderCode // ignore: 
 as String?,customerCode: freezed == customerCode ? _self.customerCode : customerCode // ignore: cast_nullable_to_non_nullable
 as String?,status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as OrderStatus?,completed: null == completed ? _self.completed : completed // ignore: cast_nullable_to_non_nullable
+as bool,archived: null == archived ? _self.archived : archived // ignore: cast_nullable_to_non_nullable
 as bool,bags: null == bags ? _self.bags : bags // ignore: cast_nullable_to_non_nullable
 as String,kilos: null == kilos ? _self.kilos : kilos // ignore: cast_nullable_to_non_nullable
 as String,carriedIn: null == carriedIn ? _self.carriedIn : carriedIn // ignore: cast_nullable_to_non_nullable
@@ -851,10 +853,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int position, @JsonKey(name: 'order_id')  int orderId, @JsonKey(name: 'order_code')  String? orderCode, @JsonKey(name: 'customer_code')  String? customerCode, @JsonKey(unknownEnumValue: OrderStatus.unknown)  OrderStatus? status,  bool completed,  String bags,  String kilos, @JsonKey(name: 'carried_in')  bool carriedIn, @JsonKey(name: 'carried_over')  bool carriedOver,  Order? order)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int position, @JsonKey(name: 'order_id')  int orderId, @JsonKey(name: 'order_code')  String? orderCode, @JsonKey(name: 'customer_code')  String? customerCode, @JsonKey(unknownEnumValue: OrderStatus.unknown)  OrderStatus? status,  bool completed,  bool archived,  String bags,  String kilos, @JsonKey(name: 'carried_in')  bool carriedIn, @JsonKey(name: 'carried_over')  bool carriedOver,  Order? order)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PrintScheduleEntry() when $default != null:
-return $default(_that.id,_that.position,_that.orderId,_that.orderCode,_that.customerCode,_that.status,_that.completed,_that.bags,_that.kilos,_that.carriedIn,_that.carriedOver,_that.order);case _:
+return $default(_that.id,_that.position,_that.orderId,_that.orderCode,_that.customerCode,_that.status,_that.completed,_that.archived,_that.bags,_that.kilos,_that.carriedIn,_that.carriedOver,_that.order);case _:
   return orElse();
 
 }
@@ -872,10 +874,10 @@ return $default(_that.id,_that.position,_that.orderId,_that.orderCode,_that.cust
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int position, @JsonKey(name: 'order_id')  int orderId, @JsonKey(name: 'order_code')  String? orderCode, @JsonKey(name: 'customer_code')  String? customerCode, @JsonKey(unknownEnumValue: OrderStatus.unknown)  OrderStatus? status,  bool completed,  String bags,  String kilos, @JsonKey(name: 'carried_in')  bool carriedIn, @JsonKey(name: 'carried_over')  bool carriedOver,  Order? order)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int position, @JsonKey(name: 'order_id')  int orderId, @JsonKey(name: 'order_code')  String? orderCode, @JsonKey(name: 'customer_code')  String? customerCode, @JsonKey(unknownEnumValue: OrderStatus.unknown)  OrderStatus? status,  bool completed,  bool archived,  String bags,  String kilos, @JsonKey(name: 'carried_in')  bool carriedIn, @JsonKey(name: 'carried_over')  bool carriedOver,  Order? order)  $default,) {final _that = this;
 switch (_that) {
 case _PrintScheduleEntry():
-return $default(_that.id,_that.position,_that.orderId,_that.orderCode,_that.customerCode,_that.status,_that.completed,_that.bags,_that.kilos,_that.carriedIn,_that.carriedOver,_that.order);case _:
+return $default(_that.id,_that.position,_that.orderId,_that.orderCode,_that.customerCode,_that.status,_that.completed,_that.archived,_that.bags,_that.kilos,_that.carriedIn,_that.carriedOver,_that.order);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -892,10 +894,10 @@ return $default(_that.id,_that.position,_that.orderId,_that.orderCode,_that.cust
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int position, @JsonKey(name: 'order_id')  int orderId, @JsonKey(name: 'order_code')  String? orderCode, @JsonKey(name: 'customer_code')  String? customerCode, @JsonKey(unknownEnumValue: OrderStatus.unknown)  OrderStatus? status,  bool completed,  String bags,  String kilos, @JsonKey(name: 'carried_in')  bool carriedIn, @JsonKey(name: 'carried_over')  bool carriedOver,  Order? order)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int position, @JsonKey(name: 'order_id')  int orderId, @JsonKey(name: 'order_code')  String? orderCode, @JsonKey(name: 'customer_code')  String? customerCode, @JsonKey(unknownEnumValue: OrderStatus.unknown)  OrderStatus? status,  bool completed,  bool archived,  String bags,  String kilos, @JsonKey(name: 'carried_in')  bool carriedIn, @JsonKey(name: 'carried_over')  bool carriedOver,  Order? order)?  $default,) {final _that = this;
 switch (_that) {
 case _PrintScheduleEntry() when $default != null:
-return $default(_that.id,_that.position,_that.orderId,_that.orderCode,_that.customerCode,_that.status,_that.completed,_that.bags,_that.kilos,_that.carriedIn,_that.carriedOver,_that.order);case _:
+return $default(_that.id,_that.position,_that.orderId,_that.orderCode,_that.customerCode,_that.status,_that.completed,_that.archived,_that.bags,_that.kilos,_that.carriedIn,_that.carriedOver,_that.order);case _:
   return null;
 
 }
@@ -907,7 +909,7 @@ return $default(_that.id,_that.position,_that.orderId,_that.orderCode,_that.cust
 @JsonSerializable()
 
 class _PrintScheduleEntry implements PrintScheduleEntry {
-  const _PrintScheduleEntry({required this.id, required this.position, @JsonKey(name: 'order_id') required this.orderId, @JsonKey(name: 'order_code') this.orderCode, @JsonKey(name: 'customer_code') this.customerCode, @JsonKey(unknownEnumValue: OrderStatus.unknown) this.status, this.completed = false, this.bags = '0.000', this.kilos = '0.000', @JsonKey(name: 'carried_in') this.carriedIn = false, @JsonKey(name: 'carried_over') this.carriedOver = false, this.order});
+  const _PrintScheduleEntry({required this.id, required this.position, @JsonKey(name: 'order_id') required this.orderId, @JsonKey(name: 'order_code') this.orderCode, @JsonKey(name: 'customer_code') this.customerCode, @JsonKey(unknownEnumValue: OrderStatus.unknown) this.status, this.completed = false, this.archived = false, this.bags = '0.000', this.kilos = '0.000', @JsonKey(name: 'carried_in') this.carriedIn = false, @JsonKey(name: 'carried_over') this.carriedOver = false, this.order});
   factory _PrintScheduleEntry.fromJson(Map<String, dynamic> json) => _$PrintScheduleEntryFromJson(json);
 
 @override final  int id;
@@ -917,6 +919,8 @@ class _PrintScheduleEntry implements PrintScheduleEntry {
 @override@JsonKey(name: 'customer_code') final  String? customerCode;
 @override@JsonKey(unknownEnumValue: OrderStatus.unknown) final  OrderStatus? status;
 @override@JsonKey() final  bool completed;
+/// The order was deleted. It keeps its last status, which is why this is sent beside it.
+@override@JsonKey() final  bool archived;
 @override@JsonKey() final  String bags;
 @override@JsonKey() final  String kilos;
 @override@JsonKey(name: 'carried_in') final  bool carriedIn;
@@ -936,18 +940,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PrintScheduleEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.position, position) || other.position == position)&&(identical(other.orderId, orderId) || other.orderId == orderId)&&(identical(other.orderCode, orderCode) || other.orderCode == orderCode)&&(identical(other.customerCode, customerCode) || other.customerCode == customerCode)&&(identical(other.status, status) || other.status == status)&&(identical(other.completed, completed) || other.completed == completed)&&(identical(other.bags, bags) || other.bags == bags)&&(identical(other.kilos, kilos) || other.kilos == kilos)&&(identical(other.carriedIn, carriedIn) || other.carriedIn == carriedIn)&&(identical(other.carriedOver, carriedOver) || other.carriedOver == carriedOver)&&(identical(other.order, order) || other.order == order));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PrintScheduleEntry&&(identical(other.id, id) || other.id == id)&&(identical(other.position, position) || other.position == position)&&(identical(other.orderId, orderId) || other.orderId == orderId)&&(identical(other.orderCode, orderCode) || other.orderCode == orderCode)&&(identical(other.customerCode, customerCode) || other.customerCode == customerCode)&&(identical(other.status, status) || other.status == status)&&(identical(other.completed, completed) || other.completed == completed)&&(identical(other.archived, archived) || other.archived == archived)&&(identical(other.bags, bags) || other.bags == bags)&&(identical(other.kilos, kilos) || other.kilos == kilos)&&(identical(other.carriedIn, carriedIn) || other.carriedIn == carriedIn)&&(identical(other.carriedOver, carriedOver) || other.carriedOver == carriedOver)&&(identical(other.order, order) || other.order == order));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,position,orderId,orderCode,customerCode,status,completed,bags,kilos,carriedIn,carriedOver,order);
+    return Object.hash(runtimeType,id,position,orderId,orderCode,customerCode,status,completed,archived,bags,kilos,carriedIn,carriedOver,order);
 }
 
 @override
 String toString() {
-    return 'PrintScheduleEntry(id: $id, position: $position, orderId: $orderId, orderCode: $orderCode, customerCode: $customerCode, status: $status, completed: $completed, bags: $bags, kilos: $kilos, carriedIn: $carriedIn, carriedOver: $carriedOver, order: $order)';
+    return 'PrintScheduleEntry(id: $id, position: $position, orderId: $orderId, orderCode: $orderCode, customerCode: $customerCode, status: $status, completed: $completed, archived: $archived, bags: $bags, kilos: $kilos, carriedIn: $carriedIn, carriedOver: $carriedOver, order: $order)';
 }
 
 
@@ -958,7 +962,7 @@ abstract mixin class _$PrintScheduleEntryCopyWith<$Res> implements $PrintSchedul
   factory _$PrintScheduleEntryCopyWith(_PrintScheduleEntry value, $Res Function(_PrintScheduleEntry) _then) = __$PrintScheduleEntryCopyWithImpl;
 @override @useResult
 $Res call({
- int id, int position,@JsonKey(name: 'order_id') int orderId,@JsonKey(name: 'order_code') String? orderCode,@JsonKey(name: 'customer_code') String? customerCode,@JsonKey(unknownEnumValue: OrderStatus.unknown) OrderStatus? status, bool completed, String bags, String kilos,@JsonKey(name: 'carried_in') bool carriedIn,@JsonKey(name: 'carried_over') bool carriedOver, Order? order
+ int id, int position,@JsonKey(name: 'order_id') int orderId,@JsonKey(name: 'order_code') String? orderCode,@JsonKey(name: 'customer_code') String? customerCode,@JsonKey(unknownEnumValue: OrderStatus.unknown) OrderStatus? status, bool completed, bool archived, String bags, String kilos,@JsonKey(name: 'carried_in') bool carriedIn,@JsonKey(name: 'carried_over') bool carriedOver, Order? order
 });
 
 
@@ -975,7 +979,7 @@ class __$PrintScheduleEntryCopyWithImpl<$Res>
 
 /// Create a copy of PrintScheduleEntry
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? position = null,Object? orderId = null,Object? orderCode = freezed,Object? customerCode = freezed,Object? status = freezed,Object? completed = null,Object? bags = null,Object? kilos = null,Object? carriedIn = null,Object? carriedOver = null,Object? order = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? position = null,Object? orderId = null,Object? orderCode = freezed,Object? customerCode = freezed,Object? status = freezed,Object? completed = null,Object? archived = null,Object? bags = null,Object? kilos = null,Object? carriedIn = null,Object? carriedOver = null,Object? order = freezed,}) {
   return _then(_PrintScheduleEntry(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,position: null == position ? _self.position : position // ignore: cast_nullable_to_non_nullable
@@ -984,6 +988,7 @@ as int,orderCode: freezed == orderCode ? _self.orderCode : orderCode // ignore: 
 as String?,customerCode: freezed == customerCode ? _self.customerCode : customerCode // ignore: cast_nullable_to_non_nullable
 as String?,status: freezed == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as OrderStatus?,completed: null == completed ? _self.completed : completed // ignore: cast_nullable_to_non_nullable
+as bool,archived: null == archived ? _self.archived : archived // ignore: cast_nullable_to_non_nullable
 as bool,bags: null == bags ? _self.bags : bags // ignore: cast_nullable_to_non_nullable
 as String,kilos: null == kilos ? _self.kilos : kilos // ignore: cast_nullable_to_non_nullable
 as String,carriedIn: null == carriedIn ? _self.carriedIn : carriedIn // ignore: cast_nullable_to_non_nullable

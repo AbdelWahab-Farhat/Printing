@@ -67093,6 +67093,10 @@
                     "completed": {
                         "type": "boolean"
                     },
+                    "archived": {
+                        "type": "boolean",
+                        "description": "An archived order keeps its last status, so the status cannot say it will not be carried."
+                    },
                     "bags": {
                         "type": [
                             "string",
@@ -67124,6 +67128,7 @@
                     "status",
                     "status_label",
                     "completed",
+                    "archived",
                     "bags",
                     "kilos",
                     "carried_in",

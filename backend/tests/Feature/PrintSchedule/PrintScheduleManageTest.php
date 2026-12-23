@@ -116,6 +116,18 @@ class PrintScheduleManageTest extends TestCase
         Event::assertNotDispatched(PrintScheduleChanged::class);
     }
 
+    public function test_an_order_cancelled_after_printing_cannot_be_removed(): void
+    {
+        [$schedule, $entries] = $this->scheduleOf([OrderStatus::Cancelled, OrderStatus::ReadyToPrint]);
+        $entries[0]->order->forceFill(['ready_at' => now()])->save();
+
+        $this->remove($schedule, $entries[0])
+            ->assertStatus(422)
+            ->assertJsonPath('message', "الطلبية {$entries[0]->order->code} ".self::COMPLETED);
+
+        $this->assertSame(2, $schedule->entries()->count());
+    }
+
     public function test_an_archived_entry_can_be_removed(): void
     {
         [$schedule, $entries] = $this->scheduleOf([OrderStatus::ReadyToPrint, OrderStatus::ReadyToPrint, OrderStatus::ReadyToPrint]);
