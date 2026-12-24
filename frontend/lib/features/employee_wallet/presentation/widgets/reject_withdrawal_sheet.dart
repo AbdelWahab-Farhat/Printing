@@ -8,11 +8,12 @@ import 'package:dayaa/features/employee_wallet/models/withdrawal_request_models.
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/withdrawal_action_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/employee_wallet_sheet_frame.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/withdrawal_action_sheet.dart';
+import 'package:dayaa/features/employee_wallet/presentation/widgets/withdrawal_request_parts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
-/// «رفض الطلب»: with a reason, because the employee reads it.
+/// «رفض الطلب»: whose it is and how much, then a reason, because the employee reads it.
 Future<WithdrawalAnswer?> showRejectWithdrawalSheet({
   required BuildContext context,
   required WithdrawalRequest request,
@@ -20,14 +21,14 @@ Future<WithdrawalAnswer?> showRejectWithdrawalSheet({
   return showWithdrawalActionSheet(
     context: context,
     fields: const {'reason'},
-    sheet: _RejectSheet(requestId: request.id),
+    sheet: _RejectSheet(request: request),
   );
 }
 
 class _RejectSheet extends StatefulWidget {
-  const _RejectSheet({required this.requestId});
+  const _RejectSheet({required this.request});
 
-  final int requestId;
+  final WithdrawalRequest request;
 
   @override
   State<_RejectSheet> createState() => _RejectSheetState();
@@ -54,7 +55,7 @@ class _RejectSheetState extends State<_RejectSheet> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     unawaited(
-      context.read<WithdrawalActionCubit>().reject(widget.requestId, reason: _reason.text.trim()),
+      context.read<WithdrawalActionCubit>().reject(widget.request.id, reason: _reason.text.trim()),
     );
   }
 
@@ -65,6 +66,8 @@ class _RejectSheetState extends State<_RejectSheet> {
         title: 'رفض طلب السحب',
         formKey: _formKey,
         children: [
+          WalletSurface(child: WithdrawalPersonHeading(request: widget.request)),
+          SizedBox(height: 16.h),
           AppTextField(
             controller: _reason,
             label: 'سبب الرفض',

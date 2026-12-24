@@ -110,7 +110,9 @@ void main() {
 
       // Assert
       expect(find.text('سالم علي'), findsOneWidget);
-      expect(find.text('E4 · حوالة'), findsOneWidget);
+      expect(find.textContaining('E4 · أُرسل'), findsOneWidget);
+      expect(find.text('حوالة'), findsOneWidget);
+      expect(find.text('كاش'), findsOneWidget);
       expect(find.text('400 د.ل'), findsOneWidget);
       expect(find.textContaining('أُرسل'), findsNWidgets(2));
       expect(find.text('مصرف الجمهورية · سالم علي'), findsOneWidget);
@@ -233,6 +235,21 @@ void main() {
       expect(find.text('سبب الرفض: الرقم ناقص'), findsOneWidget);
       expect(find.textContaining('ليلى'), findsOneWidget);
       expect(button('اعتماد وصرف'), findsNothing);
+      // Nothing is left to transfer, so the number is only there to be recognised.
+      expect(find.textContaining('LY83 •••• 0361'), findsOneWidget);
+      expect(find.byTooltip('نسخ رقم الحساب'), findsNothing);
+    });
+
+    testWidgets('a cancelled request, which nobody decided, says when it was sent', (tester) async {
+      // Arrange
+      answerQueue([waiting.copyWith(status: 'cancelled', statusLabel: 'ملغى', canDecide: false)]);
+
+      // Act
+      await open(tester);
+
+      // Assert
+      expect(find.text('ملغى'), findsOneWidget);
+      expect(find.textContaining('أُرسل'), findsOneWidget);
     });
 
     testWidgets('nothing waits', (tester) async {
@@ -256,6 +273,27 @@ void main() {
             name: 'عبدالرحمن محمد عبدالسلام المنتصر',
             code: 'E1204',
           ),
+        ),
+      ]);
+
+      // Act
+      await open(tester, size: const Size(320, 640), textScale: 1.5);
+
+      // Assert
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('and so does an answered one', (tester) async {
+      // Arrange
+      answerQueue([
+        paidTransfer.copyWith(
+          amount: '12345678.50',
+          employee: const WithdrawalRequestPerson(
+            id: 4,
+            name: 'عبدالرحمن محمد عبدالسلام المنتصر',
+            code: 'E1204',
+          ),
+          decider: const WithdrawalRequestPerson(id: 2, name: 'عبدالرحمن محمد عبدالسلام'),
         ),
       ]);
 

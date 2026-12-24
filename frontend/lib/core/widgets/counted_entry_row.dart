@@ -21,6 +21,7 @@ class CountedEntryRow extends StatelessWidget {
     required this.subtitle,
     required this.count,
     required this.onTap,
+    this.trailing,
     super.key,
   });
 
@@ -35,6 +36,9 @@ class CountedEntryRow extends StatelessWidget {
   final int? count;
 
   final VoidCallback onTap;
+
+  /// What the row ends with when it adds something rather than opening it. Null draws the chevron.
+  final IconData? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +134,11 @@ class CountedEntryRow extends StatelessWidget {
                 ),
               ],
               SizedBox(width: 4.w),
-              Icon(AppIcons.forward, size: 20.sp, color: scheme.outline),
+              Icon(
+                trailing ?? AppIcons.forward,
+                size: 20.sp,
+                color: trailing == null ? scheme.outline : scheme.primary,
+              ),
             ],
           ),
         ),

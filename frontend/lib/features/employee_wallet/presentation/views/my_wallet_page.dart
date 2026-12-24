@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/router/pop_result.dart';
+import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
-import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/core/widgets/app_dialog.dart';
 import 'package:dayaa/core/widgets/app_tab_bar.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
@@ -16,6 +16,7 @@ import 'package:dayaa/features/employee_wallet/presentation/widgets/bank_account
 import 'package:dayaa/features/employee_wallet/presentation/widgets/bank_account_sheet.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/employee_wallet_history.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/my_wallet_card.dart';
+import 'package:dayaa/features/employee_wallet/presentation/widgets/wallet_danger_button.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/withdrawal_request_history.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/withdrawal_request_parts.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/withdrawal_request_sheet.dart';
@@ -207,10 +208,10 @@ class _Head extends StatelessWidget {
                   SizedBox(height: 12.h),
                   OpenWithdrawalCard(
                     request: request,
-                    actions: BlocBuilder<WithdrawalActionCubit, WithdrawalActionState>(
-                      builder: (context, state) => AppButton.outlined(
+                    trailing: BlocBuilder<WithdrawalActionCubit, WithdrawalActionState>(
+                      builder: (context, state) => WalletDangerButton(
                         label: 'إلغاء الطلب',
-                        height: 44.h,
+                        icon: AppIcons.close,
                         isLoading: state is WithdrawalActionWorking,
                         onPressed: request.canCancel
                             ? () => unawaited(_cancel(context, request))

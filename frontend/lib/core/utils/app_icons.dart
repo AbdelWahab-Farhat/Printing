@@ -150,6 +150,10 @@ abstract final class AppIcons {
   static IconData get activate =>
       _pick(Icons.check_circle_outline_rounded, CupertinoIcons.check_mark_circled);
 
+  /// A typed number that passed its own check digits, at the end of its field.
+  static IconData get numberIsRight =>
+      _pick(Icons.check_circle_outline_rounded, CupertinoIcons.checkmark_circle);
+
   /// Moves an order along its route. Two arrows passing, because a status change is a *move*
   /// from one place to another — not [refresh], which fetches the same thing again.
   static IconData get statusChange =>

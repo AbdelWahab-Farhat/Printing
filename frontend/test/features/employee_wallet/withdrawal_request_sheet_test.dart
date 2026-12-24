@@ -88,6 +88,21 @@ void main() {
     expect(typedIn(tester, 'المبلغ'), '1050.75');
   });
 
+  testWidgets('what would be left follows the amount as it is typed', (tester) async {
+    // Arrange
+    await open(tester);
+    expect(find.text('المتاح الآن'), findsOneWidget);
+    expect(find.text('1,000 د.ل'), findsOneWidget);
+
+    // Act
+    await tester.enterText(field('المبلغ'), '٤٠٠');
+    await tester.pump();
+
+    // Assert
+    expect(find.text('المتاح بعد الطلب'), findsOneWidget);
+    expect(find.text('600 د.ل'), findsOneWidget);
+  });
+
   testWidgets('cash in Arabic digits goes out in Latin ones, with no bank', (tester) async {
     // Arrange
     await open(tester, reads: freeWallet.copyWith(bankAccount: savedAccount));

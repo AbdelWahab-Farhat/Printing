@@ -140,7 +140,7 @@ class _ApproveSheetState extends State<_ApproveSheet> {
   }
 }
 
-/// Who is paid, how much and how, and the account a transfer goes to.
+/// Who is paid, how much and how, and the account a transfer goes to: the card that was tapped.
 class _Payee extends StatelessWidget {
   const _Payee({required this.request});
 
@@ -148,23 +148,18 @@ class _Payee extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final employee = request.employee?.name;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // On an employee's own wallet page the name is already the page's title.
-        WithdrawalHeadline(
-          title: employee ?? request.methodLabel,
-          subtitle: employee == null ? null : request.methodLabel,
-          amount: request.amount,
-        ),
-        if (request.accountNumber != null) ...[
-          SizedBox(height: 12.h),
-          WithdrawalAccount(request: request),
+    return WalletSurface(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          WithdrawalPersonHeading(request: request),
+          if (request.accountNumber != null) ...[
+            SizedBox(height: 12.h),
+            WithdrawalAccount(request: request),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

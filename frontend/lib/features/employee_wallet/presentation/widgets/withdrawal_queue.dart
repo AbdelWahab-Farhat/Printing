@@ -5,6 +5,7 @@ import 'package:dayaa/core/permissions/app_permission.dart';
 import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/router/pop_result.dart';
 import 'package:dayaa/core/session/session.dart';
+import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/widgets/paged_list_view.dart';
 import 'package:dayaa/core/widgets/search_field.dart';
@@ -15,6 +16,7 @@ import 'package:dayaa/features/employee_wallet/presentation/widgets/withdrawal_a
 import 'package:dayaa/features/employee_wallet/presentation/widgets/withdrawal_decision.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/withdrawal_request_history.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/withdrawal_request_parts.dart';
+import 'package:dayaa/features/investment_fund/presentation/widgets/fund_detail_body.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -110,6 +112,8 @@ class _QueueView extends StatelessWidget {
   }
 }
 
+/// One request. What waits carries all it takes to answer it: the account to copy, the note and
+/// the two buttons. What was answered is a shorter card: where it stands, who answered and when.
 class _QueueCard extends StatelessWidget {
   const _QueueCard({required this.request, required this.onAnswer, this.onOpen, super.key});
 
@@ -117,36 +121,55 @@ class _QueueCard extends StatelessWidget {
   final ValueChanged<WithdrawalAnswer> onAnswer;
   final VoidCallback? onOpen;
 
+  /// Nobody decides a cancelled request, so it says when it was sent.
+  String get _answered {
+    final answered = [
+      ?request.decider?.name,
+      if (request.decidedAt case final at?) withdrawalMoment(at),
+    ];
+    if (answered.isNotEmpty) return answered.join(' · ');
+
+    return switch (request.createdAt) {
+      final at? => 'أُرسل ${withdrawalMoment(at)}',
+      null => '',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final note = switch (request.note) {
+      final note? => WithdrawalLine(icon: AppIcons.notes, text: note),
+      null => null,
+    };
+
     return WalletSurface(
       onTap: onOpen,
+      bottom: request.hasReceipt ? 4.h : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          WithdrawalHeadline(
-            title: request.employee?.name ?? 'الموظف',
-            subtitle: [?request.employee?.code, request.methodLabel].join(' · '),
-            amount: request.amount,
-          ),
-          // The chip above the list already says that everything on it waits.
-          if (!request.isPending) ...[
-            SizedBox(height: 8.h),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: WithdrawalStatusChip(request: request),
-            ),
-          ],
-          SizedBox(height: 10.h),
-          WithdrawalRequestFacts(request: request, showAccount: false),
-          if (request.accountNumber != null) ...[
+          WithdrawalPersonHeading(request: request),
+          if (request.isPending) ...[
+            if (request.accountNumber != null) ...[
+              SizedBox(height: 12.h),
+              WithdrawalAccount(request: request),
+            ],
+            if (note != null) ...[SizedBox(height: 10.h), note],
+            if (WithdrawalDecision.showFor(request)) ...[
+              SizedBox(height: 12.h),
+              WithdrawalDecision(request: request, onAnswer: onAnswer),
+            ],
+          ] else ...[
+            if (request.rejectionReason case final reason?) ...[
+              SizedBox(height: 8.h),
+              WithdrawalRefusal(reason: reason),
+            ],
+            if (note != null) ...[SizedBox(height: 8.h), note],
             SizedBox(height: 10.h),
-            WithdrawalAccount(request: request),
-          ],
-          if (WithdrawalDecision.showFor(request)) ...[
-            SizedBox(height: 14.h),
-            WithdrawalDecision(request: request, onAnswer: onAnswer),
+            const FundHairline(),
+            SizedBox(height: request.hasReceipt ? 2.h : 8.h),
+            WithdrawalFooter(request: request, text: _answered),
           ],
         ],
       ),

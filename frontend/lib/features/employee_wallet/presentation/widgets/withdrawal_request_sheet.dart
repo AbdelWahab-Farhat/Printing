@@ -4,9 +4,11 @@ import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/digits.dart';
+import 'package:dayaa/core/utils/fixed_point.dart';
 import 'package:dayaa/core/utils/validators.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/core/widgets/app_text_field.dart';
+import 'package:dayaa/core/widgets/counted_entry_row.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
 import 'package:dayaa/features/employee_wallet/models/libyan_iban.dart';
 import 'package:dayaa/features/employee_wallet/models/withdrawal_request_models.dart';
@@ -16,6 +18,8 @@ import 'package:dayaa/features/employee_wallet/presentation/widgets/bank_account
 import 'package:dayaa/features/employee_wallet/presentation/widgets/employee_money_fields.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/employee_wallet_sheet_frame.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/withdrawal_action_sheet.dart';
+import 'package:dayaa/features/investment_fund/presentation/widgets/fund_detail_body.dart';
+import 'package:dayaa/features/wallet/presentation/widgets/wallet_balance_after.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -138,15 +142,11 @@ class _RequestSheetState extends State<_RequestSheet> {
               ceiling: wallet.spendable,
               ceilingLabel: 'المتاح',
               errorText: refusal?.fieldError('amount'),
-            ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
+              suffix: _WholeAmountButton(
                 onPressed: () => _amount.text = trimDecimals(wallet.spendable),
-                child: const Text('كامل المتاح'),
               ),
             ),
-            SizedBox(height: 8.h),
+            SizedBox(height: 16.h),
             SegmentedButton<EmployeeWalletMethod>(
               segments: [
                 for (final (method, icon) in [
@@ -166,11 +166,25 @@ class _RequestSheetState extends State<_RequestSheet> {
               controller: _note,
               label: 'ملاحظة',
               prefixIcon: AppIcons.notes,
-              maxLines: 2,
+              minLines: 1,
+              maxLines: 4,
               textInputAction: TextInputAction.newline,
               errorText: refusal?.fieldError('note'),
               validator: (value) =>
                   (value ?? '').trim().length > 500 ? 'الملاحظة طويلة جداً' : null,
+            ),
+            SizedBox(height: 16.h),
+            ValueListenableBuilder(
+              valueListenable: _amount,
+              builder: (context, typed, _) => WalletBalanceAfter(
+                balance: wallet.spendable,
+                after: switch (typedEmployeeAmount(typed.text)) {
+                  final amount? => subtractDecimals(wallet.spendable, amount),
+                  null => null,
+                },
+                label: 'المتاح الآن',
+                afterLabel: 'المتاح بعد الطلب',
+              ),
             ),
             SizedBox(height: 24.h),
             AppButton(
@@ -189,24 +203,31 @@ class _RequestSheetState extends State<_RequestSheet> {
 
   /// Where a transfer goes: the saved account or another, or the way to save one.
   List<Widget> _destination(EmployeeBankAccount? saved, Failure? refusal) => [
-    if (saved != null) ...[
-      _Choice(
-        title: saved.bankName,
-        number: LibyanIban.mask(saved.iban),
-        isChosen: !_wantsAnother,
-        onTap: () => setState(() => _wantsAnother = false),
-      ),
-      SizedBox(height: 8.h),
-      _Choice(
-        title: 'حساب آخر',
-        isChosen: _wantsAnother,
-        onTap: () => setState(() => _wantsAnother = true),
-      ),
-    ] else
-      AppButton.tonal(
-        label: 'حفظ حسابي المصرفي',
-        icon: AppIcons.add,
-        onPressed: () => unawaited(_saveMine()),
+    if (saved != null)
+      _Choices(
+        children: [
+          _Choice(
+            title: saved.bankName,
+            number: LibyanIban.mask(saved.iban),
+            isChosen: !_wantsAnother,
+            onTap: () => setState(() => _wantsAnother = false),
+          ),
+          _Choice(
+            title: 'حساب آخر',
+            isChosen: _wantsAnother,
+            onTap: () => setState(() => _wantsAnother = true),
+          ),
+        ],
+      )
+    else
+      CountedEntryRow(
+        icon: AppIcons.bank,
+        tone: CountedEntryTone.primary,
+        title: 'حفظ حسابي المصرفي',
+        subtitle: 'أو اكتب حساباً لهذا الطلب وحده',
+        count: null,
+        trailing: AppIcons.add,
+        onTap: () => unawaited(_saveMine()),
       ),
     SizedBox(height: 16.h),
     if (saved == null || _wantsAnother) ...[
@@ -239,6 +260,67 @@ class _RequestSheetState extends State<_RequestSheet> {
   ];
 }
 
+/// «كامل المتاح», inside the amount field: it fills in everything that can be asked for.
+class _WholeAmountButton extends StatelessWidget {
+  const _WholeAmountButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme;
+
+    return Padding(
+      padding: EdgeInsetsDirectional.only(start: 8.w, end: 8.w),
+      // Its own height: the field would stretch it from edge to edge.
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: TextButton(
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            backgroundColor: scheme.secondaryContainer,
+            foregroundColor: scheme.onSecondaryContainer,
+            padding: EdgeInsets.symmetric(horizontal: 12.w),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+            textStyle: context.textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          child: const Text('كامل المتاح'),
+        ),
+      ),
+    );
+  }
+}
+
+/// The accounts a transfer may go to, in one box.
+class _Choices extends StatelessWidget {
+  const _Choices({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14.r),
+        side: BorderSide(color: context.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (index, choice) in children.indexed) ...[
+            if (index > 0) const FundHairline(),
+            choice,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// One of the accounts a transfer may go to.
 class _Choice extends StatelessWidget {
   const _Choice({required this.title, required this.isChosen, required this.onTap, this.number});
@@ -251,57 +333,47 @@ class _Choice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = context.colorScheme;
-    final corner = BorderRadius.circular(14.r);
 
     return MergeSemantics(
       child: Semantics(
         inMutuallyExclusiveGroup: true,
         checked: isChosen,
-        child: Material(
-          color: isChosen ? scheme.primaryContainer : Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: corner,
-            side: BorderSide(color: isChosen ? scheme.primary : scheme.outlineVariant),
-          ),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: corner,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
-              child: Row(
-                children: [
-                  Icon(
-                    isChosen
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    size: 20.sp,
-                    color: isChosen ? scheme.primary : scheme.outline,
-                  ),
-                  SizedBox(width: 10.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            constraints: BoxConstraints(minHeight: 56.h),
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
+            child: Row(
+              children: [
+                Icon(
+                  isChosen
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  size: 22.sp,
+                  color: isChosen ? scheme.primary : scheme.outline,
+                ),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      if (number case final number?)
                         Text(
-                          title,
-                          style: context.textTheme.bodyMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
+                          number,
+                          textDirection: TextDirection.ltr,
+                          style: context.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
-                        if (number case final number?)
-                          Text(
-                            number,
-                            textDirection: TextDirection.ltr,
-                            style: context.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),

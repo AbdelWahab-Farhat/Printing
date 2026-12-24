@@ -324,6 +324,16 @@ void main() {
       await tapOn(tester, find.text('افتح'));
     }
 
+    testWidgets('it says whose request is refused, and for how much', (tester) async {
+      // Act
+      await openRefusal(tester);
+
+      // Assert
+      expect(find.text('سالم علي'), findsOneWidget);
+      expect(find.text('400 د.ل'), findsOneWidget);
+      expect(find.textContaining('LY83'), findsNothing);
+    });
+
     testWidgets('it needs a reason', (tester) async {
       // Arrange
       await openRefusal(tester);

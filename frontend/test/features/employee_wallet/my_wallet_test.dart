@@ -1,6 +1,9 @@
-import 'package:dartz/dartz.dart';
+import 'dart:async';
+
+import 'package:dartz/dartz.dart' hide State;
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/core/utils/dates.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/core/widgets/app_tab_bar.dart';
 import 'package:dayaa/core/widgets/filter_option_chip.dart';
@@ -47,6 +50,17 @@ void main() {
   bool isOn(WidgetTester tester, String label) =>
       tester.widget<AppButton>(button(label)).onPressed != null;
 
+  /// No button to press, but its name is still where it was, with why beside it.
+  void expectLocked(WidgetTester tester, String reason) {
+    expect(button('طلب سحب'), findsNothing);
+    expect(find.text('طلب سحب'), findsOneWidget);
+    expect(find.text(reason), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text('طلب سحب')),
+      isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+    );
+  }
+
   group('the card', () {
     testWidgets('available is the large figure, with the total and the reserved under it', (
       tester,
@@ -76,8 +90,7 @@ void main() {
       await pumpApp(tester, const MyWalletPage());
 
       // Assert
-      expect(isOn(tester, 'طلب سحب'), isFalse);
-      expect(find.text('متاح بعد البتّ في طلبك المفتوح أو إلغائه'), findsOneWidget);
+      expectLocked(tester, 'متاح بعد البتّ في طلبك المفتوح');
     });
 
     testWidgets('off when nothing is available', (tester) async {
@@ -88,8 +101,7 @@ void main() {
       await pumpApp(tester, const MyWalletPage());
 
       // Assert
-      expect(isOn(tester, 'طلب سحب'), isFalse);
-      expect(find.text('لا رصيد متاح للسحب الآن'), findsOneWidget);
+      expectLocked(tester, 'لا رصيد متاح للسحب الآن');
     });
 
     testWidgets('off for a debt, and it says why', (tester) async {
@@ -100,8 +112,7 @@ void main() {
       await pumpApp(tester, const MyWalletPage());
 
       // Assert
-      expect(isOn(tester, 'طلب سحب'), isFalse);
-      expect(find.text('رصيدك مدين، ويعود السحب بعد سداده'), findsOneWidget);
+      expectLocked(tester, 'رصيدك مدين، ويعود السحب بعد سداده');
     });
 
     testWidgets('on with money available, and no reason under it', (tester) async {
@@ -218,7 +229,7 @@ void main() {
       await pumpApp(tester, const MyWalletPage());
 
       // Act
-      await tapOn(tester, button('إلغاء الطلب'));
+      await tapOn(tester, find.text('إلغاء الطلب'));
 
       // Assert
       verifyNever(() => requests.cancel(any()));
@@ -241,13 +252,44 @@ void main() {
       await pumpApp(tester, const MyWalletPage());
 
       // Act
-      await tapOn(tester, button('إلغاء الطلب'));
+      await tapOn(tester, find.text('إلغاء الطلب'));
       await tester.tap(find.text('رجوع'));
       await tester.pumpAndSettle();
 
       // Assert
       verifyNever(() => requests.cancel(any()));
       expect(find.text('طلب سحب · حوالة'), findsOneWidget);
+    });
+
+    testWidgets('a second tap while it is being cancelled asks nothing more', (tester) async {
+      // Arrange
+      final cancelling = Completer<Either<Failure, WithdrawalRequestWrite>>();
+      walletReads(openWallet);
+      when(() => requests.cancel(9)).thenAnswer((_) => cancelling.future);
+      await pumpApp(tester, const MyWalletPage());
+      await tapOn(tester, find.text('إلغاء الطلب'));
+      await tester.tap(find.widgetWithText(FilledButton, 'إلغاء الطلب'));
+      // The button's spinner never settles, so the frames are counted: one starts the dialog's
+      // leaving, the next ends it.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // Act
+      await tester.tap(find.text('إلغاء الطلب'), warnIfMissed: false);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // Assert
+      expect(find.text('إلغاء طلب السحب'), findsNothing);
+      verify(() => requests.cancel(9)).called(1);
+
+      // Act
+      cancelling.complete(const Left(offline));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('طلب سحب · حوالة'), findsOneWidget);
+      await letMessageGo(tester);
     });
 
     testWidgets('paid while the employee was cancelling: it says so and reads the page again', (
@@ -264,7 +306,7 @@ void main() {
       walletReads(const EmployeeWallet(balance: '600.00', available: '600.00'));
 
       // Act
-      await tapOn(tester, button('إلغاء الطلب'));
+      await tapOn(tester, find.text('إلغاء الطلب'));
       await tester.tap(find.widgetWithText(FilledButton, 'إلغاء الطلب'));
       await tester.pumpAndSettle();
 
@@ -286,7 +328,7 @@ void main() {
   });
 
   group('the bank account', () {
-    testWidgets('is shown masked, with the way to manage it', (tester) async {
+    testWidgets('is shown masked, and opens to be managed', (tester) async {
       // Arrange
       walletReads(freeWallet.copyWith(bankAccount: savedAccount));
 
@@ -295,9 +337,15 @@ void main() {
 
       // Assert
       expect(find.text('الحساب المصرفي'), findsOneWidget);
-      expect(find.text('مصرف الجمهورية'), findsOneWidget);
-      expect(find.text('LY83 •••• 0361'), findsOneWidget);
-      expect(find.text('إدارة'), findsOneWidget);
+      expect(find.textContaining('مصرف الجمهورية'), findsOneWidget);
+      expect(find.textContaining('LY83 •••• 0361'), findsOneWidget);
+      expect(find.textContaining(iban), findsNothing);
+
+      // Act
+      await tapOn(tester, find.text('الحساب المصرفي'));
+
+      // Assert
+      expect(typedIn(tester, 'رقم الآيبان (IBAN)'), 'LY83 0020 4800 0020 1001 2036 1');
     });
 
     testWidgets('with none saved, it offers to add one', (tester) async {
@@ -309,7 +357,12 @@ void main() {
 
       // Assert
       expect(find.text('أضف حسابك المصرفي'), findsOneWidget);
-      expect(find.text('إدارة'), findsNothing);
+
+      // Act
+      await tapOn(tester, find.text('أضف حسابك المصرفي'));
+
+      // Assert
+      expect(typedIn(tester, 'رقم الآيبان (IBAN)'), isEmpty);
     });
   });
 
@@ -386,6 +439,32 @@ void main() {
       expect(find.text('أُلغي الصرف'), findsOneWidget);
       // The date range narrows the movements alone.
       expect(find.byTooltip('حسب التاريخ'), findsNothing);
+    });
+
+    testWidgets('a past request says where to, why, and both of its days', (tester) async {
+      // Arrange
+      final sent = DateTime(2026, 12, 18, 10);
+      final paid = DateTime(2026, 12, 21, 9);
+      walletReads(freeWallet);
+      when(
+        () => requests.mine(page: 1, filter: WithdrawalRequestFilter.all),
+      ).thenAnswer(
+        (_) async => Right(
+          pageOf([paidTransfer.copyWith(note: 'لإيجار البيت', createdAt: sent, decidedAt: paid)]),
+        ),
+      );
+      await pumpApp(tester, const MyWalletPage());
+
+      // Act
+      await tapOn(tester, find.widgetWithText(Tab, 'طلبات السحب'));
+
+      // Assert
+      expect(find.textContaining('LY83 •••• 0361'), findsOneWidget);
+      expect(find.text('لإيجار البيت'), findsOneWidget);
+      expect(
+        find.text('أُرسل ${sent.shortDayLabel} · صُرف ${paid.shortDayLabel}'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a paid transfer opens its receipt, and cash has none to open', (tester) async {

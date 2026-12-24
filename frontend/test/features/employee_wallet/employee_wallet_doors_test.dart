@@ -324,7 +324,7 @@ void main() {
       await pumpRouted(tester, (_) => const WalletTransactionsPage(opensOn: 'withdrawals'));
 
       // Act
-      await tester.tap(find.text('E4 · حوالة'));
+      await tester.tap(find.textContaining('E4 · أُرسل'));
       await tester.pumpAndSettle();
 
       // Assert
@@ -337,7 +337,7 @@ void main() {
       // Arrange
       arrangeQueue(const ['users.wallet.view', 'users.wallet.approve_withdrawal']);
       await pumpRouted(tester, (_) => const WalletTransactionsPage(opensOn: 'withdrawals'));
-      await tester.tap(find.text('E4 · حوالة'));
+      await tester.tap(find.textContaining('E4 · أُرسل'));
       await tester.pumpAndSettle();
 
       // Act — what the page does with a decided request.
@@ -364,7 +364,7 @@ void main() {
       await pumpRouted(tester, (_) => const WalletTransactionsPage());
 
       // Act
-      await tester.tap(find.text('E4 · حوالة'));
+      await tester.tap(find.textContaining('E4 · أُرسل'));
       await tester.pumpAndSettle();
 
       // Assert

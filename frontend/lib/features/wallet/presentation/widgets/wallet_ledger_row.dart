@@ -134,6 +134,10 @@ class WalletLedgerRow extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(top: 6.h),
             child: Row(
+              // The time stands at the far edge, under the amount, with the button or without it.
+              mainAxisAlignment: onReverse == null
+                  ? MainAxisAlignment.end
+                  : MainAxisAlignment.spaceBetween,
               children: [
                 if (onReverse != null)
                   TextButton.icon(
@@ -146,7 +150,6 @@ class WalletLedgerRow extends StatelessWidget {
                       padding: EdgeInsets.zero,
                     ),
                   ),
-                const Spacer(),
                 // يفسح للزرّ على هاتفٍ ضيّق: الاسمُ والوقت يحتملان النقاط الثلاث، والفعلُ لا.
                 Flexible(
                   child: Text(

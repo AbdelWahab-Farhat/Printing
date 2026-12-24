@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/core/theme/app_tones.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
@@ -12,6 +13,7 @@ import 'package:dayaa/features/employee_wallet/models/withdrawal_request_models.
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/bank_account_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/employee_wallet_sheet_frame.dart';
+import 'package:dayaa/features/employee_wallet/presentation/widgets/wallet_danger_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -166,6 +168,14 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
 
         return EmployeeWalletSheetFrame(
           title: 'الحساب المصرفي',
+          titleAction: _saved == null
+              ? null
+              : WalletDangerButton(
+                  label: 'إزالة',
+                  icon: AppIcons.delete,
+                  isLoading: state is BankAccountRemoving,
+                  onPressed: state is BankAccountSaving ? null : () => unawaited(_remove()),
+                ),
           formKey: _formKey,
           children: [
             AppTextField(
@@ -184,16 +194,27 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
               validator: _required('اسم المصرف مطلوب', max: 100),
             ),
             SizedBox(height: 16.h),
-            AppTextField(
-              controller: _iban,
-              label: 'رقم الآيبان (IBAN)',
-              hint: 'LY',
-              prefixIcon: AppIcons.tag,
-              textDirection: TextDirection.ltr,
-              textInputAction: TextInputAction.done,
-              errorText: refusal?.fieldError('iban'),
-              validator: _checkIban,
-              onSubmitted: (_) => _save(),
+            ValueListenableBuilder(
+              valueListenable: _iban,
+              builder: (context, typed, _) => AppTextField(
+                controller: _iban,
+                label: 'رقم الآيبان (IBAN)',
+                hint: 'LY',
+                prefixIcon: AppIcons.tag,
+                suffix: LibyanIban.isValid(LibyanIban.normalize(typed.text))
+                    ? Icon(
+                        AppIcons.numberIsRight,
+                        size: 22.sp,
+                        color: context.colorScheme.paid,
+                        semanticLabel: 'رقم صحيح',
+                      )
+                    : null,
+                textDirection: TextDirection.ltr,
+                textInputAction: TextInputAction.done,
+                errorText: refusal?.fieldError('iban'),
+                validator: _checkIban,
+                onSubmitted: (_) => _save(),
+              ),
             ),
             SizedBox(height: 24.h),
             AppButton(
@@ -201,15 +222,6 @@ class _BankAccountSheetState extends State<_BankAccountSheet> {
               isLoading: state is BankAccountSaving,
               onPressed: state is BankAccountRemoving ? null : _save,
             ),
-            if (_saved != null) ...[
-              SizedBox(height: 8.h),
-              AppButton.outlined(
-                label: 'إزالة الحساب',
-                icon: AppIcons.delete,
-                isLoading: state is BankAccountRemoving,
-                onPressed: state is BankAccountSaving ? null : () => unawaited(_remove()),
-              ),
-            ],
             SizedBox(height: 8.h),
             AppButton.outlined(label: 'رجوع', onPressed: () => Navigator.of(context).pop()),
           ],

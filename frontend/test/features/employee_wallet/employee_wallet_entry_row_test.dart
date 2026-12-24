@@ -1,3 +1,4 @@
+import 'package:dayaa/core/utils/dates.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/employee_wallet_entry_row.dart';
 import 'package:flutter/material.dart';
@@ -84,6 +85,25 @@ void main() {
     // Assert
     expect(receipt?.url, 'https://example.test/receipts/1.jpg');
     expect(opened, 0);
+  });
+
+  testWidgets('when it happened stands at the far edge, with a button beside it or none', (
+    tester,
+  ) async {
+    // Arrange
+    final at = DateTime(2026, 12, 20, 16, 42);
+    final row = entry(label: 'سحب').copyWith(occurredAt: at);
+
+    for (final onReverse in [null, () {}]) {
+      // Act
+      await pumpApp(
+        tester,
+        Scaffold(body: EmployeeWalletEntryRow(entry: row, onReverse: onReverse)),
+      );
+
+      // Assert
+      expect(tester.getRect(find.text(at.timeLabel)).left, moreOrLessEquals(0, epsilon: 1));
+    }
   });
 
   testWidgets('the receipt and «إلغاء الحركة» fit a narrow phone', (tester) async {

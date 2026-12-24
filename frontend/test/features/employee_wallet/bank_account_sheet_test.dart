@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartz/dartz.dart' hide State;
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/error/failure.dart';
+import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
 import 'package:dayaa/features/employee_wallet/models/withdrawal_request_models.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
@@ -39,13 +40,20 @@ void main() {
     _ => fail('no wallet is shown'),
   };
 
-  Future<void> open(WidgetTester tester, {EmployeeWallet reads = freeWallet}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    EmployeeWallet reads = freeWallet,
+    Size size = const Size(430, 932),
+    double textScale = 1,
+  }) async {
     wallet = sl<MyWalletCubit>()..show(reads);
     await pumpApp(
       tester,
       SheetHost(
         open: (context) => showBankAccountSheet(context: context, wallet: wallet),
       ),
+      size: size,
+      textScale: textScale,
     );
     await tester.tap(find.text('افتح'));
     await tester.pumpAndSettle();
@@ -104,7 +112,7 @@ void main() {
     await open(tester, reads: freeWallet.copyWith(bankAccount: savedAccount));
 
     // Act
-    await tapOn(tester, button('إزالة الحساب'));
+    await tapOn(tester, find.text('إزالة'));
 
     // Assert
     verifyNever(requests.removeBankAccount);
@@ -123,7 +131,39 @@ void main() {
     await open(tester);
 
     // Assert
-    expect(button('إزالة الحساب'), findsNothing);
+    expect(find.text('إزالة'), findsNothing);
+  });
+
+  testWidgets('the IBAN is ticked once it is right, and not before', (tester) async {
+    // Arrange
+    await open(tester);
+
+    // Act
+    await tester.enterText(field('رقم الآيبان (IBAN)'), 'LY83002048000020100120362');
+    await tester.pump();
+
+    // Assert
+    expect(find.byIcon(AppIcons.numberIsRight), findsNothing);
+
+    // Act
+    await tester.enterText(field('رقم الآيبان (IBAN)'), 'ly83 0020 4800 0020 1001 2036 1');
+    await tester.pump();
+
+    // Assert
+    expect(find.byIcon(AppIcons.numberIsRight), findsOneWidget);
+  });
+
+  testWidgets('it fits a small phone with large text', (tester) async {
+    // Act
+    await open(
+      tester,
+      reads: freeWallet.copyWith(bankAccount: savedAccount),
+      size: const Size(320, 640),
+      textScale: 1.6,
+    );
+
+    // Assert
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('a refusal from the server stays on the sheet, under its field', (tester) async {

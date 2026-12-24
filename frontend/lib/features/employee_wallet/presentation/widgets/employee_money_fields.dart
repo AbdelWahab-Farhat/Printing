@@ -89,6 +89,7 @@ class EmployeeAmountField extends StatelessWidget {
     this.ceiling,
     this.ceilingLabel = 'في المحفظة',
     this.errorText,
+    this.suffix,
     this.autofocus = false,
     super.key,
   });
@@ -99,6 +100,9 @@ class EmployeeAmountField extends StatelessWidget {
 
   /// What the server refused about the amount.
   final String? errorText;
+
+  /// At the end of the field, where there is a shortcut to an amount.
+  final Widget? suffix;
   final bool autofocus;
 
   /// A third decimal: money is kept in two, and the server refuses more.
@@ -126,6 +130,7 @@ class EmployeeAmountField extends StatelessWidget {
       controller: controller,
       label: 'المبلغ',
       prefixIcon: AppIcons.wallet,
+      suffix: suffix,
       errorText: errorText,
       autofocus: autofocus,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),

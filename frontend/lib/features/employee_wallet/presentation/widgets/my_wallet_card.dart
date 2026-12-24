@@ -134,8 +134,8 @@ class _Part extends StatelessWidget {
 
 /// «محفظتي»'s card: the figures, and «طلب سحب».
 ///
-/// **The button stays when no request can be made**, switched off with its reason under it, so
-/// nobody looks for where it went.
+/// **The button's place stays when no request can be made**, locked, with its reason on the same
+/// line, so nobody looks for where it went.
 class MyWalletCard extends StatelessWidget {
   const MyWalletCard({required this.wallet, required this.onRequest, super.key});
 
@@ -144,7 +144,7 @@ class MyWalletCard extends StatelessWidget {
 
   /// Why not now, or null when a request can be made. The server refuses the same three.
   String? get _reason {
-    if (wallet.pendingRequest != null) return 'متاح بعد البتّ في طلبك المفتوح أو إلغائه';
+    if (wallet.pendingRequest != null) return 'متاح بعد البتّ في طلبك المفتوح';
     if (wallet.isInDebt) return 'رصيدك مدين، ويعود السحب بعد سداده';
     if (thousandths(wallet.spendable) == BigInt.zero) return 'لا رصيد متاح للسحب الآن';
 
@@ -155,41 +155,65 @@ class MyWalletCard extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!wallet.knowsAvailable) return WalletFiguresCard(wallet: wallet);
 
-    final scheme = context.colorScheme;
-    final reason = _reason;
-
     return WalletFiguresCard(
       wallet: wallet,
-      action: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // A button switched off is drawn in the surface's ink, which is dark on the brand
-          // colour; here the surface is the card.
-          Theme(
-            data: context.theme.copyWith(
-              colorScheme: scheme.copyWith(
-                onSurface: reason == null ? scheme.onSurface : scheme.onPrimary,
-              ),
-            ),
-            child: AppButton.tonal(
-              label: 'طلب سحب',
-              icon: AppIcons.fundWithdraw,
-              height: 48.h,
-              onPressed: reason == null ? onRequest : null,
-            ),
+      action: switch (_reason) {
+        final reason? => _Locked(reason: reason),
+        null => AppButton.tonal(
+          label: 'طلب سحب',
+          icon: AppIcons.fundWithdraw,
+          height: 48.h,
+          onPressed: onRequest,
+        ),
+      },
+    );
+  }
+}
+
+/// «طلب سحب» while it cannot be pressed: as tall as the button, and quieter than the figures.
+class _Locked extends StatelessWidget {
+  const _Locked({required this.reason});
+
+  final String reason;
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = context.colorScheme.onPrimary;
+    final ink = surface.withValues(alpha: 0.85);
+
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        enabled: false,
+        child: Container(
+          constraints: BoxConstraints(minHeight: 48.h),
+          padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 8.h),
+          decoration: BoxDecoration(
+            color: surface.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(16.r),
           ),
-          if (reason != null) ...[
-            SizedBox(height: 8.h),
-            Text(
-              reason,
-              textAlign: TextAlign.center,
-              style: context.textTheme.bodySmall?.copyWith(
-                color: scheme.onPrimary.withValues(alpha: 0.85),
+          child: Row(
+            children: [
+              Icon(AppIcons.locked, size: 18.sp, color: ink),
+              SizedBox(width: 8.w),
+              Text(
+                'طلب سحب',
+                style: context.textTheme.labelLarge?.copyWith(
+                  color: ink,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
-          ],
-        ],
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Text(
+                  reason,
+                  textAlign: TextAlign.end,
+                  style: context.textTheme.bodySmall?.copyWith(color: ink),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

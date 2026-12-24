@@ -4,6 +4,7 @@ import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/permissions/app_permission.dart';
 import 'package:dayaa/core/session/session.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
+import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/features/employee_wallet/models/withdrawal_request_models.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/approve_withdrawal_sheet.dart';
@@ -45,7 +46,14 @@ class WithdrawalDecision extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!request.canDecide) {
-      return WithdrawalLine(icon: AppIcons.awaitingReview, text: 'طلبك أنت، ويبتّ فيه شخص آخر');
+      return Container(
+        padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 9.h),
+        decoration: BoxDecoration(
+          color: context.colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(12.r),
+        ),
+        child: WithdrawalLine(icon: AppIcons.awaitingReview, text: 'طلبك أنت، ويبتّ فيه شخص آخر'),
+      );
     }
 
     return Row(
