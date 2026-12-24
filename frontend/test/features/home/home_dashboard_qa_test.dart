@@ -11,7 +11,9 @@ import 'package:dayaa/features/auth/repositories/auth_repository.dart';
 import 'package:dayaa/features/auth/usecases/change_my_photo.dart';
 import 'package:dayaa/features/auth/usecases/get_current_user.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/balance_visibility_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
+import 'package:dayaa/features/employee_wallet/repositories/balance_visibility_repository_impl.dart';
 import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repository.dart';
 import 'package:dayaa/features/employee_wallet/usecases/employee_wallet_usecases.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
@@ -175,6 +177,9 @@ void main() {
       )
       ..registerFactory<InternalTicketsHomeCubit>(() => tickets)
       ..registerFactory<InstantPricesCubit>(() => prices)
+      ..registerFactory<BalanceVisibilityCubit>(
+        () => BalanceVisibilityCubit(repository: BalanceVisibilityRepositoryImpl(prefs, () => 1)),
+      )
       ..registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: GetMyWallet(wallet)));
     addTearDown(sl.reset);
 

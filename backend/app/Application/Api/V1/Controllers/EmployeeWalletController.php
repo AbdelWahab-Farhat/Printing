@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Api\V1\Controllers;
 
 use App\Application\Api\V1\Controllers\Concerns\ReadsAuditTrail;
+use App\Application\Api\V1\Controllers\Concerns\SummarisesEmployeeWallet;
 use App\Application\Api\V1\Requests\Audit\ActivityLogFilterRequest;
 use App\Application\Api\V1\Requests\EmployeeWallet\AdjustEmployeeWalletRequest;
 use App\Application\Api\V1\Requests\EmployeeWallet\CreditEmployeeWalletRequest;
@@ -34,7 +35,7 @@ use Illuminate\Validation\Rule;
  */
 class EmployeeWalletController extends Controller
 {
-    use ReadsAuditTrail;
+    use ReadsAuditTrail, SummarisesEmployeeWallet;
 
     public function __construct(private readonly EmployeeWalletService $wallet) {}
 
@@ -43,6 +44,8 @@ class EmployeeWalletController extends Controller
      *
      * الرصيد وأحدث السطور، و`can_move` يقول هل يحرّكها هذا القارئ. و`salary` يقترح مبلغ الراتب،
      * ولا يصل إلا لمن يملك `users.salary` — غيابُه «لا يحقّ لك» وهو غير الصفر.
+     *
+     * `held` is what a pending withdrawal request reserves, and `available` is the balance less it.
      */
     public function show(Request $request, User $user): JsonResponse
     {
@@ -51,7 +54,7 @@ class EmployeeWalletController extends Controller
 
         return $this->success([
             'user_id' => $user->id,
-            'balance' => $this->wallet->balanceOf((int) $user->id),
+            ...$this->walletSummary($this->wallet, (int) $user->id),
             'can_move' => $this->wallet->mayMove($viewer, (int) $user->id),
             ...($viewer->can(PermissionName::ManageUserSalaries->value) ? ['salary' => $user->salary] : []),
             'recent' => EmployeeWalletEntryResource::collection(
@@ -196,11 +199,15 @@ class EmployeeWalletController extends Controller
      */
     private function written(EmployeeWalletEntry $entry, string $message): JsonResponse
     {
+        $figures = $this->wallet->figuresOf((int) $entry->user_id);
+
         $data = [
             'entry' => new EmployeeWalletEntryResource(
                 $entry->load(['recorder', 'treasuryAccount', 'category', 'reversal', 'reversedEntry']),
             ),
-            'balance' => $this->wallet->balanceOf((int) $entry->user_id),
+            'balance' => $figures->balance,
+            'held' => $figures->held,
+            'available' => $figures->available,
         ];
 
         return $entry->wasRecentlyCreated

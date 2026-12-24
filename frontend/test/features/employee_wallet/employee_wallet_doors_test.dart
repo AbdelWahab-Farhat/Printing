@@ -11,14 +11,20 @@ import 'package:dayaa/features/auth/repositories/auth_repository.dart';
 import 'package:dayaa/features/auth/usecases/change_my_photo.dart';
 import 'package:dayaa/features/auth/usecases/get_current_user.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
+import 'package:dayaa/features/employee_wallet/models/withdrawal_request_models.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/balance_visibility_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/employee_wallet_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/employee_wallet_entries_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/withdrawal_queue_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/views/employee_wallet_page.dart';
+import 'package:dayaa/features/employee_wallet/presentation/widgets/employee_wallet_history.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/employee_wallet_tile.dart';
-import 'package:dayaa/features/employee_wallet/presentation/widgets/my_wallet_row.dart';
+import 'package:dayaa/features/employee_wallet/presentation/widgets/home_wallet_panel.dart';
+import 'package:dayaa/features/employee_wallet/repositories/balance_visibility_repository_impl.dart';
 import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repository.dart';
 import 'package:dayaa/features/employee_wallet/usecases/employee_wallet_usecases.dart';
+import 'package:dayaa/features/employee_wallet/usecases/withdrawal_request_usecases.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
 import 'package:dayaa/features/home/presentation/views/home_page.dart';
@@ -35,9 +41,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'withdrawal_support.dart';
 
 class _MockRepository extends Mock implements EmployeeWalletRepository {}
 
@@ -71,6 +79,7 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const EmployeeWalletLedger.mine());
     registerFallbackValue(EmployeeWalletEntryFilter.all);
+    registerFallbackValue(WithdrawalRequestFilter.pending);
     registerFallbackValue(
       const EmployeeMoneyDraft(amount: '1', method: EmployeeWalletMethod.cash),
     );
@@ -283,6 +292,86 @@ void main() {
     });
   });
 
+  group('«طلبات السحب» in «المعاملات المالية»', () {
+    late MockRequests requests;
+
+    void arrangeQueue(List<String> permissions) {
+      arrange();
+      requests = MockRequests();
+      when(
+        () => requests.queue(
+          page: any(named: 'page'),
+          filter: any(named: 'filter'),
+          search: any(named: 'search'),
+        ),
+      ).thenAnswer((_) async => Right(pageOf([waiting], extra: {'pending_count': 1})));
+      when(() => repository.wallet(4)).thenAnswer((_) async => const Right(openWallet));
+      sl
+        ..unregister<Session>()
+        ..registerSingleton<Session>(
+          Session()..adopt(
+            AuthUser(id: 1, name: 'سارة', phone: '0911234567', permissions: permissions),
+          ),
+        )
+        ..registerFactory<WithdrawalQueueCubit>(
+          () => WithdrawalQueueCubit(getQueue: GetWithdrawalQueue(requests)),
+        );
+    }
+
+    testWidgets('a tap on a request opens the wallet it is drawn on', (tester) async {
+      // Arrange
+      arrangeQueue(const ['users.wallet.view', 'users.wallet.approve_withdrawal']);
+      await pumpRouted(tester, (_) => const WalletTransactionsPage(opensOn: 'withdrawals'));
+
+      // Act
+      await tester.tap(find.text('E4 · حوالة'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      final page = tester.widget<EmployeeWalletPage>(find.byType(EmployeeWalletPage));
+      expect(page.userId, 4);
+      expect(page.employeeName, 'سالم علي');
+    });
+
+    testWidgets('answered on the wallet page, the queue is read again', (tester) async {
+      // Arrange
+      arrangeQueue(const ['users.wallet.view', 'users.wallet.approve_withdrawal']);
+      await pumpRouted(tester, (_) => const WalletTransactionsPage(opensOn: 'withdrawals'));
+      await tester.tap(find.text('E4 · حوالة'));
+      await tester.pumpAndSettle();
+
+      // Act — what the page does with a decided request.
+      BlocProvider.of<EmployeeWalletCubit>(
+        tester.element(find.byType(EmployeeWalletEntryList)),
+      ).show(freeWallet);
+      await tester.pumpAndSettle();
+      tester.state<NavigatorState>(find.byType(Navigator).last).pop();
+      await tester.pumpAndSettle();
+
+      // Assert
+      verify(
+        () => requests.queue(
+          page: 1,
+          filter: any(named: 'filter'),
+          search: any(named: 'search'),
+        ),
+      ).called(2);
+    });
+
+    testWidgets('whoever may not open a wallet stays on the queue', (tester) async {
+      // Arrange
+      arrangeQueue(const ['users.wallet.approve_withdrawal']);
+      await pumpRouted(tester, (_) => const WalletTransactionsPage());
+
+      // Act
+      await tester.tap(find.text('E4 · حوالة'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.byType(EmployeeWalletPage), findsNothing);
+    });
+  });
+
   group('السطر على الرئيسية', () {
     late _MockAuth auth;
     late _MockHome home;
@@ -339,6 +428,9 @@ void main() {
           ),
         )
         ..registerFactory<InternalTicketsHomeCubit>(() => tickets)
+        ..registerFactory<BalanceVisibilityCubit>(
+          () => BalanceVisibilityCubit(repository: BalanceVisibilityRepositoryImpl(prefs, () => 1)),
+        )
         ..registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: GetMyWallet(repository)));
 
       await tester.pumpWidget(
@@ -371,9 +463,16 @@ void main() {
 
       // Assert
       expect(
-        find.descendant(of: find.byType(EmployeeCard), matching: find.byType(MyWalletRow)),
+        find.descendant(of: find.byType(EmployeeCard), matching: find.byType(HomeWalletPanel)),
         findsOneWidget,
       );
+      expect(find.text('•••••'), findsOneWidget);
+
+      // Act
+      await tester.tap(find.byTooltip('إظهار الرصيد'));
+      await tester.pump();
+
+      // Assert
       expect(find.text('1,500 د.ل'), findsOneWidget);
     });
 
@@ -394,6 +493,8 @@ void main() {
     testWidgets('فشل قراءته لا يُسقط الرئيسية', (tester) async {
       // Arrange
       await openHome(tester);
+      await tester.tap(find.byTooltip('إظهار الرصيد'));
+      await tester.pump();
       when(repository.myWallet).thenAnswer(
         (_) async => const Left(Failure.network(message: FailureMessages.noConnection)),
       );

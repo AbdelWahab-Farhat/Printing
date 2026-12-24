@@ -11,6 +11,7 @@ use App\Domain\EmployeeWallet\Exceptions\EmployeeWalletNeedsReceipt;
 use App\Domain\EmployeeWallet\Models\EmployeeWalletEntry;
 use App\Domain\EmployeeWallet\Queries\EmployeeWalletBalances;
 use App\Domain\EmployeeWallet\Queries\SentEntry;
+use App\Domain\EmployeeWallet\Support\HeldMoneyGuard;
 use App\Domain\EmployeeWallet\Support\Money;
 use App\Domain\Identity\AccessService;
 use App\Domain\Identity\Models\User;
@@ -39,6 +40,9 @@ use InvalidArgumentException;
  * `users.wallet.below_zero` (EMPLOYEE-WALLET-DESIGN §١٥). Then it is an advance: the wallet goes
  * negative and the employee owes the company. The paying account's own guard still applies — the
  * cash has to be there.
+ *
+ * **Money held for an open withdrawal request is out of reach either way** ({@see HeldMoneyGuard}).
+ * Paying that request is this same withdrawal, with `$settlesRequestId` naming it.
  */
 final class RecordEmployeeMoney
 {
@@ -47,6 +51,7 @@ final class RecordEmployeeMoney
         private readonly AccessService $access,
         private readonly EmployeeWalletBalances $balances,
         private readonly SentEntry $sent,
+        private readonly HeldMoneyGuard $held,
         private readonly StoreReceipt $storeReceipt,
     ) {}
 
@@ -56,6 +61,7 @@ final class RecordEmployeeMoney
         EmployeeMoneyData $data,
         ?int $actorId,
         bool $mayGoBelowZero = false,
+        ?int $settlesRequestId = null,
     ): EmployeeWalletEntry {
         if ($type !== EmployeeWalletEntryType::Deposit && $type !== EmployeeWalletEntryType::Withdrawal) {
             throw new InvalidArgumentException('Only a deposit or a withdrawal moves money through an account.');
@@ -65,7 +71,7 @@ final class RecordEmployeeMoney
             throw new InvalidArgumentException('A wallet row moves a positive amount.');
         }
 
-        return DB::transaction(function () use ($userId, $type, $data, $actorId, $mayGoBelowZero): EmployeeWalletEntry {
+        return DB::transaction(function () use ($userId, $type, $data, $actorId, $mayGoBelowZero, $settlesRequestId): EmployeeWalletEntry {
             $employee = $this->access->lockEmployee($userId);
 
             // قبل حارس الواصل والرصيد: الإعادةُ هي الطلب الأول نفسه، ولو تغيّر الرصيد بعده.
@@ -78,6 +84,10 @@ final class RecordEmployeeMoney
             }
 
             $incoming = $type === EmployeeWalletEntryType::Deposit;
+
+            if (! $incoming) {
+                $this->held->assertFree($userId, $data->amount, $settlesRequestId);
+            }
 
             if (! $incoming && ! $mayGoBelowZero) {
                 $this->guardBalance($userId, $data->amount);

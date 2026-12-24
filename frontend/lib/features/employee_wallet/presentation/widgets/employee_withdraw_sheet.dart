@@ -20,11 +20,14 @@ typedef EmployeeWithdrawSubmit = Future<Failure?> Function(EmployeeMoneyDraft dr
 ///
 /// [mayGoBelowZero]: the person holds `users.wallet.below_zero`, so the withdrawal may exceed
 /// the wallet — an advance. One that leaves the wallet negative is confirmed first.
+///
+/// [someIsReserved]: [balance] is then what is left beside an open request, and is called so.
 Future<bool?> showEmployeeWithdrawSheet({
   required BuildContext context,
   required String balance,
   required EmployeeWithdrawSubmit onSubmit,
   bool mayGoBelowZero = false,
+  bool someIsReserved = false,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -34,6 +37,7 @@ Future<bool?> showEmployeeWithdrawSheet({
       balance: balance,
       onSubmit: onSubmit,
       mayGoBelowZero: mayGoBelowZero,
+      someIsReserved: someIsReserved,
     ),
   );
 }
@@ -43,12 +47,14 @@ class _WithdrawSheet extends StatefulWidget {
     required this.balance,
     required this.onSubmit,
     required this.mayGoBelowZero,
+    required this.someIsReserved,
   });
 
   /// الرصيدُ كما قرأته الصفحة. والخادمُ هو الحَكَم إن تغيّر في الأثناء.
   final String balance;
   final EmployeeWithdrawSubmit onSubmit;
   final bool mayGoBelowZero;
+  final bool someIsReserved;
 
   @override
   State<_WithdrawSheet> createState() => _WithdrawSheetState();
@@ -110,6 +116,7 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
           form: _money,
           incoming: false,
           ceiling: widget.mayGoBelowZero ? null : widget.balance,
+          ceilingLabel: widget.someIsReserved ? 'المتاح' : 'في المحفظة',
         ),
         SizedBox(height: 16.h),
         ListenableBuilder(
@@ -117,7 +124,8 @@ class _WithdrawSheetState extends State<_WithdrawSheet> {
           builder: (context, _) => WalletBalanceAfter(
             balance: widget.balance,
             after: _after,
-            afterLabel: 'الرصيد بعد السحب',
+            label: widget.someIsReserved ? 'المتاح الآن' : 'الرصيد الحالي',
+            afterLabel: widget.someIsReserved ? 'المتاح بعد السحب' : 'الرصيد بعد السحب',
           ),
         ),
         SizedBox(height: 24.h),

@@ -5,6 +5,7 @@ import 'package:dayaa/core/router/pop_result.dart';
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/utils/digits.dart';
+import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/employee_wallet_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -24,12 +25,12 @@ class EmployeeWalletTile extends StatelessWidget {
   /// **يرقّع ولا يعيد**: ما تسلّمه شاشة المحفظة هو رصيد الخادم بعد آخر كتابة.
   Future<void> _open(BuildContext context) async {
     final cubit = context.read<EmployeeWalletCubit>();
-    final balance = await context.pushForResult<String>(
+    final wallet = await context.pushForResult<EmployeeWallet>(
       Routes.employeeWallet(userId),
       extra: employeeName,
     );
 
-    if (balance != null) cubit.applyBalance(balance);
+    if (wallet != null) cubit.show(wallet);
   }
 
   @override

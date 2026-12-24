@@ -34,7 +34,7 @@
 الجمهور: `AudienceKind::Permission` وحده يمرّ على الإعداد. فما أُسنِد إلى الموظف — تذكرةٌ على مكتبه،
 تذكرةُ تصميمٍ أُعطيت له، تذكرةٌ داخلية، محفظته — يصل إلى هاتفه دائماً، لأن إطفاءه يكسر التسليم نفسه.
 
-الأنواع السبعة التي تظهر لها مفاتيح (`GroupNotification`):
+من الأنواع التي تظهر لها مفاتيح (`GroupNotification`):
 
 | النوع | الجماعة |
 |---|---|
@@ -45,6 +45,7 @@
 | `support.customer_message` — الطابور فقط | `support.manage` |
 | `design_ticket.assigned` — المجمَّع فقط | `design_tickets.accept` |
 | `employee_wallet.salaries_posted` | `users.wallet.view` |
+| `employee_wallet.withdrawal_requested` | `users.wallet.approve_withdrawal` |
 
 **الإعلانات اليدوية لا تُطفأ**: ليست `GroupNotification`، فتصل دائماً.
 

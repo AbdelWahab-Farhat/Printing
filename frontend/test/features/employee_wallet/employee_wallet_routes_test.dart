@@ -133,6 +133,43 @@ void main() {
     expect(target, isNull);
   });
 
+  testWidgets('«المعاملات المالية» opens for whoever approves withdrawals alone', (tester) async {
+    // Act
+    final target = await redirectFor(
+      tester,
+      Routes.walletTransactions,
+      permissions: const ['users.wallet.approve_withdrawal'],
+    );
+
+    // Assert
+    expect(target, isNull);
+  });
+
+  test('the three request notifications open routes this app knows', () {
+    // Arrange
+    const definitions = {
+      'WithdrawalRequestAwaitsYou': '${Routes.walletTransactions}?tab=withdrawals',
+      'WithdrawalApprovedForYou': Routes.myWallet,
+      'WithdrawalRejectedForYou': Routes.myWallet,
+    };
+
+    for (final MapEntry(:key, :value) in definitions.entries) {
+      final source = File('../backend/app/Domain/Notification/Definitions/$key.php');
+
+      if (!source.existsSync()) {
+        markTestSkipped('backend not checked out beside this one — nothing to compare against');
+
+        return;
+      }
+
+      // Act
+      final route = RegExp("route: '([^']+)'").firstMatch(source.readAsStringSync())?.group(1);
+
+      // Assert
+      expect(route, value, reason: key);
+    }
+  });
+
   test('الإشعار يفتح مساراً يعرفه التطبيق', () {
     // Arrange — الخادم يكتب المسار في الإشعار، فتغييرُ أحدهما وحده زرٌّ لا يوصل إلى شيء.
     final source = File(

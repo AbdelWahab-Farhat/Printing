@@ -9,6 +9,7 @@ use App\Domain\EmployeeWallet\Exceptions\EmployeeWalletBalanceTooLow;
 use App\Domain\EmployeeWallet\Models\EmployeeWalletEntry;
 use App\Domain\EmployeeWallet\Queries\EmployeeWalletBalances;
 use App\Domain\EmployeeWallet\Queries\SentEntry;
+use App\Domain\EmployeeWallet\Support\HeldMoneyGuard;
 use App\Domain\EmployeeWallet\Support\Money;
 use App\Domain\Identity\AccessService;
 use App\Domain\Treasury\DTOs\MovementData;
@@ -26,7 +27,8 @@ use InvalidArgumentException;
  *
  * **A debit stops at zero** unless `$mayGoBelowZero` — the caller holds `users.wallet.below_zero`
  * (EMPLOYEE-WALLET-DESIGN §١٥). Then the wallet may go negative: the employee owes the company,
- * and the next salary or credit fills that first.
+ * and the next salary or credit fills that first. Money held for an open withdrawal request stays
+ * out of reach either way ({@see HeldMoneyGuard}).
  */
 final class AdjustEmployeeWallet
 {
@@ -35,6 +37,7 @@ final class AdjustEmployeeWallet
         private readonly AccessService $access,
         private readonly EmployeeWalletBalances $balances,
         private readonly SentEntry $sent,
+        private readonly HeldMoneyGuard $held,
     ) {}
 
     public function __invoke(
@@ -57,6 +60,10 @@ final class AdjustEmployeeWallet
 
             if (($sent = ($this->sent)($userId, $clientToken, $type)) !== null) {
                 return $sent;
+            }
+
+            if (! $credit) {
+                $this->held->assertFree($userId, $amount);
             }
 
             if (! $credit && ! $mayGoBelowZero) {

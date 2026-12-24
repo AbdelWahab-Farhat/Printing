@@ -15,7 +15,7 @@ import 'package:dayaa/features/design_tickets/presentation/viewmodel/design_tick
 import 'package:dayaa/features/design_tickets/presentation/widgets/accept_ticket_prompt.dart';
 import 'package:dayaa/features/design_tickets/presentation/widgets/design_ticket_card.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
-import 'package:dayaa/features/employee_wallet/presentation/widgets/my_wallet_row.dart';
+import 'package:dayaa/features/employee_wallet/presentation/widgets/home_wallet_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -201,11 +201,11 @@ class _DesignTicketsViewState extends State<_DesignTicketsView> {
           : null,
       body: Column(
         children: [
-          // السطرُ نفسه الذي على الرئيسية — الخيار «أ»، ٢٠٢٦-١١-٠٦.
+          // The same panel the home screen has.
           if (widget.showsWallet)
             Padding(
               padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 4.h),
-              child: const MyWalletRow.strip(),
+              child: const HomeWalletPanel.strip(),
             ),
           Padding(
             padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 10.h),

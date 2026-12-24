@@ -505,6 +505,19 @@ void main() {
     expect(find.text('المعاملات المالية'), findsNothing);
   });
 
+  testWidgets('whoever approves withdrawals alone finds «المعاملات المالية»', (tester) async {
+    // Arrange
+    await arrange(['users.wallet.approve_withdrawal']);
+    await open(tester);
+
+    // Act
+    await tester.tap(find.text('المالية'));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(find.text('المعاملات المالية'), findsOneWidget);
+  });
+
   testWidgets('صفٌّ واحد لمن يملك الثلاث، فالبقية تبويباتٌ فيه', (tester) async {
     // Arrange
     await arrange(['customers.wallet.view', 'users.wallet.view', 'payments.online.view']);

@@ -101,21 +101,31 @@ abstract class PagedCubit<T> extends Cubit<PagedState<T>> {
     final requestId = ++_requestId;
     emit(current.copyWith(isLoadingMore: true));
 
-    final result = await fetchPage(
-      search: _search,
-      page: current.page.meta.currentPage + 1,
-    );
+    final result = await fetchPage(search: _search, page: pageAfter(current.page));
 
     if (isClosed || requestId != _requestId) return;
+
+    // The list as it is now: a row may have been patched while the page was on its way, and
+    // appending to the older reading would undo that.
+    final latest = state;
+    if (latest is! PagedLoaded<T>) return;
 
     emit(
       result.fold(
         // The pages already loaded stay; only the footer clears.
-        (failure) => current.copyWith(isLoadingMore: false),
-        (next) => current.copyWith(page: _append(current.page, next), isLoadingMore: false),
+        (failure) => latest.copyWith(isLoadingMore: false),
+        (next) => latest.copyWith(page: _append(latest.page, next), isLoadingMore: false),
       ),
     );
   }
+
+  /// The page [loadMore] asks for after [loaded].
+  ///
+  /// The next one, for a list whose rows stay. A list worked through from its top, whose rows
+  /// leave the server's answer as they are dealt with, overrides this: its later pages slide up,
+  /// and "the next one" would step over as many rows as were dealt with.
+  @protected
+  int pageAfter(Paginated<T> loaded) => loaded.meta.currentPage + 1;
 
   /// Appends the next page, minus anything the list is already showing.
   ///

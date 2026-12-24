@@ -20,12 +20,15 @@ import 'package:dayaa/core/widgets/app_button.dart';
 import 'package:dayaa/features/access/presentation/viewmodel/employee_detail_cubit.dart';
 import 'package:dayaa/features/access/presentation/views/employee_detail_page.dart';
 import 'package:dayaa/features/access/repositories/access_repository.dart';
+import 'package:dayaa/features/access/usecases/change_user_photo.dart';
 import 'package:dayaa/features/access/usecases/get_user.dart';
 import 'package:dayaa/features/access/usecases/set_employee_service_price.dart';
 import 'package:dayaa/features/access/usecases/set_user_activation.dart';
+import 'package:dayaa/features/access/usecases/set_user_auto_salary.dart';
 import 'package:dayaa/features/access/usecases/set_user_password.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/auth/repositories/auth_repository.dart';
+import 'package:dayaa/features/auth/usecases/change_my_photo.dart';
 import 'package:dayaa/features/auth/usecases/get_current_user.dart';
 import 'package:dayaa/features/design_tickets/models/design_ticket.dart';
 import 'package:dayaa/features/design_tickets/models/design_ticket_counts.dart';
@@ -34,14 +37,23 @@ import 'package:dayaa/features/design_tickets/presentation/views/design_tickets_
 import 'package:dayaa/features/design_tickets/repositories/design_ticket_repository.dart';
 import 'package:dayaa/features/design_tickets/usecases/design_ticket_usecases.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
+import 'package:dayaa/features/employee_wallet/models/withdrawal_request_models.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/balance_visibility_cubit.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/bank_account_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/credit_categories_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/employee_wallet_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/employee_wallet_entries_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_withdrawal_requests_cubit.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/withdrawal_action_cubit.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/withdrawal_queue_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/views/employee_wallet_page.dart';
 import 'package:dayaa/features/employee_wallet/presentation/views/my_wallet_page.dart';
+import 'package:dayaa/features/employee_wallet/repositories/balance_visibility_repository.dart';
 import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repository.dart';
+import 'package:dayaa/features/employee_wallet/repositories/withdrawal_request_repository.dart';
 import 'package:dayaa/features/employee_wallet/usecases/employee_wallet_usecases.dart';
+import 'package:dayaa/features/employee_wallet/usecases/withdrawal_request_usecases.dart';
 import 'package:dayaa/features/home/models/home_summary.dart';
 import 'package:dayaa/features/home/presentation/viewmodel/home_cubit.dart';
 import 'package:dayaa/features/home/presentation/views/home_page.dart';
@@ -73,8 +85,20 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockWallets extends Mock implements EmployeeWalletRepository {}
+
+class _MockRequests extends Mock implements WithdrawalRequestRepository {}
+
+/// The eye on the home panel, open.
+class _BalanceShown implements BalanceVisibilityRepository {
+  @override
+  bool get isShown => true;
+
+  @override
+  Future<void> setShown({required bool isShown}) async {}
+}
 
 class _MockTreasury extends Mock implements TreasuryRepository {}
 
@@ -144,6 +168,78 @@ class _Tickets implements DesignTicketRepository {
 
 final _now = DateTime.now();
 
+const _iban = 'LY83002048000020100120361';
+
+final _request = WithdrawalRequest(
+  id: 9,
+  userId: 4,
+  employee: const WithdrawalRequestPerson(id: 4, name: 'محمد عز الدين', code: 'E4'),
+  amount: '400.00',
+  method: 'bank_transfer',
+  methodLabel: 'حوالة',
+  bankName: 'مصرف الجمهورية',
+  accountName: 'محمد عز الدين',
+  accountNumber: _iban,
+  note: 'لإيجار البيت',
+  status: 'pending',
+  statusLabel: 'قيد المراجعة',
+  createdAt: _now.subtract(const Duration(hours: 2)),
+  canCancel: true,
+  canDecide: true,
+);
+
+final _wallet = EmployeeWallet(
+  balance: '1500.00',
+  held: '400.00',
+  available: '1100.00',
+  pendingRequest: _request.copyWith(employee: null),
+  bankAccount: const EmployeeBankAccount(
+    accountName: 'محمد عز الدين',
+    bankName: 'مصرف الجمهورية',
+    iban: _iban,
+  ),
+);
+
+final _requests = [
+  _request,
+  _request.copyWith(
+    id: 11,
+    userId: 1,
+    employee: const WithdrawalRequestPerson(id: 1, name: 'سارة علي', code: 'E7'),
+    amount: '150.00',
+    method: 'cash',
+    methodLabel: 'كاش',
+    bankName: null,
+    accountName: null,
+    accountNumber: null,
+    note: null,
+    canDecide: false,
+  ),
+];
+
+final _answered = [
+  _request.copyWith(
+    id: 6,
+    status: 'approved',
+    statusLabel: 'تم الصرف',
+    canCancel: false,
+    canDecide: false,
+    hasReceipt: true,
+    receiptIsImage: true,
+    decidedAt: _now.subtract(const Duration(days: 3)),
+  ),
+  _request.copyWith(
+    id: 5,
+    status: 'rejected',
+    statusLabel: 'مرفوض',
+    rejectionReason: 'رقم الحساب ناقص، راجع المصرف',
+    note: null,
+    canCancel: false,
+    canDecide: false,
+    decidedAt: _now.subtract(const Duration(days: 9)),
+  ),
+];
+
 final _entries = [
   EmployeeWalletEntry(
     id: 7,
@@ -176,9 +272,11 @@ final _entries = [
     typeLabel: 'سحب',
     direction: 'out',
     amount: '1450.00',
-    methodLabel: 'كاش',
+    methodLabel: 'حوالة',
     recorderName: 'سارة',
     canReverse: true,
+    hasReceipt: true,
+    receiptIsImage: true,
     occurredAt: _now.subtract(const Duration(minutes: 20)),
   ),
   EmployeeWalletEntry(
@@ -266,6 +364,7 @@ Future<void> main() async {
     registerFallbackValue(EmployeeWalletEntryFilter.all);
     registerFallbackValue(WalletEntryFilter.all);
     registerFallbackValue(IntentFilter.all);
+    registerFallbackValue(WithdrawalRequestFilter.all);
     await _loadFonts();
   });
 
@@ -293,12 +392,42 @@ Future<void> main() async {
       );
 
       when(() => wallets.wallet(4)).thenAnswer(
-        (_) async =>
-            const Right(EmployeeWallet(balance: '1500.00', canMove: true, salary: '2500.00')),
+        (_) async => Right(_wallet.copyWith(canMove: true, salary: '2500.00')),
       );
       when(wallets.myWallet).thenAnswer(
-        (_) async => const Right(EmployeeWallet(balance: '1500.00')),
+        (_) async => Right(_wallet),
       );
+
+      final requests = _MockRequests();
+      when(
+        () => requests.mine(page: any(named: 'page'), filter: any(named: 'filter')),
+      ).thenAnswer(
+        (_) async => Right(
+          Paginated(
+            items: _answered,
+            meta: PageMeta(currentPage: 1, perPage: 20, lastPage: 1, total: _answered.length),
+          ),
+        ),
+      );
+      when(
+        () => requests.queue(
+          page: any(named: 'page'),
+          filter: any(named: 'filter'),
+          search: any(named: 'search'),
+        ),
+      ).thenAnswer((invocation) async {
+        final isPending =
+            invocation.namedArguments[#filter] == WithdrawalRequestFilter.pending;
+        final items = isPending ? _requests : _answered;
+
+        return Right(
+          Paginated(
+            items: items,
+            meta: PageMeta(currentPage: 1, perPage: 20, lastPage: 1, total: items.length),
+            extraMeta: const {'pending_count': 2},
+          ),
+        );
+      });
       when(
         () => wallets.entries(
           any(),
@@ -317,6 +446,7 @@ Future<void> main() async {
                 recorderName: null,
                 canReverse: false,
                 userId: null,
+                hasReceipt: false,
               ),
               EmployeeWalletLedgerAll() => entry.copyWith(
                 user: const EmployeeWalletPerson(id: 4, name: 'محمد عز الدين', code: 'E4'),
@@ -454,6 +584,8 @@ Future<void> main() async {
         ),
       );
 
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
       final session = Session();
 
       void signIn(List<String> permissions) => session.adopt(
@@ -463,6 +595,7 @@ Future<void> main() async {
       // لا `Injector.reset()`: الأداة تعمل في عزلٍ جديد لم يُسجَّل فيه شيء بعد.
       sl
         ..registerSingleton<Session>(session)
+        ..registerSingleton<SharedPreferences>(preferences)
         ..registerFactoryParam<WalletEntriesCubit, int?, void>(
           (customerId, _) => WalletEntriesCubit(
             customerId: customerId,
@@ -494,6 +627,29 @@ Future<void> main() async {
           ),
         )
         ..registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: GetMyWallet(wallets)))
+        ..registerFactory<BalanceVisibilityCubit>(
+          () => BalanceVisibilityCubit(repository: _BalanceShown()),
+        )
+        ..registerFactory<MyWithdrawalRequestsCubit>(
+          () => MyWithdrawalRequestsCubit(getRequests: GetMyWithdrawalRequests(requests)),
+        )
+        ..registerFactory<WithdrawalQueueCubit>(
+          () => WithdrawalQueueCubit(getQueue: GetWithdrawalQueue(requests)),
+        )
+        ..registerFactory<WithdrawalActionCubit>(
+          () => WithdrawalActionCubit(
+            submit: SubmitWithdrawalRequest(requests),
+            cancel: CancelWithdrawalRequest(requests),
+            approve: ApproveWithdrawalRequest(requests),
+            reject: RejectWithdrawalRequest(requests),
+          ),
+        )
+        ..registerFactory<BankAccountCubit>(
+          () => BankAccountCubit(
+            save: SaveMyBankAccount(requests),
+            remove: RemoveMyBankAccount(requests),
+          ),
+        )
         ..registerFactory<CreditCategoriesCubit>(
           () => CreditCategoriesCubit(getCategories: GetExpenseCategories(treasury)),
         )
@@ -503,6 +659,8 @@ Future<void> main() async {
             getUser: GetUser(access),
             setPassword: SetUserPassword(access),
             setServicePrice: SetEmployeeServicePrice(access),
+            setAutoSalary: SetUserAutoSalary(access),
+            changePhoto: ChangeUserPhoto(access),
             setActivation: SetUserActivation(access),
           ),
         )
@@ -510,6 +668,7 @@ Future<void> main() async {
           () => HomeCubit(
             getCurrentUser: GetCurrentUser(auth),
             getHomeSummary: GetHomeSummary(home),
+            changeMyPhoto: ChangeMyPhoto(auth),
           ),
         )
         ..registerFactory<InternalTicketsHomeCubit>(() => tickets)
@@ -531,8 +690,13 @@ Future<void> main() async {
 
       final theme = MaterialTheme(Typography.material2021().black.apply(fontFamily: 'Cairo'));
 
-      Future<GlobalKey> draw(Widget page, {bool dark = true, bool pushed = true}) async {
-        tester.view.physicalSize = const Size(440 * 3, 956 * 3);
+      Future<GlobalKey> draw(
+        Widget page, {
+        bool dark = true,
+        bool pushed = true,
+        Size size = const Size(440, 956),
+      }) async {
+        tester.view.physicalSize = size * 3;
 
         // شجرةٌ جديدة لكل صورة: بلا هذا يُبقي الإطارُ Navigator السابق ولا يُفتح شيء.
         await tester.pumpWidget(const SizedBox());
@@ -585,6 +749,7 @@ Future<void> main() async {
         'users.wallet.credit',
         'users.wallet.withdraw',
         'users.wallet.adjust',
+        'users.wallet.approve_withdrawal',
       ];
       const walletPage = EmployeeWalletPage(userId: 4, employeeName: 'محمد عز الدين');
 
@@ -640,12 +805,36 @@ Future<void> main() async {
       await shoot(adjust, 'ew-08-adjust');
 
       final reverse = await draw(walletPage);
+      await tester.ensureVisible(find.text('إلغاء الحركة').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('إلغاء الحركة').first);
       await tester.pumpAndSettle();
       await quiet();
       await shoot(reverse, 'ew-09-reverse');
 
-      await shoot(await draw(const MyWalletPage()), 'ew-10-my-wallet');
+      final mine = await draw(const MyWalletPage());
+      await shoot(mine, 'ew-10-my-wallet');
+      await tester.tap(find.widgetWithText(Tab, 'طلبات السحب'));
+      await tester.pumpAndSettle();
+      await shoot(mine, 'ew-18-my-requests');
+      await shoot(
+        await draw(const MyWalletPage(), dark: false, size: const Size(360, 720)),
+        'ew-19-my-wallet-small',
+      );
+
+      when(wallets.myWallet).thenAnswer(
+        (_) async => Right(
+          _wallet.copyWith(held: '0.00', available: '1500.00', pendingRequest: null),
+        ),
+      );
+      final ask = await draw(const MyWalletPage(), dark: false);
+      await tester.tap(find.widgetWithText(AppButton, 'طلب سحب'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('حوالة').last);
+      await tester.pumpAndSettle();
+      await quiet();
+      await shoot(ask, 'ew-20-request-sheet');
+
       await shoot(await draw(const WalletTransactionsPage()), 'ew-11-movements');
 
       signIn([
@@ -661,6 +850,21 @@ Future<void> main() async {
       await tester.tap(find.widgetWithText(Tab, 'الإلكترونية'));
       await tester.pumpAndSettle();
       await shoot(transactions, 'ew-17-transactions-online');
+
+      const queue = WalletTransactionsPage(opensOn: 'withdrawals');
+      final waiting = await draw(queue);
+      await shoot(waiting, 'ew-21-queue');
+      await tester.tap(find.text('مرفوضة'));
+      await tester.pumpAndSettle();
+      await shoot(waiting, 'ew-22-queue-answered');
+      await shoot(
+        await draw(queue, dark: false, size: const Size(360, 720)),
+        'ew-23-queue-small',
+      );
+      final pay = await draw(queue, dark: false);
+      await tester.tap(find.widgetWithText(AppButton, 'اعتماد وصرف'));
+      await tester.pumpAndSettle();
+      await shoot(pay, 'ew-24-pay-sheet');
       signIn(manager);
 
       await shoot(await draw(walletPage, dark: false), 'ew-12-wallet-light');

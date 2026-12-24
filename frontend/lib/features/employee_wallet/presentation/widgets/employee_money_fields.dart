@@ -81,18 +81,28 @@ String? typedEmployeeAmount(String text) {
   return value != null && value > 0 ? western : null;
 }
 
-/// حقل «المبلغ» على أوراق المحفظة. [ceiling] رصيدٌ لا يُتجاوز، ويُقال هنا قبل الإرسال.
+/// «المبلغ» on the wallet sheets. [ceiling] may not be passed, and is said here before sending,
+/// under the name [ceilingLabel] gives it.
 class EmployeeAmountField extends StatelessWidget {
   const EmployeeAmountField({
     required this.controller,
     this.ceiling,
+    this.ceilingLabel = 'في المحفظة',
+    this.errorText,
     this.autofocus = false,
     super.key,
   });
 
   final TextEditingController controller;
   final String? ceiling;
+  final String ceilingLabel;
+
+  /// What the server refused about the amount.
+  final String? errorText;
   final bool autofocus;
+
+  /// A third decimal: money is kept in two, and the server refuses more.
+  static final RegExp _tooFine = RegExp(r'\.\d{3,}$');
 
   String? _validate(String? value) {
     final text = Validators.toWesternDigits((value ?? '').trim());
@@ -101,9 +111,10 @@ class EmployeeAmountField extends StatelessWidget {
     final amount = double.tryParse(text);
     if (amount == null) return 'المبلغ يجب أن يكون رقماً';
     if (amount <= 0) return 'المبلغ يجب أن يكون أكبر من صفر';
+    if (_tooFine.hasMatch(text)) return 'المبلغ بخانتين عشريتين على الأكثر';
 
     if (ceiling case final ceiling? when thousandths(text) > thousandths(ceiling)) {
-      return 'في المحفظة ${ceiling.grouped} د.ل فقط';
+      return '$ceilingLabel ${ceiling.grouped} د.ل فقط';
     }
 
     return null;
@@ -115,6 +126,7 @@ class EmployeeAmountField extends StatelessWidget {
       controller: controller,
       label: 'المبلغ',
       prefixIcon: AppIcons.wallet,
+      errorText: errorText,
       autofocus: autofocus,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9٠-٩.٫]'))],
@@ -145,7 +157,13 @@ class EmployeeNotesField extends StatelessWidget {
 
 /// المبلغ، والطريقة، والحساب، والواصل للحوالة، والمرجع، والملاحظة — بترتيب ورقة «شحن المحفظة».
 class EmployeeMoneyFields extends StatelessWidget {
-  const EmployeeMoneyFields({required this.form, required this.incoming, this.ceiling, super.key});
+  const EmployeeMoneyFields({
+    required this.form,
+    required this.incoming,
+    this.ceiling,
+    this.ceilingLabel = 'في المحفظة',
+    super.key,
+  });
 
   final EmployeeMoneyForm form;
 
@@ -154,6 +172,9 @@ class EmployeeMoneyFields extends StatelessWidget {
 
   /// رصيد المحفظة حين لا يُتجاوز — للسحب.
   final String? ceiling;
+
+  /// What [ceiling] is called when it is passed.
+  final String ceilingLabel;
 
   Future<void> _pickReceipt(BuildContext context) async {
     final file = await pickWalletReceipt(context);
@@ -169,7 +190,12 @@ class EmployeeMoneyFields extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          EmployeeAmountField(controller: form.amount, ceiling: ceiling, autofocus: true),
+          EmployeeAmountField(
+            controller: form.amount,
+            ceiling: ceiling,
+            ceilingLabel: ceilingLabel,
+            autofocus: true,
+          ),
           SizedBox(height: 16.h),
           AppDropdown<EmployeeWalletMethod>(
             value: form.method,

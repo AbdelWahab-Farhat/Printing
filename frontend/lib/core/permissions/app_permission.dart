@@ -403,6 +403,11 @@ enum AppPermission {
   depositToEmployeeWallets('users.wallet.deposit', 'إيداع مال استُلم من موظف'),
   creditEmployeeWallets('users.wallet.credit', 'تسجيل مستحق لموظف'),
   withdrawFromEmployeeWallets('users.wallet.withdraw', 'سحب من محفظة موظف'),
+  // Paying and refusing what employees ask for — apart from withdrawing directly, §16.
+  approveEmployeeWithdrawals(
+    'users.wallet.approve_withdrawal',
+    'اعتماد طلبات سحب الموظفين ورفضها',
+  ),
   adjustEmployeeWallets('users.wallet.adjust', 'تعديل رصيد محفظة موظف'),
   reverseEmployeeWalletEntries('users.wallet.reverse', 'عكس حركة على محفظة موظف'),
   // On top of the adjust or withdraw grant: a debit or an advance may leave the wallet negative —

@@ -3,6 +3,8 @@
 /// **المال نصٌّ من السلك إلى الشاشة**: «1250.00» هو ما قاله الخادم.
 library;
 
+import 'package:dayaa/core/utils/fixed_point.dart';
+import 'package:dayaa/features/employee_wallet/models/withdrawal_request_models.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'employee_wallet_models.freezed.dart';
@@ -58,6 +60,12 @@ abstract class EmployeeWalletEntry with _$EmployeeWalletEntry {
     String? notes,
     @JsonKey(name: 'occurred_at', fromJson: _localDate) DateTime? occurredAt,
 
+    /// Finance's reading alone: the owner of a wallet finds it on their paid request instead.
+    @JsonKey(name: 'has_receipt') @Default(false) bool hasReceipt,
+    @JsonKey(name: 'receipt_is_image') @Default(false) bool receiptIsImage,
+    @JsonKey(name: 'receipt_url') String? receiptUrl,
+    @JsonKey(name: 'receipt_filename') String? receiptFilename,
+
     /// عُكس — يُرسم مشطوباً.
     @JsonKey(name: 'is_reversed') @Default(false) bool isReversed,
 
@@ -97,8 +105,21 @@ abstract class EmployeeWalletPerson with _$EmployeeWalletPerson {
 /// رأس المحفظة: رصيدها، وما يحقّ لهذا القارئ فيها.
 @freezed
 abstract class EmployeeWallet with _$EmployeeWallet {
+  const EmployeeWallet._();
+
   const factory EmployeeWallet({
+    /// The total: the sum of the ledger, reserved money included.
     required String balance,
+
+    /// The amount of the open withdrawal request, set aside until it is decided.
+    @Default('0.00') String held,
+
+    /// `balance` minus [held]. Read it through [spendable]: a server from before the requests
+    /// does not send it.
+    String? available,
+
+    @JsonKey(name: 'pending_request') WithdrawalRequest? pendingRequest,
+    @JsonKey(name: 'bank_account') EmployeeBankAccount? bankAccount,
 
     /// هل يحرّكها هذا القارئ — كاذبٌ لصاحبها، والمدير مستثنى. غائبٌ عن «محفظتي»: قراءةٌ فقط.
     @JsonKey(name: 'can_move') @Default(false) bool canMove,
@@ -108,6 +129,17 @@ abstract class EmployeeWallet with _$EmployeeWallet {
   }) = _EmployeeWallet;
 
   factory EmployeeWallet.fromJson(Map<String, dynamic> json) => _$EmployeeWalletFromJson(json);
+
+  /// What can be asked for or paid out now.
+  String get spendable => available ?? balance;
+
+  /// Whether the server knows withdrawal requests at all.
+  bool get knowsAvailable => available != null;
+
+  bool get isInDebt => spendable.startsWith('-');
+
+  /// Whether an open request has set money aside.
+  bool get isHolding => thousandths(held) > BigInt.zero;
 }
 
 /// ما يعود بعد كتابةٍ على المحفظة: السطر الذي كتبه الخادم، والرصيد بعده.
@@ -116,6 +148,8 @@ abstract class EmployeeWalletWrite with _$EmployeeWalletWrite {
   const factory EmployeeWalletWrite({
     required EmployeeWalletEntry entry,
     required String balance,
+    String? held,
+    String? available,
   }) = _EmployeeWalletWrite;
 
   factory EmployeeWalletWrite.fromJson(Map<String, dynamic> json) =>

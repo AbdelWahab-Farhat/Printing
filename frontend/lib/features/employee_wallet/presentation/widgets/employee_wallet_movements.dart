@@ -36,12 +36,12 @@ class _MovementsView extends StatelessWidget {
     if (userId == null) return;
 
     final cubit = context.read<EmployeeWalletEntriesCubit>();
-    final balance = await context.pushForResult<String>(
+    final wallet = await context.pushForResult<EmployeeWallet>(
       Routes.employeeWallet(userId),
       extra: entry.employeeName,
     );
 
-    if (balance != null) await cubit.refresh();
+    if (wallet != null) await cubit.refresh();
   }
 
   @override

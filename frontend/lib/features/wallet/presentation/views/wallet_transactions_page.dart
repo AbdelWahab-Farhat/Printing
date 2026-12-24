@@ -7,6 +7,7 @@ import 'package:dayaa/core/widgets/app_tab_bar.dart';
 import 'package:dayaa/core/widgets/paged_list_view.dart';
 import 'package:dayaa/core/widgets/search_field.dart';
 import 'package:dayaa/features/employee_wallet/presentation/widgets/employee_wallet_movements.dart';
+import 'package:dayaa/features/employee_wallet/presentation/widgets/withdrawal_queue.dart';
 import 'package:dayaa/features/investment_fund/presentation/widgets/fund_detail_body.dart';
 import 'package:dayaa/features/online_payments/presentation/widgets/online_payments_list.dart';
 import 'package:dayaa/features/wallet/models/wallet_models.dart';
@@ -29,11 +30,14 @@ import 'package:go_router/go_router.dart';
 /// شريطَ تبويبٍ فوق تبويبٍ واحد، ولا طلبَ يعود بـ403.
 ///
 /// **للقراءة**: اللمسةُ تفتح المحفظة أو المحاولة، وهناك يُحرَّك المال — في سياقه.
+///
+/// **Except «طلبات السحب»**, whose requests are paid and refused where they are read.
 class WalletTransactionsPage extends StatelessWidget {
   const WalletTransactionsPage({this.opensOn, super.key});
 
-  /// The tab to open on — `customers`, `employees` or `online`, from `?tab=`. The salary
-  /// summary notification opens `employees`. Unknown, or not one this reader has: the first.
+  /// The tab to open on — `customers`, `employees`, `withdrawals` or `online`, from `?tab=`. The
+  /// salary summary notification opens `employees`, and a new withdrawal request `withdrawals`.
+  /// Unknown, or not one this reader has: the first.
   final String? opensOn;
 
   @override
@@ -46,7 +50,7 @@ class WalletTransactionsPage extends StatelessWidget {
       builder: (context, _, _) {
         final ledgers = [
           for (final ledger in _Ledger.values)
-            if (session.can(ledger.permission)) ledger,
+            if (session.canAny(ledger.permissions)) ledger,
         ];
 
         return switch (ledgers) {
@@ -67,20 +71,25 @@ class WalletTransactionsPage extends StatelessWidget {
 /// السجلّات، بترتيب التبويبات: الأول يميناً. **بلا كلمة «المعاملات»**: العنوانُ فوقها يقولها مرّة،
 /// و«المدفوعات الإلكترونية» كاملةً لا تتسع في ثلث الشاشة.
 enum _Ledger {
-  customers('العملاء', AppPermission.viewCustomerWallets),
-  employees('الموظفون', AppPermission.viewEmployeeWallets),
-  online('الإلكترونية', AppPermission.viewOnlinePayments);
+  customers('العملاء', [AppPermission.viewCustomerWallets]),
+  employees('الموظفون', [AppPermission.viewEmployeeWallets]),
+  withdrawals('طلبات السحب', [
+    AppPermission.approveEmployeeWithdrawals,
+    AppPermission.viewEmployeeWallets,
+  ]),
+  online('الإلكترونية', [AppPermission.viewOnlinePayments]);
 
-  const _Ledger(this.label, this.permission);
+  const _Ledger(this.label, this.permissions);
 
   final String label;
 
-  /// ما يُظهر التبويب أصلاً — صلاحيةُ قراءة القائمة نفسها، كما يحجبها الخادم.
-  final AppPermission permission;
+  /// What shows the tab at all, any one of them: the permissions the server reads the list by.
+  final List<AppPermission> permissions;
 
   Widget get list => switch (this) {
     _Ledger.customers => const _CustomerMovements(),
     _Ledger.employees => const EmployeeWalletMovements(),
+    _Ledger.withdrawals => const WithdrawalQueue(),
     _Ledger.online => const OnlinePaymentsList(),
   };
 

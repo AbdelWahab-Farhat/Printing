@@ -125,13 +125,23 @@ import 'package:dayaa/features/design_tickets/repositories/design_ticket_thread_
 import 'package:dayaa/features/design_tickets/usecases/design_ticket_thread_usecases.dart';
 import 'package:dayaa/features/design_tickets/usecases/design_ticket_usecases.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/balance_visibility_cubit.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/bank_account_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/credit_categories_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/employee_wallet_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/employee_wallet_entries_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_withdrawal_requests_cubit.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/withdrawal_action_cubit.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/withdrawal_queue_cubit.dart';
+import 'package:dayaa/features/employee_wallet/repositories/balance_visibility_repository.dart';
+import 'package:dayaa/features/employee_wallet/repositories/balance_visibility_repository_impl.dart';
 import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repository.dart';
 import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repository_impl.dart';
+import 'package:dayaa/features/employee_wallet/repositories/withdrawal_request_repository.dart';
+import 'package:dayaa/features/employee_wallet/repositories/withdrawal_request_repository_impl.dart';
 import 'package:dayaa/features/employee_wallet/usecases/employee_wallet_usecases.dart';
+import 'package:dayaa/features/employee_wallet/usecases/withdrawal_request_usecases.dart';
 import 'package:dayaa/features/followups/models/followup_models.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_attempts_cubit.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_board_cubit.dart';
@@ -960,6 +970,60 @@ abstract final class Injector {
         ),
       )
       ..registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: sl<GetMyWallet>()))
+      // The eye on the home card, kept per employee.
+      ..registerLazySingleton<BalanceVisibilityRepository>(
+        () => BalanceVisibilityRepositoryImpl(
+          sl<SharedPreferences>(),
+          () => sl<Session>().user?.id,
+        ),
+      )
+      ..registerFactory<BalanceVisibilityCubit>(
+        () => BalanceVisibilityCubit(repository: sl<BalanceVisibilityRepository>()),
+      )
+      ..registerLazySingleton<WithdrawalRequestRepository>(
+        () => WithdrawalRequestRepositoryImpl(sl<Dio>()),
+      )
+      ..registerLazySingleton<GetMyWithdrawalRequests>(
+        () => GetMyWithdrawalRequests(sl<WithdrawalRequestRepository>()),
+      )
+      ..registerLazySingleton<SubmitWithdrawalRequest>(
+        () => SubmitWithdrawalRequest(sl<WithdrawalRequestRepository>()),
+      )
+      ..registerLazySingleton<CancelWithdrawalRequest>(
+        () => CancelWithdrawalRequest(sl<WithdrawalRequestRepository>()),
+      )
+      ..registerLazySingleton<SaveMyBankAccount>(
+        () => SaveMyBankAccount(sl<WithdrawalRequestRepository>()),
+      )
+      ..registerLazySingleton<RemoveMyBankAccount>(
+        () => RemoveMyBankAccount(sl<WithdrawalRequestRepository>()),
+      )
+      ..registerLazySingleton<GetWithdrawalQueue>(
+        () => GetWithdrawalQueue(sl<WithdrawalRequestRepository>()),
+      )
+      ..registerLazySingleton<ApproveWithdrawalRequest>(
+        () => ApproveWithdrawalRequest(sl<WithdrawalRequestRepository>()),
+      )
+      ..registerLazySingleton<RejectWithdrawalRequest>(
+        () => RejectWithdrawalRequest(sl<WithdrawalRequestRepository>()),
+      )
+      ..registerFactory<WithdrawalActionCubit>(
+        () => WithdrawalActionCubit(
+          submit: sl<SubmitWithdrawalRequest>(),
+          cancel: sl<CancelWithdrawalRequest>(),
+          approve: sl<ApproveWithdrawalRequest>(),
+          reject: sl<RejectWithdrawalRequest>(),
+        ),
+      )
+      ..registerFactory<BankAccountCubit>(
+        () => BankAccountCubit(save: sl<SaveMyBankAccount>(), remove: sl<RemoveMyBankAccount>()),
+      )
+      ..registerFactory<MyWithdrawalRequestsCubit>(
+        () => MyWithdrawalRequestsCubit(getRequests: sl<GetMyWithdrawalRequests>()),
+      )
+      ..registerFactory<WithdrawalQueueCubit>(
+        () => WithdrawalQueueCubit(getQueue: sl<GetWithdrawalQueue>()),
+      )
       ..registerFactory<CreditCategoriesCubit>(
         () => CreditCategoriesCubit(getCategories: sl<GetExpenseCategories>()),
       );

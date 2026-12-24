@@ -879,6 +879,28 @@ final class AuditAttributeLabels
             'receipt_size_bytes' => 'حجم الإيصال',
             'receipt_checksum' => 'بصمة الإيصال',
         ],
+        // Asking for money from the wallet, and where to send it. Account numbers are masked before
+        // they reach the trail.
+        'employee_withdrawal_request' => [
+            'user_id' => 'الموظف',
+            'method' => 'الطريقة',
+            'bank_name' => 'المصرف',
+            'account_name' => 'اسم صاحب الحساب',
+            'account_number' => 'رقم الحساب',
+            'note' => 'ملاحظة الموظف',
+            'decided_by' => 'بتّ فيه',
+            'decided_at' => 'تاريخ البتّ',
+            'rejection_reason' => 'سبب الرفض',
+            'entry_id' => 'حركة الصرف',
+            'client_token' => 'رمز الإرسال',
+            'decision_token' => 'رمز الاعتماد',
+        ],
+        'employee_bank_account' => [
+            'user_id' => 'الموظف',
+            'account_name' => 'اسم صاحب الحساب',
+            'bank_name' => 'المصرف',
+            'iban' => 'رقم الآيبان',
+        ],
         // الشحن الإلكتروني — CUSTOMER-WALLET §٥. كلُّ عمودٍ يكتبه الخادم؛ والسجلُّ يقول متى تغيّرت
         // حالُ المحاولة ولماذا.
         'payment_intent' => [

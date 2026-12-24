@@ -105,6 +105,25 @@ abstract final class EmployeeWalletEndpoints {
   static const String myEntries = '/my-wallet/entries';
 }
 
+/// Withdrawal requests — EMPLOYEE-WALLET-DESIGN.md §16. The employee asks from their own wallet
+/// and needs no permission; finance answers from the queue.
+abstract final class WithdrawalRequestEndpoints {
+  /// GET the reader's own, POST a new one.
+  static const String mine = '/my-wallet/withdrawal-requests';
+
+  static String cancel(int id) => '/my-wallet/withdrawal-requests/$id/cancel';
+
+  /// PUT and DELETE. It is read inside the wallet.
+  static const String bankAccount = '/my-wallet/bank-account';
+
+  /// Everybody's, for `users.wallet.approve_withdrawal` or `users.wallet.view`.
+  static const String queue = '/employee-withdrawal-requests';
+
+  static String approve(int id) => '/employee-withdrawal-requests/$id/approve';
+
+  static String reject(int id) => '/employee-withdrawal-requests/$id/reject';
+}
+
 /// «المدفوعات الإلكترونية» — شحن المحافظ عبر EzonePay. Docs/payments/CUSTOMER-WALLET.md §٥.
 abstract final class OnlinePaymentEndpoints {
   /// كل محاولات الشحن، الأحدث أولاً. `meta.enabled` و`meta.ezone_balance`.

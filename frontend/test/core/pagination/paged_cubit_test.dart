@@ -268,6 +268,30 @@ void main() {
       await cubit.close();
     });
 
+    test('a row dropped while the next page is on its way stays dropped', () async {
+      // Arrange
+      final cubit = _TestCubit(
+        (page, search) => right(
+          page == 1 ? pageOf(['أ', 'ب'], last: 2) : pageOf(['ج'], current: 2, last: 2),
+        ),
+      );
+      await cubit.load();
+      cubit.holdRequests = true;
+      final loading = cubit.loadMore();
+
+      // Act
+      cubit.removeById('أ');
+      cubit.gates.single.complete();
+      await loading;
+
+      // Assert
+      final state = cubit.state as PagedLoaded<String>;
+      expect(state.page.items, ['ب', 'ج']);
+      expect(state.isLoadingMore, isFalse);
+
+      await cubit.close();
+    });
+
     blocTest<_TestCubit, PagedState<String>>(
       'does nothing at all before the first load',
       build: () => _TestCubit((page, search) => right(pageOf(['أ']))),

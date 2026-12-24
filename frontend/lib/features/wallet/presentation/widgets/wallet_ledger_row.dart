@@ -24,6 +24,7 @@ class WalletLedgerRow extends StatelessWidget {
     this.isReversed = false,
     this.isReversal = false,
     this.reversalReason,
+    this.receipt,
     this.onTap,
     this.onReverse,
     super.key,
@@ -49,6 +50,9 @@ class WalletLedgerRow extends StatelessWidget {
 
   /// سببُ العكس، تحت السطر المشطوب.
   final String? reversalReason;
+
+  /// What opens the entry's receipt, under everything the row says.
+  final Widget? receipt;
 
   final VoidCallback? onTap;
 
@@ -111,6 +115,7 @@ class WalletLedgerRow extends StatelessWidget {
                         ),
                       ),
                     ],
+                    ?receipt,
                   ],
                 ),
               ),

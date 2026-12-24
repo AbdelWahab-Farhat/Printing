@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Domain\EmployeeWallet\Queries\EmployeeWalletBalances;
+use App\Domain\EmployeeWallet\Queries\EmployeeWalletHolds;
 use App\Domain\Treasury\Models\TreasuryAccount;
 use App\Domain\Treasury\TreasuryService;
 use App\Domain\Wallet\Queries\WalletBalances;
@@ -24,6 +25,9 @@ use Illuminate\Console\Command;
  * **Wallets below zero are listed, not failed.** Since `*.wallet.below_zero` (CUSTOMER-WALLET §٩,
  * EMPLOYEE-WALLET-DESIGN §١٥) a negative wallet is a debt somebody chose to record, so the command
  * names each one as a warning for whoever reads it.
+ *
+ * **An employee's wallet holding less than its open withdrawal request does fail it.** Every action
+ * refuses to reach reserved money, so one that got there did it around them.
  */
 class CheckWallets extends Command
 {
@@ -31,8 +35,12 @@ class CheckWallets extends Command
 
     protected $description = 'Check that customer and employee wallets agree with their payables, and list wallets below zero';
 
-    public function handle(WalletBalances $customers, EmployeeWalletBalances $employees, TreasuryService $treasury): int
-    {
+    public function handle(
+        WalletBalances $customers,
+        EmployeeWalletBalances $employees,
+        EmployeeWalletHolds $holds,
+        TreasuryService $treasury,
+    ): int {
         $customersAgree = $this->check(
             $treasury,
             TreasuryAccount::CUSTOMER_WALLETS,
@@ -51,7 +59,13 @@ class CheckWallets extends Command
             'محفظة الموظف',
         );
 
-        return $customersAgree && $employeesAgree ? self::SUCCESS : self::FAILURE;
+        $uncovered = $holds->uncovered();
+
+        foreach ($uncovered as $employeeId => $wallet) {
+            $this->error("محفظة الموظف #{$employeeId} فيها {$wallet['balance']} والمحجوز لطلب سحبها {$wallet['held']}");
+        }
+
+        return $customersAgree && $employeesAgree && $uncovered === [] ? self::SUCCESS : self::FAILURE;
     }
 
     /**

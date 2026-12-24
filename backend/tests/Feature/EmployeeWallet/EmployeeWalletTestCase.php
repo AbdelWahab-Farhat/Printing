@@ -14,6 +14,7 @@ use App\Domain\Treasury\Models\TreasuryAccount;
 use App\Domain\Treasury\Models\TreasurySetting;
 use App\Domain\Treasury\TreasuryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -82,6 +83,16 @@ abstract class EmployeeWalletTestCase extends TestCase
     protected function manager(): array
     {
         return $this->auth(self::ALL_GRANTS);
+    }
+
+    /**
+     * Holds the one permission that decides withdrawal requests, and nothing else.
+     *
+     * @return array<string, string>
+     */
+    protected function approver(): array
+    {
+        return $this->auth([PermissionName::ApproveEmployeeWithdrawals]);
     }
 
     protected function admin(): User
@@ -176,6 +187,89 @@ abstract class EmployeeWalletTestCase extends TestCase
     protected function reverse(array $headers, int $entryId, string $reason = 'سُجّلت خطأً'): TestResponse
     {
         return $this->send($headers, "employee-wallet-entries/{$entryId}/reverse", ['reason' => $reason]);
+    }
+
+    // ── Withdrawal requests ──────────────────────────────────────────────────────────────
+
+    /**
+     * An employee whose wallet, and the cash drawer, hold this much.
+     */
+    protected function employeeWith(string $amount): User
+    {
+        $employee = User::factory()->create();
+        $this->deposit($this->manager(), $employee, ['amount' => $amount])->assertCreated();
+
+        return $employee;
+    }
+
+    /**
+     * @param  array<string, string>  $headers  the employee's own
+     * @param  array<string, mixed>  $payload
+     */
+    protected function askFor(array $headers, string $amount, array $payload = []): TestResponse
+    {
+        return $this->send($headers, 'my-wallet/withdrawal-requests', [
+            'amount' => $amount,
+            'method' => 'cash',
+            ...$payload,
+        ]);
+    }
+
+    /** Asks for cash and answers with the new request's id. */
+    protected function openRequest(User $employee, string $amount): int
+    {
+        return (int) $this->askFor($this->headersFor($employee), $amount)
+            ->assertCreated()
+            ->json('data.request.id');
+    }
+
+    /** The same, but the money is in the bank account, so a transfer can be paid from it. */
+    protected function employeeWithBankMoney(string $amount): User
+    {
+        $employee = User::factory()->create();
+        $this->deposit($this->manager(), $employee, [
+            'amount' => $amount,
+            'method' => 'bank_transfer',
+            'receipt' => UploadedFile::fake()->create('إيداع.pdf', 20, 'application/pdf'),
+        ])->assertCreated();
+
+        return $employee;
+    }
+
+    /** Asks for a transfer and answers with the new request's id. */
+    protected function askForTransfer(User $employee, string $amount): int
+    {
+        return (int) $this->askFor($this->headersFor($employee), $amount, [
+            'method' => 'bank_transfer',
+            'bank_name' => 'مصرف الجمهورية',
+            'account_name' => 'سالم الفيتوري',
+            'account_number' => 'LY83002048000020100120361',
+        ])->assertCreated()->json('data.request.id');
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     */
+    protected function cancelRequest(array $headers, int $requestId): TestResponse
+    {
+        return $this->send($headers, "my-wallet/withdrawal-requests/{$requestId}/cancel");
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     * @param  array<string, mixed>  $payload
+     */
+    protected function approve(array $headers, int $requestId, array $payload = []): TestResponse
+    {
+        return $this->send($headers, "employee-withdrawal-requests/{$requestId}/approve", $payload);
+    }
+
+    /**
+     * @param  array<string, string>  $headers
+     */
+    protected function reject(array $headers, int $requestId, ?string $reason = 'لا يوجد كاش اليوم'): TestResponse
+    {
+        return $this->send($headers, "employee-withdrawal-requests/{$requestId}/reject", ['reason' => $reason]);
     }
 
     // ── ما يُقرأ ─────────────────────────────────────────────────────────────────────────

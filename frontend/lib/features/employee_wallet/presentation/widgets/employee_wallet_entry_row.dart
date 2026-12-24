@@ -1,6 +1,8 @@
 import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/utils/dates.dart';
+import 'package:dayaa/core/widgets/receipt_viewer.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
+import 'package:dayaa/features/employee_wallet/presentation/widgets/wallet_receipt_button.dart';
 import 'package:dayaa/features/wallet/presentation/widgets/wallet_ledger_row.dart';
 import 'package:flutter/material.dart';
 
@@ -41,6 +43,16 @@ class EmployeeWalletEntryRow extends StatelessWidget {
       isReversed: entry.isReversed,
       isReversal: entry.isReversal,
       reversalReason: entry.reversalReason,
+      receipt: entry.hasReceipt
+          ? WalletReceiptButton(
+              receipt: Receipt(
+                cacheKey: 'employee-wallet-receipt-${entry.id}',
+                url: entry.receiptUrl,
+                isImage: entry.receiptIsImage,
+                filename: entry.receiptFilename,
+              ),
+            )
+          : null,
       onTap: onTap,
       onReverse: onReverse,
     );

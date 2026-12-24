@@ -13,12 +13,12 @@ use App\Domain\Notification\Definitions\DesignTicketCommentPosted;
 use App\Domain\Notification\Definitions\DesignTicketReachedStatus;
 use App\Domain\Notification\Definitions\EmployeeWalletMovedForYou;
 use App\Domain\Notification\Definitions\InstantPriceWasUpdated;
-use App\Domain\Notification\Definitions\NawrisGeographyNeedsReview;
 use App\Domain\Notification\Definitions\InternalTicketAwaitsYourReply;
 use App\Domain\Notification\Definitions\InternalTicketClosedAfterSilence;
 use App\Domain\Notification\Definitions\InternalTicketMessagePosted;
 use App\Domain\Notification\Definitions\InternalTicketOpenedForYou;
 use App\Domain\Notification\Definitions\ManualAnnouncement;
+use App\Domain\Notification\Definitions\NawrisGeographyNeedsReview;
 use App\Domain\Notification\Definitions\OrderAwaitsReview;
 use App\Domain\Notification\Definitions\OrderDesignFeeFilledFromPay;
 use App\Domain\Notification\Definitions\OrderReachedShortage;
@@ -26,6 +26,9 @@ use App\Domain\Notification\Definitions\OrderReachedStatus;
 use App\Domain\Notification\Definitions\OrderStatusWasUndone;
 use App\Domain\Notification\Definitions\SalariesPostedSummary;
 use App\Domain\Notification\Definitions\ShortageAssignedToYou;
+use App\Domain\Notification\Definitions\WithdrawalApprovedForYou;
+use App\Domain\Notification\Definitions\WithdrawalRejectedForYou;
+use App\Domain\Notification\Definitions\WithdrawalRequestAwaitsYou;
 
 /**
  * Every kind of notification the system can send — the catalogue.
@@ -146,6 +149,13 @@ enum NotificationType: string
     /** The monthly run posted salaries — one summary. See {@see SalariesPostedSummary}. */
     case SalariesPosted = 'employee_wallet.salaries_posted';
 
+    /** An employee asked for their money — for whoever decides. See {@see WithdrawalRequestAwaitsYou}. */
+    case EmployeeWithdrawalRequested = 'employee_wallet.withdrawal_requested';
+
+    /** And the answer, to the one who asked. See {@see WithdrawalApprovedForYou}. */
+    case EmployeeWithdrawalApproved = 'employee_wallet.withdrawal_approved';
+    case EmployeeWithdrawalRejected = 'employee_wallet.withdrawal_rejected';
+
     /**
      * What the counter sells at changed — to everybody who takes instant orders
      * (INSTANT-PRICES-HANDOVER.md §4.8). See {@see InstantPriceWasUpdated}.
@@ -190,6 +200,9 @@ enum NotificationType: string
             self::InternalTicketClosedForSilence => InternalTicketClosedAfterSilence::class,
             self::EmployeeWalletMoved => EmployeeWalletMovedForYou::class,
             self::SalariesPosted => SalariesPostedSummary::class,
+            self::EmployeeWithdrawalRequested => WithdrawalRequestAwaitsYou::class,
+            self::EmployeeWithdrawalApproved => WithdrawalApprovedForYou::class,
+            self::EmployeeWithdrawalRejected => WithdrawalRejectedForYou::class,
             self::InstantPriceChanged => InstantPriceWasUpdated::class,
             self::NawrisGeographyChanged => NawrisGeographyNeedsReview::class,
             self::Announcement => ManualAnnouncement::class,
@@ -236,6 +249,9 @@ enum NotificationType: string
             // مفتاحٌ جديد، وجرسٌ عاديٌّ في نسخةٍ لا تعرفه — القاعدة التي فوق.
             self::EmployeeWalletMoved => 'wallet',
             self::SalariesPosted => 'wallet',
+            self::EmployeeWithdrawalRequested => 'wallet',
+            self::EmployeeWithdrawalApproved => 'wallet',
+            self::EmployeeWithdrawalRejected => 'wallet',
             self::InstantPriceChanged => 'announcement',
             self::NawrisGeographyChanged => 'warning',
             self::Announcement => 'announcement',
@@ -265,6 +281,9 @@ enum NotificationType: string
             self::InternalTicketClosedForSilence => 'تذكرة داخلية أُغلقت لعدم الرد',
             self::EmployeeWalletMoved => 'حركة على محفظتك',
             self::SalariesPosted => 'رواتب الشهر',
+            self::EmployeeWithdrawalRequested => 'طلبات سحب الموظفين',
+            self::EmployeeWithdrawalApproved => 'صُرف طلب سحبك',
+            self::EmployeeWithdrawalRejected => 'لم يُقبل طلب سحبك',
             self::InstantPriceChanged => 'تحديث سعر البيع الفوري',
             self::NawrisGeographyChanged => 'تحديث مناطق نورس',
             self::Announcement => 'إشعار عام',

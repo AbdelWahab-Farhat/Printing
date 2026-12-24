@@ -20,6 +20,8 @@ use App\Domain\DesignTicket\Events\DesignTicketAssigned;
 use App\Domain\DesignTicket\Events\DesignTicketProgressed;
 use App\Domain\EmployeeWallet\Events\EmployeeWalletMoved;
 use App\Domain\EmployeeWallet\Events\SalariesPosted;
+use App\Domain\EmployeeWallet\Events\WithdrawalDecided;
+use App\Domain\EmployeeWallet\Events\WithdrawalRequested;
 use App\Domain\Identity\Enums\PermissionName;
 use App\Domain\Identity\Models\User;
 use App\Domain\InternalTicket\Events\InternalTicketChanged;
@@ -43,6 +45,7 @@ use App\Domain\Notification\Listeners\NotifyCustomerWhenOrderStageChanges;
 use App\Domain\Notification\Listeners\NotifyCustomerWhenSupportReplies;
 use App\Domain\Notification\Listeners\NotifyCustomerWhenWalletToppedUp;
 use App\Domain\Notification\Listeners\NotifyEmployeeWhenWalletMoves;
+use App\Domain\Notification\Listeners\NotifyEmployeeWhenWithdrawalDecided;
 use App\Domain\Notification\Listeners\NotifyOnInternalTicketActivity;
 use App\Domain\Notification\Listeners\NotifyWhenCustomerWritesToSupport;
 use App\Domain\Notification\Listeners\NotifyWhenDesignTicketIsAssigned;
@@ -59,6 +62,7 @@ use App\Domain\Notification\Listeners\NotifyWhenOrderStatusChanges;
 use App\Domain\Notification\Listeners\NotifyWhenOrderStatusIsUndone;
 use App\Domain\Notification\Listeners\NotifyWhenSalariesPosted;
 use App\Domain\Notification\Listeners\NotifyWhenShortageIsAssigned;
+use App\Domain\Notification\Listeners\NotifyWhenWithdrawalRequested;
 use App\Domain\Notification\Support\FcmClient;
 use App\Domain\Notification\Support\GoogleServiceAccountToken;
 use App\Domain\OnlinePayment\Events\WalletToppedUpOnline;
@@ -403,6 +407,10 @@ class AppServiceProvider extends ServiceProvider
 
         // The monthly salary run posted salaries — EMPLOYEE-WALLET-DESIGN §١٤.
         Event::listen(SalariesPosted::class, NotifyWhenSalariesPosted::class);
+
+        // An employee asked for money from their wallet, and the answer — EMPLOYEE-WALLET-DESIGN §١٦.
+        Event::listen(WithdrawalRequested::class, NotifyWhenWithdrawalRequested::class);
+        Event::listen(WithdrawalDecided::class, NotifyEmployeeWhenWithdrawalDecided::class);
 
         // قنواتُ البثّ الحيّ ومن يدخلها. من هنا لا من `withRouting` — routes/channels.php يقول لماذا.
         require base_path('routes/channels.php');

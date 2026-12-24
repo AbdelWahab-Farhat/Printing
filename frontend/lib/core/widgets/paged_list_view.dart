@@ -35,6 +35,7 @@ class PagedListView<T> extends StatefulWidget {
     this.padding,
     this.separatorBuilder,
     this.header,
+    this.headerFloats = true,
     super.key,
   });
 
@@ -67,6 +68,11 @@ class PagedListView<T> extends StatefulWidget {
   /// المكان نفسه من الشجرة دائماً**، فيحتفظ حقلُ البحث فيه بما كُتب وبلوحة المفاتيح بينما يعيد كلُّ
   /// حرفٍ تحميلَ الصفوف تحته.
   final Widget? header;
+
+  /// Whether [header] comes back with the first scroll up. Off for a tall one — «محفظتي»'s
+  /// balance, request and bank account — which would slide in over the rows being read; it is
+  /// then met again only at the top.
+  final bool headerFloats;
 
   @override
   State<PagedListView<T>> createState() => _PagedListViewState<T>();
@@ -221,7 +227,13 @@ class _PagedListViewState<T> extends State<PagedListView<T>> {
       child: CustomScrollView(
         controller: _controller,
         physics: const AlwaysScrollableScrollPhysics(),
-        slivers: [SliverFloatingHeader(child: header), rows],
+        slivers: [
+          if (widget.headerFloats)
+            SliverFloatingHeader(child: header)
+          else
+            SliverToBoxAdapter(child: header),
+          rows,
+        ],
       ),
     );
   }

@@ -39,6 +39,7 @@ A document that plans the app side of an already-built API ends in `-FRONTEND-IN
 | Document | |
 |---|---|
 | [README.md](changes/README.md) | شن تغيّر للمستخدم — ملف لكل PR مدموج، وقالبه. |
+| [2026-12-24-employee-withdrawal-requests.md](changes/2026-12-24-employee-withdrawal-requests.md) | الموظف يطلب سحب فلوسه من التطبيق، والمالية تصرفها من «طلبات السحب». |
 | [PR-44-DELIVERY-PAYER-AND-COMPENSATION.md](changes/PR-44-DELIVERY-PAYER-AND-COMPENSATION.md) | مين يدفع التوصيل، وطلبيات التعويض ببلاش. |
 | [PR-43-PUSH-PREFERENCES.md](changes/PR-43-PUSH-PREFERENCES.md) | «إشعارات الهاتف» لكل موظف — المدير يسكّت الرنّة، والجرس يقعد. |
 | [PR-42-MANDATORY-PRINT-COLORS.md](changes/PR-42-MANDATORY-PRINT-COLORS.md) | ألوان الطباعة إجبارية، وتذكرة تصميم من الطلبية. |
@@ -109,7 +110,7 @@ A document that plans the app side of an already-built API ends in `-FRONTEND-IN
 | Document | |
 |---|---|
 | [EMPLOYEE-DETAIL-DESIGN.md](employees/EMPLOYEE-DETAIL-DESIGN.md) | شاشة تفاصيل الموظف — التعديل وإعادة التعيين والإيقاف. |
-| [EMPLOYEE-WALLET-DESIGN.md](employees/EMPLOYEE-WALLET-DESIGN.md) | محفظة الموظف — الإيداع والمستحق والسحب، متزامنةً مع الخزينة. الخادم والشاشات مبنيّان على فرع، ولم يُجرَّبا على هاتف. |
+| [EMPLOYEE-WALLET-DESIGN.md](employees/EMPLOYEE-WALLET-DESIGN.md) | محفظة الموظف — الإيداع والمستحق والسحب، متزامنةً مع الخزينة، والرواتب التلقائية (§١٤)، وطلبات السحب والحساب المصرفي (§١٦). **مُنفَّذ**، و§١٦ لم تُنشر ولم تُجرَّب على هاتف بعد. |
 | [SERVICE-PAY-DESIGN.md](employees/SERVICE-PAY-DESIGN.md) | خدمات الموظفين وأجر التصميم — السعر المقترح للمصمم، والأجر على التذكرة الذي يدخل محفظته عند الاعتماد. |
 
 ## [home/](home/)

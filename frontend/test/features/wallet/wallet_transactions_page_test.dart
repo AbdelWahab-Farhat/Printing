@@ -6,9 +6,13 @@ import 'package:dayaa/core/widgets/filter_option_chip.dart';
 import 'package:dayaa/core/widgets/search_field.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
+import 'package:dayaa/features/employee_wallet/models/withdrawal_request_models.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/employee_wallet_entries_cubit.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/withdrawal_queue_cubit.dart';
 import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repository.dart';
+import 'package:dayaa/features/employee_wallet/repositories/withdrawal_request_repository.dart';
 import 'package:dayaa/features/employee_wallet/usecases/employee_wallet_usecases.dart';
+import 'package:dayaa/features/employee_wallet/usecases/withdrawal_request_usecases.dart';
 import 'package:dayaa/features/online_payments/models/online_payment_models.dart';
 import 'package:dayaa/features/online_payments/presentation/viewmodel/online_payments_cubit.dart';
 import 'package:dayaa/features/online_payments/repositories/online_payment_repository.dart';
@@ -28,6 +32,8 @@ class _MockCustomers extends Mock implements WalletRepository {}
 
 class _MockEmployees extends Mock implements EmployeeWalletRepository {}
 
+class _MockRequests extends Mock implements WithdrawalRequestRepository {}
+
 class _MockOnline extends Mock implements OnlinePaymentRepository {}
 
 /// «المعاملات المالية»: حركات العملاء والموظفين والمدفوعات الإلكترونية في شاشةٍ واحدة (طلب صاحب
@@ -38,10 +44,12 @@ class _MockOnline extends Mock implements OnlinePaymentRepository {}
 void main() {
   late _MockCustomers customers;
   late _MockEmployees employees;
+  late _MockRequests requests;
   late _MockOnline online;
 
   const customerGrant = 'customers.wallet.view';
   const employeeGrant = 'users.wallet.view';
+  const approveGrant = 'users.wallet.approve_withdrawal';
   const onlineGrant = 'payments.online.view';
   const customerHint = 'ابحث باسم العميل أو هاتفه أو رمزه';
   const employeeHint = 'ابحث باسم الموظف أو هاتفه أو رمزه';
@@ -69,6 +77,17 @@ void main() {
     methodLabel: 'كاش',
   );
 
+  const request = WithdrawalRequest(
+    id: 9,
+    userId: 4,
+    employee: WithdrawalRequestPerson(id: 4, name: 'هدى محمود', code: 'E4'),
+    amount: '400.00',
+    method: 'cash',
+    methodLabel: 'كاش',
+    status: 'pending',
+    statusLabel: 'قيد المراجعة',
+  );
+
   const intent = PaymentIntent(
     id: 4,
     uuid: 'b1c2',
@@ -88,6 +107,7 @@ void main() {
     registerFallbackValue(WalletEntryFilter.all);
     registerFallbackValue(const EmployeeWalletLedger.all());
     registerFallbackValue(EmployeeWalletEntryFilter.all);
+    registerFallbackValue(WithdrawalRequestFilter.pending);
   });
 
   AuthUser account(List<String> permissions) =>
@@ -97,11 +117,30 @@ void main() {
     WidgetTester tester, {
     required List<String> permissions,
     String? opensOn,
+    Size size = const Size(430, 932),
+    double textScale = 1,
   }) async {
     await sl.reset();
     customers = _MockCustomers();
     employees = _MockEmployees();
+    requests = _MockRequests();
     online = _MockOnline();
+
+    when(
+      () => requests.queue(
+        page: any(named: 'page'),
+        filter: any(named: 'filter'),
+        search: any(named: 'search'),
+      ),
+    ).thenAnswer(
+      (_) async => const Right(
+        Paginated(
+          items: [request],
+          meta: PageMeta(currentPage: 1, perPage: 20, lastPage: 1, total: 1),
+          extraMeta: {'pending_count': 1},
+        ),
+      ),
+    );
 
     when(
       () => online.intents(
@@ -169,6 +208,9 @@ void main() {
           reverseEntry: ReverseEmployeeWalletEntry(employees),
         ),
       )
+      ..registerFactory<WithdrawalQueueCubit>(
+        () => WithdrawalQueueCubit(getQueue: GetWithdrawalQueue(requests)),
+      )
       ..registerFactory<OnlinePaymentsCubit>(
         () => OnlinePaymentsCubit(
           getIntents: GetPaymentIntents(online),
@@ -177,7 +219,7 @@ void main() {
       );
 
     tester.view
-      ..physicalSize = const Size(1290, 2796)
+      ..physicalSize = size * 3
       ..devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
@@ -192,6 +234,10 @@ void main() {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+            child: child!,
+          ),
           home: WalletTransactionsPage(opensOn: opensOn),
         ),
       ),
@@ -311,7 +357,7 @@ void main() {
       );
     });
 
-    testWidgets('صلاحية الموظفين وحدها: قائمتهم بلا تبويبات، ولا طلب للعملاء', (tester) async {
+    testWidgets('صلاحية الموظفين وحدها: حركاتهم وطلبات سحبهم، ولا طلب للعملاء', (tester) async {
       // Arrange
       const permissions = [employeeGrant];
 
@@ -320,7 +366,8 @@ void main() {
 
       // Assert
       expect(find.text('المعاملات المالية'), findsOneWidget);
-      expect(find.byType(TabBar), findsNothing);
+      expect(find.byType(Tab), findsNWidgets(2));
+      expect(find.widgetWithText(Tab, 'طلبات السحب'), findsOneWidget);
       expect(find.text(employeeHint), findsOneWidget);
       verifyNever(
         () => customers.entries(
@@ -334,7 +381,68 @@ void main() {
       );
     });
 
-    testWidgets('من يملك الثلاث يرى ثلاثة تبويبات بهذا الترتيب', (tester) async {
+    testWidgets('whoever only approves withdrawals sees the queue alone, without tabs', (
+      tester,
+    ) async {
+      // Act
+      await open(tester, permissions: const [approveGrant]);
+
+      // Assert
+      expect(find.byType(TabBar), findsNothing);
+      expect(find.text('هدى محمود'), findsOneWidget);
+      verifyNever(
+        () => employees.entries(
+          any(),
+          page: any(named: 'page'),
+          filter: any(named: 'filter'),
+          search: any(named: 'search'),
+          from: any(named: 'from'),
+          to: any(named: 'to'),
+        ),
+      );
+    });
+
+    testWidgets('neither approving nor viewing: no «طلبات السحب»', (tester) async {
+      // Act
+      await open(tester, permissions: const [customerGrant, onlineGrant]);
+
+      // Assert
+      expect(find.widgetWithText(Tab, 'طلبات السحب'), findsNothing);
+    });
+
+    testWidgets('?tab=withdrawals opens on the queue — the request notification goes there', (
+      tester,
+    ) async {
+      // Act
+      await open(
+        tester,
+        permissions: const [customerGrant, employeeGrant, onlineGrant],
+        opensOn: 'withdrawals',
+      );
+
+      // Assert
+      expect(find.text('هدى محمود'), findsOneWidget);
+    });
+
+    testWidgets('four tabs leave each word most of its quarter of a small phone', (tester) async {
+      // Act
+      await open(
+        tester,
+        permissions: const [customerGrant, employeeGrant, onlineGrant],
+        size: const Size(320, 640),
+      );
+
+      // Assert — the test font draws no real widths, so what is measured is the room.
+      expect(tester.takeException(), isNull);
+      for (final label in ['العملاء', 'الموظفون', 'طلبات السحب', 'الإلكترونية']) {
+        final text = tester.renderObject<RenderBox>(
+          find.descendant(of: find.byType(Tab), matching: find.text(label)),
+        );
+        expect(text.constraints.maxWidth, greaterThan(70), reason: label);
+      }
+    });
+
+    testWidgets('من يملك الثلاث يرى أربعة تبويبات بهذا الترتيب', (tester) async {
       // Arrange
       const permissions = [customerGrant, employeeGrant, onlineGrant];
 
@@ -347,7 +455,7 @@ void main() {
       final labels = tester
           .widgetList<Text>(find.descendant(of: find.byType(Tab), matching: find.byType(Text)))
           .map((label) => label.data);
-      expect(labels, ['العملاء', 'الموظفون', 'الإلكترونية']);
+      expect(labels, ['العملاء', 'الموظفون', 'طلبات السحب', 'الإلكترونية']);
     });
 
     testWidgets('تبويب «الإلكترونية» يعرض رصيد Ezone والمحاولات', (tester) async {

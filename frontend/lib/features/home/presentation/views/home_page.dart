@@ -8,7 +8,7 @@ import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:dayaa/core/widgets/profile_photo_sheet.dart';
 import 'package:dayaa/features/customers/presentation/widgets/customer_picker_sheet.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
-import 'package:dayaa/features/employee_wallet/presentation/widgets/my_wallet_row.dart';
+import 'package:dayaa/features/employee_wallet/presentation/widgets/home_wallet_panel.dart';
 import 'package:dayaa/features/followups/presentation/viewmodel/followup_today_cubit.dart';
 import 'package:dayaa/features/followups/presentation/widgets/followup_day_watch.dart';
 import 'package:dayaa/features/followups/presentation/widgets/followup_home_box.dart';
@@ -128,13 +128,13 @@ class _HomeView extends StatelessWidget {
           onChangePhoto: () => _changeMyPhoto(context, hasPhoto: user.photoUrl != null),
           // الجرسُ بجانب الدور، لا في الشريط — كبطاقة بريمولا.
           action: const NotificationBell(onCard: true),
-          // سطرُ «محفظتي» تحت رأس البطاقة وفوق التذاكر — الخيار «أ»، ٢٠٢٦-١١-٠٦.
+          // The wallet under the card's head and above the tickets, laid out as Primula's.
           bottom: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
               SizedBox(height: 14.h),
-              const MyWalletRow(),
+              const HomeWalletPanel(),
               const InternalTicketsCardSection(),
             ],
           ),

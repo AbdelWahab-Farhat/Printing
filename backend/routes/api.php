@@ -17,6 +17,7 @@ use App\Application\Api\V1\Controllers\DesignTicketCommentController;
 use App\Application\Api\V1\Controllers\DesignTicketController;
 use App\Application\Api\V1\Controllers\DesignTicketMessageController;
 use App\Application\Api\V1\Controllers\EmployeeWalletController;
+use App\Application\Api\V1\Controllers\EmployeeWithdrawalRequestController;
 use App\Application\Api\V1\Controllers\ExpenseCategoryController;
 use App\Application\Api\V1\Controllers\EzonePayWebhookController;
 use App\Application\Api\V1\Controllers\FakeEzonePayController;
@@ -32,7 +33,9 @@ use App\Application\Api\V1\Controllers\InvestorController;
 use App\Application\Api\V1\Controllers\InvestorDealController;
 use App\Application\Api\V1\Controllers\InvestorPortalController;
 use App\Application\Api\V1\Controllers\ManufacturingCostRateController;
+use App\Application\Api\V1\Controllers\MyBankAccountController;
 use App\Application\Api\V1\Controllers\MyWalletController;
+use App\Application\Api\V1\Controllers\MyWithdrawalRequestController;
 use App\Application\Api\V1\Controllers\NawrisGeographyController;
 use App\Application\Api\V1\Controllers\NawrisSettlementImportController;
 use App\Application\Api\V1\Controllers\NawrisWebhookController;
@@ -265,6 +268,28 @@ Route::prefix('v1')->group(function (): void {
         // «محفظتي» — بلا صلاحية: كلُّ موظفٍ يقرأ محفظته هو، كما يقرأ حسابه في الخزينة.
         Route::get('my-wallet', [MyWalletController::class, 'show'])->name('my-wallet.show');
         Route::get('my-wallet/entries', [MyWalletController::class, 'entries'])->name('my-wallet.entries');
+
+        // Asking for that money, and the account to send it to. No permission either, and nothing in
+        // the path names another employee; somebody else's request is a 404.
+        Route::get('my-wallet/withdrawal-requests', [MyWithdrawalRequestController::class, 'index'])
+            ->name('my-wallet.withdrawal-requests.index');
+        Route::post('my-wallet/withdrawal-requests', [MyWithdrawalRequestController::class, 'store'])
+            ->name('my-wallet.withdrawal-requests.store');
+        Route::post('my-wallet/withdrawal-requests/{withdrawal}/cancel', [MyWithdrawalRequestController::class, 'cancel'])
+            ->name('my-wallet.withdrawal-requests.cancel');
+        Route::put('my-wallet/bank-account', [MyBankAccountController::class, 'update'])
+            ->name('my-wallet.bank-account.update');
+        Route::delete('my-wallet/bank-account', [MyBankAccountController::class, 'destroy'])
+            ->name('my-wallet.bank-account.destroy');
+
+        // Finance's side of it. The queue opens for either of two permissions, which `can:` cannot
+        // say, so the controller asks. Deciding is its own permission, not `users.wallet.withdraw`.
+        Route::get('employee-withdrawal-requests', [EmployeeWithdrawalRequestController::class, 'index'])
+            ->name('employee-withdrawal-requests.index');
+        Route::post('employee-withdrawal-requests/{withdrawal}/approve', [EmployeeWithdrawalRequestController::class, 'approve'])
+            ->middleware('can:users.wallet.approve_withdrawal')->name('employee-withdrawal-requests.approve');
+        Route::post('employee-withdrawal-requests/{withdrawal}/reject', [EmployeeWithdrawalRequestController::class, 'reject'])
+            ->middleware('can:users.wallet.approve_withdrawal')->name('employee-withdrawal-requests.reject');
 
         // ── customers ───────────────────────────────────────────────────────────────────
         // No destroy route on purpose: a customer is deactivated, never deleted, so orders
@@ -1811,6 +1836,8 @@ Route::prefix('v1')->group(function (): void {
             Route::get('users/{user}/logs', [UserController::class, 'logs'])->name('users.logs');
             Route::get('employee-wallet-entries/{entry}/logs', [EmployeeWalletController::class, 'logs'])
                 ->name('employee-wallet-entries.logs');
+            Route::get('employee-withdrawal-requests/{withdrawal}/logs', [EmployeeWithdrawalRequestController::class, 'logs'])
+                ->name('employee-withdrawal-requests.logs');
             Route::get('roles/{role}/logs', [RoleController::class, 'logs'])->name('roles.logs');
             Route::get('customers/{customer}/logs', [CustomerController::class, 'logs'])->name('customers.logs');
             Route::get('customers/{customer}/comments/{comment}/logs', [CustomerCommentController::class, 'logs'])

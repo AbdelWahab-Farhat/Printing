@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Api\V1\Resources;
 
 use App\Domain\EmployeeWallet\Models\EmployeeWalletEntry;
+use App\Domain\EmployeeWallet\Support\BankDetailsRule;
 use App\Domain\EmployeeWallet\Support\OwnWalletRule;
 use App\Domain\Identity\Enums\PermissionName;
 use App\Domain\Identity\Models\User;
@@ -26,6 +27,9 @@ class EmployeeWalletEntryResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $reader = $request->user();
+        $receipt = BankDetailsRule::receiptOf($this->resource, $reader instanceof User ? $reader : null);
+
         return [
             'id' => $this->id,
             'user_id' => $this->user_id,
@@ -62,10 +66,11 @@ class EmployeeWalletEntryResource extends JsonResource
             'reference' => $this->reference,
             'notes' => $this->notes,
 
-            'has_receipt' => $this->resource->hasReceipt(),
-            'receipt_is_image' => $this->resource->receiptIsImage(),
-            'receipt_url' => $this->resource->receiptUrl(),
-            'receipt_filename' => $this->receipt_original_filename,
+            /** A withdrawal's is for whoever pays: it prints the employee's whole account number. */
+            'has_receipt' => $receipt !== null,
+            'receipt_is_image' => $receipt?->receiptIsImage() ?? false,
+            'receipt_url' => $receipt?->receiptUrl(),
+            'receipt_filename' => $receipt?->receipt_original_filename,
 
             'occurred_at' => $this->occurred_at?->toIso8601String(),
 

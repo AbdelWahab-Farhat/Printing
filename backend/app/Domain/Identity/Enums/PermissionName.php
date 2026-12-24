@@ -455,6 +455,9 @@ enum PermissionName: string
     // withdrawal (an advance) may take the wallet below zero, so the employee owes the company.
     // Granted to nobody by default — EMPLOYEE-WALLET-DESIGN §١٥.
     case TakeEmployeeWalletsBelowZero = 'users.wallet.below_zero';
+    // Paying or refusing what employees ask for from the app. Separate from `users.wallet.withdraw`,
+    // which pays without a request and does not decide one.
+    case ApproveEmployeeWithdrawals = 'users.wallet.approve_withdrawal';
 
     // الشحن الإلكتروني عبر EzonePay — CUSTOMER-WALLET §٥. Seeing the attempts, asking EzonePay
     // about one again, and switching the methods and their limits. Recording EzonePay's payout to
@@ -657,6 +660,7 @@ enum PermissionName: string
             self::AdjustEmployeeWallets => 'تعديل رصيد محفظة موظف',
             self::ReverseEmployeeWalletEntries => 'عكس حركة على محفظة موظف',
             self::TakeEmployeeWalletsBelowZero => 'خصم وسحب من محفظة موظف تحت الصفر',
+            self::ApproveEmployeeWithdrawals => 'اعتماد طلبات سحب الموظفين ورفضها',
             self::ViewOnlinePayments => 'عرض المدفوعات الإلكترونية',
             self::ReconcileOnlinePayments => 'إعادة التحقق من دفعة إلكترونية',
             self::ManageOnlinePaymentMethods => 'إدارة طرق الدفع الإلكتروني وحدودها',
@@ -772,7 +776,8 @@ enum PermissionName: string
             self::WithdrawFromEmployeeWallets,
             self::AdjustEmployeeWallets,
             self::ReverseEmployeeWalletEntries,
-            self::TakeEmployeeWalletsBelowZero => 'محافظ الموظفين',
+            self::TakeEmployeeWalletsBelowZero,
+            self::ApproveEmployeeWithdrawals => 'محافظ الموظفين',
             self::ViewOnlinePayments,
             self::ReconcileOnlinePayments,
             self::ManageOnlinePaymentMethods => 'الدفع الإلكتروني',

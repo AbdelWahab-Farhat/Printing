@@ -255,13 +255,73 @@ void main() {
       // Act
       act: (cubit) async {
         await cubit.load();
-        cubit.applyBalance('90.00');
+        cubit.show(const EmployeeWallet(balance: '90.00'));
       },
       // Assert
       expect: () => [
         const EmployeeWalletState.failed(offline),
         const EmployeeWalletState.loaded(EmployeeWallet(balance: '90.00')),
       ],
+    );
+
+    blocTest<EmployeeWalletCubit, EmployeeWalletState>(
+      'a write draws the three figures the server answered with',
+      // Arrange
+      setUp: () {
+        when(() => repository.wallet(4)).thenAnswer(
+          (_) async => Right(wallet.copyWith(held: '400.00', available: '1100.00')),
+        );
+        when(() => repository.deposit(4, any(), clientToken: 'token')).thenAnswer(
+          (_) async => const Right(
+            EmployeeWalletWrite(
+              entry: deposit,
+              balance: '1800.00',
+              held: '400.00',
+              available: '1400.00',
+            ),
+          ),
+        );
+      },
+      build: build,
+      // Act
+      act: (cubit) async {
+        await cubit.load();
+        await cubit.deposit(money, clientToken: 'token');
+      },
+      // Assert
+      expect: () => [
+        EmployeeWalletState.loaded(wallet.copyWith(held: '400.00', available: '1100.00')),
+        EmployeeWalletState.loaded(
+          wallet.copyWith(balance: '1800.00', held: '400.00', available: '1400.00'),
+        ),
+      ],
+    );
+
+    blocTest<EmployeeWalletCubit, EmployeeWalletState>(
+      "a decided request's wallet keeps what it does not carry",
+      // Arrange
+      setUp: () => when(() => repository.wallet(4)).thenAnswer(
+        (_) async => Right(wallet.copyWith(canMove: true, salary: '2500.00')),
+      ),
+      build: build,
+      // Act
+      act: (cubit) async {
+        await cubit.load();
+        cubit.show(const EmployeeWallet(balance: '600.00', available: '600.00'));
+      },
+      // Assert
+      skip: 1,
+      expect: () => [
+        const EmployeeWalletState.loaded(
+          EmployeeWallet(
+            balance: '600.00',
+            available: '600.00',
+            canMove: true,
+            salary: '2500.00',
+          ),
+        ),
+      ],
+      verify: (cubit) => expect(cubit.moneyMoved, isTrue),
     );
   });
 
@@ -285,7 +345,7 @@ void main() {
       final pending = cubit.load();
 
       // Act
-      cubit.applyBalance('1800.00');
+      cubit.show(wallet.copyWith(balance: '1800.00'));
       reading.complete(const Right(wallet));
       await pending;
 
@@ -301,12 +361,12 @@ void main() {
       final pending = cubit.load();
 
       // Act
-      cubit.show('90.00');
+      cubit.show(const EmployeeWallet(balance: '90.00'));
       reading.complete(const Right(EmployeeWallet(balance: '1500.00')));
       await pending;
 
       // Assert
-      expect(cubit.state, const MyWalletState.loaded('90.00'));
+      expect(cubit.state, const MyWalletState.loaded(EmployeeWallet(balance: '90.00')));
     });
   });
 
@@ -449,7 +509,7 @@ void main() {
       // Act
       act: (cubit) => cubit.load(),
       // Assert
-      expect: () => [const MyWalletState.loaded('1500.00')],
+      expect: () => [const MyWalletState.loaded(EmployeeWallet(balance: '1500.00'))],
     );
 
     blocTest<MyWalletCubit, MyWalletState>(
@@ -482,8 +542,8 @@ void main() {
       },
       // Assert
       expect: () => [
-        const MyWalletState.loaded('1500.00'),
-        const MyWalletState.loaded('1500.00', refreshFailure: offline),
+        const MyWalletState.loaded(EmployeeWallet(balance: '1500.00')),
+        const MyWalletState.loaded(EmployeeWallet(balance: '1500.00'), refreshFailure: offline),
       ],
     );
 
@@ -492,9 +552,9 @@ void main() {
       // Arrange
       build: build,
       // Act
-      act: (cubit) => cubit.show('90.00'),
+      act: (cubit) => cubit.show(const EmployeeWallet(balance: '90.00')),
       // Assert
-      expect: () => [const MyWalletState.loaded('90.00')],
+      expect: () => [const MyWalletState.loaded(EmployeeWallet(balance: '90.00'))],
       verify: (_) => verifyNever(repository.myWallet),
     );
   });

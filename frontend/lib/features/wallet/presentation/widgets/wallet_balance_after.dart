@@ -9,6 +9,7 @@ class WalletBalanceAfter extends StatelessWidget {
     required this.balance,
     required this.after,
     required this.afterLabel,
+    this.label = 'الرصيد الحالي',
     super.key,
   });
 
@@ -16,6 +17,9 @@ class WalletBalanceAfter extends StatelessWidget {
 
   /// الرصيد لو حُفظ ما كُتب، أو null ما لم يكن رقماً موجباً.
   final String? after;
+
+  /// What [balance] is called before an amount is typed.
+  final String label;
 
   /// «الرصيد بعد التعديل»، «الرصيد بعد السحب».
   final String afterLabel;
@@ -36,7 +40,7 @@ class WalletBalanceAfter extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              after == null ? 'الرصيد الحالي' : afterLabel,
+              after == null ? label : afterLabel,
               style: context.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),

@@ -28,7 +28,9 @@ use App\Domain\DesignTicket\Models\DesignTicketFile;
 use App\Domain\DesignTicket\Models\DesignTicketFileFace;
 use App\Domain\DesignTicket\Models\DesignTicketMessage;
 use App\Domain\DesignTicket\Models\DesignTicketMessageAttachment;
+use App\Domain\EmployeeWallet\Models\EmployeeBankAccount;
 use App\Domain\EmployeeWallet\Models\EmployeeWalletEntry;
+use App\Domain\EmployeeWallet\Models\EmployeeWithdrawalRequest;
 use App\Domain\Followup\Models\CustomerFollowup;
 use App\Domain\Followup\Models\CustomerFollowupAttempt;
 use App\Domain\Identity\Models\EmployeeServicePrice;
@@ -264,6 +266,8 @@ enum AuditSubject: string
 
     // «محفظة الموظف» — EMPLOYEE-WALLET-DESIGN.
     case EmployeeWalletEntry = 'employee_wallet_entry';
+    case EmployeeWithdrawalRequest = 'employee_withdrawal_request';
+    case EmployeeBankAccount = 'employee_bank_account';
 
     // الشحن الإلكتروني — CUSTOMER-WALLET §٥. `gateway_webhook_event` is absent, like Nawris's.
     case PaymentIntent = 'payment_intent';
@@ -368,6 +372,8 @@ enum AuditSubject: string
             self::TreasurySetting => TreasurySetting::class,
             self::CustomerWalletEntry => CustomerWalletEntry::class,
             self::EmployeeWalletEntry => EmployeeWalletEntry::class,
+            self::EmployeeWithdrawalRequest => EmployeeWithdrawalRequest::class,
+            self::EmployeeBankAccount => EmployeeBankAccount::class,
             self::PaymentIntent => PaymentIntent::class,
             self::OnlinePaymentMethod => OnlinePaymentMethod::class,
             self::CustomerFollowup => CustomerFollowup::class,
@@ -470,6 +476,8 @@ enum AuditSubject: string
             self::TreasurySetting => 'إعدادات المالية',
             self::CustomerWalletEntry => 'حركة محفظة عميل',
             self::EmployeeWalletEntry => 'حركة محفظة موظف',
+            self::EmployeeWithdrawalRequest => 'طلب سحب موظف',
+            self::EmployeeBankAccount => 'الحساب المصرفي لموظف',
             self::PaymentIntent => 'محاولة دفع إلكتروني',
             self::OnlinePaymentMethod => 'طريقة دفع إلكتروني',
             self::CustomerFollowup => 'مهمة متابعة عميل',

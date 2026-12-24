@@ -71,6 +71,40 @@ void main() {
       expect(entry.canReverse, isFalse);
     });
 
+    test('reads the receipt of a transfer, and nothing where the server names none', () {
+      // Arrange
+      const transfer = <String, dynamic>{
+        'id': 9,
+        'type': 'withdrawal',
+        'type_label': 'سحب',
+        'direction': 'out',
+        'amount': '400.00',
+        'has_receipt': true,
+        'receipt_is_image': true,
+        'receipt_url': 'https://example.test/receipts/9.jpg',
+        'receipt_filename': 'حوالة.jpg',
+      };
+      const ownRow = <String, dynamic>{
+        'id': 9,
+        'type': 'withdrawal',
+        'type_label': 'سحب',
+        'direction': 'out',
+        'amount': '400.00',
+      };
+
+      // Act
+      final read = EmployeeWalletEntry.fromJson(transfer);
+      final own = EmployeeWalletEntry.fromJson(ownRow);
+
+      // Assert
+      expect(read.hasReceipt, isTrue);
+      expect(read.receiptIsImage, isTrue);
+      expect(read.receiptUrl, 'https://example.test/receipts/9.jpg');
+      expect(read.receiptFilename, 'حوالة.jpg');
+      expect(own.hasReceipt, isFalse);
+      expect(own.receiptUrl, isNull);
+    });
+
     test('يأخذ اسم التصنيف من مورد صاحب المحفظة أيضاً', () {
       // Arrange
       final json = <String, dynamic>{

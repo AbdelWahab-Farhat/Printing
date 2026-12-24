@@ -175,8 +175,9 @@
 **تقدّم ٢٠٢٦-١١-٠٥:** صار لكل موظف محفظة بدفترها — [EMPLOYEE-WALLET-DESIGN.md](employees/EMPLOYEE-WALLET-DESIGN.md) — والراتب يدخلها يدوياً «مستحقاً». ما بقي من هذا البند ثلاثة:
 
 - ~~**الرواتب التلقائية.**~~ بُنيت ٢٠٢٦-١١-١٠ على `main` — [EMPLOYEE-WALLET-DESIGN §١٤](employees/EMPLOYEE-WALLET-DESIGN.md).
-- **السلفة من المحفظة.** مؤجَّلة «حتى لا يُكسر النظام»: تبقى مصروفاً بتصنيف «سلفة موظف». البداية نوع `advance` بصلاحية خاصة يسمح بالسالب، وتعديل فحص `wallets:check` الثاني.
+- ~~**السلفة من المحفظة.**~~ بُنيت ٢٠٢٦-١٢-٠١ «سحباً» تحت الصفر بصلاحية خاصة — [EMPLOYEE-WALLET-DESIGN §١٥](employees/EMPLOYEE-WALLET-DESIGN.md).
 - **الخصم من الراتب.** تابعٌ للسلفة، ولم يُصمَّم.
+- ~~**طلب السحب من التطبيق.**~~ بُني ٢٠٢٦-١٢-٢٤ على `main` — [EMPLOYEE-WALLET-DESIGN §١٦](employees/EMPLOYEE-WALLET-DESIGN.md).
 
 ### أن يغيّر الموظف كلمة مروره بنفسه
 

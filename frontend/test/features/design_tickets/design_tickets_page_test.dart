@@ -16,8 +16,10 @@ import 'package:dayaa/features/design_tickets/presentation/widgets/design_versio
 import 'package:dayaa/features/design_tickets/repositories/design_ticket_repository.dart';
 import 'package:dayaa/features/design_tickets/usecases/design_ticket_usecases.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
+import 'package:dayaa/features/employee_wallet/presentation/viewmodel/balance_visibility_cubit.dart';
 import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
-import 'package:dayaa/features/employee_wallet/presentation/widgets/my_wallet_row.dart';
+import 'package:dayaa/features/employee_wallet/presentation/widgets/home_wallet_panel.dart';
+import 'package:dayaa/features/employee_wallet/repositories/balance_visibility_repository.dart';
 import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repository.dart';
 import 'package:dayaa/features/employee_wallet/usecases/employee_wallet_usecases.dart';
 import 'package:flutter/material.dart';
@@ -119,6 +121,15 @@ class _StubRepository implements DesignTicketRepository {
   Object noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// This designer already chose to see the balance.
+class _ShownBalance implements BalanceVisibilityRepository {
+  @override
+  bool get isShown => true;
+
+  @override
+  Future<void> setShown({required bool isShown}) async {}
+}
+
 /// محفظةٌ تعدّ كم مرةً قُرئت.
 class _StubWallets implements EmployeeWalletRepository {
   int reads = 0;
@@ -165,6 +176,9 @@ void main() {
     session = Session();
     sl.registerSingleton<Session>(session);
     sl.registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: GetMyWallet(wallets)));
+    sl.registerFactory<BalanceVisibilityCubit>(
+      () => BalanceVisibilityCubit(repository: _ShownBalance()),
+    );
     sl.registerFactory<DesignTicketsCubit>(
       () => DesignTicketsCubit(
         getTickets: GetDesignTickets(repository),
@@ -239,8 +253,8 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.byType(MyWalletRow), findsOneWidget);
-      expect(find.text('محفظتي'), findsOneWidget);
+      expect(find.byType(HomeWalletPanel), findsOneWidget);
+      expect(find.text('محفظتي · المتاح'), findsOneWidget);
       expect(find.text('1,500 د.ل'), findsOneWidget);
     });
 
@@ -253,7 +267,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.byType(MyWalletRow), findsNothing);
+      expect(find.byType(HomeWalletPanel), findsNothing);
       expect(wallets.reads, 0);
     });
 
@@ -280,7 +294,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Assert
-      expect(find.byType(MyWalletRow), findsNothing);
+      expect(find.byType(HomeWalletPanel), findsNothing);
     });
 
     testWidgets('سحب التحديث يعيد قراءة الرصيد مع الطابور', (tester) async {

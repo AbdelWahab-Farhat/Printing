@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
@@ -43,10 +45,7 @@ class EmployeeWalletCubit extends Cubit<EmployeeWalletState> {
 
   Future<void> load() async {
     final requestId = ++_requestId;
-    final previous = switch (state) {
-      EmployeeWalletLoaded(:final wallet) => wallet,
-      _ => null,
-    };
+    final previous = _wallet;
 
     if (state is EmployeeWalletFailed) emit(const EmployeeWalletState.loading());
 
@@ -94,25 +93,50 @@ class EmployeeWalletCubit extends Cubit<EmployeeWalletState> {
   ) async {
     final result = await write;
 
-    result.fold((_) {}, (written) => applyBalance(written.balance));
+    result.fold((_) {}, apply);
 
     return result;
   }
 
-  /// الرصيد كما قاله الخادم بعد كتابةٍ — هنا، أو من السجل (عكس)، أو من صفحة المحفظة لصفّها.
+  /// The three figures as a write on the ledger answered with them: from here, or from the ledger
+  /// (a reversal).
   ///
-  /// **يُسقط أيَّ قراءةٍ في الطريق**: بدأت قبل الكتابة، فما ستعود به رصيدٌ قديم.
-  void applyBalance(String balance) {
+  /// Another amount reserved than the one on screen means the employee asked for a withdrawal, or
+  /// took one back, while this page was open: the wallet is read again to draw it.
+  void apply(EmployeeWalletWrite written) {
+    final before = _wallet;
+
+    _draw(
+      (before ?? EmployeeWallet(balance: written.balance)).copyWith(
+        balance: written.balance,
+        held: written.held ?? '0.00',
+        available: written.available,
+      ),
+    );
+
+    if (before != null && written.held != null && written.held != before.held) unawaited(load());
+  }
+
+  /// The wallet as another screen left it, or as a decided request answered with it. What only the
+  /// page's own reading carries — whether this reader moves it, and the salary — stays.
+  void show(EmployeeWallet wallet) => _draw(
+    switch (_wallet) {
+      final before? => wallet.copyWith(canMove: before.canMove, salary: before.salary),
+      null => wallet,
+    },
+  );
+
+  EmployeeWallet? get _wallet => switch (state) {
+    EmployeeWalletLoaded(:final wallet) => wallet,
+    _ => null,
+  };
+
+  /// **Drops any reading still on its way**: it began before the write, so it would draw the old
+  /// figures over the new ones.
+  void _draw(EmployeeWallet wallet) {
     moneyMoved = true;
     _requestId++;
 
-    if (isClosed) return;
-
-    emit(
-      EmployeeWalletState.loaded(switch (state) {
-        EmployeeWalletLoaded(:final wallet) => wallet.copyWith(balance: balance),
-        _ => EmployeeWallet(balance: balance),
-      }),
-    );
+    if (!isClosed) emit(EmployeeWalletState.loaded(wallet));
   }
 }

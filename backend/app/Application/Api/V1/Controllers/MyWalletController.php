@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Api\V1\Controllers;
 
+use App\Application\Api\V1\Controllers\Concerns\SummarisesEmployeeWallet;
 use App\Application\Api\V1\Resources\MyWalletEntryResource;
 use App\Application\Controller;
 use App\Domain\EmployeeWallet\EmployeeWalletService;
@@ -21,7 +22,7 @@ use Illuminate\Validation\Rule;
  */
 class MyWalletController extends Controller
 {
-    use ResponseTrait;
+    use ResponseTrait, SummarisesEmployeeWallet;
 
     public function __construct(private readonly EmployeeWalletService $wallet) {}
 
@@ -29,13 +30,15 @@ class MyWalletController extends Controller
      * رصيد محفظتي
      *
      * الرصيد وأحدث السطور.
+     *
+     * `held` is what a pending withdrawal request reserves, and `available` is the balance less it.
      */
     public function show(Request $request): JsonResponse
     {
         $userId = $this->userId($request);
 
         return $this->success([
-            'balance' => $this->wallet->balanceOf($userId),
+            ...$this->walletSummary($this->wallet, $userId),
             'recent' => MyWalletEntryResource::collection(
                 $this->wallet->entriesOf($userId, [], 5)->getCollection(),
             ),

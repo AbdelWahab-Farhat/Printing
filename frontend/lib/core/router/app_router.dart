@@ -1066,11 +1066,13 @@ abstract final class AppRouter {
       ),
       GoRoute(
         path: Routes.walletTransactions,
-        // شاشةٌ واحدة لثلاثة سجلّات، وكلٌّ بصلاحيته: واحدةٌ تكفي، والشاشة تعرض ما تملكه.
+        // One screen for four lists, each behind its own permission: any one opens it, and it
+        // shows what the reader holds.
         redirect: (context, state) =>
             sl<Session>().canAny(const [
               AppPermission.viewCustomerWallets,
               AppPermission.viewEmployeeWallets,
+              AppPermission.approveEmployeeWithdrawals,
               AppPermission.viewOnlinePayments,
             ])
             ? null

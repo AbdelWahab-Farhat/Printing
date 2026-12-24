@@ -16,8 +16,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 /// The code is tappable because it is the one thing here that gets *typed somewhere else*: into
 /// a paper form, a message, another system. Copying it beats re-reading it off the screen.
 ///
-/// **[bottom] تحت الرأس، على البطاقة نفسها**، كبطاقة موظف بريمولا: سطرُ «محفظتي» (`MyWalletRow`)،
-/// وتذاكرُ الموظفين التي تنتظر ردّه (`InternalTicketsCardSection`) — طلبُ المالك ٢٠٢٦-١٠-٢٣.
+/// **[bottom] sits under the head, on the card itself**, as on Primula's: «محفظتي»
+/// (`HomeWalletPanel`), and the staff tickets waiting for an answer
+/// (`InternalTicketsCardSection`). The owner's call, 2026-10-23.
 class EmployeeCard extends StatelessWidget {
   const EmployeeCard({
     required this.user,

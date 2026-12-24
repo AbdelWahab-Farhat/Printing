@@ -32,6 +32,9 @@ class AppTabBar extends StatelessWidget {
       isScrollable: false,
       indicatorSize: TabBarIndicatorSize.tab,
       dividerColor: scheme.outlineVariant.withValues(alpha: 0.5),
+      // Four tabs on a phone leave a word like «الإلكترونية» no room beside the usual 16 a side,
+      // and it would break in the middle.
+      labelPadding: labels.length > 3 ? EdgeInsets.symmetric(horizontal: 4.w) : null,
       labelColor: scheme.primary,
       unselectedLabelColor: scheme.onSurfaceVariant,
       labelStyle: context.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w800),

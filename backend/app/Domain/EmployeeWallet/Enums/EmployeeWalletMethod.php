@@ -32,4 +32,14 @@ enum EmployeeWalletMethod: string
     {
         return $this === self::BankTransfer;
     }
+
+    /**
+     * What an employee may ask for from the app. A direct withdrawal keeps all four.
+     *
+     * @return list<self>
+     */
+    public static function requestable(): array
+    {
+        return [self::Cash, self::BankTransfer];
+    }
 }

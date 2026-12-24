@@ -253,8 +253,9 @@ class _RootDrawerState extends State<RootDrawer> {
           label: 'الحسابات والكاش',
           route: Routes.treasury,
         ),
-        // «المعاملات المالية» — حركات العملاء والموظفين والمدفوعات الإلكترونية، كلٌّ بصلاحيته.
-        // واحدةٌ تكفي للصف، والشاشة تعرض ما تملكه. Docs/payments/CUSTOMER-WALLET.md.
+        // «المعاملات المالية»: customer and employee movements, withdrawal requests and online
+        // payments, each behind its own permission. Any one of them shows the row, and the screen
+        // draws the tabs the reader holds. Docs/payments/CUSTOMER-WALLET.md.
         _Link(
           icon: _LinkIcon.wallet,
           label: 'المعاملات المالية',
@@ -262,6 +263,7 @@ class _RootDrawerState extends State<RootDrawer> {
           anyOf: [
             AppPermission.viewCustomerWallets,
             AppPermission.viewEmployeeWallets,
+            AppPermission.approveEmployeeWithdrawals,
             AppPermission.viewOnlinePayments,
           ],
         ),

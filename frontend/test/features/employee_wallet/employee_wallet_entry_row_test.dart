@@ -5,11 +5,13 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'withdrawal_support.dart';
+
 /// سطر المحفظة: «أجرة المصمم» عنوانُه، ولا يتكرر تحته.
 ///
 /// Arrange - Act - Assert في كل اختبار.
 void main() {
-  Widget host(EmployeeWalletEntry entry) => ScreenUtilInit(
+  Widget host(EmployeeWalletEntry entry, {VoidCallback? onTap}) => ScreenUtilInit(
     designSize: const Size(430, 932),
     builder: (context, _) => MaterialApp(
       locale: const Locale('ar'),
@@ -21,7 +23,7 @@ void main() {
       ],
       home: Directionality(
         textDirection: TextDirection.rtl,
-        child: Scaffold(body: EmployeeWalletEntryRow(entry: entry)),
+        child: Scaffold(body: EmployeeWalletEntryRow(entry: entry, onTap: onTap)),
       ),
     ),
   );
@@ -60,5 +62,46 @@ void main() {
     // Assert
     expect(find.text('مستحق'), findsOneWidget);
     expect(find.textContaining('رواتب'), findsOneWidget);
+    expect(find.text('عرض الواصل'), findsNothing);
+  });
+
+  testWidgets('a transfer opens its receipt and not the wallet behind the row', (tester) async {
+    // Arrange
+    var opened = 0;
+    final row = entry(label: 'سحب').copyWith(
+      type: 'withdrawal',
+      direction: 'out',
+      hasReceipt: true,
+      receiptIsImage: true,
+      receiptUrl: 'https://example.test/receipts/1.jpg',
+    );
+    await tester.pumpWidget(host(row, onTap: () => opened++));
+    await tester.pumpAndSettle();
+
+    // Act
+    final receipt = await openReceipt(tester);
+
+    // Assert
+    expect(receipt?.url, 'https://example.test/receipts/1.jpg');
+    expect(opened, 0);
+  });
+
+  testWidgets('the receipt and «إلغاء الحركة» fit a narrow phone', (tester) async {
+    // Arrange
+    final row = entry(label: 'سحب').copyWith(amount: '2500.00', hasReceipt: true);
+
+    // Act
+    await pumpApp(
+      tester,
+      Scaffold(
+        body: SingleChildScrollView(child: EmployeeWalletEntryRow(entry: row, onReverse: () {})),
+      ),
+      size: const Size(320, 640),
+    );
+
+    // Assert
+    expect(find.text('عرض الواصل'), findsOneWidget);
+    expect(find.text('إلغاء الحركة'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

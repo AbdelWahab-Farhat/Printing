@@ -21,6 +21,10 @@ _EmployeeWalletEntry _$EmployeeWalletEntryFromJson(Map<String, dynamic> json) =>
       categoryName: _categoryName(json, 'category_name') as String?,
       notes: json['notes'] as String?,
       occurredAt: _localDate(json['occurred_at']),
+      hasReceipt: json['has_receipt'] as bool? ?? false,
+      receiptIsImage: json['receipt_is_image'] as bool? ?? false,
+      receiptUrl: json['receipt_url'] as String?,
+      receiptFilename: json['receipt_filename'] as String?,
       isReversed: json['is_reversed'] as bool? ?? false,
       canReverse: json['can_reverse'] as bool? ?? false,
       reversalReason: _reversalReason(json, 'reversal_reason') as String?,
@@ -41,6 +45,10 @@ Map<String, dynamic> _$EmployeeWalletEntryToJson(
   'category_name': instance.categoryName,
   'notes': instance.notes,
   'occurred_at': instance.occurredAt?.toIso8601String(),
+  'has_receipt': instance.hasReceipt,
+  'receipt_is_image': instance.receiptIsImage,
+  'receipt_url': instance.receiptUrl,
+  'receipt_filename': instance.receiptFilename,
   'is_reversed': instance.isReversed,
   'can_reverse': instance.canReverse,
   'reversal_reason': instance.reversalReason,
@@ -66,6 +74,18 @@ Map<String, dynamic> _$EmployeeWalletPersonToJson(
 _EmployeeWallet _$EmployeeWalletFromJson(Map<String, dynamic> json) =>
     _EmployeeWallet(
       balance: json['balance'] as String,
+      held: json['held'] as String? ?? '0.00',
+      available: json['available'] as String?,
+      pendingRequest: json['pending_request'] == null
+          ? null
+          : WithdrawalRequest.fromJson(
+              json['pending_request'] as Map<String, dynamic>,
+            ),
+      bankAccount: json['bank_account'] == null
+          ? null
+          : EmployeeBankAccount.fromJson(
+              json['bank_account'] as Map<String, dynamic>,
+            ),
       canMove: json['can_move'] as bool? ?? false,
       salary: json['salary'] as String?,
     );
@@ -73,6 +93,10 @@ _EmployeeWallet _$EmployeeWalletFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$EmployeeWalletToJson(_EmployeeWallet instance) =>
     <String, dynamic>{
       'balance': instance.balance,
+      'held': instance.held,
+      'available': instance.available,
+      'pending_request': instance.pendingRequest?.toJson(),
+      'bank_account': instance.bankAccount?.toJson(),
       'can_move': instance.canMove,
       'salary': instance.salary,
     };
@@ -83,6 +107,8 @@ _EmployeeWalletWrite _$EmployeeWalletWriteFromJson(Map<String, dynamic> json) =>
         json['entry'] as Map<String, dynamic>,
       ),
       balance: json['balance'] as String,
+      held: json['held'] as String?,
+      available: json['available'] as String?,
     );
 
 Map<String, dynamic> _$EmployeeWalletWriteToJson(
@@ -90,4 +116,6 @@ Map<String, dynamic> _$EmployeeWalletWriteToJson(
 ) => <String, dynamic>{
   'entry': instance.entry.toJson(),
   'balance': instance.balance,
+  'held': instance.held,
+  'available': instance.available,
 };

@@ -29,11 +29,15 @@ typedef AdjustSubmit = Future<Failure?> Function({
 ///
 /// [mayGoBelowZero]: the person holds the wallet's `below_zero` grant, so a debit is not capped
 /// at the balance; one that leaves the wallet negative is confirmed first.
+///
+/// [someIsReserved]: [balance] is then what is left beside an employee's open withdrawal request,
+/// and is called so.
 Future<bool?> showAdjustWalletSheet({
   required BuildContext context,
   required String balance,
   required AdjustSubmit onSubmit,
   bool mayGoBelowZero = false,
+  bool someIsReserved = false,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -43,6 +47,7 @@ Future<bool?> showAdjustWalletSheet({
       balance: balance,
       onSubmit: onSubmit,
       mayGoBelowZero: mayGoBelowZero,
+      someIsReserved: someIsReserved,
     ),
   );
 }
@@ -52,12 +57,14 @@ class _AdjustSheet extends StatefulWidget {
     required this.balance,
     required this.onSubmit,
     required this.mayGoBelowZero,
+    required this.someIsReserved,
   });
 
   /// الرصيدُ كما قرأته الصفحة — منه يُحسب ما بعد التعديل. والخادمُ هو الحَكَم إن تغيّر في الأثناء.
   final String balance;
   final AdjustSubmit onSubmit;
   final bool mayGoBelowZero;
+  final bool someIsReserved;
 
   @override
   State<_AdjustSheet> createState() => _AdjustSheetState();
@@ -112,7 +119,9 @@ class _AdjustSheetState extends State<_AdjustSheet> {
     // النقصُ لا ينزل بالمحفظة تحت الصفر — يقوله الخادم، ويُقال هنا قبل الإرسال — إلا لمن يملك
     // صلاحية «تحت الصفر».
     if (!_credit && !widget.mayGoBelowZero && thousandths(text) > thousandths(widget.balance)) {
-      return 'في المحفظة ${widget.balance.grouped} د.ل فقط';
+      final name = widget.someIsReserved ? 'المتاح' : 'في المحفظة';
+
+      return '$name ${widget.balance.grouped} د.ل فقط';
     }
 
     return null;
@@ -213,7 +222,8 @@ class _AdjustSheetState extends State<_AdjustSheet> {
                 WalletBalanceAfter(
                   balance: widget.balance,
                   after: _after,
-                  afterLabel: 'الرصيد بعد التعديل',
+                  label: widget.someIsReserved ? 'المتاح الآن' : 'الرصيد الحالي',
+                  afterLabel: widget.someIsReserved ? 'المتاح بعد التعديل' : 'الرصيد بعد التعديل',
                 ),
                 SizedBox(height: 24.h),
                 AppButton(

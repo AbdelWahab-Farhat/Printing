@@ -1,32 +1,25 @@
 import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/error/failure.dart';
-import 'package:dayaa/core/network/paginated.dart';
-import 'package:dayaa/core/router/app_router.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
+import 'package:dayaa/core/widgets/app_tab_bar.dart';
+import 'package:dayaa/core/widgets/filter_option_chip.dart';
 import 'package:dayaa/features/employee_wallet/models/employee_wallet_models.dart';
-import 'package:dayaa/features/employee_wallet/presentation/viewmodel/employee_wallet_entries_cubit.dart';
-import 'package:dayaa/features/employee_wallet/presentation/viewmodel/my_wallet_cubit.dart';
+import 'package:dayaa/features/employee_wallet/models/withdrawal_request_models.dart';
 import 'package:dayaa/features/employee_wallet/presentation/views/my_wallet_page.dart';
-import 'package:dayaa/features/employee_wallet/presentation/widgets/my_wallet_row.dart';
-import 'package:dayaa/features/employee_wallet/repositories/employee_wallet_repository.dart';
-import 'package:dayaa/features/employee_wallet/usecases/employee_wallet_usecases.dart';
 import 'package:dayaa/features/investors/presentation/widgets/investor_money_tile.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:mocktail/mocktail.dart';
 
-class _MockRepository extends Mock implements EmployeeWalletRepository {}
+import 'withdrawal_support.dart';
 
-/// «محفظتي»: الموظف يقرأ محفظته هو، قراءةً فقط. ومدخلُها سطرٌ واحد في الرئيسية وفوق طابور المصمم.
+/// «محفظتي»: what is available, the open request, the bank account, and the two histories.
 ///
 /// Arrange - Act - Assert throughout.
 void main() {
-  late _MockRepository repository;
+  late MockWallets wallets;
+  late MockRequests requests;
 
   const credit = EmployeeWalletEntry(
     id: 4,
@@ -37,140 +30,295 @@ void main() {
     categoryName: 'رواتب',
   );
 
-  setUpAll(() {
-    registerFallbackValue(const EmployeeWalletLedger.mine());
-    registerFallbackValue(EmployeeWalletEntryFilter.all);
+  setUpAll(registerWithdrawalFallbacks);
+
+  setUp(() {
+    wallets = MockWallets();
+    requests = MockRequests();
+    arrangeEmptyLists(wallets, requests);
+    registerWithdrawalCubits(wallets, requests);
   });
-
-  void arrange({List<EmployeeWalletEntry> entries = const [credit]}) {
-    repository = _MockRepository();
-
-    when(repository.myWallet).thenAnswer(
-      (_) async => const Right(EmployeeWallet(balance: '1500.00')),
-    );
-    when(
-      () => repository.entries(
-        any(),
-        page: any(named: 'page'),
-        filter: any(named: 'filter'),
-        search: any(named: 'search'),
-        from: any(named: 'from'),
-        to: any(named: 'to'),
-      ),
-    ).thenAnswer(
-      (_) async => Right(
-        Paginated(
-          items: entries,
-          meta: PageMeta(currentPage: 1, perPage: 20, lastPage: 1, total: entries.length),
-        ),
-      ),
-    );
-
-    sl
-      ..registerFactory<MyWalletCubit>(() => MyWalletCubit(getWallet: GetMyWallet(repository)))
-      ..registerFactoryParam<EmployeeWalletEntriesCubit, EmployeeWalletLedger, void>(
-        (ledger, _) => EmployeeWalletEntriesCubit(
-          ledger: ledger,
-          getEntries: GetEmployeeWalletEntries(repository),
-          reverseEntry: ReverseEmployeeWalletEntry(repository),
-        ),
-      );
-  }
-
-  Future<void> pump(WidgetTester tester, Widget child) async {
-    tester.view
-      ..physicalSize = const Size(1290, 2796)
-      ..devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-
-    await tester.pumpWidget(
-      ScreenUtilInit(
-        designSize: const Size(430, 932),
-        builder: (context, _) => MaterialApp(
-          locale: const Locale('ar'),
-          supportedLocales: const [Locale('ar')],
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          home: child,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-  }
-
-  /// السطر على بطاقة، ومساره إلى «محفظتي» كما في التطبيق.
-  Future<void> pumpRow(WidgetTester tester, Widget row) async {
-    tester.view
-      ..physicalSize = const Size(1290, 2796)
-      ..devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-
-    final router = GoRouter(
-      initialLocation: '/',
-      routes: [
-        GoRoute(
-          path: '/',
-          builder: (context, state) => Scaffold(
-            body: BlocProvider(
-              create: (_) => sl<MyWalletCubit>()..load(),
-              child: row,
-            ),
-          ),
-        ),
-        GoRoute(path: Routes.myWallet, builder: (context, state) => const MyWalletPage()),
-      ],
-    );
-    addTearDown(router.dispose);
-
-    await tester.pumpWidget(
-      ScreenUtilInit(
-        designSize: const Size(430, 932),
-        builder: (context, _) => MaterialApp.router(
-          locale: const Locale('ar'),
-          supportedLocales: const [Locale('ar')],
-          localizationsDelegates: const [
-            GlobalMaterialLocalizations.delegate,
-            GlobalWidgetsLocalizations.delegate,
-            GlobalCupertinoLocalizations.delegate,
-          ],
-          routerConfig: router,
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-  }
 
   tearDown(() => sl.reset());
 
-  group('شاشة «محفظتي»', () {
-    testWidgets('قراءةٌ فقط: لا أزرار ولا إلغاء', (tester) async {
+  void walletReads(EmployeeWallet wallet) =>
+      when(wallets.myWallet).thenAnswer((_) async => Right(wallet));
+
+  bool isOn(WidgetTester tester, String label) =>
+      tester.widget<AppButton>(button(label)).onPressed != null;
+
+  group('the card', () {
+    testWidgets('available is the large figure, with the total and the reserved under it', (
+      tester,
+    ) async {
       // Arrange
-      arrange();
+      walletReads(openWallet);
 
       // Act
-      await pump(tester, const MyWalletPage());
+      await pumpApp(tester, const MyWalletPage());
 
       // Assert
-      expect(find.text('محفظتي'), findsOneWidget);
-      expect(tester.widget<InvestorMoneyTile>(find.byType(InvestorMoneyTile)).amount, '1500.00');
-      expect(find.byType(AppButton), findsNothing);
-      expect(find.text('إلغاء الحركة'), findsNothing);
-      expect(find.text('+2,500 د.ل'), findsOneWidget);
+      final hero = tester.widget<InvestorMoneyTile>(find.byType(InvestorMoneyTile));
+      expect(hero.label, 'الرصيد المتاح');
+      expect(hero.amount, '600.00');
+      expect(find.text('الرصيد الكلي'), findsOneWidget);
+      expect(find.text('1,000 د.ل'), findsOneWidget);
+      expect(find.text('محجوز'), findsOneWidget);
+      // The card's reserved figure, and the open request's own.
+      expect(find.text('400 د.ل'), findsNWidgets(2));
     });
 
-    testWidgets('تقرأ سجل صاحبها', (tester) async {
+    testWidgets('«طلب سحب» is off, with its reason, while a request is open', (tester) async {
       // Arrange
-      arrange();
+      walletReads(openWallet);
 
       // Act
-      await pump(tester, const MyWalletPage());
+      await pumpApp(tester, const MyWalletPage());
 
       // Assert
+      expect(isOn(tester, 'طلب سحب'), isFalse);
+      expect(find.text('متاح بعد البتّ في طلبك المفتوح أو إلغائه'), findsOneWidget);
+    });
+
+    testWidgets('off when nothing is available', (tester) async {
+      // Arrange
+      walletReads(const EmployeeWallet(balance: '0.00', available: '0.00'));
+
+      // Act
+      await pumpApp(tester, const MyWalletPage());
+
+      // Assert
+      expect(isOn(tester, 'طلب سحب'), isFalse);
+      expect(find.text('لا رصيد متاح للسحب الآن'), findsOneWidget);
+    });
+
+    testWidgets('off for a debt, and it says why', (tester) async {
+      // Arrange
+      walletReads(const EmployeeWallet(balance: '-75.00', available: '-75.00'));
+
+      // Act
+      await pumpApp(tester, const MyWalletPage());
+
+      // Assert
+      expect(isOn(tester, 'طلب سحب'), isFalse);
+      expect(find.text('رصيدك مدين، ويعود السحب بعد سداده'), findsOneWidget);
+    });
+
+    testWidgets('on with money available, and no reason under it', (tester) async {
+      // Arrange
+      walletReads(freeWallet);
+
+      // Act
+      await pumpApp(tester, const MyWalletPage());
+
+      // Assert
+      expect(isOn(tester, 'طلب سحب'), isTrue);
+      expect(find.textContaining('متاح بعد'), findsNothing);
+    });
+
+    testWidgets('a server from before the requests shows the balance and its movements alone', (
+      tester,
+    ) async {
+      // Arrange
+      walletReads(const EmployeeWallet(balance: '1500.00'));
+
+      // Act
+      await pumpApp(tester, const MyWalletPage());
+
+      // Assert
+      expect(tester.widget<InvestorMoneyTile>(find.byType(InvestorMoneyTile)).amount, '1500.00');
+      expect(button('طلب سحب'), findsNothing);
+      expect(find.text('الحساب المصرفي'), findsNothing);
+      expect(find.byType(AppTabBar), findsNothing);
+    });
+  });
+
+  group('asking', () {
+    testWidgets('a sent request appears on the page at once, with the money set aside', (
+      tester,
+    ) async {
+      // Arrange
+      walletReads(freeWallet);
+      when(
+        () => requests.submit(any(), clientToken: any(named: 'clientToken')),
+      ).thenAnswer(
+        (_) async => const Right(WithdrawalRequestWrite(request: openRequest, wallet: openWallet)),
+      );
+      await pumpApp(tester, const MyWalletPage());
+
+      // Act
+      await tapOn(tester, button('طلب سحب'));
+      await tester.enterText(field('المبلغ'), '400');
+      await tapOn(tester, button('إرسال الطلب'));
+
+      // Assert
+      expect(tester.widget<InvestorMoneyTile>(find.byType(InvestorMoneyTile)).amount, '600.00');
+      expect(find.text('طلب سحب · حوالة'), findsOneWidget);
+      expect(find.text('أُرسل طلبك'), findsOneWidget);
+      verify(wallets.myWallet).called(1);
+      await letMessageGo(tester);
+    });
+
+    testWidgets('a request whose answer was lost is on the page once the sheet is closed', (
+      tester,
+    ) async {
+      // Arrange — it arrived; only the answer did not.
+      walletReads(freeWallet);
+      when(() => requests.submit(any(), clientToken: any(named: 'clientToken'))).thenAnswer((
+        _,
+      ) async {
+        walletReads(openWallet);
+
+        return const Left(offline);
+      });
+      await pumpApp(tester, const MyWalletPage());
+      await tapOn(tester, button('طلب سحب'));
+      await tester.enterText(field('المبلغ'), '400');
+      await tapOn(tester, button('إرسال الطلب'));
+      await letMessageGo(tester);
+
+      // Act
+      await tapOn(tester, inSheet(button('إلغاء')));
+
+      // Assert — read again, and the failure is not said a second time.
+      expect(find.text('طلب سحب · حوالة'), findsOneWidget);
+      expect(find.text(FailureMessages.noConnection), findsNothing);
+    });
+  });
+
+  group('the open request', () {
+    testWidgets('says how much, how, and to which account', (tester) async {
+      // Arrange
+      walletReads(openWallet);
+
+      // Act
+      await pumpApp(tester, const MyWalletPage());
+
+      // Assert
+      expect(find.text('طلب سحب · حوالة'), findsOneWidget);
+      expect(find.textContaining('LY83 •••• 0361'), findsWidgets);
+      expect(find.textContaining(iban), findsNothing);
+    });
+
+    testWidgets('cancelling asks first, then the card goes and available grows', (tester) async {
+      // Arrange
+      walletReads(openWallet);
+      when(() => requests.cancel(9)).thenAnswer(
+        (_) async => Right(
+          WithdrawalRequestWrite(
+            request: openRequest.copyWith(
+              status: 'cancelled',
+              statusLabel: 'ملغى',
+              canCancel: false,
+            ),
+            wallet: freeWallet,
+          ),
+        ),
+      );
+      await pumpApp(tester, const MyWalletPage());
+
+      // Act
+      await tapOn(tester, button('إلغاء الطلب'));
+
+      // Assert
+      verifyNever(() => requests.cancel(any()));
+
+      // Act
+      await tester.tap(find.widgetWithText(FilledButton, 'إلغاء الطلب'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('طلب سحب · حوالة'), findsNothing);
+      expect(tester.widget<InvestorMoneyTile>(find.byType(InvestorMoneyTile)).amount, '1000.00');
+      expect(isOn(tester, 'طلب سحب'), isTrue);
+      expect(find.text('أُلغي طلبك'), findsOneWidget);
+      await letMessageGo(tester);
+    });
+
+    testWidgets('changing your mind sends nothing', (tester) async {
+      // Arrange
+      walletReads(openWallet);
+      await pumpApp(tester, const MyWalletPage());
+
+      // Act
+      await tapOn(tester, button('إلغاء الطلب'));
+      await tester.tap(find.text('رجوع'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      verifyNever(() => requests.cancel(any()));
+      expect(find.text('طلب سحب · حوالة'), findsOneWidget);
+    });
+
+    testWidgets('paid while the employee was cancelling: it says so and reads the page again', (
+      tester,
+    ) async {
+      // Arrange
+      walletReads(openWallet);
+      await pumpApp(tester, const MyWalletPage());
+      when(() => requests.cancel(9)).thenAnswer(
+        (_) async => const Left(
+          Failure.server(message: 'صُرف هذا الطلب من قبل', statusCode: 409),
+        ),
+      );
+      walletReads(const EmployeeWallet(balance: '600.00', available: '600.00'));
+
+      // Act
+      await tapOn(tester, button('إلغاء الطلب'));
+      await tester.tap(find.widgetWithText(FilledButton, 'إلغاء الطلب'));
+      await tester.pumpAndSettle();
+
+      // Assert
+      expect(find.text('صُرف هذا الطلب من قبل'), findsOneWidget);
+      expect(find.text('طلب سحب · حوالة'), findsNothing);
       verify(
-        () => repository.entries(
+        () => wallets.entries(
+          any(),
+          page: 1,
+          filter: any(named: 'filter'),
+          search: any(named: 'search'),
+          from: any(named: 'from'),
+          to: any(named: 'to'),
+        ),
+      ).called(2);
+      await letMessageGo(tester);
+    });
+  });
+
+  group('the bank account', () {
+    testWidgets('is shown masked, with the way to manage it', (tester) async {
+      // Arrange
+      walletReads(freeWallet.copyWith(bankAccount: savedAccount));
+
+      // Act
+      await pumpApp(tester, const MyWalletPage());
+
+      // Assert
+      expect(find.text('الحساب المصرفي'), findsOneWidget);
+      expect(find.text('مصرف الجمهورية'), findsOneWidget);
+      expect(find.text('LY83 •••• 0361'), findsOneWidget);
+      expect(find.text('إدارة'), findsOneWidget);
+    });
+
+    testWidgets('with none saved, it offers to add one', (tester) async {
+      // Arrange
+      walletReads(freeWallet);
+
+      // Act
+      await pumpApp(tester, const MyWalletPage());
+
+      // Assert
+      expect(find.text('أضف حسابك المصرفي'), findsOneWidget);
+      expect(find.text('إدارة'), findsNothing);
+    });
+  });
+
+  group('the histories', () {
+    testWidgets('it opens on the movements, read-only', (tester) async {
+      // Arrange
+      walletReads(freeWallet);
+      when(
+        () => wallets.entries(
           const EmployeeWalletLedger.mine(),
           page: 1,
           filter: EmployeeWalletEntryFilter.all,
@@ -178,113 +326,133 @@ void main() {
           from: any(named: 'from'),
           to: any(named: 'to'),
         ),
-      ).called(1);
-    });
-
-    testWidgets('محفظة فارغة تقول ذلك', (tester) async {
-      // Arrange
-      arrange(entries: const []);
+      ).thenAnswer((_) async => Right(pageOf(const [credit])));
 
       // Act
-      await pump(tester, const MyWalletPage());
+      await pumpApp(tester, const MyWalletPage());
+
+      // Assert
+      expect(find.text('+2,500 د.ل'), findsOneWidget);
+      expect(find.text('إلغاء الحركة'), findsNothing);
+      verifyNever(() => requests.mine(page: any(named: 'page'), filter: any(named: 'filter')));
+    });
+
+    testWidgets('an empty wallet says so', (tester) async {
+      // Arrange
+      walletReads(freeWallet);
+
+      // Act
+      await pumpApp(tester, const MyWalletPage());
 
       // Assert
       expect(find.text('لم تتحرّك محفظتك بعد'), findsOneWidget);
     });
+
+    testWidgets('«طلبات السحب» shows why one was refused, and a payment that was undone', (
+      tester,
+    ) async {
+      // Arrange
+      walletReads(freeWallet);
+      when(
+        () => requests.mine(page: 1, filter: WithdrawalRequestFilter.all),
+      ).thenAnswer(
+        (_) async => Right(
+          pageOf([
+            openRequest.copyWith(
+              id: 7,
+              status: 'rejected',
+              statusLabel: 'مرفوض',
+              rejectionReason: 'رقم الحساب لا يطابق الاسم',
+              canCancel: false,
+            ),
+            openRequest.copyWith(
+              id: 6,
+              status: 'approved',
+              statusLabel: 'تم الصرف',
+              isPayoutReversed: true,
+              canCancel: false,
+            ),
+          ]),
+        ),
+      );
+      await pumpApp(tester, const MyWalletPage());
+
+      // Act
+      await tapOn(tester, find.widgetWithText(Tab, 'طلبات السحب'));
+
+      // Assert
+      expect(find.text('مرفوض'), findsOneWidget);
+      expect(find.textContaining('رقم الحساب لا يطابق الاسم'), findsOneWidget);
+      expect(find.text('أُلغي الصرف'), findsOneWidget);
+      // The date range narrows the movements alone.
+      expect(find.byTooltip('حسب التاريخ'), findsNothing);
+    });
+
+    testWidgets('a paid transfer opens its receipt, and cash has none to open', (tester) async {
+      // Arrange
+      walletReads(freeWallet);
+      when(
+        () => requests.mine(page: 1, filter: WithdrawalRequestFilter.all),
+      ).thenAnswer(
+        (_) async => Right(
+          pageOf([
+            paidTransfer,
+            openRequest.copyWith(
+              id: 6,
+              method: 'cash',
+              methodLabel: 'كاش',
+              status: 'approved',
+              statusLabel: 'تم الصرف',
+              canCancel: false,
+            ),
+          ]),
+        ),
+      );
+      await pumpApp(tester, const MyWalletPage());
+      await tapOn(tester, find.widgetWithText(Tab, 'طلبات السحب'));
+      expect(find.text('تم الصرف'), findsNWidgets(3), reason: 'the chip above, and both rows');
+      expect(find.text('عرض الواصل'), findsOneWidget);
+
+      // Act
+      final receipt = await openReceipt(tester);
+
+      // Assert
+      expect(receipt?.url, 'https://example.test/receipts/9.jpg');
+      expect(receipt?.filename, 'حوالة.jpg');
+    });
+
+    testWidgets('and narrows by status', (tester) async {
+      // Arrange
+      walletReads(freeWallet);
+      await pumpApp(tester, const MyWalletPage());
+      await tapOn(tester, find.widgetWithText(Tab, 'طلبات السحب'));
+      expect(find.text('لم تطلب سحباً بعد'), findsOneWidget);
+
+      // Act
+      await tapOn(tester, find.widgetWithText(FilterOptionChip, 'مرفوضة'));
+
+      // Assert
+      verify(
+        () => requests.mine(page: 1, filter: WithdrawalRequestFilter.rejected),
+      ).called(1);
+      expect(find.text('لا طلبات بهذه الحالة'), findsOneWidget);
+    });
   });
 
-  group('السطر', () {
-    testWidgets('على البطاقة: الاسم والرصيد', (tester) async {
-      // Arrange
-      arrange();
+  testWidgets('fits a narrow phone with enlarged text', (tester) async {
+    // Arrange
+    walletReads(
+      openWallet.copyWith(balance: '1234567.25', held: '234567.25', available: '1000000.00'),
+    );
+    when(
+      () => requests.mine(page: 1, filter: WithdrawalRequestFilter.all),
+    ).thenAnswer((_) async => Right(pageOf([paidTransfer, openRequest])));
 
-      // Act
-      await pumpRow(tester, const MyWalletRow());
+    // Act
+    await pumpApp(tester, const MyWalletPage(), size: const Size(320, 640), textScale: 1.6);
+    await tapOn(tester, find.widgetWithText(Tab, 'طلبات السحب'));
 
-      // Assert
-      expect(find.text('محفظتي'), findsOneWidget);
-      expect(find.text('1,500 د.ل'), findsOneWidget);
-    });
-
-    testWidgets('قارئ الشاشة يقرؤه زرّاً واحداً باسمه ورقمه، ويضغطه', (tester) async {
-      // Arrange
-      final semantics = tester.ensureSemantics();
-      arrange();
-
-      // Act
-      await pumpRow(tester, const MyWalletRow());
-
-      // Assert
-      final node = tester.getSemantics(find.byType(MyWalletRow));
-      expect(node, isSemantics(isButton: true, hasTapAction: true));
-      expect(node.label, contains('محفظتي'));
-      expect(node.label, contains('1,500 د.ل'));
-      semantics.dispose();
-    });
-
-    testWidgets('الضغط يفتح «محفظتي»', (tester) async {
-      // Arrange
-      arrange();
-      await pumpRow(tester, const MyWalletRow());
-
-      // Act
-      await tester.tap(find.byType(MyWalletRow));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.byType(MyWalletPage), findsOneWidget);
-    });
-
-    testWidgets('فشل قراءة الرصيد يبقي السطر بلا رقم، ويبقى يفتح «محفظتي»', (tester) async {
-      // Arrange
-      arrange();
-      when(repository.myWallet).thenAnswer(
-        (_) async => const Left(Failure.network(message: FailureMessages.noConnection)),
-      );
-      await pumpRow(tester, const MyWalletRow());
-      expect(find.text('محفظتي'), findsOneWidget);
-      expect(find.textContaining('د.ل'), findsNothing);
-      when(repository.myWallet).thenAnswer(
-        (_) async => const Right(EmployeeWallet(balance: '1500.00')),
-      );
-
-      // Act
-      await tester.tap(find.byType(MyWalletRow));
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.byType(MyWalletPage), findsOneWidget);
-    });
-
-    testWidgets('الرقم الذي قرأته «محفظتي» يعود إلى السطر بلا طلب', (tester) async {
-      // Arrange
-      arrange();
-      await pumpRow(tester, const MyWalletRow());
-      when(repository.myWallet).thenAnswer(
-        (_) async => const Right(EmployeeWallet(balance: '900.00')),
-      );
-      await tester.tap(find.byType(MyWalletRow));
-      await tester.pumpAndSettle();
-
-      // Act
-      tester.state<NavigatorState>(find.byType(Navigator).last).pop();
-      await tester.pumpAndSettle();
-
-      // Assert
-      expect(find.text('900 د.ل'), findsOneWidget);
-      verify(repository.myWallet).called(2);
-    });
-
-    testWidgets('فوق الطابور: السطر نفسه في بطاقته', (tester) async {
-      // Arrange
-      arrange();
-
-      // Act
-      await pumpRow(tester, const MyWalletRow.strip());
-
-      // Assert
-      expect(find.text('محفظتي'), findsOneWidget);
-      expect(find.text('1,500 د.ل'), findsOneWidget);
-    });
+    // Assert
+    expect(tester.takeException(), isNull);
   });
 }

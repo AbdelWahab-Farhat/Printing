@@ -101,6 +101,7 @@ class EmployeeWalletEntryList extends StatelessWidget {
   const EmployeeWalletEntryList({
     required this.emptyMessage,
     required this.onRefresh,
+    this.header,
     this.showEmployee = false,
     this.onOpen,
     this.onReverse,
@@ -110,6 +111,9 @@ class EmployeeWalletEntryList extends StatelessWidget {
   /// حين لا فلتر ولا مدى — وإلا فهو سؤالٌ عاد فارغاً لا سجلٌّ فارغ.
   final String emptyMessage;
   final Future<void> Function() onRefresh;
+
+  /// Above the rows and scrolling away with them.
+  final Widget? header;
 
   final bool showEmployee;
   final void Function(BuildContext context, EmployeeWalletEntry entry)? onOpen;
@@ -127,6 +131,8 @@ class EmployeeWalletEntryList extends StatelessWidget {
 
         return PagedListView<EmployeeWalletEntry>(
           state: state,
+          header: header,
+          headerFloats: false,
           emptyMessage: cubit.filter == EmployeeWalletEntryFilter.all && cubit.from == null
               ? emptyMessage
               : 'لا حركات تطابق هذا الفلتر',

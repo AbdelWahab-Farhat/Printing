@@ -123,12 +123,12 @@ return loaded(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( Failure failure)?  failed,TResult Function( String balance,  Failure? refreshFailure)?  loaded,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  loading,TResult Function( Failure failure)?  failed,TResult Function( EmployeeWallet wallet,  Failure? refreshFailure)?  loaded,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case MyWalletLoading() when loading != null:
 return loading();case MyWalletFailed() when failed != null:
 return failed(_that.failure);case MyWalletLoaded() when loaded != null:
-return loaded(_that.balance,_that.refreshFailure);case _:
+return loaded(_that.wallet,_that.refreshFailure);case _:
   return orElse();
 
 }
@@ -146,12 +146,12 @@ return loaded(_that.balance,_that.refreshFailure);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( Failure failure)  failed,required TResult Function( String balance,  Failure? refreshFailure)  loaded,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  loading,required TResult Function( Failure failure)  failed,required TResult Function( EmployeeWallet wallet,  Failure? refreshFailure)  loaded,}) {final _that = this;
 switch (_that) {
 case MyWalletLoading():
 return loading();case MyWalletFailed():
 return failed(_that.failure);case MyWalletLoaded():
-return loaded(_that.balance,_that.refreshFailure);}
+return loaded(_that.wallet,_that.refreshFailure);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -165,12 +165,12 @@ return loaded(_that.balance,_that.refreshFailure);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( Failure failure)?  failed,TResult? Function( String balance,  Failure? refreshFailure)?  loaded,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  loading,TResult? Function( Failure failure)?  failed,TResult? Function( EmployeeWallet wallet,  Failure? refreshFailure)?  loaded,}) {final _that = this;
 switch (_that) {
 case MyWalletLoading() when loading != null:
 return loading();case MyWalletFailed() when failed != null:
 return failed(_that.failure);case MyWalletLoaded() when loaded != null:
-return loaded(_that.balance,_that.refreshFailure);case _:
+return loaded(_that.wallet,_that.refreshFailure);case _:
   return null;
 
 }
@@ -291,10 +291,10 @@ $FailureCopyWith<$Res> get failure {
 
 
 class MyWalletLoaded implements MyWalletState {
-  const MyWalletLoaded(this.balance, {this.refreshFailure});
+  const MyWalletLoaded(this.wallet, {this.refreshFailure});
   
 
- final  String balance;
+ final  EmployeeWallet wallet;
 /// إعادةُ قراءةٍ فشلت والرقم باقٍ على ما قبلها.
  final  Failure? refreshFailure;
 
@@ -308,18 +308,18 @@ $MyWalletLoadedCopyWith<MyWalletLoaded> get copyWith => _$MyWalletLoadedCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is MyWalletLoaded&&(identical(other.balance, balance) || other.balance == balance)&&(identical(other.refreshFailure, refreshFailure) || other.refreshFailure == refreshFailure));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is MyWalletLoaded&&(identical(other.wallet, wallet) || other.wallet == wallet)&&(identical(other.refreshFailure, refreshFailure) || other.refreshFailure == refreshFailure));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,balance,refreshFailure);
+    return Object.hash(runtimeType,wallet,refreshFailure);
 }
 
 @override
 String toString() {
-    return 'MyWalletState.loaded(balance: $balance, refreshFailure: $refreshFailure)';
+    return 'MyWalletState.loaded(wallet: $wallet, refreshFailure: $refreshFailure)';
 }
 
 
@@ -330,11 +330,11 @@ abstract mixin class $MyWalletLoadedCopyWith<$Res> implements $MyWalletStateCopy
   factory $MyWalletLoadedCopyWith(MyWalletLoaded value, $Res Function(MyWalletLoaded) _then) = _$MyWalletLoadedCopyWithImpl;
 @useResult
 $Res call({
- String balance, Failure? refreshFailure
+ EmployeeWallet wallet, Failure? refreshFailure
 });
 
 
-$FailureCopyWith<$Res>? get refreshFailure;
+$EmployeeWalletCopyWith<$Res> get wallet;$FailureCopyWith<$Res>? get refreshFailure;
 
 }
 /// @nodoc
@@ -347,15 +347,24 @@ class _$MyWalletLoadedCopyWithImpl<$Res>
 
 /// Create a copy of MyWalletState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? balance = null,Object? refreshFailure = freezed,}) {
+@pragma('vm:prefer-inline') $Res call({Object? wallet = null,Object? refreshFailure = freezed,}) {
   return _then(MyWalletLoaded(
-null == balance ? _self.balance : balance // ignore: cast_nullable_to_non_nullable
-as String,refreshFailure: freezed == refreshFailure ? _self.refreshFailure : refreshFailure // ignore: cast_nullable_to_non_nullable
+null == wallet ? _self.wallet : wallet // ignore: cast_nullable_to_non_nullable
+as EmployeeWallet,refreshFailure: freezed == refreshFailure ? _self.refreshFailure : refreshFailure // ignore: cast_nullable_to_non_nullable
 as Failure?,
   ));
 }
 
 /// Create a copy of MyWalletState
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$EmployeeWalletCopyWith<$Res> get wallet {
+  
+  return $EmployeeWalletCopyWith<$Res>(_self.wallet, (value) {
+    return _then(_self.copyWith(wallet: value));
+  });
+}/// Create a copy of MyWalletState
 /// with the given fields replaced by the non-null parameter values.
 @override
 @pragma('vm:prefer-inline')
