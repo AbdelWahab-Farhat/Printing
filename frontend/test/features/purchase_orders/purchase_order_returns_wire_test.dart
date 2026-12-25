@@ -327,6 +327,42 @@ void main() {
       expect(line.isFunded, isTrue);
     });
 
+    test('PurchaseOrderReturnables reads what was never billed, and zero when absent', () {
+      // Arrange
+      Map<String, dynamic> json(Map<String, dynamic> order, Map<String, dynamic> line) => {
+        'refund_cap': '1000.00',
+        ...order,
+        'warehouses': [
+          {
+            'id': 3,
+            'name': 'الرئيسي',
+            'lines': [
+              {
+                'purchase_order_item_id': 41,
+                'stock_item_id': 5,
+                'returnable_quantity': '120.000',
+                'unit_price': '10.00000000',
+                'unit_cost_share': '0.00000000',
+                ...line,
+              },
+            ],
+          },
+        ],
+      };
+
+      // Act
+      final surplus = PurchaseOrderReturnables.fromJson(
+        json({'unbilled_value': '200.00'}, {'unbilled_quantity': '20.000'}),
+      );
+      final olderServer = PurchaseOrderReturnables.fromJson(json({}, {}));
+
+      // Assert
+      expect(surplus.unbilledValue, '200.00');
+      expect(surplus.warehouses.single.lines.single.unbilledQuantity, '20.000');
+      expect(olderServer.unbilledValue, '0.00');
+      expect(olderServer.warehouses.single.lines.single.unbilledQuantity, '0.000');
+    });
+
     test('ReturnableLine reads is_fund_line, and false when absent', () {
       // Arrange
       const json = <String, dynamic>{

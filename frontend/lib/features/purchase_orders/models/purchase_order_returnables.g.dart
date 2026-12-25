@@ -11,6 +11,7 @@ _PurchaseOrderReturnables _$PurchaseOrderReturnablesFromJson(
 ) => _PurchaseOrderReturnables(
   currency: json['currency'] as String? ?? 'LYD',
   refundCap: json['refund_cap'] as String? ?? '0.00',
+  unbilledValue: json['unbilled_value'] as String? ?? '0.00',
   remaining: json['remaining'] as String?,
   warehouses:
       (json['warehouses'] as List<dynamic>?)
@@ -24,6 +25,7 @@ Map<String, dynamic> _$PurchaseOrderReturnablesToJson(
 ) => <String, dynamic>{
   'currency': instance.currency,
   'refund_cap': instance.refundCap,
+  'unbilled_value': instance.unbilledValue,
   'remaining': instance.remaining,
   'warehouses': instance.warehouses.map((e) => e.toJson()).toList(),
 };
@@ -52,6 +54,7 @@ _ReturnableLine _$ReturnableLineFromJson(Map<String, dynamic> json) =>
       purchaseOrderItemId: (json['purchase_order_item_id'] as num).toInt(),
       stockItemId: (json['stock_item_id'] as num).toInt(),
       returnableQuantity: json['returnable_quantity'] as String,
+      unbilledQuantity: json['unbilled_quantity'] as String? ?? '0.000',
       unitPrice: json['unit_price'] as String,
       unitCostShare: json['unit_cost_share'] as String,
       isFunded: json['is_funded'] as bool? ?? false,
@@ -63,6 +66,7 @@ Map<String, dynamic> _$ReturnableLineToJson(_ReturnableLine instance) =>
       'purchase_order_item_id': instance.purchaseOrderItemId,
       'stock_item_id': instance.stockItemId,
       'returnable_quantity': instance.returnableQuantity,
+      'unbilled_quantity': instance.unbilledQuantity,
       'unit_price': instance.unitPrice,
       'unit_cost_share': instance.unitCostShare,
       'is_funded': instance.isFunded,

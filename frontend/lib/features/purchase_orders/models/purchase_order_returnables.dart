@@ -13,6 +13,9 @@ abstract class PurchaseOrderReturnables with _$PurchaseOrderReturnables {
     /// The most the vendor may still hand back in money across all standing returns.
     @JsonKey(name: 'refund_cap') @Default('0.00') String refundCap,
 
+    /// What is still here beyond the vendor's bill, in money: a return brings nothing for it.
+    @JsonKey(name: 'unbilled_value') @Default('0.00') String unbilledValue,
+
     /// What the order still owes the vendor before this return, negative while a cash refund is
     /// already due. Null on an order that does not count (from before the treasury, cancelled).
     String? remaining,
@@ -43,6 +46,10 @@ abstract class ReturnableLine with _$ReturnableLine {
     @JsonKey(name: 'purchase_order_item_id') required int purchaseOrderItemId,
     @JsonKey(name: 'stock_item_id') required int stockItemId,
     @JsonKey(name: 'returnable_quantity') required String returnableQuantity,
+
+    /// How many of the line's units came beyond what was ordered and have not gone back. They are
+    /// free only up to the order's [PurchaseOrderReturnables.unbilledValue].
+    @JsonKey(name: 'unbilled_quantity') @Default('0.000') String unbilledQuantity,
 
     /// What the vendor billed per unit.
     @JsonKey(name: 'unit_price') required String unitPrice,

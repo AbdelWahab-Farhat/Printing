@@ -288,6 +288,98 @@ void main() {
       expect(preview.itemPriceCapped, isFalse);
       expect(preview.withCostShareCapped, isTrue);
     });
+
+    group('units the vendor sent beyond the bill', () {
+      /// 100 ordered for 1,000 and 120 received.
+      const surplus = ReturnableLine(
+        purchaseOrderItemId: 41,
+        stockItemId: 5,
+        returnableQuantity: '120.000',
+        unbilledQuantity: '20.000',
+        unitPrice: '10.00000000',
+        unitCostShare: '1.00000000',
+      );
+      const billed = ReturnableLine(
+        purchaseOrderItemId: 42,
+        stockItemId: 6,
+        returnableQuantity: '50.000',
+        unitPrice: '10.00000000',
+        unitCostShare: '0.00000000',
+      );
+
+      ReturnRefundPreview preview(
+        List<({ReturnableLine line, String quantity})> lines, {
+        String unbilledValue = '200.00',
+      }) =>
+          ReturnRefundPreview.of(lines: lines, refundCap: '5000.00', unbilledValue: unbilledValue);
+
+      test('bring nothing back on their own', () {
+        // Act
+        final result = preview(const [(line: surplus, quantity: '20')]);
+
+        // Assert
+        expect(result.itemPrice, '0.00');
+        expect(result.withCostShare, '20.00');
+        expect(result.unbilled, '200.00');
+        expect(result.itemPriceCapped, isFalse);
+      });
+
+      test('go back first, and the rest is paid for', () {
+        // Act
+        final result = preview(const [(line: surplus, quantity: '50')]);
+
+        // Assert
+        expect(result.itemPrice, '300.00');
+        expect(result.unbilled, '200.00');
+      });
+
+      test('are paid for when they make up for a line that came short', () {
+        // Act — the order as a whole has nothing beyond its bill.
+        final result = preview(const [(line: surplus, quantity: '20')], unbilledValue: '0.00');
+
+        // Assert
+        expect(result.itemPrice, '200.00');
+        expect(result.unbilled, '0.00');
+      });
+
+      test('take no more off than the order has beyond its bill', () {
+        // Act
+        final result = preview(const [(line: surplus, quantity: '20')], unbilledValue: '150.00');
+
+        // Assert
+        expect(result.itemPrice, '50.00');
+        expect(result.unbilled, '150.00');
+      });
+
+      test('do not touch the refund of another line', () {
+        // Act
+        final result = preview(const [(line: billed, quantity: '20')]);
+
+        // Assert
+        expect(result.itemPrice, '200.00');
+        expect(result.unbilled, '0.00');
+      });
+    });
+
+    test('a price of eight decimals brings the whole bill back', () {
+      // Arrange — 3,000 units billed 1,000 in all.
+      const line = ReturnableLine(
+        purchaseOrderItemId: 1,
+        stockItemId: 1,
+        returnableQuantity: '3000.000',
+        unitPrice: '0.33333333',
+        unitCostShare: '0.00000000',
+      );
+
+      // Act
+      final preview = ReturnRefundPreview.of(
+        lines: const [(line: line, quantity: '3000')],
+        refundCap: '1000.00',
+      );
+
+      // Assert
+      expect(preview.itemPrice, '1000.00');
+    });
   });
 
   testWidgets('«الكل» fills a line with everything it can give back', (tester) async {
@@ -454,6 +546,42 @@ void main() {
       await tester.pump();
       expect(note, findsOneWidget);
       expect(refund(tester), contains('210.00'));
+    });
+
+    testWidgets('units that were never billed show no refund, and say why', (tester) async {
+      // Arrange — 20 of the 80 bags came beyond the bill.
+      final line = returnables.warehouses.single.lines.first;
+      await openWith(
+        tester,
+        returnables.copyWith(
+          unbilledValue: '200.00',
+          warehouses: [
+            returnables.warehouses.single.copyWith(
+              lines: [line.copyWith(unbilledQuantity: '20.000', unitCostShare: '0.00000000')],
+            ),
+          ],
+        ),
+      );
+      final note = find.byKey(const Key('return-unbilled-note'));
+
+      // Act / Assert
+      await type(tester, 'return-line-41', '20');
+      expect(refund(tester), startsWith('0.00'));
+      expect(note, findsOneWidget);
+      await type(tester, 'return-line-41', '50');
+      expect(refund(tester), contains('300.00'));
+      expect(note, findsOneWidget);
+    });
+
+    testWidgets('nothing is said about unbilled units when there are none', (tester) async {
+      // Arrange
+      await openWith(tester, returnables);
+
+      // Act
+      await type(tester, 'return-line-41', '20');
+
+      // Assert
+      expect(find.byKey(const Key('return-unbilled-note')), findsNothing);
     });
 
     testWidgets('«إرجاع الكل» fills every line that can go back', (tester) async {

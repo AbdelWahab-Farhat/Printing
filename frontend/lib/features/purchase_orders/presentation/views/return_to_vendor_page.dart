@@ -275,8 +275,11 @@ class _ReturnFormState extends State<_ReturnForm> {
   bool get _canTakeCash =>
       sl.isRegistered<Session>() && sl<Session>().can(AppPermission.recordVendorPayments);
 
-  ReturnRefundPreview get _preview =>
-      ReturnRefundPreview.of(lines: _typed, refundCap: widget.returnables.refundCap);
+  ReturnRefundPreview get _preview => ReturnRefundPreview.of(
+    lines: _typed,
+    refundCap: widget.returnables.refundCap,
+    unbilledValue: widget.returnables.unbilledValue,
+  );
 
   /// The switch is offered only where it moves the figure, and counts only while it is offered.
   String get _mode {
@@ -517,6 +520,9 @@ class _ReturnFormState extends State<_ReturnForm> {
       onCostShareChanged: (value) => _changed(() => _withCostShare = value),
       capNote: capped
           ? 'المتبقي من فاتورة المورد ${_priced(widget.returnables.refundCap)}، ولا يُسترد أكثر منه'
+          : null,
+      unbilledNote: _number(preview.unbilled) > 0
+          ? 'بضاعة زائدة بقيمة ${_priced(preview.unbilled)} لم يحسبها المورد عليك، فلا يردّ ثمنها'
           : null,
       customField: AppTextField(
         key: const Key('return-amount'),

@@ -158,6 +158,7 @@ class ReturnRefundCard extends StatelessWidget {
     required this.onCostShareChanged,
     this.costShare,
     this.capNote,
+    this.unbilledNote,
     super.key,
   });
 
@@ -172,6 +173,9 @@ class ReturnRefundCard extends StatelessWidget {
 
   /// Said in place of «بسعر الشراء» when the vendor's bill has less than that left.
   final String? capNote;
+
+  /// Said when some of the units came beyond the vendor's bill, so they bring nothing back.
+  final String? unbilledNote;
 
   @override
   Widget build(BuildContext context) {
@@ -222,6 +226,12 @@ class ReturnRefundCard extends StatelessWidget {
                 )
               else
                 Text('بسعر الشراء', style: muted),
+              if (unbilledNote case final note?)
+                Text(
+                  note,
+                  key: const Key('return-unbilled-note'),
+                  style: context.textTheme.bodySmall?.copyWith(color: scheme.warn),
+                ),
               if (costShare case final share?) ...[
                 SizedBox(height: 8.h),
                 Divider(height: 1.h),

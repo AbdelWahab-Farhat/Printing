@@ -7,7 +7,8 @@ import 'package:dayaa/features/purchase_orders/models/purchase_order_returnables
 /// **Per line, then summed** — `round2(qty × unit_price)` and `round2(qty × (unit_price +
 /// unit_cost_share))` — never rounded once over the total, or the preview and the server would
 /// disagree by a cent on a long order. Done on scaled integers, not doubles: a quantity at three
-/// decimals times a share at eight is exactly the case where a float drifts. The server's figure
+/// decimals times a share at eight is exactly the case where a float drifts. Units the vendor sent
+/// beyond the bill go back first and bring nothing, in both modes. The server's figure
 /// stays authoritative; this only keeps the person from being surprised by it.
 class ReturnRefundPreview {
   const ReturnRefundPreview._({
@@ -16,6 +17,7 @@ class ReturnRefundPreview {
     required this.costShare,
     required this.itemPriceCapped,
     required this.withCostShareCapped,
+    required this.unbilled,
   });
 
   /// Both modes are capped at what the vendor's bill can still hand back.
@@ -29,13 +31,19 @@ class ReturnRefundPreview {
   final bool itemPriceCapped;
   final bool withCostShareCapped;
 
+  /// What these units would have cost had the vendor billed them. `0.00`: all of them were.
+  final String unbilled;
+
   /// [lines] pairs each returnable line with the quantity as typed (any digits, `,` or `.`).
+  /// [unbilledValue] is the most that may be free over the whole order.
   factory ReturnRefundPreview.of({
     required List<({ReturnableLine line, String quantity})> lines,
     required String refundCap,
+    String unbilledValue = '0.00',
   }) {
     var itemCents = BigInt.zero;
     var shareCents = BigInt.zero;
+    var freeCents = BigInt.zero;
 
     for (final (:line, :quantity) in lines) {
       final qty = _scaled(quantity, 3);
@@ -43,10 +51,17 @@ class ReturnRefundPreview {
 
       final price = _scaled(line.unitPrice, 8);
       final share = _scaled(line.unitCostShare, 8);
+      final surplus = _scaled(line.unbilledQuantity, 3);
 
       itemCents += _roundToCents(qty * price);
       shareCents += _roundToCents(qty * (price + share));
+      freeCents += _roundToCents((qty < surplus ? qty : surplus) * price);
     }
+
+    final freeLeft = _scaled(unbilledValue, 2);
+    if (freeCents > freeLeft) freeCents = freeLeft;
+    itemCents -= freeCents;
+    shareCents -= freeCents;
 
     final cap = _scaled(refundCap, 2);
     final cappedItem = itemCents > cap ? cap : itemCents;
@@ -58,6 +73,7 @@ class ReturnRefundPreview {
       costShare: _cents(cappedShare - cappedItem),
       itemPriceCapped: itemCents > cap,
       withCostShareCapped: shareCents > cap,
+      unbilled: _cents(freeCents),
     );
   }
 
