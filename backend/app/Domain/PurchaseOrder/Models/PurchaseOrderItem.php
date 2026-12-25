@@ -96,6 +96,15 @@ class PurchaseOrderItem extends Model
     }
 
     /**
+     * What the vendor billed per unit, at eight decimals. `base_unit_cost` keeps three, which over
+     * a large quantity is dinars away from the total it came from. Zero on a line without a price.
+     */
+    public function billedUnitPrice(): string
+    {
+        return bcdiv((string) ($this->base_total_cost ?? '0'), (string) $this->quantity_ordered, 8);
+    }
+
+    /**
      * The lines of returns to the vendor that still stand — a reversed return is left out.
      *
      * @return HasMany<PurchaseOrderReturnItem, $this>

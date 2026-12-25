@@ -269,6 +269,27 @@ class FundVendorReturnTest extends TestCase
         $this->assertSame([['vendor_return', '150.00'], ['return_loss_by_company', '50.00']], $this->returnRows());
     }
 
+    public function test_the_company_does_not_cover_a_surplus_nobody_paid_for(): void
+    {
+        // Arrange — the fund bought 100 and 120 arrived
+        $this->fundHolding('5000.00');
+        $bags = $this->investableShelf('كيس 25×35');
+        $order = $this->order([[$bags, 1000]]);
+        $this->fundBuys($order, $bags);
+        $this->withHeaders($this->headers)->postJson("/api/v1/purchase-orders/{$order->id}/arrivals", [
+            'items' => [['stock_item_id' => $bags->id, 'quantity' => 120]],
+        ])->assertCreated();
+
+        // Act
+        $response = $this->giveBack($order->refresh(), '20', ['loss_borne_by' => 'company']);
+
+        // Assert — no refund and no loss, so no money moves
+        $response->assertCreated()
+            ->assertJsonPath('data.returns.0.refund_amount', '0.00')
+            ->assertJsonPath('data.returns.0.fund_lost_value', '0.00');
+        $this->assertSame([], $this->returnRows());
+    }
+
     public function test_no_cover_row_when_nothing_was_lost(): void
     {
         // Arrange

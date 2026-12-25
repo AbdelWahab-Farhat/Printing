@@ -102,27 +102,49 @@ Return 20 bags:
 
 Definitions, all in the **order's currency**:
 
-- **Item price per unit** = the line's `base_unit_cost`.
+- **Item price per unit** = the line's total ÷ its ordered quantity, at eight decimals. Not
+  `base_unit_cost`, which keeps three: 3,000 bags for 1,000 would come back as 999.
 - **Fair share per unit** = the line's share of every additional cost that sits on the vendor's
   bill (`! isPaidElsewhere()`), planned and typed on arrival, divided by the line's
   `quantity_received`. Costs paid to somebody else (a drawer, a manual payable) are never in it:
   the vendor never had that money.
 - **Typed amount**: `0 < amount ≤ the "item price + fair share" figure` for the returned units.
   The vendor cannot refund more than they were billed for those units.
+- All three are **less the units that were never billed** (below).
 
 **Order-level cap, for every mode:** the refunds of all standing returns on the order together
 stay `≤ vendor_amount − credited`. When a mode's figure would pass it, the server lowers it to what
-is left and the page says so («المتبقي من فاتورة المورد …»). This covers two cases the per-unit
-figure gets wrong:
+is left and the page says so («المتبقي من فاتورة المورد …»). It covers a case the per-unit figure
+gets wrong: **a credit was given.** «خصم من المورد» is order-level and tied to no line. Owed 1,100,
+credit 110, paid 990: returning all 100 bags at item price would make 1,000 due, more than was
+paid. The cap makes it 990.
 
-- **A credit was given.** «خصم من المورد» is order-level and tied to no line. Owed 1,100, credit
-  110, paid 990: returning all 100 bags at item price would make 1,000 due, more than was paid.
-  The cap makes it 990.
-- **The vendor over-shipped.** `ReceivePurchaseOrder` prices each layer by the quantity received,
-  so surplus units sit on the shelf at `base_unit_cost`, while `vendor_amount` comes from the
-  ordered quantity only. The surplus units **may be returned** like any other unit; the cap stops
-  the money at what was billed. Received 120 of 100 ordered at 10, return all 120: refund 1,000,
-  not 1,200.
+### The vendor sent more than was ordered (2026-12-25)
+
+The bill comes from the ordered quantity, so units past it cost nothing, although they sit on the
+shelf at `base_unit_cost`. They **may be returned** like any other unit. They go back first and
+bring nothing (`UnbilledGoods`). Ordered 100 for 1,000, received 120:
+
+| Return | Refund | Still owed |
+|---|---|---|
+| 20 | 0 | 1,000 |
+| 50 | 300 | 700 |
+| 120 | 1,000 | 0 |
+
+Two limits decide what is free, and the smaller one holds:
+
+- **The line's own surplus**: received − ordered, less what already went back. Returning billed
+  goods of one line is refunded in full while another line is over-shipped.
+- **The order's surplus in money**: Σ (received − ordered) × item price over all lines, a short
+  line counting as minus. 15 extra of one size against 15 missing of another at the same price is
+  a swap the bill paid for, so returning those 15 is refunded.
+
+Only standing returns count as gone back, so undoing a return gives its units back their place.
+The free units are no loss either: §5.
+
+Known gap: undo a free return while a later, refunded one stands, and the later refund keeps the
+figure it was recorded with. The vendor is then owed too little. Undo the later one too, and
+record it again.
 
 The request carries `refund_mode: item_price | with_cost_share | custom` and, for `custom`, the
 `amount`. The server computes the first two itself and never trusts a client figure for them.
@@ -142,9 +164,10 @@ One transaction, all of it or none:
   revalued by hand is drawn at its current `unit_cost`.
 - **Stock value removed** = Σ drawn quantity × layer `unit_cost` (dinars: layers are always in
   dinars).
-- **Lost value** = stock value removed − the refund in dinars. For a dollar order the refund is
-  converted at the order's `arrival_rate`, the rate that priced the stock. It may be negative if
-  the vendor gives back more than the units cost us (a typed amount); it is stored as it is.
+- **Lost value** = stock value removed − the units that were never billed (§4) − the refund, in
+  dinars. For a dollar order both are converted at the order's `arrival_rate`, the rate that priced
+  the stock. It may be negative if the vendor gives back more than the units cost us (a typed
+  amount, or the fractions a layer's three-decimal cost drops); it is stored as it is.
 - `purchase_order_items.quantity_received` **does not change**. The line gains a derived
   `quantity_returned` (Σ of its standing return lines).
 
@@ -289,7 +312,7 @@ wait for the vendor's cash: the vendor owes the company, and the company settles
 | Row | When | Amount, in dinars |
 |---|---|---|
 | `vendor_return` «مرتجع للمورد» | the fund lines have a refund | that refund |
-| `return_loss_by_company` | the company takes the loss, and there is one | stock value − refund of the fund lines |
+| `return_loss_by_company` | the company takes the loss, and there is one | stock value − never-billed units (§4) − refund, of the fund lines |
 
 **Who takes the loss** is chosen on the return (`loss_borne_by`):
 
@@ -371,8 +394,9 @@ column takes the two new values.
 | `POST` | `/vendors/{vendor}/payments` with `type=refund` | `vendors.payments.record` (existing) |
 
 `returnables` answers the page in one call: `refund_cap`, `currency`, `remaining` (the order's
-figure before any new return, null on an order that does not count), and per warehouse that
-still holds this order's layers, per line: `returnable_quantity`, `unit_price`, `unit_cost_share`,
+figure before any new return, null on an order that does not count), `unbilled_value` (what is still
+here beyond the bill, in money: §4), and per warehouse that still holds this order's layers, per
+line: `returnable_quantity`, `unbilled_quantity`, `unit_price`, `unit_cost_share`,
 `is_funded` (an older investor deal funds it, so it cannot be returned) and `is_fund_line` (the
 fund bought it: returnable, and the refund goes to the fund). The page switches warehouse locally.
 
@@ -447,7 +471,8 @@ what this return needs:
   the order's goods are in more than one warehouse.
 - **The refund** opens on the purchase price. The switch for the bill's costs shows only where it
   changes the figure; «مبلغ آخر» swaps the figure for a box, and «العودة لسعر الشراء» goes back.
-  The cap is mentioned only when it lowers the figure on screen.
+  The cap is mentioned only when it lowers the figure on screen. Units that were never billed are
+  said the same way, so a refund of zero has its reason under it.
 - **Where the refund goes** is said in one line (off what is owed), and the question about cash
   shows only when some is due (§6). A reference is asked for a bank transfer alone.
 - Lines of an older investor deal are shown greyed with the reason, not hidden.
@@ -487,8 +512,11 @@ Backend (feature tests):
 - Draws the order's own layers, never an older layer of the same item from another order.
 - The three refund modes, including the cost share only counting vendor-bill costs, and `custom`
   above the cap refused.
-- Order-level cap: after a credit, and on an over-shipped order, the refund stops at
-  `vendor_amount − credited`.
+- Order-level cap: after a credit, the refund stops at `vendor_amount − credited`.
+- A price with fractions: returning everything refunds the whole bill.
+- An over-shipped order: the surplus alone refunds nothing, past it the rest is paid for, over two
+  returns and after an undone one; a surplus that makes up for a short line is refunded; the
+  company covers no loss on it for the fund.
 - Unpaid order: `remaining` drops, no refund due. Paid order: refund due appears, payable reads
   «لنا عنده» when the vendor has nothing else open. Mixed case.
 - One vendor, two orders: paying the other order is capped at the net figure with the

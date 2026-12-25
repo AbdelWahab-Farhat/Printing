@@ -25,6 +25,7 @@ use App\Domain\PurchaseOrder\Queries\PurchaseOrderReturnables;
 use App\Domain\PurchaseOrder\Queries\VendorPaymentSummary;
 use App\Domain\PurchaseOrder\Support\LargestRemainder;
 use App\Domain\PurchaseOrder\Support\Money;
+use App\Domain\PurchaseOrder\Support\UnbilledGoods;
 use App\Domain\Treasury\TreasuryService;
 use App\Domain\Vendor\Models\StockArrival;
 use App\Domain\Vendor\Models\Vendor;
@@ -41,14 +42,15 @@ use Illuminate\Support\Facades\DB;
  * **The server prices the return.** `item_price` and `with_cost_share` are worked out here from
  * the order's own figures; only `custom` takes a number from the caller, and never above what
  * the lines are worth with their share of the vendor's bill. The whole refund is then held under
- * what the order still owes on its bill — a return never takes back more than was billed.
+ * what the order still owes on its bill — a return never takes back more than was billed. Units
+ * the vendor sent beyond the bill go back first and bring nothing ({@see UnbilledGoods}).
  *
  * **Stock leaves at layer cost**, drawn from the arrival's own layers by a `purchase_return`
  * movement per line; the refund is what the vendor gives back. The gap is `lost_value`, in
- * dinars. A refund above zero lowers what is owed through a `return` row on the vendor's
- * payable — no money moves, unless the request carries `cash_refund`: then the vendor's cash
- * comes into the named drawer as a `refund` row in the same transaction, so a refused refund
- * leaves no return behind.
+ * dinars, less the units that were never billed: nobody paid for those. A refund above zero
+ * lowers what is owed through a `return` row on the vendor's payable — no money moves, unless
+ * the request carries `cash_refund`: then the vendor's cash comes into the named drawer as a
+ * `refund` row in the same transaction, so a refused refund leaves no return behind.
  *
  * **The fund's lines pay the fund.** Their part of the refund goes back into the fund's cash in the
  * same transaction, at the rate the fund bought at; and when the request puts the loss on the
@@ -97,7 +99,8 @@ final class CreatePurchaseReturn
             }
 
             $parts = $this->checkedLines($locked, $data);
-            $refunds = $this->refunds($locked, $data, $parts);
+            $unbilled = UnbilledGoods::leftOn($locked)->within($parts);
+            $refunds = $this->refunds($locked, $data, $parts, $unbilled);
             $arrivalMovements = $this->arrivalMovements($locked);
 
             $return = new PurchaseOrderReturn;
@@ -118,6 +121,7 @@ final class CreatePurchaseReturn
             $stockValue = '0';
             $fundStockValue = '0';
             $fundRefund = '0';
+            $fundUnbilled = '0';
 
             foreach ($parts as $itemId => $part) {
                 $movement = $this->inventory->recordMovement(StockMovementData::purchaseReturn(
@@ -151,6 +155,7 @@ final class CreatePurchaseReturn
                 if ($part['is_fund_line']) {
                     $fundStockValue = bcadd($fundStockValue, $lineValue, 2);
                     $fundRefund = bcadd($fundRefund, $refunds[$itemId], 2);
+                    $fundUnbilled = bcadd($fundUnbilled, $unbilled[$itemId], 2);
                 }
             }
 
@@ -158,18 +163,25 @@ final class CreatePurchaseReturn
 
             // The refund is in the order's currency; what the shelf lost is in dinars. The fund's
             // goods opened at the rate it bought at, the company's at the arrival's.
+            $fundRate = $locked->funding_rate ?? $locked->arrival_rate;
             $companyRefund = bcsub((string) $return->refund_amount, $fundRefund, 2);
-            $fundRefund = $this->inDinars($locked, $fundRefund, $locked->funding_rate ?? $locked->arrival_rate);
+            $companyUnbilled = bcsub(Money::sum(...array_values($unbilled)), $fundUnbilled, 2);
+            $fundRefund = $this->inDinars($locked, $fundRefund, $fundRate);
             $refundInDinars = bcadd($this->inDinars($locked, $companyRefund, $locked->arrival_rate), $fundRefund, 2);
 
+            // Units nobody was billed for left at a cost nobody paid: that part is no loss.
+            $fundUnbilled = $this->inDinars($locked, $fundUnbilled, $fundRate);
+            $unbilledInDinars = bcadd($this->inDinars($locked, $companyUnbilled, $locked->arrival_rate), $fundUnbilled, 2);
+            $fundLoss = bcsub(bcsub($fundStockValue, $fundUnbilled, 2), $fundRefund, 2);
+
             $return->stock_value = $stockValue;
-            $return->lost_value = bcsub($stockValue, $refundInDinars, 2);
+            $return->lost_value = bcsub(bcsub($stockValue, $unbilledInDinars, 2), $refundInDinars, 2);
             $return->loss_borne_by = $hasFundLines ? $data->lossBorneBy : null;
-            $return->fund_lost_value = $hasFundLines ? bcsub($fundStockValue, $fundRefund, 2) : null;
+            $return->fund_lost_value = $hasFundLines ? $fundLoss : null;
             $return->save();
 
             if ($hasFundLines) {
-                $this->payTheFund($return, $fundStockValue, $fundRefund, $data);
+                $this->payTheFund($return, $fundStockValue, $fundRefund, $fundLoss, $data);
             }
 
             if (bccomp((string) $return->refund_amount, '0', 2) > 0) {
@@ -190,9 +202,8 @@ final class CreatePurchaseReturn
     }
 
     /** The fund's part of the refund into its cash, and the loss with it when the company takes it. */
-    private function payTheFund(PurchaseOrderReturn $return, string $stockValue, string $refund, CreatePurchaseReturnData $data): void
+    private function payTheFund(PurchaseOrderReturn $return, string $stockValue, string $refund, string $loss, CreatePurchaseReturnData $data): void
     {
-        $loss = bcsub($stockValue, $refund, 2);
         $lost = bccomp($loss, '0', 2) > 0;
         $onCompany = $lost && $data->lossBorneBy === ReturnLossBearer::Company;
 
@@ -274,18 +285,22 @@ final class CreatePurchaseReturn
      * Each line's part of the refund, in the order's currency, adding up to the whole exactly.
      *
      * @param  array<int, array{stock_item_id: int, quantity: string, unit_price: string, unit_cost_share: string, is_fund_line: bool}>  $parts
+     * @param  array<int, string>  $unbilled  What each line holds that was never billed, in money.
      * @return array<int, string>
      *
      * @throws PurchaseReturnRefused
      */
-    private function refunds(PurchaseOrder $order, CreatePurchaseReturnData $data, array $parts): array
+    private function refunds(PurchaseOrder $order, CreatePurchaseReturnData $data, array $parts, array $unbilled): array
     {
         $atItemPrice = [];
         $withShare = [];
 
         foreach ($parts as $itemId => $part) {
-            $atItemPrice[$itemId] = Money::round(bcmul($part['quantity'], $part['unit_price'], 8));
-            $withShare[$itemId] = Money::round(bcmul($part['quantity'], bcadd($part['unit_price'], $part['unit_cost_share'], 8), 8));
+            $price = $part['unit_price'];
+            $priceAndShare = bcadd($price, $part['unit_cost_share'], 8);
+
+            $atItemPrice[$itemId] = bcsub(Money::round(bcmul($part['quantity'], $price, 11)), $unbilled[$itemId], 2);
+            $withShare[$itemId] = bcsub(Money::round(bcmul($part['quantity'], $priceAndShare, 11)), $unbilled[$itemId], 2);
         }
 
         $cap = $this->returnables->refundCap($order);
@@ -302,7 +317,7 @@ final class CreatePurchaseReturn
                 throw PurchaseReturnRefused::amountAboveCap($cap);
             }
 
-            return $this->split($amount, $withShare);
+            return LargestRemainder::splitMoney($amount, $withShare);
         }
 
         $lines = $data->mode === ReturnRefundMode::WithCostShare ? $withShare : $atItemPrice;
@@ -310,21 +325,7 @@ final class CreatePurchaseReturn
 
         // Never more than the bill still owes: the whole refund comes down to the cap, and each
         // line keeps its share of what is left.
-        return bccomp($total, $cap, 2) > 0 ? $this->split($cap, $lines) : $lines;
-    }
-
-    /**
-     * @param  array<int, string>  $weights  Line id => money, the proportions to split by.
-     * @return array<int, string>
-     */
-    private function split(string $total, array $weights): array
-    {
-        $cents = LargestRemainder::split(
-            LargestRemainder::toCents($total),
-            array_map(fn (string $weight) => LargestRemainder::toCents($weight), $weights),
-        );
-
-        return array_map(fn (string $c) => LargestRemainder::fromCents($c), $cents);
+        return bccomp($total, $cap, 2) > 0 ? LargestRemainder::splitMoney($cap, $lines) : $lines;
     }
 
     /**

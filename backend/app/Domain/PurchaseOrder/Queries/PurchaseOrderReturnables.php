@@ -11,6 +11,7 @@ use App\Domain\PurchaseOrder\Enums\PurchaseOrderStatus;
 use App\Domain\PurchaseOrder\Models\PurchaseOrder;
 use App\Domain\PurchaseOrder\Models\PurchaseOrderItem;
 use App\Domain\PurchaseOrder\Support\Money;
+use App\Domain\PurchaseOrder\Support\UnbilledGoods;
 use App\Domain\PurchaseOrder\Support\VendorBillCostShares;
 use App\Domain\Vendor\Models\StockArrival;
 use Illuminate\Support\Collection;
@@ -33,9 +34,10 @@ final class PurchaseOrderReturnables
 
     /**
      * `remaining` is the order's own figure before any new return (negative while a refund is
-     * still due), so the sheet can show the cash a return will make due.
+     * still due), so the sheet can show the cash a return will make due. `unbilled_value` is what
+     * is left here beyond the vendor's bill, which a return brings no money for.
      *
-     * @return array{currency: string, refund_cap: string, remaining: ?string, warehouses: list<array{id: int, name: string, lines: list<array<string, mixed>>}>}
+     * @return array{currency: string, refund_cap: string, unbilled_value: string, remaining: ?string, warehouses: list<array{id: int, name: string, lines: list<array<string, mixed>>}>}
      */
     public function __invoke(PurchaseOrder $order): array
     {
@@ -60,6 +62,7 @@ final class PurchaseOrderReturnables
         return [
             'currency' => $order->currency->value,
             'refund_cap' => $this->refundCap($order),
+            'unbilled_value' => UnbilledGoods::leftOn($order)->value,
             'remaining' => $this->summary->forPurchaseOrder($order)['remaining'],
             'warehouses' => $warehouses,
         ];
@@ -93,7 +96,9 @@ final class PurchaseOrderReturnables
      * `is_funded` is an older investor deal's line, which cannot go back: such a deal has no cash
      * ledger to pay. `is_fund_line` is the fund's, which can — its refund goes to the fund's cash.
      *
-     * @return array<int, array{purchase_order_item_id: int, stock_item_id: int, returnable_quantity: string, unit_price: string, unit_cost_share: string, is_funded: bool, is_fund_line: bool}>
+     * `unbilled_quantity` is the line's own surplus still here, whichever warehouse holds it.
+     *
+     * @return array<int, array{purchase_order_item_id: int, stock_item_id: int, returnable_quantity: string, unbilled_quantity: string, unit_price: string, unit_cost_share: string, is_funded: bool, is_fund_line: bool}>
      */
     public function linesIn(PurchaseOrder $order, int $warehouseId): array
     {
@@ -108,6 +113,7 @@ final class PurchaseOrderReturnables
         }
 
         $shares = VendorBillCostShares::of($order);
+        $unbilled = UnbilledGoods::leftOn($order)->quantities;
         $lines = [];
 
         /** @var Collection<int, PurchaseOrderItem> $items */
@@ -129,7 +135,8 @@ final class PurchaseOrderReturnables
                 'purchase_order_item_id' => (int) $item->getKey(),
                 'stock_item_id' => (int) $item->stock_item_id,
                 'returnable_quantity' => bcadd($quantity, '0', 3),
-                'unit_price' => (string) $item->base_unit_cost,
+                'unbilled_quantity' => bcadd($unbilled[(int) $item->getKey()], '0', 3),
+                'unit_price' => $item->billedUnitPrice(),
                 'unit_cost_share' => bccomp($received, '0', 3) > 0 ? bcdiv($share, $received, 8) : '0.00000000',
                 'is_funded' => $dealId !== null && ! $isFundLine,
                 'is_fund_line' => $isFundLine,

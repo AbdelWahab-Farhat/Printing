@@ -72,6 +72,17 @@ final class LargestRemainder
         return $floors;
     }
 
+    /**
+     * The same split with money in and money out, at two places.
+     *
+     * @param  array<int, string>  $weights  Id => money, the proportions to split by.
+     * @return array<int, string>
+     */
+    public static function splitMoney(string $total, array $weights): array
+    {
+        return array_map(self::fromCents(...), self::split(self::toCents($total), array_map(self::toCents(...), $weights)));
+    }
+
     public static function toCents(string $value): string
     {
         return bcmul($value, '100', 0);

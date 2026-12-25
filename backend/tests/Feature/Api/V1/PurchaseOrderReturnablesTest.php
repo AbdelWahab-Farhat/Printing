@@ -134,9 +134,27 @@ class PurchaseOrderReturnablesTest extends TestCase
             ->assertJsonCount(1, 'data.warehouses')
             ->assertJsonPath('data.warehouses.0.lines.0.stock_item_id', $bags->id)
             ->assertJsonPath('data.warehouses.0.lines.0.returnable_quantity', '100.000')
-            ->assertJsonPath('data.warehouses.0.lines.0.unit_price', '10.000')
+            ->assertJsonPath('data.warehouses.0.lines.0.unit_price', '10.00000000')
+            ->assertJsonPath('data.unbilled_value', '0.00')
+            ->assertJsonPath('data.warehouses.0.lines.0.unbilled_quantity', '0.000')
             ->assertJsonPath('data.warehouses.0.lines.0.unit_cost_share', '1.00000000')
             ->assertJsonPath('data.warehouses.0.lines.0.is_funded', false);
+    }
+
+    public function test_units_past_the_ordered_quantity_are_published_as_unbilled(): void
+    {
+        // Arrange — 100 ordered for 1,000, 120 arrived
+        $bags = StockItem::factory()->create();
+        $order = $this->order($bags);
+        $this->receive($order, $bags, 120);
+
+        // Act
+        $response = $this->returnables($order);
+
+        // Assert
+        $response->assertOk()
+            ->assertJsonPath('data.unbilled_value', '200.00')
+            ->assertJsonPath('data.warehouses.0.lines.0.unbilled_quantity', '20.000');
     }
 
     public function test_arrival_costs_on_the_vendor_bill_count_in_the_share(): void

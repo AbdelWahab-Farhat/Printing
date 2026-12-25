@@ -444,6 +444,157 @@ class PurchaseOrderReturnTest extends TestCase
         $this->assertSame('0.00', $this->assertPayableMirrorsSummary($order));
     }
 
+    public function test_a_full_return_refunds_the_whole_bill_when_the_price_has_fractions(): void
+    {
+        // Arrange — 1,000 / 3,000 is 0.3333…, which three decimals cut to 0.333
+        $bags = StockItem::factory()->create();
+        $order = $this->order($bags, [], 3000, 1000);
+        $this->receive($order, $bags, 3000);
+
+        // Act
+        $response = $this->giveBack($order, '3000');
+
+        // Assert
+        $response->assertCreated()->assertJsonPath('data.returns.0.refund_amount', '1000.00');
+        $this->assertSame('0.00', $this->assertPayableMirrorsSummary($order));
+    }
+
+    public function test_a_partial_return_is_priced_from_the_line_total(): void
+    {
+        // Arrange — 0.0885 a bag, which three decimals raise to 0.089
+        $bags = StockItem::factory()->create();
+        $order = $this->order($bags, [], 50000, 4425);
+        $this->receive($order, $bags, 50000);
+
+        // Act — half of it
+        $response = $this->giveBack($order, '25000');
+
+        // Assert
+        $response->assertCreated()->assertJsonPath('data.returns.0.refund_amount', '2212.50');
+    }
+
+    public function test_returning_only_the_unbilled_surplus_refunds_nothing(): void
+    {
+        // Arrange — 100 ordered for 1,000, 120 arrived on the same bill
+        $bags = StockItem::factory()->create();
+        $order = $this->order($bags, []);
+        $this->receive($order, $bags, 120);
+
+        // Act
+        $response = $this->giveBack($order, '20');
+
+        // Assert — the 100 bags still here cost what they cost, and nothing was lost
+        $response->assertCreated()
+            ->assertJsonPath('data.returns.0.refund_amount', '0.00')
+            ->assertJsonPath('data.returns.0.lost_value', '0.00');
+        $this->assertSame('100.000', $this->onShelf($bags));
+        $this->assertSame('1000.00', $this->assertPayableMirrorsSummary($order));
+    }
+
+    public function test_past_the_surplus_a_return_is_refunded_even_over_two_returns(): void
+    {
+        // Arrange — 20 more than ordered
+        $bags = StockItem::factory()->create();
+        $order = $this->order($bags, []);
+        $this->receive($order, $bags, 120);
+
+        // Act — 15 of the surplus, then the last 5 of it with 10 that were billed
+        $first = $this->giveBack($order, '15');
+        $second = $this->giveBack($order, '15');
+
+        // Assert
+        $first->assertCreated()->assertJsonPath('data.returns.0.refund_amount', '0.00');
+        $second->assertCreated()->assertJsonPath('data.returns.0.refund_amount', '100.00');
+        $this->assertSame('900.00', $this->assertPayableMirrorsSummary($order));
+    }
+
+    public function test_an_undone_return_gives_the_surplus_back_its_place(): void
+    {
+        // Arrange — the surplus went back, and that return was undone
+        $bags = StockItem::factory()->create();
+        $order = $this->order($bags, []);
+        $this->receive($order, $bags, 120);
+        $returnId = $this->giveBack($order, '20')->assertCreated()->json('data.returns.0.id');
+        $this->withHeaders($this->owner())
+            ->postJson("/api/v1/purchase-orders/{$order['id']}/returns/{$returnId}/reversal", ['reason' => 'Entered by mistake'])
+            ->assertOk();
+
+        // Act
+        $this->giveBack($order, '20')->assertCreated();
+
+        // Assert
+        $this->assertSame('1000.00', $this->assertPayableMirrorsSummary($order));
+    }
+
+    public function test_a_surplus_that_makes_up_for_a_short_line_is_refunded(): void
+    {
+        // Arrange — the vendor swapped 15 of one size for 15 of another at the same price
+        [$order, $lines] = $this->receivedPair([30, 680], [45, 1020], 45, 30);
+
+        // Act — the 15 extra of the first size
+        $response = $this->giveBack($order, '15', ['lines' => [['purchase_order_item_id' => $lines[0], 'quantity' => '15']]]);
+
+        // Assert — the bill paid for them, so they are worth their price
+        $response->assertCreated()->assertJsonPath('data.returns.0.refund_amount', '340.00');
+    }
+
+    public function test_a_surplus_on_one_line_does_not_touch_the_refund_of_another(): void
+    {
+        // Arrange — 20 extra of the second size alone
+        [$order, $lines] = $this->receivedPair([100, 1000], [100, 1000], 100, 120);
+
+        // Act
+        $response = $this->giveBack($order, '10', ['lines' => [['purchase_order_item_id' => $lines[0], 'quantity' => '10']]]);
+
+        // Assert
+        $response->assertCreated()->assertJsonPath('data.returns.0.refund_amount', '100.00');
+    }
+
+    public function test_no_amount_can_be_typed_for_the_surplus_alone(): void
+    {
+        // Arrange
+        $bags = StockItem::factory()->create();
+        $order = $this->order($bags, []);
+        $this->receive($order, $bags, 120);
+
+        // Act
+        $response = $this->giveBack($order, '20', ['refund_mode' => 'custom', 'amount' => '50']);
+
+        // Assert
+        $response->assertStatus(422)->assertJsonValidationErrors('amount');
+        $this->assertSame('120.000', $this->onShelf($bags));
+    }
+
+    /**
+     * A received order of two lines with no extra costs.
+     *
+     * @param  array{0: int, 1: int}  $first  Ordered, and the total for it.
+     * @param  array{0: int, 1: int}  $second
+     * @return array{0: array<string, mixed>, 1: list<int>} The order and its line ids, in order.
+     */
+    private function receivedPair(array $first, array $second, int $firstArrived, int $secondArrived): array
+    {
+        $a = StockItem::factory()->create();
+        $b = StockItem::factory()->create();
+        $order = $this->withHeaders($this->owner())->postJson('/api/v1/purchase-orders', [
+            'vendor_id' => Vendor::factory()->create()->id,
+            'warehouse_id' => Warehouse::factory()->create()->id,
+            'order_date' => now()->toDateString(),
+            'items' => [
+                ['stock_item_id' => $a->id, 'quantity_ordered' => $first[0], 'base_total_cost' => $first[1]],
+                ['stock_item_id' => $b->id, 'quantity_ordered' => $second[0], 'base_total_cost' => $second[1]],
+            ],
+        ])->assertCreated()->json('data');
+        $this->withHeaders($this->owner())->postJson("/api/v1/purchase-orders/{$order['id']}/arrivals", [
+            'items' => [
+                ['stock_item_id' => $a->id, 'quantity' => $firstArrived],
+                ['stock_item_id' => $b->id, 'quantity' => $secondArrived],
+            ],
+        ])->assertCreated();
+
+        return [$order, PurchaseOrder::query()->findOrFail($order['id'])->items()->orderBy('id')->pluck('id')->all()];
+    }
+
     public function test_two_returns_until_nothing_is_left_then_refused(): void
     {
         // Arrange
