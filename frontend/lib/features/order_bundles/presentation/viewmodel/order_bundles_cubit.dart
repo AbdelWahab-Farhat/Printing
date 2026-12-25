@@ -4,6 +4,7 @@ import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/core/pagination/paged_cubit.dart';
 import 'package:dayaa/core/pagination/paged_state.dart';
 import 'package:dayaa/features/order_bundles/models/bundle_filter.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_readiness.dart';
 import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
 import 'package:dayaa/features/order_bundles/usecases/order_bundles.dart';
 
@@ -41,6 +42,30 @@ class OrderBundlesCubit extends PagedCubit<OrderBundle> {
     _filter = filter;
     await refresh();
   }
+
+  /// Back from the page of bundle [id], which hands over what it was showing: the row takes the
+  /// new reading, or leaves when [bundle] is null (deleted) or no longer [belongs]. No request,
+  /// so the list keeps its place.
+  void takeBack(int id, OrderBundle? bundle) {
+    if (bundle == null) {
+      removeById(id);
+    } else {
+      replace(bundle);
+    }
+  }
+
+  /// The server's own rule for its `state` parameter, on the state it already worked out.
+  ///
+  /// A state this build does not know, or none from an older server, is no reason to hide a row.
+  @override
+  bool belongs(OrderBundle item) => switch (item.readiness?.state) {
+    null || BundleState.unknown => true,
+    BundleState.notReady || BundleState.partiallyReady => _filter != BundleFilter.ready,
+    BundleState.ready => _filter != BundleFilter.notReady,
+    BundleState.empty ||
+    BundleState.allCancelled ||
+    BundleState.delivered => _filter == BundleFilter.all,
+  };
 }
 
 /// The state this screen switches on — `PagedState<OrderBundle>` under a name that reads as a

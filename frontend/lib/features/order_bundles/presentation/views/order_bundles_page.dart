@@ -1,18 +1,19 @@
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/router/app_router.dart';
+import 'package:dayaa/core/router/pop_result.dart';
 import 'package:dayaa/core/utils/context_extensions.dart';
 import 'package:dayaa/core/widgets/app_button.dart';
-import 'package:dayaa/core/widgets/filter_option_chip.dart';
 import 'package:dayaa/core/widgets/paged_list_view.dart';
 import 'package:dayaa/core/widgets/search_field.dart';
 import 'package:dayaa/features/order_bundles/models/bundle_filter.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_hand_back.dart';
 import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
 import 'package:dayaa/features/order_bundles/presentation/viewmodel/order_bundles_cubit.dart';
+import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_filter_bar.dart';
 import 'package:dayaa/features/order_bundles/presentation/widgets/bundle_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:go_router/go_router.dart';
 
 /// المجموعات — every bundle of orders, searchable and filtered by how ready it is.
 class OrderBundlesPage extends StatelessWidget {
@@ -48,24 +49,7 @@ class _OrderBundlesView extends StatelessWidget {
               onChanged: cubit.search,
             ),
           ),
-          // Rebuilt with the list, so the chosen filter cannot disagree with what is on screen.
-          BlocBuilder<OrderBundlesCubit, OrderBundlesState>(
-            builder: (context, _) => SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: EdgeInsets.fromLTRB(16.w, 4.h, 16.w, 12.h),
-              child: Row(
-                spacing: 8.w,
-                children: [
-                  for (final filter in BundleFilter.values)
-                    FilterOptionChip(
-                      label: filter.label,
-                      isSelected: cubit.filter == filter,
-                      onTap: () => cubit.showFilter(filter).ignore(),
-                    ),
-                ],
-              ),
-            ),
-          ),
+          Padding(padding: EdgeInsets.fromLTRB(16.w, 8.h, 16.w, 14.h), child: const _Filters()),
           Expanded(
             child: BlocBuilder<OrderBundlesCubit, OrderBundlesState>(
               builder: (context, state) => PagedListView<OrderBundle>(
@@ -76,7 +60,7 @@ class _OrderBundlesView extends StatelessWidget {
                     : null,
                 onLoadMore: cubit.loadMore,
                 onRefresh: cubit.refresh,
-                skeletonHeight: 84.h,
+                skeletonHeight: 28.h + 46.w,
                 itemBuilder: (_, bundle, _) => BundleRow(
                   key: ValueKey(bundle.id),
                   bundle: bundle,
@@ -95,12 +79,48 @@ class _OrderBundlesView extends StatelessWidget {
   static bool _mayBeCompleted(OrderBundlesState state, BundleFilter filter) =>
       filter != BundleFilter.all && state is OrderBundlesLoaded && (state.search ?? '').isNotEmpty;
 
-  /// Opens bundle [id] and reads the list again on the way back: the bundle may have been
-  /// deleted there, or its orders and what is owed on it changed.
+  /// Opens bundle [id] and gives the list back what its page was holding, so one row changes and
+  /// the rest stays where it is.
+  ///
+  /// When the page was left before it knew the outcome of its last move, what it held is no
+  /// answer: the list reads itself again instead.
   Future<void> _open(BuildContext context, int id) async {
-    await context.push<void>(Routes.orderBundle(id));
+    final cubit = context.read<OrderBundlesCubit>();
+    final back = await context.pushForResult<BundleHandBack>(Routes.orderBundle(id));
 
-    if (context.mounted) await context.read<OrderBundlesCubit>().refresh();
+    if (back == null || cubit.isClosed) return;
+
+    if (back.stale) {
+      await cubit.refresh();
+    } else {
+      cubit.takeBack(id, back.bundle);
+    }
+  }
+}
+
+/// The filter bar, on the Cubit's own filter.
+///
+/// Rebuilt with the list, for the filter that «ابحث في الكل» changes, **and by its own tap**: a
+/// second tap while the first answer is on its way moves the list from loading to loading, which
+/// is no change of state, and the highlight would wait for the answer.
+class _Filters extends StatefulWidget {
+  const _Filters();
+
+  @override
+  State<_Filters> createState() => _FiltersState();
+}
+
+class _FiltersState extends State<_Filters> {
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<OrderBundlesCubit>();
+
+    return BlocBuilder<OrderBundlesCubit, OrderBundlesState>(
+      builder: (context, _) => BundleFilterBar(
+        selected: cubit.filter,
+        onSelected: (filter) => setState(() => cubit.showFilter(filter).ignore()),
+      ),
+    );
   }
 }
 

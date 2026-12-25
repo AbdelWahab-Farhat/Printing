@@ -5,6 +5,7 @@ import 'package:dartz/dartz.dart' hide Order;
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/core/network/paginated.dart';
 import 'package:dayaa/features/order_bundles/models/bundle_filter.dart';
+import 'package:dayaa/features/order_bundles/models/bundle_readiness.dart';
 import 'package:dayaa/features/order_bundles/models/order_bundle.dart';
 import 'package:dayaa/features/order_bundles/presentation/viewmodel/order_bundles_cubit.dart';
 import 'package:dayaa/features/order_bundles/repositories/order_bundle_repository.dart';
@@ -121,6 +122,76 @@ void main() {
       await cubit.showFilter(BundleFilter.open);
 
       verifyZeroInteractions(repository);
+    });
+  });
+
+  group('takeBack', () {
+    OrderBundle inState(int id, BundleState state) => bundle(id).copyWith(
+      readiness: BundleReadiness(state: state, readyCount: 0, activeCount: 2, deliveredCount: 0),
+    );
+
+    List<int> shown() => (cubit.state as OrderBundlesLoaded).page.items.map((b) => b.id).toList();
+
+    /// The list under [filter], holding bundles 3, 2 and 1, with nothing asked since.
+    Future<void> listed(BundleFilter filter) async {
+      bundlesCall().thenAnswer((_) async => Right(pageOf([bundle(3), bundle(2), bundle(1)])));
+      await cubit.load();
+      await cubit.showFilter(filter);
+      clearInteractions(repository);
+    }
+
+    test('the row takes the new reading in its place, with no request', () async {
+      await listed(BundleFilter.open);
+
+      cubit.takeBack(2, inState(2, BundleState.ready));
+
+      expect(shown(), [3, 2, 1]);
+      final row = (cubit.state as OrderBundlesLoaded).page.items[1];
+      expect(row.readiness?.state, BundleState.ready);
+      verifyZeroInteractions(repository);
+    });
+
+    test('a deleted bundle leaves the list', () async {
+      await listed(BundleFilter.open);
+
+      cubit.takeBack(2, null);
+
+      expect(shown(), [3, 1]);
+      verifyZeroInteractions(repository);
+    });
+
+    // The states each filter keeps, as the server's `state` parameter answers them.
+    const kept = {
+      BundleFilter.open: {BundleState.notReady, BundleState.partiallyReady, BundleState.ready},
+      BundleFilter.notReady: {BundleState.notReady, BundleState.partiallyReady},
+      BundleFilter.ready: {BundleState.ready},
+      BundleFilter.all: {...BundleState.values},
+    };
+
+    for (final MapEntry(key: filter, value: states) in kept.entries) {
+      for (final state in BundleState.values) {
+        // A state this build does not know is not a reason to hide a bundle.
+        final stays = states.contains(state) || state == BundleState.unknown;
+
+        test(
+          'under ${filter.name}, a ${state.name} bundle ${stays ? 'stays' : 'leaves'}',
+          () async {
+            await listed(filter);
+
+            cubit.takeBack(2, inState(2, state));
+
+            expect(shown(), stays ? [3, 2, 1] : [3, 1]);
+          },
+        );
+      }
+    }
+
+    test('a bundle without readiness, an older server, stays under every filter', () async {
+      await listed(BundleFilter.ready);
+
+      cubit.takeBack(2, bundle(2));
+
+      expect(shown(), [3, 2, 1]);
     });
   });
 

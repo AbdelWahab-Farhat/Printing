@@ -161,6 +161,11 @@ Changes made by other staff show at the next refresh, as today. No live sync is 
 
 ### List page
 
+> **The look below was replaced on 2026-12-25** by
+> [the list redesign](../superpowers/specs/2026-12-25-order-bundles-list-redesign-design.md): a ring for
+> readiness, one filter bar, and only the opened bundle's row changing on the way back. The filters,
+> the search and the empty result still hold.
+
 ```
 [ رقم المجموعة · العميل · الهاتف · رقم طلبية        🔍 ]
 ( المفتوحة )  ( غير جاهزة )  ( جاهزة )  ( الكل )
