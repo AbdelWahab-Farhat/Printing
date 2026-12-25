@@ -49,6 +49,11 @@ abstract final class AppIcons {
   static IconData get receiveShipment =>
       _pick(Icons.move_to_inbox_rounded, CupertinoIcons.tray_arrow_down_fill);
 
+  /// Handing received goods back to the supplier: [receiveShipment]'s tray with the arrow going
+  /// out. Not [undo], which sits beside it on a received order and says the receipt was a mistake.
+  static IconData get returnToVendor =>
+      _pick(Icons.outbox_rounded, CupertinoIcons.tray_arrow_up_fill);
+
   /// Whose money is in the stock. A handshake rather than a person or a coin: an investor is a
   /// partner in a purchase, which is neither a customer nor a payment.
   static IconData get investors =>

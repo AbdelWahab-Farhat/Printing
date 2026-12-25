@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:dayaa/core/di/injector.dart';
 import 'package:dayaa/core/permissions/app_permission.dart';
@@ -42,12 +43,18 @@ class AppAction {
     required this.label,
     required this.icon,
     required this.onTap,
+    this.hint,
     this.permission,
     this.tone = AppActionTone.neutral,
   });
 
   final String label;
   final IconData icon;
+
+  /// When to pick this one, in a few words under [label]. For two actions in one dial that sound
+  /// alike; an action whose name is enough leaves it null. Not drawn on a lone button, which has
+  /// nothing beside it to be confused with.
+  final String? hint;
 
   /// Given the context so it can navigate, open a sheet, or ask a Cubit. May be async; the dial
   /// does not wait on it, because the dial closes the moment it is tapped.
@@ -159,31 +166,48 @@ class _Dial extends StatelessWidget {
 
   final List<AppAction> actions;
 
-  /// How wide one pill has to be for the longest name in this dial.
+  TextStyle? _labelStyle(BuildContext context) =>
+      context.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700);
+
+  TextStyle? _hintStyle(BuildContext context) => context.textTheme.bodySmall;
+
+  /// How big one pill has to be for the longest line and the tallest action in this dial.
   ///
   /// Measured rather than guessed: `childrenButtonSize` is a single size for every child, so a
-  /// fixed number either floats «التصاميم» in empty space or cuts «تسجيل راجع لدى المندوب».
-  /// Capped so a very long name shortens instead of hanging off the screen.
-  double _pillWidth(BuildContext context) {
-    final style = context.textTheme.labelLarge?.copyWith(
-      fontWeight: FontWeight.w700,
-    );
+  /// fixed number either floats «التصاميم» in empty space or cuts «تسجيل راجع لدى المندوب». One
+  /// hint makes every pill two lines tall for the same reason. The width is capped so a very long
+  /// name shortens instead of hanging off the screen.
+  Size _pillSize(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
     var widest = 0.0;
+    var tallest = 0.0;
 
     for (final action in actions) {
-      final painter = TextPainter(
-        text: TextSpan(text: action.label, style: style),
-        textDirection: TextDirection.rtl,
-      )..layout();
+      var height = 0.0;
 
-      widest = widest > painter.width ? widest : painter.width;
+      for (final (text, style) in [
+        (action.label, _labelStyle(context)),
+        if (action.hint case final hint?) (hint, _hintStyle(context)),
+      ]) {
+        final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: TextDirection.rtl,
+          textScaler: scaler,
+        )..layout();
+
+        widest = math.max(widest, painter.width);
+        height += painter.height;
+        painter.dispose();
+      }
+
+      tallest = math.max(tallest, height);
     }
 
     // icon + gap + text + the padding on both ends.
     final needed = 20.sp + 10.w + widest + 32.w;
     final ceiling = MediaQuery.sizeOf(context).width - 48.w;
 
-    return needed > ceiling ? ceiling : needed;
+    return Size(math.min(needed, ceiling), math.max(52.h, tallest + 24.h));
   }
 
   @override
@@ -206,7 +230,7 @@ class _Dial extends StatelessWidget {
         // Start-aligns the children column. A pill is far wider than the 56 the main button is,
         // and centred on it, it hangs 54 pixels off the left edge — measured, not guessed.
         switchLabelPosition: true,
-        childrenButtonSize: Size(_pillWidth(context), 52.h),
+        childrenButtonSize: _pillSize(context),
         children: [
           // Reversed so the first action a screen declares ends up nearest the thumb. A list
           // reads top-down; a dial opens bottom-up.
@@ -232,13 +256,24 @@ class _Dial extends StatelessWidget {
             Icon(action.icon, size: 20.sp),
             SizedBox(width: 10.w),
             Flexible(
-              child: Text(
-                action.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    action.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: _labelStyle(context),
+                  ),
+                  if (action.hint case final hint?)
+                    Text(
+                      hint,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: _hintStyle(context)?.copyWith(color: colours.$2),
+                    ),
+                ],
               ),
             ),
           ],

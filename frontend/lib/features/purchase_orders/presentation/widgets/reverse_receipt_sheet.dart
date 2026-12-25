@@ -132,7 +132,14 @@ class _ReverseReceiptSheetState extends State<_ReverseReceiptSheet> {
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-                SizedBox(height: 20.h),
+                SizedBox(height: 12.h),
+                // The action beside this one takes goods off the shelf too: say which is which
+                // before the consequences.
+                Text(
+                  'لاستلام سُجّل بالخطأ. البضاعة التي وصلت ثم أُعيدت تُسجَّل من «إرجاع للمورد»',
+                  style: context.textTheme.bodyMedium,
+                ),
+                SizedBox(height: 16.h),
 
                 const _WhatWillHappen(),
                 SizedBox(height: 20.h),

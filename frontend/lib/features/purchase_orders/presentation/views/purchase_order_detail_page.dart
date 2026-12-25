@@ -350,6 +350,7 @@ class _Actions extends StatelessWidget {
         if (order.canReverseReceipt)
           AppAction(
             label: 'التراجع عن الاستلام',
+            hint: 'الاستلام سُجّل بالخطأ',
             icon: AppIcons.undo,
             tone: AppActionTone.warning,
             permission: AppPermission.manageInventory,
@@ -360,7 +361,8 @@ class _Actions extends StatelessWidget {
         if (order.canReturn)
           AppAction(
             label: 'إرجاع للمورد',
-            icon: AppIcons.undo,
+            hint: 'البضاعة وصلت ثم أُعيدت',
+            icon: AppIcons.returnToVendor,
             tone: AppActionTone.warning,
             permission: AppPermission.returnPurchaseOrders,
             onTap: onReturn,

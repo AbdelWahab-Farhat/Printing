@@ -59,6 +59,19 @@ void main() {
     );
   }
 
+  testWidgets('says it is for a mistake, and names the action for a real return', (tester) async {
+    // Arrange
+    await tester.pumpWidget(host(onConfirm: (_) async => null, onClosed: (_) {}));
+
+    // Act
+    await tester.tap(find.text('افتح'));
+    await tester.pumpAndSettle();
+
+    // Assert
+    expect(find.textContaining('لاستلام سُجّل بالخطأ'), findsOneWidget);
+    expect(find.textContaining('«إرجاع للمورد»'), findsOneWidget);
+  });
+
   testWidgets('will not send until a reason has been typed', (tester) async {
     // Arrange — client-side, because a round trip to learn that a reason is required is a round
     // trip spent on a rule that never changes.

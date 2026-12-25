@@ -5,6 +5,7 @@ import 'package:dayaa/core/utils/app_icons.dart';
 import 'package:dayaa/core/widgets/app_speed_dial.dart';
 import 'package:dayaa/features/auth/models/auth_user.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,10 +33,12 @@ void main() {
 
   AppAction action(
     String label, {
+    String? hint,
     AppPermission? permission,
     VoidCallback? onTap,
   }) => AppAction(
     label: label,
+    hint: hint,
     icon: AppIcons.edit,
     permission: permission,
     onTap: (_) => onTap?.call(),
@@ -186,6 +189,42 @@ void main() {
       expect(text.width, greaterThan(40), reason: '«$label» is squeezed');
       expect(gap, greaterThan(4), reason: '«$label» touches its icon');
     }
+  });
+
+  testWidgets('a hint is printed whole under its name, inside the pill', (
+    tester,
+  ) async {
+    // Arrange — two actions that sound alike, told apart by the line under each. The hint is the
+    // longer of the two lines, so it is what the pill has to be wide enough for.
+    const hint = 'الاستلام سُجّل بالخطأ';
+    useAPhone(tester);
+    session.adopt(userWith([]));
+    await tester.pumpWidget(
+      host([action('تراجع', hint: hint), action('إرجاع')]),
+    );
+
+    // Act
+    await tester.tap(find.byType(FloatingActionButton).last);
+    await tester.pumpAndSettle();
+
+    // Assert
+    final label = tester.getRect(find.text('تراجع'));
+    final line = tester.getRect(find.text(hint));
+    final pill = tester.getRect(
+      find
+          .ancestor(
+            of: find.text(hint),
+            matching: find.byType(FloatingActionButton),
+          )
+          .first,
+    );
+    final paragraph = tester.renderObject<RenderParagraph>(find.text(hint));
+
+    expect(line.top, greaterThanOrEqualTo(label.bottom));
+    expect(paragraph.didExceedMaxLines, isFalse, reason: 'the hint is cut');
+    expect(line.top, greaterThanOrEqualTo(pill.top));
+    expect(line.bottom, lessThanOrEqualTo(pill.bottom));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('tapping an action runs it', (tester) async {
