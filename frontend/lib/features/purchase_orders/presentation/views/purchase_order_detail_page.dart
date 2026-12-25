@@ -13,13 +13,11 @@ import 'package:dayaa/core/widgets/app_dialog.dart';
 import 'package:dayaa/core/widgets/app_speed_dial.dart';
 import 'package:dayaa/features/audit/models/audit_subject.dart';
 import 'package:dayaa/features/purchase_orders/models/purchase_order.dart';
-import 'package:dayaa/features/purchase_orders/models/purchase_order_returnables.dart';
 import 'package:dayaa/features/purchase_orders/presentation/viewmodel/purchase_order_detail_cubit.dart';
 import 'package:dayaa/features/purchase_orders/presentation/widgets/cost_refund_sheet.dart';
 import 'package:dayaa/features/purchase_orders/presentation/widgets/cost_refunds.dart';
 import 'package:dayaa/features/purchase_orders/presentation/widgets/purchase_order_returns.dart';
 import 'package:dayaa/features/purchase_orders/presentation/widgets/receive_arrival_sheet.dart';
-import 'package:dayaa/features/purchase_orders/presentation/widgets/return_to_vendor_sheet.dart';
 import 'package:dayaa/features/purchase_orders/presentation/widgets/reverse_receipt_sheet.dart';
 import 'package:dayaa/features/treasury/models/treasury_models.dart'
     show Currency;
@@ -199,42 +197,22 @@ class _PurchaseOrderDetailViewState extends State<_PurchaseOrderDetailView> {
     context.showSuccess('تم التراجع عن الاستلام وخرجت الكميات من المخزن');
   }
 
-  /// Handing goods back to the vendor. The sheet sends, so a refusal lands in front of the person
-  /// still deciding — see [showReturnToVendorSheet].
+  /// Handing goods back to the vendor, on a page of its own that sends the return itself.
   Future<void> _returnToVendor(BuildContext context) async {
     final cubit = context.read<PurchaseOrderDetailCubit>();
     final order = cubit.state.order;
     if (order == null) return;
 
-    final answer = await cubit.returnables();
-    if (!context.mounted) return;
-
-    final returnables = answer.fold<PurchaseOrderReturnables?>((failure) {
-      context.showFailure(failure);
-
-      return null;
-    }, (found) => found);
-    if (returnables == null) return;
-
-    final returned = await showReturnToVendorSheet(
-      context: context,
-      order: order,
-      returnables: returnables,
-      onConfirm: (draft) => cubit.returnToVendor(
-        warehouseId: draft.warehouseId,
-        quantities: draft.quantities,
-        refundMode: draft.refundMode,
-        amount: draft.amount,
-        reason: draft.reason,
-        clientToken: draft.clientToken,
-        cashRefund: draft.cashRefund,
-        lossBorneBy: draft.lossBorneBy,
-      ),
+    final returned = await context.push<bool>(
+      Routes.purchaseOrderReturn,
+      extra: order,
     );
-
     if (returned != true || !context.mounted) return;
 
     context.showSuccess('تم تسجيل المرتجع');
+
+    // Re-read: the return moved the vendor's figures and what may still go back.
+    await cubit.load();
   }
 
   @override

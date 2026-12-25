@@ -112,7 +112,7 @@ Definitions, all in the **order's currency**:
 
 **Order-level cap, for every mode:** the refunds of all standing returns on the order together
 stay `≤ vendor_amount − credited`. When a mode's figure would pass it, the server lowers it to what
-is left and the sheet says so («المتبقي من فاتورة المورد …»). This covers two cases the per-unit
+is left and the page says so («المتبقي من فاتورة المورد …»). This covers two cases the per-unit
 figure gets wrong:
 
 - **A credit was given.** «خصم من المورد» is order-level and tied to no line. Owed 1,100, credit
@@ -223,13 +223,13 @@ Rules, under the vendor's lock like every payment:
 
 ### Refund in the same step (2026-12-19)
 
-When the vendor hands the cash back with the goods, the return sheet records both at once: the
-user picks «الآن» instead of «لاحقاً», then the method, the drawer and the amount. Design:
+When the vendor hands the cash back with the goods, the return page records both at once: the
+user picks «استلمته الآن» instead of «ليس بعد», then the method, the drawer and the amount. Design:
 `Docs/superpowers/specs/2026-12-19-return-refund-now-design.md`.
 
 - The create body carries `cash_refund` (`method`, `treasury_account_id`, `amount`, optional
   `reference`). Without it nothing changes.
-- **Cash due after the return** = `max(0, -(remaining - refund))`. The sheet shows the choice only
+- **Cash due after the return** = `max(0, -(remaining - refund))`. The page shows the choice only
   when that is above zero, and only to a user with `vendors.payments.record`, which the request
   also asks for when `cash_refund` is present (403 otherwise).
 - The amount opens on the whole cash due and may be lowered; the rest stays `refund_due` for
@@ -370,11 +370,11 @@ column takes the two new values.
 | `GET` | `/purchase-orders/{po}/returnables` | `purchase_orders.return` |
 | `POST` | `/vendors/{vendor}/payments` with `type=refund` | `vendors.payments.record` (existing) |
 
-`returnables` answers the sheet in one call: `refund_cap`, `currency`, `remaining` (the order's
+`returnables` answers the page in one call: `refund_cap`, `currency`, `remaining` (the order's
 figure before any new return, null on an order that does not count), and per warehouse that
 still holds this order's layers, per line: `returnable_quantity`, `unit_price`, `unit_cost_share`,
 `is_funded` (an older investor deal funds it, so it cannot be returned) and `is_fund_line` (the
-fund bought it: returnable, and the refund goes to the fund). The sheet switches warehouse locally.
+fund bought it: returnable, and the refund goes to the fund). The page switches warehouse locally.
 
 Create body:
 
@@ -399,7 +399,7 @@ Read side:
 
 - `PurchaseOrderResource` gains `returns[]` and `return_state` (`none` · `partial` · `full`).
 - `PurchaseOrderResource` also gains `can_return`; `PurchaseOrderItemResource` gains
-  `quantity_returned`. The sheet's figures come from `returnables`, so the order resource stays
+  `quantity_returned`. The page's figures come from `returnables`, so the order resource stays
   cheap to load.
 - The order's payments summary gains `returned`, `refunded` and `refund_due`.
 - Audit: a new `AuditSubject` for returns; the order's log shows them.
@@ -410,29 +410,55 @@ Read side:
 ## 11. The app
 
 **«إرجاع للمورد»** button on the purchase order page, for a `completed` order with something
-returnable and the `purchase_orders.return` permission. It opens a sheet:
+returnable and the `purchase_orders.return` permission. It stands next to «التراجع عن الاستلام»,
+so each one carries a line that says when to use it:
+
+| Button | Line under it | When |
+|---|---|---|
+| «التراجع عن الاستلام» | «الاستلام سُجّل بالخطأ» | The receipt itself was a mistake |
+| «إرجاع للمورد» | «البضاعة وصلت ثم أُعيدت» | The goods arrived and are going back |
+
+It opens a page of its own, `/purchase-orders/return` (`ReturnToVendorPage`). The page asks only
+what this return needs:
 
 ```
-إرجاع للمورد — أمر الشراء ١٢٤
-المخزن: [المخزن الرئيسي ▾]
+إرجاع للمورد
+مطبعة النور، أمر الشراء ١٢٤
 
-أكياس ٣٠×٤٠      متاح للإرجاع ٨٠     [ 20 ]   [الكل]
-أكياس ٢٠×٣٠      ممول — لا يُرجَع
-─────────────────────────────────────────
-المبلغ المسترد
-(•) سعر الصنف                      ٢٠٠ د.ل
-( ) سعر الصنف + حصته من تكاليف الفاتورة   ٢٢٠ د.ل
-( ) مبلغ آخر                     [      ]
-قيمة البضاعة في المخزون ٢٦٠ د.ل · الخسارة ٦٠ د.ل
-السبب [                              ]
-                                   [تأكيد الإرجاع]
+من المخزن الرئيسي                          إرجاع الكل
+أكياس ٣٠×٤٠                       [ 20 ]  من ٨٠ كجم
+أكياس ٢٠×٣٠        ممول من صفقة مستثمر، لا يُرجَع
+
+يردّ المورد                                مبلغ آخر
+200.00 د.ل
+بسعر الشراء
+مع حصته من تكاليف الفاتورة، 20.00 د.ل          ( )
+
+يُخصم 100.00 د.ل من المستحق للمورد
+هل استلمت 100.00 د.ل؟      [ليس بعد | استلمته الآن]
+
+سبب الإرجاع
+[                                               ]
+─────────────────────────────────────────────────
+[            إرجاع ٢٠ كجم للمورد                 ]
 ```
 
+- **Goods first.** The money shows once a quantity is typed. The warehouse picker shows only when
+  the order's goods are in more than one warehouse.
+- **The refund** opens on the purchase price. The switch for the bill's costs shows only where it
+  changes the figure; «مبلغ آخر» swaps the figure for a box, and «العودة لسعر الشراء» goes back.
+  The cap is mentioned only when it lowers the figure on screen.
+- **Where the refund goes** is said in one line (off what is owed), and the question about cash
+  shows only when some is due (§6). A reference is asked for a bank transfer alone.
 - Lines of an older investor deal are shown greyed with the reason, not hidden.
-- Lines the fund bought can be picked and say so. When returning them loses money, the sheet asks
-  who takes the loss: «الصندوق» (chosen at first) or «الشركة».
-- After saving, if the order was paid, the payments section shows «للاسترداد ٢٠٠ د.ل» with
-  «تسجيل استرداد» (drawer picker in the order's currency, amount pre-filled with the amount due).
+- Lines the fund bought can be picked and say so. When one is being returned, the page asks who
+  takes a loss: «الصندوق» (chosen at first) or «الشركة».
+- The button stays in reach and names what goes back. Pressing it with an answer missing scrolls
+  to that answer. A refusal from the server is printed above it, and nothing typed is lost.
+- The page cannot be left while the return is being sent.
+- After saving, the order is read again. If cash is still due, the payments section shows
+  «للاسترداد ٢٠٠ د.ل» with «تسجيل استرداد» (drawer picker in the order's currency, amount
+  pre-filled with the amount due).
 
 ---
 
@@ -476,7 +502,7 @@ Backend (feature tests):
 - Permissions: without `purchase_orders.return`, 403.
 - Double tap with the same `client_token` makes one return.
 
-App: the sheet's caps and three-mode preview, funded lines greyed, the refund button only while
+App: the page's caps and three-mode preview, funded lines greyed, the refund button only while
 something is due.
 
 ---

@@ -1,9 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/features/purchase_orders/models/purchase_order.dart';
-import 'package:dayaa/features/purchase_orders/models/purchase_order_returnables.dart';
-import 'package:dayaa/features/purchase_orders/repositories/purchase_order_repository.dart'
-    show ReturnCashRefund;
 import 'package:dayaa/features/purchase_orders/usecases/purchase_order_usecases.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -26,8 +23,6 @@ class PurchaseOrderDetailCubit extends Cubit<PurchaseOrderDetailState> {
     required ReverseReceipt reverseReceiptUseCase,
     required RefundCost refundCostUseCase,
     required ReverseCostRefund reverseCostRefundUseCase,
-    required GetReturnables getReturnables,
-    required ReturnToVendor returnToVendorUseCase,
     required ReverseReturn reverseReturnUseCase,
   }) : _id = purchaseOrderId,
        _getOrder = getOrder,
@@ -36,8 +31,6 @@ class PurchaseOrderDetailCubit extends Cubit<PurchaseOrderDetailState> {
        _reverseReceipt = reverseReceiptUseCase,
        _refundCost = refundCostUseCase,
        _reverseCostRefund = reverseCostRefundUseCase,
-       _getReturnables = getReturnables,
-       _returnToVendor = returnToVendorUseCase,
        _reverseReturn = reverseReturnUseCase,
        super(const PurchaseOrderDetailState.loading());
 
@@ -48,8 +41,6 @@ class PurchaseOrderDetailCubit extends Cubit<PurchaseOrderDetailState> {
   final ReverseReceipt _reverseReceipt;
   final RefundCost _refundCost;
   final ReverseCostRefund _reverseCostRefund;
-  final GetReturnables _getReturnables;
-  final ReturnToVendor _returnToVendor;
   final ReverseReturn _reverseReturn;
 
   Future<void> load() async {
@@ -122,38 +113,6 @@ class PurchaseOrderDetailCubit extends Cubit<PurchaseOrderDetailState> {
     int refundId, {
     required String reason,
   }) => _write(() => _reverseCostRefund(_id, costId, refundId, reason: reason));
-
-  /// What may still go back to the vendor, per warehouse. A plain read: the state is untouched,
-  /// the sheet that asked owns the answer.
-  Future<Either<Failure, PurchaseOrderReturnables>> returnables() =>
-      _getReturnables(_id);
-
-  /// Hands goods back to the vendor. The [Failure] goes back to the sheet, which stays open to
-  /// print it. [clientToken] is made once when the sheet opens, so a double tap is one return.
-  Future<Failure?> returnToVendor({
-    required int warehouseId,
-    required Map<int, String> quantities,
-    required String refundMode,
-    String? amount,
-    required String reason,
-    required String clientToken,
-    ReturnCashRefund? cashRefund,
-    String? lossBorneBy,
-  }) {
-    return _write(
-      () => _returnToVendor(
-        _id,
-        warehouseId: warehouseId,
-        quantities: quantities,
-        refundMode: refundMode,
-        amount: amount,
-        reason: reason,
-        clientToken: clientToken,
-        cashRefund: cashRefund,
-        lossBorneBy: lossBorneBy,
-      ),
-    );
-  }
 
   /// Takes a return back, putting its units back on the layers they left.
   Future<Failure?> reverseReturn(int returnId, {required String reason}) =>

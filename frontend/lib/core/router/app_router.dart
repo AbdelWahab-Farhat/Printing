@@ -121,6 +121,7 @@ import 'package:dayaa/features/purchase_orders/presentation/views/filtered_purch
 import 'package:dayaa/features/purchase_orders/presentation/views/purchase_order_detail_page.dart';
 import 'package:dayaa/features/purchase_orders/presentation/views/purchase_order_form_page.dart';
 import 'package:dayaa/features/purchase_orders/presentation/views/purchase_orders_page.dart';
+import 'package:dayaa/features/purchase_orders/presentation/views/return_to_vendor_page.dart';
 import 'package:dayaa/features/reports/presentation/views/discounted_orders_page.dart';
 import 'package:dayaa/features/reports/presentation/views/profit_and_loss_page.dart';
 import 'package:dayaa/features/reports/presentation/views/sales_statistics_page.dart';
@@ -510,6 +511,10 @@ abstract final class Routes {
   /// the order as `extra` rather than in the path: the screen needs its lines and its cost, not
   /// only its number.
   static const String purchaseOrderFunding = '/purchase-orders/funding';
+
+  /// Handing one order's goods back to the vendor. Before `/purchase-orders/:id` and carrying the
+  /// order as `extra`, for the same two reasons.
+  static const String purchaseOrderReturn = '/purchase-orders/return';
   static const String purchaseOrderDetailPath = '/purchase-orders/:id';
 
   static String purchaseOrder(int id) => '/purchase-orders/$id';
@@ -1692,6 +1697,20 @@ abstract final class AppRouter {
           return order == null
               ? const _UnknownPurchaseOrder()
               : FundPurchaseOrderPage(order: order);
+        },
+      ),
+      GoRoute(
+        path: Routes.purchaseOrderReturn,
+        redirect: (context, state) =>
+            sl<Session>().can(AppPermission.returnPurchaseOrders)
+            ? null
+            : Routes.purchaseOrders,
+        builder: (context, state) {
+          final order = state.payload as PurchaseOrder?;
+
+          return order == null
+              ? const _UnknownPurchaseOrder()
+              : ReturnToVendorPage(order: order);
         },
       ),
       GoRoute(

@@ -31,6 +31,8 @@ class AppTextField extends StatefulWidget {
     this.hint,
     this.helperText,
     this.errorText,
+    this.isInvalid = false,
+    this.textAlign = TextAlign.start,
     this.prefixIcon,
     this.prefix,
     this.suffix,
@@ -75,6 +77,8 @@ class AppTextField extends StatefulWidget {
     this.focusNode,
   }) : obscureText = true,
        initialValue = null,
+       isInvalid = false,
+       textAlign = TextAlign.start,
        prefix = null,
        suffix = null,
        keyboardType = TextInputType.visiblePassword,
@@ -95,6 +99,12 @@ class AppTextField extends StatefulWidget {
   /// An error raised from outside the form — a Laravel `errors` entry, typically. Shown in the
   /// same slot as the [validator]'s message, because the user does not care which side said no.
   final String? errorText;
+
+  /// Drawn as wrong with no message of its own, for a box too narrow to print one. Whatever
+  /// holds the box says what is wrong beside it.
+  final bool isInvalid;
+
+  final TextAlign textAlign;
 
   final IconData? prefixIcon;
 
@@ -188,7 +198,7 @@ class _AppTextFieldState extends State<AppTextField> {
     final scheme = context.colorScheme;
     final textTheme = context.textTheme;
 
-    final hasError = widget.errorText != null;
+    final hasError = widget.errorText != null || widget.isInvalid;
     final radius = BorderRadius.circular(14.r);
 
     OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
@@ -231,6 +241,7 @@ class _AppTextFieldState extends State<AppTextField> {
           (_isMultiline ? TextInputAction.newline : TextInputAction.next),
       inputFormatters: widget.inputFormatters,
       textDirection: widget.textDirection,
+      textAlign: widget.textAlign,
       textAlignVertical: TextAlignVertical.center,
       maxLength: widget.maxLength,
       maxLines: widget.maxLines,
@@ -292,8 +303,8 @@ class _AppTextFieldState extends State<AppTextField> {
         suffixIcon: _buildSuffix(accent),
         suffixIconConstraints: slot,
         border: border(scheme.outlineVariant, 1),
-        enabledBorder: border(scheme.outlineVariant, 1),
-        focusedBorder: border(scheme.primary, 1.8),
+        enabledBorder: border(widget.isInvalid ? scheme.error : scheme.outlineVariant, 1),
+        focusedBorder: border(widget.isInvalid ? scheme.error : scheme.primary, 1.8),
         errorBorder: border(scheme.error, 1),
         focusedErrorBorder: border(scheme.error, 1.8),
         disabledBorder: border(scheme.outlineVariant.withValues(alpha: 0.5), 1),

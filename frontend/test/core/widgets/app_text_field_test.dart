@@ -33,6 +33,21 @@ void main() {
   TextField field(WidgetTester tester) =>
       tester.widget<TextField>(find.byType(TextField));
 
+  testWidgets('a box too narrow for a message can still be drawn as wrong', (tester) async {
+    // Arrange: the row around it prints the message
+    await tester.pumpWidget(
+      host(const AppTextField(isInvalid: true, textAlign: TextAlign.center)),
+    );
+
+    // Assert
+    final decoration = field(tester).decoration!;
+    final error = Theme.of(tester.element(find.byType(TextField))).colorScheme.error;
+    expect(decoration.errorText, isNull);
+    expect(decoration.enabledBorder!.borderSide.color, error);
+    expect(decoration.focusedBorder!.borderSide.color, error);
+    expect(field(tester).textAlign, TextAlign.center);
+  });
+
   group('password', () {
     testWidgets('starts masked', (tester) async {
       // Arrange

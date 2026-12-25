@@ -109,6 +109,7 @@ void main() {
       'أمر شراء من مورد': Routes.newVendorPurchaseOrder(9),
       'أوامر الشراء': Routes.purchaseOrders,
       'نموذج أمر الشراء': Routes.purchaseOrderForm,
+      'إرجاع للمورد': Routes.purchaseOrderReturn,
       'أمر شراء واحد': Routes.purchaseOrder(4),
       'شركات التوصيل': Routes.shippingCompanies,
       'نموذج شركة التوصيل': Routes.shippingCompanyForm,

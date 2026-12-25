@@ -315,7 +315,7 @@ class GetReturnables {
 /// Hands received goods back to the vendor.
 ///
 /// **Quantities and the amount are normalised like every figure in this file; lines with nothing
-/// in them are dropped** — the sheet opens with a box per returnable line. The reason is free
+/// in them are dropped** — the page opens with a box per returnable line. The reason is free
 /// text and only trimmed, see [ReverseReceipt].
 class ReturnToVendor {
   const ReturnToVendor(this._repository);

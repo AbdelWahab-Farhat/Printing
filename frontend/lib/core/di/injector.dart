@@ -310,6 +310,7 @@ import 'package:dayaa/features/purchase_orders/models/purchase_orders_filter.dar
 import 'package:dayaa/features/purchase_orders/presentation/viewmodel/filtered_purchase_orders_cubit.dart';
 import 'package:dayaa/features/purchase_orders/presentation/viewmodel/purchase_order_detail_cubit.dart';
 import 'package:dayaa/features/purchase_orders/presentation/viewmodel/purchase_orders_cubit.dart';
+import 'package:dayaa/features/purchase_orders/presentation/viewmodel/return_to_vendor_cubit.dart';
 import 'package:dayaa/features/purchase_orders/presentation/viewmodel/save_purchase_order_cubit.dart';
 import 'package:dayaa/features/purchase_orders/repositories/purchase_order_repository.dart';
 import 'package:dayaa/features/purchase_orders/repositories/purchase_order_repository_impl.dart';
@@ -2423,9 +2424,15 @@ abstract final class Injector {
           reverseReceiptUseCase: sl<ReverseReceipt>(),
           refundCostUseCase: sl<RefundCost>(),
           reverseCostRefundUseCase: sl<ReverseCostRefund>(),
-          getReturnables: sl<GetReturnables>(),
-          returnToVendorUseCase: sl<ReturnToVendor>(),
           reverseReturnUseCase: sl<ReverseReturn>(),
+        ),
+      )
+      // One order's return, on a page of its own.
+      ..registerFactoryParam<ReturnToVendorCubit, int, void>(
+        (purchaseOrderId, _) => ReturnToVendorCubit(
+          purchaseOrderId: purchaseOrderId,
+          getReturnables: sl<GetReturnables>(),
+          returnToVendor: sl<ReturnToVendor>(),
         ),
       )
       // **ويحمل بابَ الصندوق معه**: أمرٌ يُنشأ ليشتريه الصندوق يُموَّل في الضغطة نفسِها، فلا

@@ -1,7 +1,5 @@
 import 'package:dartz/dartz.dart';
-import 'package:dayaa/core/error/failure.dart';
 import 'package:dayaa/features/purchase_orders/models/purchase_order.dart';
-import 'package:dayaa/features/purchase_orders/models/purchase_order_returnables.dart';
 import 'package:dayaa/features/purchase_orders/presentation/viewmodel/purchase_order_detail_cubit.dart';
 import 'package:dayaa/features/purchase_orders/presentation/widgets/purchase_order_returns.dart';
 import 'package:dayaa/features/purchase_orders/repositories/purchase_order_repository.dart';
@@ -11,7 +9,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-/// Handing goods back from the order's screen: the cubit's writes and the list of what was returned.
+/// What was handed back, on the order's screen: taking a return back, and the list of returns.
 ///
 /// Arrange - Act - Assert throughout.
 class _MockPurchaseOrderRepository extends Mock
@@ -26,16 +24,10 @@ void main() {
     orderDate: '2026-12-01',
     canReturn: true,
   );
-  const refusal = Failure.server(
-    message: 'لا يوجد ما يكفي للإرجاع',
-    statusCode: 422,
-  );
 
   group('the cubit', () {
     late _MockPurchaseOrderRepository repository;
     late PurchaseOrderDetailCubit cubit;
-
-    setUpAll(() => registerFallbackValue(<ReturnedLine>[]));
 
     setUp(() {
       repository = _MockPurchaseOrderRepository();
@@ -47,8 +39,6 @@ void main() {
         reverseReceiptUseCase: ReverseReceipt(repository),
         refundCostUseCase: RefundCost(repository),
         reverseCostRefundUseCase: ReverseCostRefund(repository),
-        getReturnables: GetReturnables(repository),
-        returnToVendorUseCase: ReturnToVendor(repository),
         reverseReturnUseCase: ReverseReturn(repository),
       );
       when(
@@ -57,71 +47,6 @@ void main() {
     });
 
     tearDown(() => cubit.close());
-
-    void stubReturn(Either<Failure, PurchaseOrder> answer) {
-      when(
-        () => repository.createReturn(
-          7,
-          warehouseId: 3,
-          lines: any(named: 'lines'),
-          refundMode: 'item_price',
-          amount: any(named: 'amount'),
-          reason: 'لون خطأ',
-          clientToken: 'token-1',
-        ),
-      ).thenAnswer((_) async => answer);
-    }
-
-    Future<Failure?> giveBack() => cubit.returnToVendor(
-      warehouseId: 3,
-      quantities: const {41: '20'},
-      refundMode: 'item_price',
-      reason: 'لون خطأ',
-      clientToken: 'token-1',
-    );
-
-    test('a return re-reads the order', () async {
-      // Arrange
-      await cubit.load();
-      stubReturn(const Right(order));
-
-      // Act
-      final failure = await giveBack();
-
-      // Assert
-      expect(failure, isNull);
-      verify(() => repository.purchaseOrder(7)).called(2);
-    });
-
-    test('a refusal is handed back and the order stays on screen', () async {
-      // Arrange
-      await cubit.load();
-      stubReturn(const Left(refusal));
-
-      // Act
-      final failure = await giveBack();
-
-      // Assert
-      expect(failure, refusal);
-      expect(cubit.state.isWorking, isFalse);
-      expect(cubit.state.order, order);
-      verify(() => repository.purchaseOrder(7)).called(1);
-    });
-
-    test('reading what is returnable changes nothing on screen', () async {
-      // Arrange
-      await cubit.load();
-      when(() => repository.returnables(7)).thenAnswer(
-        (_) async => const Right(PurchaseOrderReturnables(refundCap: '10.00')),
-      );
-
-      // Act
-      final result = await cubit.returnables();
-
-      // Assert
-      expect(result.getOrElse(() => throw StateError('no')).refundCap, '10.00');
-      verify(() => repository.purchaseOrder(7)).called(1);
-    });
 
     test('taking a return back re-reads the order', () async {
       // Arrange
